@@ -4,7 +4,8 @@
 #     Claude responde, analisa ou implementa e abre um PR.
 #   • Uma issue nova com a etiqueta "claude" também aciona o Claude.
 # Requer: app do Claude instalado no repositório e o segredo
-# CLAUDE_CODE_OAUTH_TOKEN (assinatura Claude) ou ANTHROPIC_API_KEY (API).
+# CLAUDE_CODE_OAUTH_TOKEN (assinatura Claude). Para usar uma chave de API, troque a
+# linha claude_code_oauth_token por anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}.
 # ============================================================================
 name: Claude (desenvolvimento)
 
@@ -40,7 +41,6 @@ jobs:
       - uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           label_trigger: claude
           show_full_output: true
           claude_args: |
