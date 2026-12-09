@@ -7,7 +7,7 @@
   Não precisa ser administrador. Para remover: desinstalar-atualizacao-automatica.bat
 #>
 param(
-    [int]$Minutos = 5,
+    [int]$Minutos = 1,
     [switch]$NaoIniciarAgora
 )
 

@@ -58,7 +58,7 @@ jobs:
           $t.Triggers[0].Repetition | Format-List Interval, Duration
           if ($t.Actions[0].Execute -ne 'wscript.exe') { throw 'ação errada' }
           if ($t.Actions[0].Arguments -notlike '*executar-oculto.vbs*') { throw 'argumento errado' }
-          if ($t.Triggers[0].Repetition.Interval -ne 'PT5M') { throw 'intervalo errado' }
+          if ($t.Triggers[0].Repetition.Interval -ne 'PT1M') { throw 'intervalo errado' }
           if ($t.Triggers[0].Repetition.Duration) { throw "a repetição deveria ser sem fim, veio $($t.Triggers[0].Repetition.Duration)" }
           & .\scripts\homologacao\desinstalar-atualizacao-automatica.ps1
           if (Get-ScheduledTask -TaskName $nome -ErrorAction SilentlyContinue) { throw 'tarefa não foi removida' }
