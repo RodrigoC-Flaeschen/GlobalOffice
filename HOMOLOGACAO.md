@@ -72,8 +72,8 @@ Instale uma vez, com dois cliques em **`scripts\homologacao\instalar-atualizacao
 Não precisa ser administrador.
 
 Isso cria no Windows a tarefa agendada **"GlobalOffice - Atualizar homologacao"**, que a cada
-5 minutos olha se saiu versão nova na `main` do GitHub. Se saiu, ela baixa e reconstrói o
-ambiente sozinha, sem abrir janela. Depois de cada merge, é só esperar uns minutos e abrir o navegador.
+minuto olha se saiu versão nova na `main` do GitHub. Se saiu, ela baixa e reconstrói o
+ambiente sozinha, sem abrir janela. Depois de cada merge, é só esperar um ou dois minutos e abrir o navegador.
 
 Ela **não mexe em nada** quando:
 
@@ -89,7 +89,9 @@ Explorador de Arquivos para abrir).
 
 Para remover: dois cliques em `scripts\homologacao\desinstalar-atualizacao-automatica.bat`.
 Para mudar o intervalo, rode o instalador de novo no PowerShell com, por exemplo,
-`.\scripts\homologacao\instalar-atualizacao-automatica.bat -Minutos 10`.
+`.\scripts\homologacao\instalar-atualizacao-automatica.bat -Minutos 5`.
+1 minuto é o menor intervalo que o Agendador de Tarefas do Windows aceita. Uma verificação
+nunca começa enquanto a anterior ainda está rodando (por exemplo, no meio de um build).
 
 ## 6. Parar, recomeçar do zero
 
