@@ -1,0 +1,96 @@
+# ============================================================================
+# Global Office — ambiente de HOMOLOGAÇÃO local
+# ============================================================================
+#   docker compose up -d --build      # sobe tudo (1ª vez demora alguns minutos)
+#   abrir http://localhost:8080        # sistema
+#   abrir http://localhost:3000/api/docs  # documentação da API (Swagger)
+#   docker compose down                # para (os dados ficam guardados)
+#   docker compose down -v             # para e APAGA o banco (recomeça do zero)
+#
+# Logins de teste: ver HOMOLOGACAO.md (senha Teste@123)
+# ============================================================================
+name: globaloffice
+
+x-db-env: &db-env
+  POSTGRES_HOST: db
+  POSTGRES_PORT: 5432
+  POSTGRES_DB: globaloffice
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: globaloffice
+      POSTGRES_USER: globaloffice_owner
+      POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:-owner-homologacao}
+    ports:
+      - "${DB_PORT:-5433}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U globaloffice_owner -d globaloffice"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  # Roda uma vez a cada "up": migrations + usuário do RLS + dados de teste.
+  migrate:
+    build:
+      context: ./backend
+      target: migrator
+    environment:
+      <<: *db-env
+      POSTGRES_USER: globaloffice_owner
+      POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:-owner-homologacao}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-app-homologacao}
+      SEED_HOMOLOGACAO: "1"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build:
+      context: ./backend
+      target: runner
+    environment:
+      <<: *db-env
+      # A API conecta com o usuário restrito: o RLS do PostgreSQL fica ATIVO.
+      POSTGRES_USER: globaloffice_app
+      POSTGRES_PASSWORD: ${APP_DB_PASSWORD:-app-homologacao}
+      JWT_SECRET: ${JWT_SECRET:-homologacao-troque-este-segredo-com-32-caracteres}
+      JWT_EXPIRATION: 8h
+      NODE_ENV: production
+      PORT: 3000
+      FRONTEND_URL: http://localhost:8080
+    ports:
+      - "${API_PORT:-3000}:3000"
+    volumes:
+      - uploads:/app/uploads
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/docs > /dev/null || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./globaloffice
+      args:
+        VITE_API_URL: /api
+        # Homologação: login sem reCAPTCHA (facilita testes manuais e automáticos)
+        VITE_RECAPTCHA_DISABLED: "true"
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  uploads:

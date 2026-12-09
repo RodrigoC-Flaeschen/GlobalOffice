@@ -1,0 +1,64 @@
+name: "✨ Nova funcionalidade / demanda"
+description: Pedir uma tela, rotina, relatório ou regra nova no Global Office
+title: "[Demanda] "
+labels: ["demanda", "triagem"]
+body:
+  - type: dropdown
+    id: modulo
+    attributes:
+      label: Módulo
+      options:
+        - Administrativo
+        - Financeiro
+        - Jurídico
+        - Cadastros / Tabelas (comum)
+        - Administração Master (Qualidata)
+        - WhatsApp
+        - Inteligência Artificial
+        - Robôs de captura
+        - Integração entre módulos
+        - Outro
+    validations:
+      required: true
+  - type: textarea
+    id: objetivo
+    attributes:
+      label: O que você precisa?
+      description: Descreva com suas palavras o que o sistema deve fazer e para quem.
+      placeholder: "Ex.: na Consulta de Receitas, poder filtrar por cliente e exportar para Excel."
+    validations:
+      required: true
+  - type: textarea
+    id: regras
+    attributes:
+      label: Regras de negócio
+      description: Cálculos, validações, quem pode ver/editar, o que acontece nos outros módulos.
+  - type: textarea
+    id: aceite
+    attributes:
+      label: Como vou saber que está pronto? (critérios de aceite)
+      description: Uma lista do que você vai conferir na homologação. Viram testes automáticos.
+      placeholder: |
+        - [ ] Filtro por cliente mostra só as receitas daquele cliente
+        - [ ] Botão "Exportar" baixa um .xlsx com as colunas X, Y, Z
+        - [ ] Cliente sem o módulo Financeiro não vê a tela
+    validations:
+      required: true
+  - type: dropdown
+    id: prioridade
+    attributes:
+      label: Prioridade
+      options: ["Alta", "Média", "Baixa"]
+    validations:
+      required: true
+  - type: textarea
+    id: anexos
+    attributes:
+      label: Telas de referência, prints ou arquivos
+      description: Arraste imagens aqui (ex.: print do sistema antigo).
+  - type: checkboxes
+    id: claude
+    attributes:
+      label: Desenvolvimento
+      options:
+        - label: Pode mandar para o Claude implementar (adicione a etiqueta "claude" ou comente "@claude implemente")

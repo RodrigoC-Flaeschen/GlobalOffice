@@ -1,0 +1,48 @@
+name: "🐞 Erro / problema"
+description: Algo não funciona como deveria
+title: "[Erro] "
+labels: ["bug", "triagem"]
+body:
+  - type: dropdown
+    id: modulo
+    attributes:
+      label: Módulo
+      options: [Administrativo, Financeiro, Jurídico, Cadastros / Tabelas, Administração Master, Login / Acesso, Outro]
+    validations:
+      required: true
+  - type: dropdown
+    id: ambiente
+    attributes:
+      label: Onde aconteceu?
+      options: [Homologação, Produção, Desenvolvimento local]
+    validations:
+      required: true
+  - type: textarea
+    id: passos
+    attributes:
+      label: Passo a passo para repetir o erro
+      placeholder: |
+        1. Entrei como gerente do Escritório Demo Completo
+        2. Abri Financeiro > Receitas > Consulta
+        3. Cliquei em ...
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: O que deveria acontecer?
+    validations:
+      required: true
+  - type: textarea
+    id: aconteceu
+    attributes:
+      label: O que aconteceu? (mensagem, print)
+    validations:
+      required: true
+  - type: dropdown
+    id: gravidade
+    attributes:
+      label: Gravidade
+      options: ["Crítica (vazamento de dados / sistema parado)", "Alta (impede o trabalho)", "Média (tem contorno)", "Baixa (visual / texto)"]
+    validations:
+      required: true

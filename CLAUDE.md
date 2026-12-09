@@ -1,0 +1,61 @@
+# Global Office — regras para o Claude
+
+Sistema de gestão multi-cliente (SaaS) da Qualidata Informática, com três módulos
+contratáveis juntos ou separados — **Administrativo, Financeiro e Jurídico** — além de
+Cadastros/Tabelas comuns, WhatsApp, IA e robôs de captura.
+
+- Escreva issues, comentários, PRs e mensagens de commit em **português do Brasil**,
+  em linguagem simples: o dono do produto não é programador.
+- Código e nomes técnicos seguem o padrão já existente no repositório.
+
+## Estrutura
+
+| Pasta | O quê |
+|---|---|
+| `backend/` | API NestJS 11 + TypeORM + PostgreSQL 16 (`/api/v1/...`, Swagger em `/api/docs`) |
+| `globaloffice/` | Frontend React 19 + Vite + Tailwind |
+| `site/` | Site institucional (Next.js) |
+| `e2e/` | Testes de navegador (Playwright) |
+| `docs/` | Documentação, histórico de análises, guias de teste |
+
+## Regras que não podem ser quebradas
+
+1. **Isolamento por cliente (tenant).** Toda consulta filtra pelo tenant do usuário logado
+   com `tenantIdOf(user)` (`backend/src/common/tenant`). Nunca aceitar `tenantId`/`id` vindos
+   do corpo da requisição (`stripProtectedFields`). O RLS do PostgreSQL é a segunda camada,
+   não a única.
+2. **Módulos contratados.** Todo controller declara `@RequireModule(...)` (ou é explicitamente
+   comum a todos). O teste `module-coverage.spec.ts` falha se uma rota nascer sem proteção.
+   O menu (`me/menu`) precisa refletir os mesmos módulos que a API libera.
+3. **Migrations** novas em `backend/src/database/migrations`, sempre com `down`. Tabela nova com
+   `tenant_id` precisa de `NOT NULL`, FK para `tenants`, índice e policy de RLS (ver migrations
+   077 e 078 e `src/database/tenant-tables.ts`).
+4. **Testes acompanham a mudança.** Regra de negócio → teste unitário; regra de acesso/tenant →
+   teste de integração (`backend/test/*.e2e-spec.ts`); fluxo de tela → teste Playwright em `e2e/tests`.
+   Veja `docs/TESTES.md`.
+
+## Comandos
+
+```bash
+# Ambiente completo (banco + API + frontend + dados de teste)
+docker compose up -d --build        # http://localhost:8080
+
+# Backend
+cd backend && npm ci && npm test                      # unitários
+npm run test:e2e:tenancy                              # integração (precisa de Postgres, ver docs/TESTES.md)
+npm run migration:run -- -t none                      # migrations
+
+# Frontend
+cd globaloffice && npm ci && npm run build:app
+
+# E2E (com o docker compose rodando)
+cd e2e && npm ci && npx playwright install chromium && npm test
+```
+
+Logins de teste: `HOMOLOGACAO.md` (senha `Teste@123`).
+
+## Dívidas conhecidas (não piorar)
+
+- Frontend: ~41 erros de tipo (`npm run typecheck`) e lint com erros antigos — no CI são só
+  informativos. Não adicionar novos.
+- Backend: lint com muitos erros antigos (informativo no CI).

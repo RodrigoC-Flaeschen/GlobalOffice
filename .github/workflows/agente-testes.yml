@@ -1,0 +1,86 @@
+# ============================================================================
+# Agente de testes
+# Depois que o CI termina num Pull Request, o Claude:
+#   1. lê os resultados (testes unitários, integração e E2E);
+#   2. explica em português o que passou, o que falhou e a causa provável;
+#   3. confere se as mudanças do PR têm testes e aponta o que falta;
+#   4. publica tudo num comentário no PR (atualiza o mesmo comentário a cada rodada).
+# Ele NÃO altera código aqui. Para pedir a correção, comente "@claude corrija".
+# ============================================================================
+name: Agente de testes
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+jobs:
+  analisar:
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      actions: read
+      id-token: write
+    steps:
+      - name: Descobre o PR
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          num=$(gh api "repos/${{ github.repository }}/commits/$HEAD_SHA/pulls" --jq '.[0].number')
+          echo "numero=$num" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 1
+
+      - name: Baixa os resultados do CI
+        uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          path: resultados-ci
+        continue-on-error: true
+
+      - uses: anthropics/claude-code-action@v1
+        if: steps.pr.outputs.numero != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_args: |
+            --max-turns 30
+            --allowedTools "Read,Glob,Grep,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Bash(gh run view:*),Bash(ls:*),Bash(cat:*),Bash(jq:*)"
+          prompt: |
+            Você é o AGENTE DE TESTES do Global Office. Responda sempre em português do Brasil,
+            em linguagem simples (o dono do produto não é programador).
+
+            Contexto:
+            - Repositório: ${{ github.repository }}
+            - Pull Request: #${{ steps.pr.outputs.numero }}
+            - Resultado geral do CI: ${{ github.event.workflow_run.conclusion }}
+            - Execução do CI: ${{ github.event.workflow_run.html_url }}
+            - Os resultados baixados estão em ./resultados-ci/ (JSON do Jest em resultado-backend-*,
+              e do Playwright em resultado-e2e/test-results/resultado.json; pode faltar algum se o job nem rodou).
+            - Regras do projeto: leia CLAUDE.md e docs/TESTES.md.
+
+            Tarefa:
+            1. Leia os resultados e o diff do PR (`gh pr diff ${{ steps.pr.outputs.numero }}`).
+            2. Se algo falhou: diga qual teste, o que ele verifica, a causa mais provável e
+               em qual arquivo/linha mexer. Se a falha parece instabilidade (ex.: timeout de rede), diga.
+            3. Avalie a cobertura: as mudanças do PR têm testes? Liste, em tópicos, os testes que
+               faltam (unitário, integração ou E2E), com atenção especial a: isolamento entre clientes
+               (tenant), bloqueio de módulos não contratados (@RequireModule) e permissões de perfil.
+            4. Dê um veredito numa linha: "✅ Pode seguir para homologação", "⚠️ Pode seguir, mas faltam testes"
+               ou "❌ Precisa de correção".
+            5. Publique UM comentário no PR com `gh pr comment ${{ steps.pr.outputs.numero }} --edit-last --create-if-none --body-file <arquivo>`
+               (assim o mesmo comentário é atualizado a cada rodada). Comece o comentário com
+               "## 🧪 Agente de testes" e termine com: "Para pedir a correção, comente `@claude corrija os testes`."
+            Não altere arquivos do repositório.

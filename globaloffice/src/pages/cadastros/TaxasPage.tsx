@@ -1,0 +1,317 @@
+import { useState, useEffect, useMemo, useCallback } from "react";
+import { Plus, Pencil, Trash2, Loader2, Search, X, Tag } from "lucide-react";
+import {
+  inputCls, labelCls, btnPrimaryCls, btnSecondaryCls, iconBtnCls,
+  modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
+  thCls, tdCls, trRowCls, tableCardCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
+  searchInputCls,
+} from "../../styles/form";
+import { api } from "../../services/api";
+import { useToast } from "../../hooks/useToast";
+import { usePagination } from "../../hooks/usePagination";
+import { useConfirmDialog } from "../../hooks/useConfirmDialog";
+import { Toast } from "../../components/common/Toast";
+import { ConfirmDialog } from "../../components/common/ConfirmDialog";
+import { Pagination } from "../../components/common/Pagination";
+import { IdBadge } from "../../components/common/IdBadge";
+
+interface Taxa {
+  id: number;
+  codigo: string | null;
+  descricao: string;
+  planoContas: string | null;
+  valor: number | string | null;
+  moeda: string | null;
+  codigoContabil: string | null;
+  historicoPadrao: string | null;
+}
+
+interface PlanoContasItem { id: number; descricao: string; codigo?: string | null; }
+interface TabelaItem { id: number; descricao: string; }
+
+const MOEDAS = ["BRL", "USD", "EUR"];
+
+const formatCurrency = (num: number) =>
+  num.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+const empty = (): Omit<Taxa, "id"> => ({
+  codigo: "", descricao: "", planoContas: "", valor: null, moeda: "BRL",
+  codigoContabil: "", historicoPadrao: "",
+});
+
+export default function TaxasPage() {
+  const [items, setItems] = useState<Taxa[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<Taxa | null>(null);
+  const [form, setForm] = useState(empty());
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [busca, setBusca] = useState("");
+  const [planoContasOpts, setPlanoContasOpts] = useState<PlanoContasItem[]>([]);
+  const [historicosOpts, setHistoricosOpts] = useState<TabelaItem[]>([]);
+  const { toast, showToast } = useToast();
+  const { dialog, askConfirm, closeDialog } = useConfirmDialog();
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await api.get("/v1/cadastros/taxas");
+      const data = res.data?.data?.data ?? res.data?.data ?? res.data ?? [];
+      setItems(Array.isArray(data) ? data : []);
+    } catch {
+      setItems([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+    api.get("/v1/cadastros/plano-contas").then(r => {
+      const d = r.data?.data?.data ?? r.data?.data ?? r.data ?? [];
+      const arr = (Array.isArray(d) ? d : [])
+        .filter((p: any) => p.tipo === "Conta Movimento")
+        .map((p: any) => ({ id: p.id, descricao: p.nome, codigo: p.indice ?? null }));
+      setPlanoContasOpts(arr);
+    }).catch(() => {});
+    api.get("/v1/tabelas/historico-padrao").then(r => {
+      const d = r.data?.data?.data ?? r.data?.data ?? r.data ?? [];
+      setHistoricosOpts(Array.isArray(d) ? d : []);
+    }).catch(() => {});
+  }, [load]);
+
+  const filtered = useMemo(() => {
+    if (!busca.trim()) return items;
+    const q = busca.toLowerCase();
+    return items.filter(i =>
+      i.descricao.toLowerCase().includes(q) ||
+      (i.codigo ?? "").toLowerCase().includes(q) ||
+      String(i.id).includes(q)
+    );
+  }, [items, busca]);
+
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+
+  const setF = (field: keyof typeof form) =>
+    (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+      setForm(prev => ({ ...prev, [field]: e.target.value }));
+
+  const openNew = () => { setEditing(null); setForm(empty()); setFormError(""); setModalOpen(true); };
+  const openEdit = (item: Taxa) => {
+    setEditing(item);
+    setForm({
+      codigo: item.codigo ?? "",
+      descricao: item.descricao,
+      planoContas: item.planoContas ?? "",
+      valor: item.valor != null ? formatCurrency(Number(item.valor)) : null,
+      moeda: item.moeda ?? "BRL",
+      codigoContabil: item.codigoContabil ?? "",
+      historicoPadrao: item.historicoPadrao ?? "",
+    });
+    setFormError(""); setModalOpen(true);
+  };
+  const closeModal = () => setModalOpen(false);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.descricao.trim()) { setFormError("Descrição é obrigatória."); return; }
+    setSaving(true); setFormError("");
+    try {
+      const payload = {
+        codigo: form.codigo || null,
+        descricao: form.descricao.trim(),
+        planoContas: form.planoContas || null,
+        valor: form.valor ? Number(String(form.valor).replace(/\./g, "").replace(",", ".")) : null,
+        moeda: form.moeda || null,
+        codigoContabil: form.codigoContabil || null,
+        historicoPadrao: form.historicoPadrao || null,
+      };
+      if (editing) {
+        await api.put(`/v1/cadastros/taxas/${editing.id}`, payload);
+        showToast("success", "Taxa atualizada com sucesso!");
+      } else {
+        await api.post("/v1/cadastros/taxas", payload);
+        showToast("success", "Taxa cadastrada com sucesso!");
+      }
+      closeModal(); load();
+    } catch (err: any) {
+      const msg = err?.response?.data?.message ?? "Erro ao salvar.";
+      setFormError(Array.isArray(msg) ? msg.join(", ") : msg);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = (item: Taxa) => {
+    askConfirm({
+      message: `Excluir taxa "${item.descricao}"?`,
+      onConfirm: async () => {
+        closeDialog();
+        try {
+          await api.delete(`/v1/cadastros/taxas/${item.id}`);
+          showToast("success", "Taxa excluída com sucesso!");
+          load();
+        } catch {
+          showToast("error", "Erro ao excluir. Tente novamente.");
+        }
+      },
+    });
+  };
+
+  return (
+    <div className="space-y-4">
+      {toast && <Toast type={toast.type} msg={toast.msg} />}
+      <ConfirmDialog open={dialog.open} title={dialog.title} message={dialog.message} confirmLabel={dialog.confirmLabel} variant={dialog.variant} onConfirm={dialog.onConfirm} onCancel={closeDialog} />
+
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-800 dark:text-white">Taxas</h1>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{items.length} {items.length === 1 ? "registro" : "registros"}</p>
+        </div>
+        <button onClick={openNew} className={btnPrimaryCls}><Plus size={16} /> Novo</button>
+      </div>
+
+      <div className="relative">
+        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+        <input type="text" placeholder="Pesquisar por código ou descrição..." value={busca} onChange={e => setBusca(e.target.value)} className={searchInputCls} />
+        {busca && <button onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X size={13} /></button>}
+      </div>
+
+      <div className={tableCardCls}>
+        {loading ? (
+          <div className="flex items-center justify-center py-16"><Loader2 className="animate-spin text-gray-400" size={32} /></div>
+        ) : items.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Tag size={48} className="mb-4" /><p className="text-lg font-medium">Nenhuma taxa cadastrada</p></div>
+        ) : filtered.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Search size={48} className="mb-4" /><p>Nenhum resultado para "{busca}"</p></div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-gray-50 dark:bg-gray-700">
+                <tr>
+                  <th className={thCls}>Código</th>
+                  <th className={thCls}>Descrição</th>
+                  <th className={thCls}>Valor</th>
+                  <th className={thCls}>Moeda</th>
+                  <th className={thIdCls}>ID</th>
+                  <th className={thAcoesCls}>Ações</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+                {paginatedItems.map(item => (
+                  <tr key={item.id} className={trRowCls}>
+                    <td className={tdCls}>{item.codigo ?? "—"}</td>
+                    <td className={`${tdCls} font-medium text-gray-800 dark:text-white`}>{item.descricao}</td>
+                    <td className={tdCls}>{item.valor != null ? `R$ ${Number(item.valor).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"}</td>
+                    <td className={tdCls}>{item.moeda ?? "—"}</td>
+                    <td className={tdIdCls}><IdBadge id={item.id} /></td>
+                    <td className={tdAcoesCls}>
+                      <div className="flex items-center justify-center gap-1">
+                        <button onClick={() => openEdit(item)} className={iconBtnCls} title="Editar"><Pencil size={15} /></button>
+                        <button onClick={() => handleDelete(item)} className={iconBtnCls} title="Excluir"><Trash2 size={15} /></button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <Pagination page={page} totalPages={totalPages} total={total} pageSize={pageSize} onPageChange={setPage} />
+          </div>
+        )}
+      </div>
+
+      {modalOpen && (
+        <div className={modalOverlayCls}>
+          <div className={modalBoxCls}>
+            <div className={modalHeaderCls}>
+              <h2 className={modalTitleCls}>{editing ? "Editar Taxa" : "Nova Taxa"}</h2>
+              <button onClick={closeModal} className={iconBtnCls}><X size={18} /></button>
+            </div>
+            <form onSubmit={handleSave}>
+              <div className="p-6 space-y-4">
+
+                {/* Linha 1: Código | Descrição | Plano de Contas */}
+                <div className="flex gap-3">
+                  <div className="w-32">
+                    <label className={labelCls}>Código</label>
+                    <input value={form.codigo ?? ""} onChange={setF("codigo")} placeholder="Ex: TX01" className={inputCls} />
+                  </div>
+                  <div className="flex-[1.69]">
+                    <label className={labelCls}>Descrição</label>
+                    <input value={form.descricao} onChange={setF("descricao")} placeholder="Ex: Taxa de Administração" className={inputCls} />
+                  </div>
+                  <div className="flex-1">
+                    <label className={labelCls}>Plano de Contas</label>
+                    <select value={form.planoContas ?? ""} onChange={setF("planoContas")} className={inputCls}>
+                      <option value="">— Selecione —</option>
+                      {planoContasOpts.map(p => (
+                        <option key={p.id} value={p.descricao}>{p.codigo ? `${p.codigo} — ` : ""}{p.descricao}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Linha 2: Valor | Moeda */}
+                <div className="flex gap-3">
+                  <div className="w-48">
+                    <label className={labelCls}>Valor</label>
+                    <div className="relative">
+                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-gray-400 pointer-events-none">R$</span>
+                      <input
+                        value={form.valor != null ? String(form.valor) : ""}
+                        onChange={e => {
+                          const raw = e.target.value.replace(/\D/g, "");
+                          if (!raw) { setForm(prev => ({ ...prev, valor: null })); return; }
+                          const num = parseInt(raw, 10) / 100;
+                          setForm(prev => ({ ...prev, valor: formatCurrency(num) }));
+                        }}
+                        placeholder="0,00"
+                        className={`${inputCls} pl-8`}
+                      />
+                    </div>
+                  </div>
+                  <div className="w-32">
+                    <label className={labelCls}>Moeda</label>
+                    <select value={form.moeda ?? "BRL"} onChange={setF("moeda")} className={inputCls}>
+                      {MOEDAS.map(m => <option key={m} value={m}>{m}</option>)}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Separador */}
+                <div className="border-t border-gray-200 dark:border-gray-700 pt-1" />
+
+                {/* Linha 3: Código Contábil | Histórico Padrão */}
+                <div className="flex gap-3">
+                  <div className="w-48">
+                    <label className={labelCls}>Código Contábil</label>
+                    <input value={form.codigoContabil ?? ""} onChange={setF("codigoContabil")} placeholder="Código contábil" className={inputCls} />
+                  </div>
+                  <div className="flex-1">
+                    <label className={labelCls}>Histórico Padrão</label>
+                    <select value={form.historicoPadrao ?? ""} onChange={setF("historicoPadrao")} className={inputCls}>
+                      <option value="">— Selecione —</option>
+                      {historicosOpts.map(h => (
+                        <option key={h.id} value={h.descricao}>{h.descricao}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {formError && <p className="text-xs text-red-500">{formError}</p>}
+              </div>
+              <div className={modalFooterCls}>
+                <button type="button" onClick={closeModal} className={btnSecondaryCls}>Cancelar</button>
+                <button type="submit" disabled={saving} className={btnPrimaryCls}>
+                  {saving ? <Loader2 size={15} className="animate-spin" /> : null}
+                  {editing ? "Salvar" : "Cadastrar"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

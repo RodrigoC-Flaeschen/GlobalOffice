@@ -1,0 +1,506 @@
+/*
+ * EscritoriosPage — CRUD de escritórios vinculados a uma empresa
+ * Rota: /cadastros/escritorios
+ * Lista os escritórios da empresa selecionada (padrão: empresa principal)
+ */
+
+import React, { useState, useEffect, useCallback, useMemo } from "react";
+import { Plus, Pencil, Trash2, Loader2, Building, X, Search, ChevronDown } from "lucide-react";
+import { inputCls, labelCls, maskCnpj, maskCep, maskPhone, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls, iconBtnCls } from '../../../styles/form';
+import { IdBadge } from '../../../components/common/IdBadge';
+import { api } from '../../../services/api';
+import { useToast } from '../../../hooks/useToast';
+import { usePagination } from '../../../hooks/usePagination';
+import { Toast } from '../../../components/common/Toast';
+import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
+import { Pagination } from '../../../components/common/Pagination';
+
+interface Empresa {
+  id: number;
+  razaoSocial: string;
+  fantasia?: string;
+  principal?: boolean;
+}
+
+interface Escritorio {
+  id: number | string;
+  escritorio: string;
+  empresaId?: number | null;
+  cnpj?: string;
+  telefone?: string;
+  email?: string;
+  cep?: string;
+  endereco?: string;
+  numero?: string;
+  complemento?: string;
+  bairro?: string;
+  cidade?: string;
+  uf?: string;
+  codMunicipio?: string;
+  inscricaoEstadual?: string;
+  inscricaoMunicipal?: string;
+  cnae?: string;
+}
+
+const emptyForm: Omit<Escritorio, "id"> = {
+  escritorio: "",
+  empresaId: null,
+  cnpj: "",
+  cep: "",
+  endereco: "",
+  numero: "",
+  complemento: "",
+  bairro: "",
+  cidade: "",
+  uf: "",
+  codMunicipio: "",
+  telefone: "",
+  email: "",
+  inscricaoEstadual: "",
+  inscricaoMunicipal: "",
+  cnae: "",
+};
+
+const EscritoriosPage: React.FC = () => {
+  const [items, setItems] = useState<Escritorio[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<Escritorio | null>(null);
+  const [form, setForm] = useState<Omit<Escritorio, "id">>(emptyForm);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [busca, setBusca] = useState("");
+  const [cepLoading, setCepLoading] = useState(false);
+  const [empresas, setEmpresas] = useState<Empresa[]>([]);
+  const [empresaSelecionada, setEmpresaSelecionada] = useState<Empresa | null>(null);
+  const { toast, showToast } = useToast();
+  const [confirmDialog, setConfirmDialog] = useState<{ open: boolean; label: string; onConfirm: () => void }>({
+    open: false, label: "", onConfirm: () => {},
+  });
+
+  useEffect(() => {
+    const loadEmpresas = async () => {
+      try {
+        const res = await api.get('/v1/empresas');
+        const lista: Empresa[] = Array.isArray(res.data) ? res.data : res.data.data || [];
+        setEmpresas(lista);
+        const principal = lista.find(e => e.principal) || lista[0] || null;
+        setEmpresaSelecionada(principal);
+      } catch {
+        setEmpresas([]);
+      }
+    };
+    loadEmpresas();
+  }, []);
+
+  const itensFiltrados = useMemo(() => {
+    if (!busca.trim()) return items;
+    const q = busca.toLowerCase();
+    const qDigits = busca.replace(/\D/g, '');
+    return items.filter(item => {
+      const textoMatch = [item.escritorio].some(v => String(v ?? '').toLowerCase().includes(q));
+      const digitosMatch = qDigits.length > 0 && [item.cnpj, item.telefone]
+        .some(v => String(v ?? '').replace(/\D/g, '').includes(qDigits));
+      return textoMatch || digitosMatch;
+    });
+  }, [items, busca]);
+
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(itensFiltrados);
+
+  const load = useCallback(async (empresaId?: number) => {
+    setLoading(true);
+    try {
+      const url = empresaId ? `/v1/escritorios?empresaId=${empresaId}` : '/v1/escritorios';
+      const res = await api.get(url);
+      setItems(Array.isArray(res.data) ? res.data : res.data.data || []);
+    } catch {
+      setItems([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (empresaSelecionada) load(empresaSelecionada.id);
+  }, [load, empresaSelecionada]);
+
+  const setField = (field: keyof typeof emptyForm) => (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+  ) => setForm((prev) => ({ ...prev, [field]: e.target.value }));
+
+  const buscarCep = async (cep: string) => {
+    const digits = cep.replace(/\D/g, '');
+    if (digits.length !== 8) return;
+    setCepLoading(true);
+    try {
+      const res = await fetch(`https://viacep.com.br/ws/${digits}/json/`);
+      if (res.ok) {
+        const data = await res.json();
+        if (!data.erro) {
+          setForm((prev) => ({
+            ...prev,
+            endereco: data.logradouro || prev.endereco,
+            bairro: data.bairro || prev.bairro,
+            cidade: data.localidade || prev.cidade,
+            uf: data.uf || prev.uf,
+            codMunicipio: data.ibge || prev.codMunicipio,
+          }));
+        }
+      }
+    } catch { /* silently ignore */ }
+    finally { setCepLoading(false); }
+  };
+
+  const openCreate = () => {
+    setEditing(null);
+    setForm({ ...emptyForm, empresaId: empresaSelecionada?.id ?? null });
+    setFormError("");
+    setModalOpen(true);
+  };
+
+  const openEdit = (item: Escritorio) => {
+    setEditing(item);
+    setForm({ ...emptyForm, ...item });
+    setFormError("");
+    setModalOpen(true);
+  };
+
+  const closeModal = () => {
+    setModalOpen(false);
+    setEditing(null);
+    setFormError("");
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.escritorio.trim()) {
+      setFormError("Nome do escritório é obrigatório.");
+      return;
+    }
+    setSaving(true);
+    setFormError("");
+    try {
+      const payload = { ...form, empresaId: empresaSelecionada?.id ?? null };
+      if (editing) {
+        await api.put(`/v1/escritorios/${editing.id}`, payload);
+      } else {
+        await api.post('/v1/escritorios', payload);
+      }
+      closeModal();
+      if (empresaSelecionada) load(empresaSelecionada.id);
+      showToast('success', editing ? 'Escritório alterado com sucesso!' : 'Escritório cadastrado com sucesso!');
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || "Erro ao salvar. Tente novamente.";
+      setFormError(msg);
+      showToast('error', msg);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = (item: Escritorio) => {
+    setConfirmDialog({
+      open: true,
+      label: item.escritorio,
+      onConfirm: async () => {
+        setConfirmDialog((prev) => ({ ...prev, open: false }));
+        try {
+          await api.delete(`/v1/escritorios/${item.id}`);
+          if (empresaSelecionada) load(empresaSelecionada.id);
+          showToast('success', `"${item.escritorio}" excluído com sucesso!`);
+        } catch {
+          showToast('error', 'Erro ao excluir. Tente novamente.');
+        }
+      },
+    });
+  };
+
+  const nomeEmpresa = (e: Empresa) => e.razaoSocial;
+
+  return (
+    <div>
+      {toast && <Toast type={toast.type} msg={toast.msg} />}
+      <ConfirmDialog
+        open={confirmDialog.open}
+        message={`Tem certeza que deseja excluir "${confirmDialog.label}"? Esta ação não pode ser desfeita.`}
+        onConfirm={confirmDialog.onConfirm}
+        onCancel={() => setConfirmDialog((prev) => ({ ...prev, open: false }))}
+      />
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-xl font-bold text-gray-800 dark:text-white">Escritórios</h1>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
+            {items.length} escritório(s) cadastrado(s)
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          {/* Seletor de empresa — sempre visível */}
+          <div className="flex flex-col items-end gap-0.5">
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-brand-600 dark:text-brand-400">
+              Empresa
+            </span>
+            {empresas.length > 0 ? (
+              <div className="relative">
+                <Building size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-brand-500 pointer-events-none" />
+                <select
+                  value={empresaSelecionada?.id ?? ''}
+                  onChange={e => {
+                    const found = empresas.find(emp => emp.id === Number(e.target.value));
+                    setEmpresaSelecionada(found || null);
+                  }}
+                  className="pl-7 pr-7 py-2 text-sm font-medium border-2 border-brand-400 dark:border-brand-600 rounded-xl bg-white dark:bg-gray-800 text-brand-700 dark:text-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500 appearance-none cursor-pointer shadow-sm"
+                >
+                  {empresas.map(emp => (
+                    <option key={emp.id} value={emp.id}>
+                      {nomeEmpresa(emp)}{emp.principal ? ' ★' : ''}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown size={12} className="absolute right-2 top-1/2 -translate-y-1/2 text-brand-500 pointer-events-none" />
+              </div>
+            ) : (
+              <a
+                href="/cadastros/empresas"
+                className="flex items-center gap-1.5 px-3 py-2 text-sm border-2 border-dashed border-brand-400 dark:border-brand-600 rounded-xl text-brand-600 dark:text-brand-400 hover:bg-brand-50 dark:hover:bg-brand-900/20 transition"
+              >
+                <Building size={14} />
+                Cadastrar empresa primeiro
+              </a>
+            )}
+          </div>
+          <button
+            onClick={empresaSelecionada ? openCreate : () => showToast("error", "Selecione uma empresa antes de cadastrar um escritório.")}
+            disabled={!empresaSelecionada}
+            title={!empresaSelecionada ? "Selecione uma empresa primeiro" : undefined}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition text-sm font-medium ${empresaSelecionada ? "bg-brand-600 hover:bg-brand-700 text-white cursor-pointer" : "bg-gray-300 dark:bg-gray-700 text-gray-400 dark:text-gray-500 cursor-not-allowed"}`}
+          >
+            <Plus size={16} />
+            Novo
+          </button>
+        </div>
+      </div>
+
+      {/* Busca rápida */}
+      <div className="mb-4 relative">
+        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+        <input
+          type="text"
+          placeholder="Pesquisar em todos os campos..."
+          value={busca}
+          onChange={(e) => setBusca(e.target.value)}
+          className="w-full pl-9 pr-8 py-2.5 text-sm border border-gray-200 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
+        />
+        {busca && (
+          <button onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+            <X size={13} />
+          </button>
+        )}
+      </div>
+
+      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
+        {loading ? (
+          <div className="flex items-center justify-center py-16">
+            <Loader2 className="animate-spin text-gray-400" size={32} />
+          </div>
+        ) : items.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
+            <Building size={48} className="mb-4" />
+            <p className="text-lg font-medium">Nenhum escritório cadastrado</p>
+            <p className="text-sm mt-1">
+              {empresaSelecionada
+                ? `Nenhum escritório encontrado para ${nomeEmpresa(empresaSelecionada)}`
+                : 'Clique em "Novo" para adicionar'}
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-gray-50 dark:bg-gray-700">
+                <tr>
+                  {["Nome do Escritório", "CNPJ", "Telefone", "Id", "Ações"].map((h) => (
+                    <th key={h} className={h === "Id" ? thIdCls : h === "Ações" ? thAcoesCls : "px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-left"}>
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+                {paginatedItems.map((item) => (
+                  <tr key={item.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition">
+                    <td className="px-3 py-3 text-sm font-medium text-gray-800 dark:text-white">{item.escritorio}</td>
+                    <td className="px-3 py-3 text-sm text-gray-500 dark:text-gray-400">{item.cnpj || "—"}</td>
+                    <td className="px-3 py-3 text-sm text-gray-500 dark:text-gray-400">{item.telefone || "—"}</td>
+                    <td className={tdIdCls}><IdBadge id={item.id} /></td>
+                    <td className={tdAcoesCls}>
+                      <div className="flex items-center justify-end gap-2">
+                        <button onClick={() => openEdit(item)} className={iconBtnCls} title="Editar">
+                          <Pencil size={15} />
+                        </button>
+                        <button onClick={() => handleDelete(item)} className={iconBtnCls} title="Excluir">
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <Pagination page={page} totalPages={totalPages} total={total} pageSize={pageSize} onPageChange={setPage} />
+          </div>
+        )}
+      </div>
+
+      {/* Modal */}
+      {modalOpen && (
+        <div className="fixed inset-0 bg-black/50 z-[999999] flex items-start justify-center pt-14 px-4 pb-4 overflow-y-auto">
+          <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-2xl shadow-xl">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700">
+              <div>
+                <h2 className="text-lg font-semibold text-gray-800 dark:text-white">
+                  {editing ? "Editar Escritório" : "Novo Escritório"}
+                </h2>
+                {empresaSelecionada && (
+                  <p className="text-xs text-gray-400 mt-0.5">{nomeEmpresa(empresaSelecionada)}</p>
+                )}
+              </div>
+              <button onClick={closeModal} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+                <X size={20} />
+              </button>
+            </div>
+            <form onSubmit={handleSave} className="p-6 space-y-4">
+              {formError && (
+                <div className="bg-red-50 dark:bg-red-900/20 text-red-600 text-sm rounded-xl p-3">{formError}</div>
+              )}
+
+              {/* Nome */}
+              <div>
+                <label className={labelCls}>Nome do Escritório *</label>
+                <input required value={form.escritorio} onChange={setField("escritorio")} placeholder="Nome do escritório" className={inputCls} />
+              </div>
+
+              {/* CNPJ | Inscrição Estadual | Inscrição Municipal */}
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className={labelCls}>CNPJ</label>
+                  <input
+                    value={form.cnpj || ''}
+                    onChange={(e) => setForm((p) => ({ ...p, cnpj: maskCnpj(e.target.value) }))}
+                    placeholder="00.000.000/0000-00"
+                    className={inputCls}
+                  />
+                </div>
+                <div>
+                  <label className={labelCls}>Inscrição Estadual</label>
+                  <input value={form.inscricaoEstadual || ''} onChange={setField("inscricaoEstadual")} className={inputCls} />
+                </div>
+                <div>
+                  <label className={labelCls}>Inscrição Municipal</label>
+                  <input value={form.inscricaoMunicipal || ''} onChange={setField("inscricaoMunicipal")} className={inputCls} />
+                </div>
+              </div>
+
+              {/* CEP | Endereço | Número */}
+              <div className="grid grid-cols-12 gap-3">
+                <div className="col-span-2">
+                  <label className={labelCls}>
+                    CEP {cepLoading && <span className="text-brand-500 normal-case text-[9px]">buscando...</span>}
+                  </label>
+                  <input
+                    value={form.cep || ''}
+                    onChange={(e) => {
+                      const masked = maskCep(e.target.value);
+                      setForm((p) => ({ ...p, cep: masked }));
+                    }}
+                    onBlur={(e) => buscarCep(e.target.value)}
+                    placeholder="00000-000"
+                    maxLength={9}
+                    className={inputCls}
+                  />
+                </div>
+                <div className="col-span-8">
+                  <label className={labelCls}>Endereço</label>
+                  <input value={form.endereco || ''} onChange={setField("endereco")} placeholder="Rua, Av., etc." className={inputCls} />
+                </div>
+                <div className="col-span-2">
+                  <label className={labelCls}>Número</label>
+                  <input value={form.numero || ''} onChange={setField("numero")} className={inputCls} />
+                </div>
+              </div>
+
+              {/* Complemento | Bairro */}
+              <div className="grid grid-cols-12 gap-3">
+                <div className="col-span-7">
+                  <label className={labelCls}>Complemento</label>
+                  <input value={form.complemento || ''} onChange={setField("complemento")} className={inputCls} />
+                </div>
+                <div className="col-span-5">
+                  <label className={labelCls}>Bairro</label>
+                  <input value={form.bairro || ''} onChange={setField("bairro")} className={inputCls} />
+                </div>
+              </div>
+
+              {/* UF | Cidade | Código do Município | CNAE */}
+              <div className="grid grid-cols-12 gap-3">
+                <div className="col-span-2">
+                  <label className={labelCls}>UF</label>
+                  <input value={form.uf || ''} onChange={setField("uf")} placeholder="DF" maxLength={2} className={inputCls} />
+                </div>
+                <div className="col-span-4">
+                  <label className={labelCls}>Cidade</label>
+                  <input value={form.cidade || ''} onChange={setField("cidade")} className={inputCls} />
+                </div>
+                <div className="col-span-3">
+                  <label className={labelCls}>Código do Município</label>
+                  <input value={form.codMunicipio || ''} onChange={setField("codMunicipio")} className={inputCls} />
+                </div>
+                <div className="col-span-3">
+                  <div className="flex items-center gap-1 mb-1">
+                    <label className={labelCls} style={{ marginBottom: 0 }}>CNAE</label>
+                    <a
+                      href="https://cnae.ibge.gov.br/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="Consultar tabela CNAE no IBGE"
+                      className="flex items-center justify-center w-4 h-4 rounded-full bg-brand-500 text-white text-[10px] font-bold leading-none hover:bg-brand-700 transition"
+                    >
+                      ?
+                    </a>
+                  </div>
+                  <input value={form.cnae || ''} onChange={setField("cnae")} placeholder="0000-0/00" className={inputCls} />
+                </div>
+              </div>
+
+              {/* Telefone | eMail */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className={labelCls}>Telefone</label>
+                  <input
+                    value={form.telefone || ''}
+                    onChange={(e) => setForm((p) => ({ ...p, telefone: maskPhone(e.target.value) }))}
+                    placeholder="(61) 99999-9999"
+                    className={inputCls}
+                  />
+                </div>
+                <div>
+                  <label className={labelCls}>eMail</label>
+                  <input type="email" value={form.email || ''} onChange={setField("email")} placeholder="email@escritorio.com" className={inputCls} />
+                </div>
+              </div>
+              <div className="flex gap-3 pt-2">
+                <button type="button" onClick={closeModal} className="flex-1 py-2.5 border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition text-sm font-medium">
+                  Cancelar
+                </button>
+                <button type="submit" disabled={saving} className="flex-1 py-2.5 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium flex items-center justify-center gap-2">
+                  {saving && <Loader2 size={16} className="animate-spin" />}
+                  Salvar
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default EscritoriosPage;

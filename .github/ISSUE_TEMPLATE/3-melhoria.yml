@@ -1,0 +1,29 @@
+name: "🔧 Melhoria / ajuste"
+description: Ajustar algo que já existe (texto, campo, layout, desempenho)
+title: "[Melhoria] "
+labels: ["melhoria", "triagem"]
+body:
+  - type: input
+    id: tela
+    attributes:
+      label: Tela ou rotina
+      placeholder: "Ex.: Administrativo > Controladoria > Quadro Kanban"
+    validations:
+      required: true
+  - type: textarea
+    id: hoje
+    attributes:
+      label: Como é hoje
+    validations:
+      required: true
+  - type: textarea
+    id: desejado
+    attributes:
+      label: Como deveria ser
+    validations:
+      required: true
+  - type: dropdown
+    id: prioridade
+    attributes:
+      label: Prioridade
+      options: ["Alta", "Média", "Baixa"]

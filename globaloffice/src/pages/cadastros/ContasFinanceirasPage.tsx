@@ -1,0 +1,332 @@
+/*
+ * ContasFinanceirasPage — CRUD de contas financeiras (bancos, caixas).
+ * Rota: /cadastros/contas-financeiras
+ * Colunas: Conta (descrição) | Banco | Agência | Nº Conta | Saldo Inicial | Id | Ações
+ */
+import { useState, useEffect, useMemo, useCallback } from "react";
+import { Plus, Pencil, Trash2, Loader2, Search, X, Wallet } from "lucide-react";
+import {
+  inputCls, labelCls, selectCls, btnPrimaryCls, btnSecondaryCls, iconBtnCls,
+  modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
+  thCls, tdCls, trRowCls, tableCardCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
+  searchInputCls,
+} from "../../styles/form";
+import { api } from "../../services/api";
+import { useToast } from "../../hooks/useToast";
+import { usePagination } from "../../hooks/usePagination";
+import { useConfirmDialog } from "../../hooks/useConfirmDialog";
+import { Toast } from "../../components/common/Toast";
+import { ConfirmDialog } from "../../components/common/ConfirmDialog";
+import { Pagination } from "../../components/common/Pagination";
+import { IdBadge } from "../../components/common/IdBadge";
+
+interface ContaFinanceira {
+  id: number;
+  descricao: string;
+  banco: string | null;
+  agencia: string | null;
+  numeroConta: string | null;
+  saldoInicial: number | null;
+  saldoAtual: number | null;
+  dataSaldoInicial: string | null;
+  tipo: string | null;
+  classificacao: string | null;
+  contaMaeId: number | null;
+  numeroBanco: string | null;
+  codigoContabil: string | null;
+}
+
+const empty = () => ({
+  descricao: "",
+  classificacao: "",
+  contaMaeId: "",
+  tipo: "",
+  saldoInicial: "0,00",
+  numeroBanco: "",
+  banco: "",
+  agencia: "",
+  numeroConta: "",
+  codigoContabil: "",
+  dataSaldoInicial: "",
+});
+
+const TIPOS = ["Banco", "Caixa"];
+const CLASSIFICACOES = ["Conta Título", "Conta Movimento"];
+
+export default function ContasFinanceirasPage() {
+  const [items, setItems] = useState<ContaFinanceira[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<ContaFinanceira | null>(null);
+  const [form, setForm] = useState(empty());
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [busca, setBusca] = useState("");
+  const { toast, showToast } = useToast();
+  const { dialog, askConfirm, closeDialog } = useConfirmDialog();
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await api.get("/v1/cadastros/contas-financeiras");
+      setItems(Array.isArray(res.data) ? res.data : res.data.data ?? []);
+    } catch {
+      setItems([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const filtered = useMemo(() => {
+    if (!busca.trim()) return items;
+    const q = busca.toLowerCase();
+    return items.filter(i =>
+      i.descricao.toLowerCase().includes(q) ||
+      (i.banco ?? "").toLowerCase().includes(q) ||
+      (i.numeroConta ?? "").toLowerCase().includes(q) ||
+      String(i.id).includes(q)
+    );
+  }, [items, busca]);
+
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+
+  const openNew = () => { setEditing(null); setForm(empty()); setFormError(""); setModalOpen(true); };
+  const openEdit = (item: ContaFinanceira) => {
+    setEditing(item);
+    const keys = Object.keys(empty()) as Array<keyof ReturnType<typeof empty>>;
+    const picked = keys.reduce((acc, key) => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (acc as any)[key] = (item as any)[key] != null ? String((item as any)[key]) : (empty() as any)[key];
+      return acc;
+    }, empty());
+    if (item.saldoInicial != null) {
+      picked.saldoInicial = Number(item.saldoInicial).toFixed(2).replace(".", ",");
+    }
+    setForm(picked);
+    setFormError(""); setModalOpen(true);
+  };
+  const closeModal = () => setModalOpen(false);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.descricao.trim()) { setFormError("Descrição é obrigatória."); return; }
+    setSaving(true); setFormError("");
+    try {
+      const saldoStr = form.saldoInicial.replace(/\./g, "").replace(",", ".");
+      const payload = {
+        descricao: form.descricao.trim(),
+        classificacao: form.classificacao || null,
+        contaMaeId: form.contaMaeId ? Number(form.contaMaeId) : null,
+        tipo: form.tipo || null,
+        saldoInicial: saldoStr !== "" ? parseFloat(saldoStr) : null,
+        numeroBanco: form.numeroBanco || null,
+        banco: form.banco || null,
+        agencia: form.agencia || null,
+        numeroConta: form.numeroConta || null,
+        codigoContabil: form.codigoContabil || null,
+        dataSaldoInicial: form.dataSaldoInicial || null,
+      };
+      if (editing) {
+        await api.put(`/v1/cadastros/contas-financeiras/${editing.id}`, payload);
+        showToast("success", "Conta atualizada com sucesso!");
+      } else {
+        await api.post("/v1/cadastros/contas-financeiras", payload);
+        showToast("success", "Conta cadastrada com sucesso!");
+      }
+      closeModal(); load();
+    } catch (err: any) {
+      const msg = err?.response?.data?.message ?? "Erro ao salvar.";
+      setFormError(Array.isArray(msg) ? msg.join(", ") : msg);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = (item: ContaFinanceira) => {
+    askConfirm({
+      message: `Excluir conta "${item.descricao}"?`,
+      onConfirm: async () => {
+        closeDialog();
+        try {
+          await api.delete(`/v1/cadastros/contas-financeiras/${item.id}`);
+          showToast("success", "Conta excluída com sucesso!");
+          load();
+        } catch {
+          showToast("error", "Erro ao excluir. Tente novamente.");
+        }
+      },
+    });
+  };
+
+  const f = (field: keyof ReturnType<typeof empty>) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+    setForm(prev => ({ ...prev, [field]: e.target.value }));
+
+  const fmtVal = (v: number | null) => v != null ? `R$ ${Number(v).toFixed(2).replace(".", ",")}` : "—";
+
+  return (
+    <div className="space-y-4">
+      {toast && <Toast type={toast.type} msg={toast.msg} />}
+      <ConfirmDialog open={dialog.open} title={dialog.title} message={dialog.message} confirmLabel={dialog.confirmLabel} variant={dialog.variant} onConfirm={dialog.onConfirm} onCancel={closeDialog} />
+
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-800 dark:text-white">Contas Financeiras</h1>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{items.length} {items.length === 1 ? "registro" : "registros"}</p>
+        </div>
+        <button onClick={openNew} className={btnPrimaryCls}><Plus size={16} /> Novo</button>
+      </div>
+
+      <div className="relative">
+        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+        <input type="text" placeholder="Pesquisar por descrição, banco ou número da conta..." value={busca} onChange={e => setBusca(e.target.value)} className={searchInputCls} />
+        {busca && <button onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X size={13} /></button>}
+      </div>
+
+      <div className={tableCardCls}>
+        {loading ? (
+          <div className="flex items-center justify-center py-16"><Loader2 className="animate-spin text-gray-400" size={32} /></div>
+        ) : items.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Wallet size={48} className="mb-4" /><p className="text-lg font-medium">Nenhuma conta cadastrada</p></div>
+        ) : filtered.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Search size={48} className="mb-4" /><p>Nenhum resultado para "{busca}"</p></div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-gray-50 dark:bg-gray-700">
+                <tr>
+                  <th className={thCls}>Nome da Conta</th>
+                  <th className={thCls}>Conta Banco</th>
+                  <th className={thCls}>Agência</th>
+                  <th className={thCls}>Conta Corrente</th>
+                  <th className={thCls}>Banco</th>
+                  <th className={thCls}>Saldo de Abertura</th>
+                  <th className={thCls}>Saldo Atual</th>
+                  <th className={thIdCls}>ID</th>
+                  <th className={thAcoesCls}>Ações</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+                {paginatedItems.map(item => (
+                  <tr key={item.id} className={trRowCls}>
+                    <td className={`${tdCls} font-medium text-gray-800 dark:text-white`}>{item.descricao}</td>
+                    <td className={tdCls}>{item.numeroBanco ?? "—"}</td>
+                    <td className={tdCls}>{item.agencia ?? "—"}</td>
+                    <td className={tdCls}>{item.numeroConta ?? "—"}</td>
+                    <td className={tdCls}>{item.banco ?? "—"}</td>
+                    <td className={tdCls}>{fmtVal(item.saldoInicial)}</td>
+                    <td className={tdCls}>{fmtVal(item.saldoAtual)}</td>
+                    <td className={tdIdCls}><IdBadge id={item.id} /></td>
+                    <td className={tdAcoesCls}>
+                      <div className="flex items-center justify-center gap-1">
+                        <button onClick={() => openEdit(item)} className={iconBtnCls} title="Editar"><Pencil size={15} /></button>
+                        <button onClick={() => handleDelete(item)} className={iconBtnCls} title="Excluir"><Trash2 size={15} /></button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <Pagination page={page} totalPages={totalPages} total={total} pageSize={pageSize} onPageChange={setPage} />
+          </div>
+        )}
+      </div>
+
+      {modalOpen && (
+        <div className={modalOverlayCls}>
+          <div className={modalBoxCls} style={{ width: "min(96vw, 800px)" }}>
+            <div className={modalHeaderCls}>
+              <h2 className={modalTitleCls}>{editing ? "Editar Conta Financeira" : "Nova Conta Financeira"}</h2>
+              <button onClick={closeModal} className={iconBtnCls}><X size={18} /></button>
+            </div>
+            <form onSubmit={handleSave}>
+              <div className="p-6 space-y-3">
+                {/* Linha 1: Nome da conta | Classificação | Conta mãe */}
+                <div className="flex gap-3">
+                  <div className="flex-1">
+                    <label className={labelCls}>Nome da conta *</label>
+                    <input autoFocus value={form.descricao} onChange={f("descricao")} placeholder="Ex: Conta Corrente Bradesco" className={inputCls} />
+                  </div>
+                  <div className="w-44">
+                    <label className={labelCls}>Classificação</label>
+                    <select value={form.classificacao} onChange={f("classificacao")} className={selectCls}>
+                      <option value="">— Selecione —</option>
+                      {CLASSIFICACOES.map(c => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                  </div>
+                  <div className="w-48">
+                    <label className={labelCls}>Conta mãe</label>
+                    <select value={form.contaMaeId} onChange={f("contaMaeId")} className={selectCls}>
+                      <option value="">— Selecione —</option>
+                      {items.filter(i => !editing || i.id !== editing.id).map(i => (
+                        <option key={i.id} value={String(i.id)}>{i.descricao}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                {/* Linha 2: Tipo | Saldo de abertura */}
+                <div className="flex gap-3">
+                  <div className="w-48">
+                    <label className={labelCls}>Tipo</label>
+                    <select value={form.tipo} onChange={f("tipo")} className={selectCls}>
+                      <option value="">— Selecione —</option>
+                      {TIPOS.map(t => <option key={t} value={t}>{t}</option>)}
+                    </select>
+                  </div>
+                  <div className="w-36">
+                    <label className={labelCls}>Saldo de abertura</label>
+                    <input
+                      value={form.saldoInicial}
+                      onChange={f("saldoInicial")}
+                      onBlur={e => {
+                        const v = parseFloat(e.target.value.replace(/\./g, "").replace(",", "."));
+                        if (!isNaN(v)) setForm(p => ({ ...p, saldoInicial: v.toFixed(2).replace(".", ",") }));
+                      }}
+                      placeholder="0,00"
+                      className={`${inputCls} text-right`}
+                    />
+                  </div>
+                </div>
+                {/* Linha 3: Número do Banco | Nome do Banco */}
+                <div className="flex gap-3">
+                  <div className="w-28">
+                    <label className={labelCls}>Número do Banco</label>
+                    <input value={form.numeroBanco} onChange={f("numeroBanco")} placeholder="Ex: 237" disabled={form.tipo !== "Banco"} className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`} />
+                  </div>
+                  <div className="flex-1">
+                    <label className={labelCls}>Nome do Banco</label>
+                    <input value={form.banco} onChange={f("banco")} placeholder="Ex: Bradesco" disabled={form.tipo !== "Banco"} className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`} />
+                  </div>
+                </div>
+                {/* Linha 4: Agência | Conta corrente | Código contábil */}
+                <div className="flex gap-3">
+                  <div className="flex-1">
+                    <label className={labelCls}>Agência</label>
+                    <input value={form.agencia} onChange={f("agencia")} placeholder="Ex: 0001" disabled={form.tipo !== "Banco"} className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`} />
+                  </div>
+                  <div className="flex-1">
+                    <label className={labelCls}>Conta corrente</label>
+                    <input value={form.numeroConta} onChange={f("numeroConta")} placeholder="Ex: 12345-6" disabled={form.tipo !== "Banco"} className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`} />
+                  </div>
+                  <div className="flex-1">
+                    <label className={labelCls}>Código contábil</label>
+                    <input value={form.codigoContabil} onChange={f("codigoContabil")} placeholder="Código contábil" className={inputCls} />
+                  </div>
+                </div>
+                {formError && <p className="text-xs text-red-500">{formError}</p>}
+              </div>
+              <div className={modalFooterCls}>
+                <button type="button" onClick={closeModal} className={btnSecondaryCls}>Cancelar</button>
+                <button type="submit" disabled={saving} className={btnPrimaryCls}>
+                  {saving ? <Loader2 size={15} className="animate-spin" /> : null}
+                  {editing ? "Salvar" : "Cadastrar"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,301 @@
+/*
+ * FormasPagamentoPage — CRUD de formas de pagamento.
+ * Rota: /cadastros/formas-pagamento
+ * Colunas: Descrição | Abreviatura | Nº Parcelas | Permite Desconto | Id | Ações
+ */
+import { useState, useEffect, useMemo, useCallback } from "react";
+import { Plus, Pencil, Trash2, Loader2, Search, X, CreditCard, Check } from "lucide-react";
+import {
+  inputCls, labelCls, btnPrimaryCls, btnSecondaryCls, iconBtnCls, checkboxCls, radioCls, checkLabelCls,
+  modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
+  thCls, tdCls, trRowCls, tableCardCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
+  searchInputCls,
+} from "../../styles/form";
+import { api } from "../../services/api";
+import { useToast } from "../../hooks/useToast";
+import { usePagination } from "../../hooks/usePagination";
+import { useConfirmDialog } from "../../hooks/useConfirmDialog";
+import { Toast } from "../../components/common/Toast";
+import { ConfirmDialog } from "../../components/common/ConfirmDialog";
+import { Pagination } from "../../components/common/Pagination";
+import { IdBadge } from "../../components/common/IdBadge";
+
+interface FormaPagamento {
+  id: number;
+  opcao: string | null;
+  permiteDesconto: boolean;
+  descricao: string;
+  abreviatura: string | null;
+  numParcelas: number | null;
+  pagamentoTodoDia: number | null;
+  intervaloParcelas: number | null;
+  prazoPrimeiraParcela: number | null;
+  modeloBoleto: string | null;
+}
+
+interface TabelaItem { id: number; descricao: string; }
+
+const empty = () => ({
+  opcao: "avista", permiteDesconto: false, descricao: "", abreviatura: "",
+  numParcelas: "0", pagamentoTodoDia: "0", intervaloParcelas: "0", prazoPrimeiraParcela: "0",
+  modeloBoleto: "",
+});
+
+export default function FormasPagamentoPage() {
+  const [items, setItems] = useState<FormaPagamento[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<FormaPagamento | null>(null);
+  const [form, setForm] = useState(empty());
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [busca, setBusca] = useState("");
+  const [modelosBoleto, setModelosBoleto] = useState<TabelaItem[]>([]);
+  const { toast, showToast } = useToast();
+  const { dialog, askConfirm, closeDialog } = useConfirmDialog();
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await api.get("/v1/cadastros/formas-pagamento");
+      setItems(Array.isArray(res.data) ? res.data : res.data.data ?? []);
+    } catch {
+      setItems([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const filtered = useMemo(() => {
+    if (!busca.trim()) return items;
+    const q = busca.toLowerCase();
+    return items.filter(i =>
+      i.descricao.toLowerCase().includes(q) ||
+      (i.abreviatura ?? "").toLowerCase().includes(q) ||
+      String(i.id).includes(q)
+    );
+  }, [items, busca]);
+
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+
+  const openNew = () => { setEditing(null); setForm(empty()); setFormError(""); setModalOpen(true); };
+  const openEdit = (item: FormaPagamento) => {
+    setEditing(item);
+    setForm({
+      opcao: item.opcao ?? "avista", permiteDesconto: item.permiteDesconto, descricao: item.descricao,
+      abreviatura: item.abreviatura ?? "", numParcelas: String(item.numParcelas ?? 0),
+      pagamentoTodoDia: String(item.pagamentoTodoDia ?? 0), intervaloParcelas: String(item.intervaloParcelas ?? 0),
+      prazoPrimeiraParcela: String(item.prazoPrimeiraParcela ?? 0),
+      modeloBoleto: item.modeloBoleto ?? "",
+    });
+    setFormError(""); setModalOpen(true);
+  };
+  const closeModal = () => setModalOpen(false);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.descricao.trim()) { setFormError("Descrição é obrigatória."); return; }
+    setSaving(true); setFormError("");
+    try {
+      const payload = {
+        opcao: form.opcao, permiteDesconto: form.permiteDesconto, descricao: form.descricao.trim(),
+        abreviatura: form.abreviatura || null, numParcelas: parseInt(form.numParcelas) || 0,
+        pagamentoTodoDia: parseInt(form.pagamentoTodoDia) || 0,
+        intervaloParcelas: parseInt(form.intervaloParcelas) || 0,
+        prazoPrimeiraParcela: parseInt(form.prazoPrimeiraParcela) || 0,
+        modeloBoleto: form.modeloBoleto || null,
+      };
+      if (editing) {
+        await api.put(`/v1/cadastros/formas-pagamento/${editing.id}`, payload);
+        showToast("success", "Forma de pagamento atualizada com sucesso!");
+      } else {
+        await api.post("/v1/cadastros/formas-pagamento", payload);
+        showToast("success", "Forma de pagamento cadastrada com sucesso!");
+      }
+      closeModal(); load();
+    } catch (err: any) {
+      const msg = err?.response?.data?.message ?? "Erro ao salvar.";
+      setFormError(Array.isArray(msg) ? msg.join(", ") : msg);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = (item: FormaPagamento) => {
+    askConfirm({
+      message: `Excluir forma de pagamento "${item.descricao}"?`,
+      onConfirm: async () => {
+        closeDialog();
+        try {
+          await api.delete(`/v1/cadastros/formas-pagamento/${item.id}`);
+          showToast("success", "Excluída com sucesso!");
+          load();
+        } catch {
+          showToast("error", "Erro ao excluir. Tente novamente.");
+        }
+      },
+    });
+  };
+
+  const f = (field: string) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setForm(prev => ({ ...prev, [field]: e.target.value }));
+
+  return (
+    <div className="space-y-4">
+      {toast && <Toast type={toast.type} msg={toast.msg} />}
+      <ConfirmDialog open={dialog.open} title={dialog.title} message={dialog.message} confirmLabel={dialog.confirmLabel} variant={dialog.variant} onConfirm={dialog.onConfirm} onCancel={closeDialog} />
+
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-800 dark:text-white">Formas de Pagamento</h1>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{items.length} {items.length === 1 ? "registro" : "registros"}</p>
+        </div>
+        <button onClick={openNew} className={btnPrimaryCls}><Plus size={16} /> Novo</button>
+      </div>
+
+      <div className="relative">
+        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+        <input type="text" placeholder="Pesquisar por descrição ou abreviatura..." value={busca} onChange={e => setBusca(e.target.value)} className={searchInputCls} />
+        {busca && <button onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X size={13} /></button>}
+      </div>
+
+      <div className={tableCardCls}>
+        {loading ? (
+          <div className="flex items-center justify-center py-16"><Loader2 className="animate-spin text-gray-400" size={32} /></div>
+        ) : items.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-16 text-gray-400"><CreditCard size={48} className="mb-4" /><p className="text-lg font-medium">Nenhuma forma de pagamento cadastrada</p></div>
+        ) : filtered.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Search size={48} className="mb-4" /><p>Nenhum resultado para "{busca}"</p></div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-gray-50 dark:bg-gray-700">
+                <tr>
+                  <th className={thCls}>Descrição</th>
+                  <th className={thCls}>Abreviatura</th>
+                  <th className={thCls}>Nº Parcelas</th>
+                  <th className={thCls}>Permite Desconto</th>
+                  <th className={thCls}>Intervalo Parcelas</th>
+                  <th className={thCls}>Pgto Todo Dia</th>
+                  <th className={thCls}>Prazo 1ª Parcela</th>
+                  <th className={thIdCls}>ID</th>
+                  <th className={thAcoesCls}>Ações</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+                {paginatedItems.map(item => (
+                  <tr key={item.id} className={trRowCls}>
+                    <td className={`${tdCls} font-medium text-gray-800 dark:text-white`}>{item.descricao}</td>
+                    <td className={tdCls}>{item.abreviatura ?? "—"}</td>
+                    <td className={tdCls}>{item.numParcelas ?? 0}</td>
+                    <td className={tdCls}>
+                      {item.permiteDesconto ? <span className="inline-flex items-center gap-1 text-green-600 dark:text-green-400"><Check size={13} /> Sim</span> : <span className="text-gray-400">Não</span>}
+                    </td>
+                    <td className={tdCls}>{item.intervaloParcelas ?? 0}</td>
+                    <td className={tdCls}>{item.pagamentoTodoDia ?? 0}</td>
+                    <td className={tdCls}>{item.prazoPrimeiraParcela ?? 0}</td>
+                    <td className={tdIdCls}><IdBadge id={item.id} /></td>
+                    <td className={tdAcoesCls}>
+                      <div className="flex items-center justify-center gap-1">
+                        <button onClick={() => openEdit(item)} className={iconBtnCls} title="Editar"><Pencil size={15} /></button>
+                        <button onClick={() => handleDelete(item)} className={iconBtnCls} title="Excluir"><Trash2 size={15} /></button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <Pagination page={page} totalPages={totalPages} total={total} pageSize={pageSize} onPageChange={setPage} />
+          </div>
+        )}
+      </div>
+
+      {modalOpen && (
+        <div className={modalOverlayCls}>
+          <div className={modalBoxCls}>
+            <div className={modalHeaderCls}>
+              <h2 className={modalTitleCls}>{editing ? "Editar Forma de Pagamento" : "Nova Forma de Pagamento"}</h2>
+              <button onClick={closeModal} className={iconBtnCls}><X size={18} /></button>
+            </div>
+            <form onSubmit={handleSave}>
+              <div className="p-6 space-y-4">
+                <div className="flex items-end gap-6 flex-wrap">
+                  <div className="flex flex-col gap-1">
+                    <label className={labelCls}>Pagamentos</label>
+                    <div className="flex items-center gap-4">
+                      <label className="flex items-center gap-2 cursor-pointer text-sm text-gray-700 dark:text-gray-300">
+                        <input type="radio" name="opcao" value="avista" checked={form.opcao === "avista"} onChange={f("opcao")} className={radioCls} /> À vista
+                      </label>
+                      <label className="flex items-center gap-2 cursor-pointer text-sm text-gray-700 dark:text-gray-300">
+                        <input type="radio" name="opcao" value="aprazo" checked={form.opcao === "aprazo"} onChange={f("opcao")} className={radioCls} /> A prazo
+                      </label>
+                    </div>
+                  </div>
+                  <label className={`${checkLabelCls} mb-0.5`}>
+                    <input type="checkbox" checked={form.permiteDesconto} onChange={e => setForm(prev => ({ ...prev, permiteDesconto: e.target.checked }))} className={checkboxCls} />
+                    Permite Desconto
+                  </label>
+                  <div className="flex flex-col gap-1 ml-auto">
+                    <label className={labelCls}>Modelo de Boleto</label>
+                    <select
+                      value={form.modeloBoleto}
+                      onChange={e => setForm(prev => ({ ...prev, modeloBoleto: e.target.value }))}
+                      className={`${inputCls} min-w-[180px]`}
+                    >
+                      <option value="">— Selecione —</option>
+                      {modelosBoleto.map(m => (
+                        <option key={m.id} value={m.descricao}>{m.descricao}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                <div className="space-y-3">
+                  {/* Linha: Descrição | Abreviatura */}
+                  <div className="flex gap-3">
+                    <div className="flex-1">
+                      <label className={labelCls}>Descrição *</label>
+                      <input value={form.descricao} onChange={f("descricao")} placeholder="Ex: Cartão de Crédito" className={inputCls} />
+                    </div>
+                    <div className="w-36">
+                      <label className={labelCls}>Abreviatura</label>
+                      <input value={form.abreviatura} onChange={f("abreviatura")} placeholder="Ex: CC" className={inputCls} />
+                    </div>
+                  </div>
+                  {/* Linha: 4 campos numéricos */}
+                  <div className="flex gap-3">
+                    <div className="flex-1">
+                      <label className={labelCls}>Nº Parcelas</label>
+                      <input type="text" inputMode="numeric" value={form.numParcelas} onChange={f("numParcelas")} className={inputCls} />
+                    </div>
+                    <div className="flex-1">
+                      <label className={labelCls}>Pagamento Todo Dia</label>
+                      <input type="text" inputMode="numeric" value={form.pagamentoTodoDia} onChange={f("pagamentoTodoDia")} className={inputCls} />
+                    </div>
+                    <div className="flex-1">
+                      <label className={labelCls}>Intervalo Parcelas (dias)</label>
+                      <input type="text" inputMode="numeric" value={form.intervaloParcelas} onChange={f("intervaloParcelas")} className={inputCls} />
+                    </div>
+                    <div className="flex-1">
+                      <label className={labelCls}>Prazo 1ª Parcela (dias)</label>
+                      <input type="text" inputMode="numeric" value={form.prazoPrimeiraParcela} onChange={f("prazoPrimeiraParcela")} className={inputCls} />
+                    </div>
+                  </div>
+                  {formError && <p className="text-xs text-red-500">{formError}</p>}
+                </div>
+              </div>
+              <div className={modalFooterCls}>
+                <button type="button" onClick={closeModal} className={btnSecondaryCls}>Cancelar</button>
+                <button type="submit" disabled={saving} className={btnPrimaryCls}>
+                  {saving ? <Loader2 size={15} className="animate-spin" /> : null}
+                  {editing ? "Salvar" : "Cadastrar"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

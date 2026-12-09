@@ -1,0 +1,581 @@
+import { useState, useEffect, useMemo, useCallback } from "react";
+import { Plus, Pencil, Trash2, Loader2, Search, X, Scale } from "lucide-react";
+import {
+  inputCls, labelCls, btnPrimaryCls, btnSecondaryCls, iconBtnCls,
+  modalOverlayCls, modalHeaderCls, modalTitleCls, modalFooterCls,
+  thCls, tdCls, trRowCls, tableCardCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
+  searchInputCls,
+  maskCpf, maskPhone, maskCep, maskCnpj,
+} from "../../styles/form";
+import { api } from "../../services/api";
+import { useToast } from "../../hooks/useToast";
+import { usePagination } from "../../hooks/usePagination";
+import { useConfirmDialog } from "../../hooks/useConfirmDialog";
+import { Toast } from "../../components/common/Toast";
+import { ConfirmDialog } from "../../components/common/ConfirmDialog";
+import { Pagination } from "../../components/common/Pagination";
+import { IdBadge } from "../../components/common/IdBadge";
+import { DateInput } from "../../components/ui/DateInput";
+
+interface AdvContrario {
+  id: number;
+  nome: string;
+  oab: string | null;
+  cpf: string | null;
+  rg: string | null;
+  pessCep: string | null;
+  pessEndereco: string | null;
+  pessNumero: string | null;
+  pessBairro: string | null;
+  pessCidade: string | null;
+  pessUf: string | null;
+  pessEmail: string | null;
+  pessTelefone: string | null;
+  pessCelular: string | null;
+  pessDataNascimento: string | null;
+  commEscritorio: string | null;
+  commCnpj: string | null;
+  commCep: string | null;
+  commEndereco: string | null;
+  commNumero: string | null;
+  commBairro: string | null;
+  commCidade: string | null;
+  commUf: string | null;
+  commEmail: string | null;
+  commTelefone: string | null;
+  commCelular: string | null;
+  especialidade: string | null;
+  cidade: string | null;
+  telefone: string | null;
+  email: string | null;
+}
+
+interface TabelaItem { id: number; descricao: string; }
+
+type Aba = "principal" | "pessoal" | "comercial";
+
+const emptyForm = (): Omit<AdvContrario, "id"> => ({
+  nome: "", oab: "", cpf: "", rg: "",
+  pessCep: "", pessEndereco: "", pessNumero: "", pessBairro: "", pessCidade: "", pessUf: "",
+  pessEmail: "", pessTelefone: "", pessCelular: "", pessDataNascimento: "",
+  commEscritorio: "", commCnpj: "", commCep: "", commEndereco: "", commNumero: "",
+  commBairro: "", commCidade: "", commUf: "", commEmail: "", commTelefone: "", commCelular: "",
+  especialidade: "",
+  cidade: "", telefone: "", email: "",
+});
+
+async function buscaCep(cep: string) {
+  const raw = cep.replace(/\D/g, "");
+  if (raw.length !== 8) return null;
+  try {
+    const r = await fetch(`https://viacep.com.br/ws/${raw}/json/`);
+    const d = await r.json();
+    if (d.erro) return null;
+    return d;
+  } catch { return null; }
+}
+
+export default function AdvogadoContrarioPage() {
+  const [items, setItems] = useState<AdvContrario[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<AdvContrario | null>(null);
+  const [form, setForm] = useState(emptyForm());
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [busca, setBusca] = useState("");
+  const [aba, setAba] = useState<Aba>("principal");
+  const [especialidadesOpts, setEspecialidadesOpts] = useState<TabelaItem[]>([]);
+  const { toast, showToast } = useToast();
+  const { dialog, askConfirm, closeDialog } = useConfirmDialog();
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await api.get("/v1/cadastros/advogados-contrarios");
+      const data = res.data?.data?.data ?? res.data?.data ?? res.data ?? [];
+      setItems(Array.isArray(data) ? data : []);
+    } catch {
+      setItems([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+    api.get("/v1/tabelas/especialidades-advogados").then(r => {
+      const d = r.data?.data?.data ?? r.data?.data ?? r.data ?? [];
+      setEspecialidadesOpts(Array.isArray(d) ? d : []);
+    }).catch(() => {});
+  }, [load]);
+
+  const filtered = useMemo(() => {
+    if (!busca.trim()) return items;
+    const q = busca.toLowerCase();
+    return items.filter(i =>
+      i.nome.toLowerCase().includes(q) ||
+      (i.oab ?? "").toLowerCase().includes(q) ||
+      (i.cpf ?? "").toLowerCase().includes(q) ||
+      (i.pessCidade ?? i.cidade ?? "").toLowerCase().includes(q) ||
+      String(i.id).includes(q)
+    );
+  }, [items, busca]);
+
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+
+  const setF = (field: keyof typeof form) =>
+    (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+      setForm(prev => ({ ...prev, [field]: e.target.value }));
+
+  const setMasked = (field: keyof typeof form, mask: (v: string) => string) =>
+    (e: React.ChangeEvent<HTMLInputElement>) =>
+      setForm(prev => ({ ...prev, [field]: mask(e.target.value) }));
+
+  const openNew = () => {
+    setEditing(null);
+    setForm(emptyForm());
+    setFormError("");
+    setAba("principal");
+    setModalOpen(true);
+  };
+
+  const openEdit = (item: AdvContrario) => {
+    setEditing(item);
+    setForm({
+      nome: item.nome ?? "",
+      oab: item.oab ?? "",
+      cpf: item.cpf ?? "",
+      rg: item.rg ?? "",
+      pessCep: item.pessCep ?? "",
+      pessEndereco: item.pessEndereco ?? "",
+      pessNumero: item.pessNumero ?? "",
+      pessBairro: item.pessBairro ?? "",
+      pessCidade: item.pessCidade ?? "",
+      pessUf: item.pessUf ?? "",
+      pessEmail: item.pessEmail ?? "",
+      pessTelefone: item.pessTelefone ?? "",
+      pessCelular: item.pessCelular ?? "",
+      pessDataNascimento: item.pessDataNascimento ?? "",
+      commEscritorio: item.commEscritorio ?? "",
+      commCnpj: item.commCnpj ?? "",
+      commCep: item.commCep ?? "",
+      commEndereco: item.commEndereco ?? "",
+      commNumero: item.commNumero ?? "",
+      commBairro: item.commBairro ?? "",
+      commCidade: item.commCidade ?? "",
+      commUf: item.commUf ?? "",
+      commEmail: item.commEmail ?? "",
+      commTelefone: item.commTelefone ?? "",
+      commCelular: item.commCelular ?? "",
+      especialidade: item.especialidade ?? "",
+      cidade: item.cidade ?? "",
+      telefone: item.telefone ?? "",
+      email: item.email ?? "",
+    });
+    setFormError("");
+    setAba("principal");
+    setModalOpen(true);
+  };
+
+  const closeModal = () => setModalOpen(false);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.nome.trim()) { setFormError("Nome é obrigatório."); setAba("principal"); return; }
+    setSaving(true); setFormError("");
+    try {
+      const payload = {
+        ...form,
+        nome: form.nome.trim(),
+        pessDataNascimento: form.pessDataNascimento || null,
+        oab: form.oab || null,
+        cpf: form.cpf || null,
+        rg: form.rg || null,
+        especialidade: form.especialidade || null,
+      };
+      if (editing) {
+        await api.put(`/v1/cadastros/advogados-contrarios/${editing.id}`, payload);
+        showToast("success", "Registro atualizado com sucesso!");
+      } else {
+        await api.post("/v1/cadastros/advogados-contrarios", payload);
+        showToast("success", "Registro cadastrado com sucesso!");
+      }
+      closeModal(); load();
+    } catch (err: any) {
+      const msg = err?.response?.data?.message ?? "Erro ao salvar.";
+      setFormError(Array.isArray(msg) ? msg.join(", ") : msg);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = (item: AdvContrario) => {
+    askConfirm({
+      message: `Excluir "${item.nome}"?`,
+      onConfirm: async () => {
+        closeDialog();
+        try {
+          await api.delete(`/v1/cadastros/advogados-contrarios/${item.id}`);
+          showToast("success", "Registro excluído com sucesso!");
+          load();
+        } catch {
+          showToast("error", "Erro ao excluir. Tente novamente.");
+        }
+      },
+    });
+  };
+
+  const handlePessCepBlur = async () => {
+    const d = await buscaCep(form.pessCep ?? "");
+    if (d) setForm(prev => ({
+      ...prev,
+      pessEndereco: d.logradouro ?? prev.pessEndereco,
+      pessBairro: d.bairro ?? prev.pessBairro,
+      pessCidade: d.localidade ?? prev.pessCidade,
+      pessUf: d.uf ?? prev.pessUf,
+    }));
+  };
+
+  const handleCommCepBlur = async () => {
+    const d = await buscaCep(form.commCep ?? "");
+    if (d) setForm(prev => ({
+      ...prev,
+      commEndereco: d.logradouro ?? prev.commEndereco,
+      commBairro: d.bairro ?? prev.commBairro,
+      commCidade: d.localidade ?? prev.commCidade,
+      commUf: d.uf ?? prev.commUf,
+    }));
+  };
+
+  const abaCls = (a: Aba) =>
+    `px-4 py-2 text-sm font-medium border-b-2 transition-colors ${aba === a
+      ? "border-brand-600 text-brand-600"
+      : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"}`;
+
+  return (
+    <div className="space-y-4">
+      {toast && <Toast type={toast.type} msg={toast.msg} />}
+      <ConfirmDialog open={dialog.open} title={dialog.title} message={dialog.message} confirmLabel={dialog.confirmLabel} variant={dialog.variant} onConfirm={dialog.onConfirm} onCancel={closeDialog} />
+
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-800 dark:text-white">Advogado Contrário</h1>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{items.length} {items.length === 1 ? "registro" : "registros"}</p>
+        </div>
+        <button onClick={openNew} className={btnPrimaryCls}><Plus size={16} /> Novo</button>
+      </div>
+
+      <div className="relative">
+        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+        <input type="text" placeholder="Pesquisar por nome, OAB, CPF, cidade..." value={busca} onChange={e => setBusca(e.target.value)} className={searchInputCls} />
+        {busca && <button onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X size={13} /></button>}
+      </div>
+
+      <div className={tableCardCls}>
+        {loading ? (
+          <div className="flex items-center justify-center py-16"><Loader2 className="animate-spin text-gray-400" size={32} /></div>
+        ) : items.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Scale size={48} className="mb-4" /><p className="text-lg font-medium">Nenhum registro cadastrado</p></div>
+        ) : filtered.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Search size={48} className="mb-4" /><p>Nenhum resultado para "{busca}"</p></div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-gray-50 dark:bg-gray-700">
+                <tr>
+                  <th className={thCls}>Nome</th>
+                  <th className={thCls}>OAB</th>
+                  <th className={thCls}>Celular</th>
+                  <th className={thCls}>Email</th>
+                  <th className={thIdCls}>ID</th>
+                  <th className={thAcoesCls}>Ações</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+                {paginatedItems.map(item => (
+                  <tr key={item.id} className={trRowCls}>
+                    <td className={`${tdCls} font-medium text-gray-800 dark:text-white`}>{item.nome}</td>
+                    <td className={tdCls}>{item.oab ?? "—"}</td>
+                    <td className={tdCls}>{item.pessCelular ?? "—"}</td>
+                    <td className={tdCls}>{item.pessEmail ?? item.email ?? "—"}</td>
+                    <td className={tdIdCls}><IdBadge id={item.id} /></td>
+                    <td className={tdAcoesCls}>
+                      <div className="flex items-center justify-center gap-1">
+                        <button onClick={() => openEdit(item)} className={iconBtnCls} title="Editar"><Pencil size={15} /></button>
+                        <button onClick={() => handleDelete(item)} className={iconBtnCls} title="Excluir"><Trash2 size={15} /></button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <Pagination page={page} totalPages={totalPages} total={total} pageSize={pageSize} onPageChange={setPage} />
+          </div>
+        )}
+      </div>
+
+      {/* ── Modal ─────────────────────────────────────────────────────────── */}
+      {modalOpen && (
+        <div className={modalOverlayCls}>
+          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl flex flex-col"
+            style={{ width: "min(96vw, 860px)", maxHeight: "calc(100vh - 48px)" }}>
+
+            {/* Header */}
+            <div className={modalHeaderCls}>
+              <h2 className={modalTitleCls}>{editing ? "Editar Advogado Contrário" : "Novo Advogado Contrário"}</h2>
+              <button onClick={closeModal} className={iconBtnCls}><X size={18} /></button>
+            </div>
+
+            {/* Abas */}
+            <div className="flex border-b border-gray-200 dark:border-gray-700 px-6">
+              <button type="button" onClick={() => setAba("principal")} className={abaCls("principal")}>Principal</button>
+              <button type="button" onClick={() => setAba("pessoal")} className={abaCls("pessoal")}>Pessoal</button>
+              <button type="button" onClick={() => setAba("comercial")} className={abaCls("comercial")}>Comercial</button>
+            </div>
+
+            <form onSubmit={handleSave} className="flex flex-col flex-1 overflow-hidden">
+              <div className="flex-1 overflow-y-auto p-6">
+
+                {/* ── Aba Principal ─────────────────────────────────────── */}
+                {aba === "principal" && (
+                  <div className="space-y-4">
+                    {/* Nome | OAB | CPF | RG */}
+                    <div className="grid grid-cols-12 gap-3">
+                      <div className="col-span-5">
+                        <label className={labelCls}>Nome</label>
+                        <input value={form.nome} onChange={setF("nome")} placeholder="Nome completo" className={inputCls} />
+                      </div>
+                      <div className="col-span-2">
+                        <label className={labelCls}>OAB</label>
+                        <input value={form.oab ?? ""} onChange={setF("oab")} placeholder="SP123456" className={inputCls} />
+                      </div>
+                      <div className="col-span-3">
+                        <label className={labelCls}>CPF</label>
+                        <input value={form.cpf ?? ""} onChange={setMasked("cpf", maskCpf)} placeholder="000.000.000-00" className={inputCls} />
+                      </div>
+                      <div className="col-span-2">
+                        <label className={labelCls}>RG</label>
+                        <input value={form.rg ?? ""} onChange={setF("rg")} placeholder="RG" className={inputCls} />
+                      </div>
+                    </div>
+
+                    {/* Informações Adicionais */}
+                    <div className="text-xs font-semibold text-gray-400 uppercase tracking-wider pb-1 border-b border-gray-100 dark:border-gray-700 mt-2">
+                      Informações Adicionais
+                    </div>
+                    <div className="w-80">
+                      <label className={labelCls}>Especialidade</label>
+                      <select value={form.especialidade ?? ""} onChange={setF("especialidade")} className={inputCls}>
+                        <option value="">— Selecione —</option>
+                        {especialidadesOpts.map(e => (
+                          <option key={e.id} value={e.descricao}>{e.descricao}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                )}
+
+                {/* ── Aba Pessoal ───────────────────────────────────────── */}
+                {aba === "pessoal" && (
+                  <div className="space-y-4">
+                    {/* Endereço */}
+                    <div className="text-xs font-semibold text-gray-400 uppercase tracking-wider pb-1 border-b border-gray-100 dark:border-gray-700">
+                      Endereço
+                    </div>
+
+                    {/* CEP | Endereço | Número */}
+                    <div className="flex gap-3">
+                      <div className="w-32">
+                        <label className={labelCls}>CEP</label>
+                        <input
+                          value={form.pessCep ?? ""}
+                          onChange={setMasked("pessCep", maskCep)}
+                          onBlur={handlePessCepBlur}
+                          placeholder="00000-000"
+                          className={inputCls}
+                        />
+                      </div>
+                      <div className="flex-1">
+                        <label className={labelCls}>Endereço</label>
+                        <input value={form.pessEndereco ?? ""} onChange={setF("pessEndereco")} placeholder="Rua, Avenida..." className={inputCls} />
+                      </div>
+                      <div className="w-20">
+                        <label className={labelCls}>Número</label>
+                        <input value={form.pessNumero ?? ""} onChange={setF("pessNumero")} placeholder="Nº" className={inputCls} />
+                      </div>
+                    </div>
+
+                    {/* Bairro | Cidade | UF */}
+                    <div className="flex gap-3">
+                      <div className="flex-1">
+                        <label className={labelCls}>Bairro</label>
+                        <input value={form.pessBairro ?? ""} onChange={setF("pessBairro")} placeholder="Bairro" className={inputCls} />
+                      </div>
+                      <div className="flex-1">
+                        <label className={labelCls}>Cidade</label>
+                        <input value={form.pessCidade ?? ""} onChange={setF("pessCidade")} placeholder="Cidade" className={inputCls} />
+                      </div>
+                      <div className="w-20">
+                        <label className={labelCls}>UF</label>
+                        <input value={form.pessUf ?? ""} onChange={setF("pessUf")} placeholder="UF" maxLength={2} className={inputCls} />
+                      </div>
+                    </div>
+
+                    {/* Contato */}
+                    <div className="text-xs font-semibold text-gray-400 uppercase tracking-wider pb-1 border-b border-gray-100 dark:border-gray-700 mt-2">
+                      Contato
+                    </div>
+
+                    {/* Email */}
+                    <div>
+                      <label className={labelCls}>Email</label>
+                      <input type="email" value={form.pessEmail ?? ""} onChange={setF("pessEmail")} placeholder="email@exemplo.com" className={inputCls} />
+                    </div>
+
+                    {/* Data de Nascimento */}
+                    <div className="w-48">
+                      <label className={labelCls}>Data de Nascimento</label>
+                      <DateInput
+                        value={form.pessDataNascimento ?? ""}
+                        onChange={v => setForm(prev => ({ ...prev, pessDataNascimento: v }))}
+                      />
+                    </div>
+
+                    {/* Telefone | Celular */}
+                    <div className="flex gap-3">
+                      <div className="w-48">
+                        <label className={labelCls}>Telefone</label>
+                        <input
+                          value={form.pessTelefone ?? ""}
+                          onChange={setMasked("pessTelefone", maskPhone)}
+                          placeholder="(00) 0000-0000"
+                          className={inputCls}
+                        />
+                      </div>
+                      <div className="w-48">
+                        <label className={labelCls}>Celular</label>
+                        <input
+                          value={form.pessCelular ?? ""}
+                          onChange={setMasked("pessCelular", maskPhone)}
+                          placeholder="(00) 00000-0000"
+                          className={inputCls}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* ── Aba Comercial ─────────────────────────────────────── */}
+                {aba === "comercial" && (
+                  <div className="space-y-4">
+                    {/* Escritório | CNPJ */}
+                    <div className="flex gap-3">
+                      <div className="flex-1">
+                        <label className={labelCls}>Escritório</label>
+                        <input value={form.commEscritorio ?? ""} onChange={setF("commEscritorio")} placeholder="Nome do escritório" className={inputCls} />
+                      </div>
+                      <div className="w-48">
+                        <label className={labelCls}>CNPJ</label>
+                        <input
+                          value={form.commCnpj ?? ""}
+                          onChange={setMasked("commCnpj", maskCnpj)}
+                          placeholder="00.000.000/0000-00"
+                          className={inputCls}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Endereço */}
+                    <div className="text-xs font-semibold text-gray-400 uppercase tracking-wider pb-1 border-b border-gray-100 dark:border-gray-700">
+                      Endereço
+                    </div>
+
+                    {/* CEP | Endereço | Número */}
+                    <div className="flex gap-3">
+                      <div className="w-32">
+                        <label className={labelCls}>CEP</label>
+                        <input
+                          value={form.commCep ?? ""}
+                          onChange={setMasked("commCep", maskCep)}
+                          onBlur={handleCommCepBlur}
+                          placeholder="00000-000"
+                          className={inputCls}
+                        />
+                      </div>
+                      <div className="flex-1">
+                        <label className={labelCls}>Endereço</label>
+                        <input value={form.commEndereco ?? ""} onChange={setF("commEndereco")} placeholder="Rua, Avenida..." className={inputCls} />
+                      </div>
+                      <div className="w-20">
+                        <label className={labelCls}>Número</label>
+                        <input value={form.commNumero ?? ""} onChange={setF("commNumero")} placeholder="Nº" className={inputCls} />
+                      </div>
+                    </div>
+
+                    {/* Bairro | Cidade | UF */}
+                    <div className="flex gap-3">
+                      <div className="flex-1">
+                        <label className={labelCls}>Bairro</label>
+                        <input value={form.commBairro ?? ""} onChange={setF("commBairro")} placeholder="Bairro" className={inputCls} />
+                      </div>
+                      <div className="flex-1">
+                        <label className={labelCls}>Cidade</label>
+                        <input value={form.commCidade ?? ""} onChange={setF("commCidade")} placeholder="Cidade" className={inputCls} />
+                      </div>
+                      <div className="w-20">
+                        <label className={labelCls}>UF</label>
+                        <input value={form.commUf ?? ""} onChange={setF("commUf")} placeholder="UF" maxLength={2} className={inputCls} />
+                      </div>
+                    </div>
+
+                    {/* Contato */}
+                    <div className="text-xs font-semibold text-gray-400 uppercase tracking-wider pb-1 border-b border-gray-100 dark:border-gray-700 mt-2">
+                      Contato
+                    </div>
+
+                    {/* Email | Telefone | Celular */}
+                    <div className="flex gap-3">
+                      <div className="flex-1">
+                        <label className={labelCls}>Email</label>
+                        <input type="email" value={form.commEmail ?? ""} onChange={setF("commEmail")} placeholder="email@exemplo.com" className={inputCls} />
+                      </div>
+                      <div className="w-48">
+                        <label className={labelCls}>Telefone</label>
+                        <input
+                          value={form.commTelefone ?? ""}
+                          onChange={setMasked("commTelefone", maskPhone)}
+                          placeholder="(00) 0000-0000"
+                          className={inputCls}
+                        />
+                      </div>
+                      <div className="w-48">
+                        <label className={labelCls}>Celular</label>
+                        <input
+                          value={form.commCelular ?? ""}
+                          onChange={setMasked("commCelular", maskPhone)}
+                          placeholder="(00) 00000-0000"
+                          className={inputCls}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {formError && <p className="text-xs text-red-500 mt-3">{formError}</p>}
+              </div>
+
+              <div className={modalFooterCls}>
+                <button type="button" onClick={closeModal} className={btnSecondaryCls}>Cancelar</button>
+                <button type="submit" disabled={saving} className={btnPrimaryCls}>
+                  {saving ? <Loader2 size={15} className="animate-spin" /> : null}
+                  {editing ? "Salvar" : "Cadastrar"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

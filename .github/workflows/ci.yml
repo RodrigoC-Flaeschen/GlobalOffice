@@ -1,0 +1,167 @@
+# ============================================================================
+# CI — roda a cada Pull Request e a cada push na main.
+#   1. Backend: build + testes unitários (bloqueia se falhar)
+#   2. Backend: testes de integração contra PostgreSQL real (isolamento por
+#      cliente, módulos contratados e RLS) (bloqueia se falhar)
+#   3. Frontend: build (bloqueia) + checagem de tipos e lint (só informativo,
+#      até zerar os erros antigos)
+#   4. E2E: sobe o ambiente de homologação completo (docker compose) e roda os
+#      testes de navegador com Playwright (bloqueia se falhar)
+# Os resultados viram "artifacts" que o agente de testes lê depois.
+# ============================================================================
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend — build e testes unitários
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - name: Testes unitários
+        run: npx jest --ci --json --outputFile=../resultados/backend-unit.json
+      - name: Lint (informativo)
+        continue-on-error: true
+        run: npx eslint "{src,test}/**/*.ts" --max-warnings=-1 | tail -5
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resultado-backend-unit
+          path: resultados/
+          if-no-files-found: ignore
+
+  backend-integracao:
+    name: Backend — integração com PostgreSQL (isolamento + RLS)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: globaloffice_owner
+          POSTGRES_PASSWORD: owner-ci
+          POSTGRES_DB: globaloffice
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U globaloffice_owner -d globaloffice"
+          --health-interval 3s --health-timeout 3s --health-retries 30
+    env:
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: globaloffice
+      POSTGRES_USER: globaloffice_owner
+      POSTGRES_PASSWORD: owner-ci
+      APP_DB_PASSWORD: app-ci
+      JWT_SECRET: ci-segredo-com-pelo-menos-32-caracteres
+      E2E_POSTGRES_DB: globaloffice
+      E2E_APP_DB_USER: globaloffice_app
+      E2E_APP_DB_PASSWORD: app-ci
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Migrations + usuário do RLS (sem dados de teste)
+        run: SEED_HOMOLOGACAO=0 sh scripts/homologacao/preparar-banco.sh
+      - name: Testes de integração
+        run: npx jest --config ./test/jest-e2e.json --runInBand --ci --json --outputFile=../resultados/backend-integracao.json test/tenant-isolation.e2e-spec.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resultado-backend-integracao
+          path: resultados/
+          if-no-files-found: ignore
+
+  frontend:
+    name: Frontend — build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: globaloffice
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: globaloffice/package-lock.json
+      - run: npm ci
+      - run: npm run build:app
+        env:
+          VITE_API_URL: /api
+      - name: Checagem de tipos (informativo)
+        continue-on-error: true
+        run: npm run typecheck
+      - name: Lint (informativo)
+        continue-on-error: true
+        run: npm run lint
+
+  e2e:
+    name: E2E — navegador (Playwright) no ambiente de homologação
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sobe o ambiente (docker compose)
+        run: |
+          docker compose up -d --build
+          for i in $(seq 1 90); do
+            curl -sf http://localhost:8080/api/docs > /dev/null && curl -sf http://localhost:8080/ > /dev/null && exit 0
+            sleep 2
+          done
+          docker compose ps; docker compose logs --tail=100; exit 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - name: Instala Playwright
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Testes E2E
+        working-directory: e2e
+        run: npx playwright test
+      - name: Logs do ambiente (se falhar)
+        if: failure()
+        run: docker compose logs --no-color --tail=200 > e2e/test-results/docker-compose.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resultado-e2e
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          if-no-files-found: ignore
+          retention-days: 14

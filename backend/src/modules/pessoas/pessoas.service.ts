@@ -1,0 +1,570 @@
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { IsNull, Repository } from 'typeorm';
+import { unlinkSync, readFileSync } from 'fs';
+import { join } from 'path';
+import * as nodemailer from 'nodemailer';
+import { PessoaEntity } from './entities/pessoa.entity';
+import { PessoaGrupoEntity } from './entities/pessoa-grupo.entity';
+import { PessoaDocumentoEntity } from './entities/pessoa-documento.entity';
+import { PessoaContatoEntity } from './entities/pessoa-contato.entity';
+import { ClienteContratoEntity } from './entities/cliente-contrato.entity';
+import { ModuloExclusivoEntity } from './entities/modulo-exclusivo.entity';
+import { TabelaItemEntity } from '../tabelas/entities/tabela-item.entity';
+import { UserEntity } from '../users/entities/user.entity';
+import { SmtpConfigEntity } from '../smtp/entities/smtp-config.entity';
+import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
+import { TenantProvisioningService } from '../tenants/tenant-provisioning.service';
+import { MasterTenantService, stripProtectedFields, tenantIdOf } from 'src/common/tenant';
+
+@Injectable()
+export class PessoasService {
+  constructor(
+    @InjectRepository(PessoaEntity)
+    private readonly repo: Repository<PessoaEntity>,
+    @InjectRepository(PessoaGrupoEntity)
+    private readonly grupoRepo: Repository<PessoaGrupoEntity>,
+    @InjectRepository(PessoaDocumentoEntity)
+    private readonly documentoRepo: Repository<PessoaDocumentoEntity>,
+    @InjectRepository(PessoaContatoEntity)
+    private readonly contatoRepo: Repository<PessoaContatoEntity>,
+    @InjectRepository(ClienteContratoEntity)
+    private readonly contratoRepo: Repository<ClienteContratoEntity>,
+    @InjectRepository(ModuloExclusivoEntity)
+    private readonly moduloExclusivoRepo: Repository<ModuloExclusivoEntity>,
+    @InjectRepository(TabelaItemEntity)
+    private readonly tabelaRepo: Repository<TabelaItemEntity>,
+    @InjectRepository(UserEntity)
+    private readonly userRepo: Repository<UserEntity>,
+    @InjectRepository(SmtpConfigEntity)
+    private readonly smtpRepo: Repository<SmtpConfigEntity>,
+    private readonly provisioning: TenantProvisioningService,
+    private readonly masterTenant: MasterTenantService,
+  ) {}
+
+  /**
+   * Libera o acesso de um cliente cadastrado pela Qualidata: garante que ele tenha um
+   * tenant próprio e o usuário "gerente" dentro dele. Antes, esse usuário era criado com
+   * tenant_id NULL e enxergava os dados da Qualidata e dos demais clientes.
+   */
+  private async provisionarAcessoCliente(pessoa: PessoaEntity): Promise<string> {
+    const tenant = await this.provisioning.ensureTenantForPessoa(pessoa);
+    await this.provisioning.ensureGerenteUser(tenant.id);
+    return tenant.id;
+  }
+
+  private tenantFilter(user: JwtPayload): { tenantId: string } {
+    return { tenantId: tenantIdOf(user) };
+  }
+
+  async findAll(user: JwtPayload, query: Record<string, string>) {
+    const ativo = query.desativados ? false : true;
+
+    let pessoaIds: number[] | null = null;
+    if (query.grupoId) {
+      const grupoId = parseInt(query.grupoId, 10);
+      const vinculos = await this.grupoRepo.find({ where: { grupoId } });
+      pessoaIds = vinculos.map(v => v.pessoaId);
+      if (pessoaIds.length === 0) return [];
+    }
+
+    const qb = this.repo.createQueryBuilder('p')
+      .where('p.deleted_at IS NULL')
+      .andWhere('p.ativo = :ativo', { ativo })
+      .orderBy('p.nome', 'ASC')
+      .take(500);
+
+    qb.andWhere('p.tenant_id = :tenantId', { tenantId: tenantIdOf(user) });
+    if (pessoaIds !== null) {
+      qb.andWhere('p.id IN (:...ids)', { ids: pessoaIds });
+    }
+    if (query.nome) {
+      qb.andWhere('p.nome ILIKE :nome', { nome: `%${query.nome}%` });
+    }
+    if (query.uf) {
+      qb.andWhere('UPPER(p.uf) = UPPER(:uf)', { uf: query.uf });
+    }
+    if (query.cidade) {
+      qb.andWhere('p.cidade ILIKE :cidade', { cidade: `%${query.cidade}%` });
+    }
+    if (query.bairro) {
+      qb.andWhere('p.bairro ILIKE :bairro', { bairro: `%${query.bairro}%` });
+    }
+    if (query.tipoPessoa && query.tipoPessoa !== 'todos') {
+      qb.andWhere('p.tipo = :tipo', { tipo: query.tipoPessoa });
+    }
+    if (query.sexo && query.sexo !== 'todos') {
+      const sexoVal = query.sexo === 'feminino' ? 'F' : 'M';
+      qb.andWhere('p.sexo = :sexo', { sexo: sexoVal });
+    }
+    if (query.nascimentoMes) {
+      qb.andWhere("EXTRACT(MONTH FROM p.data_nascimento::date) = :mes", { mes: parseInt(query.nascimentoMes, 10) });
+    }
+    if (query.tipoVendedor === 'true') {
+      qb.andWhere('p.tipo_vendedor = true');
+    }
+    if (query.tipoCliente === 'true') {
+      qb.andWhere('p.tipo_cliente = true');
+    }
+    if (query.tipoFornecedor === 'true') {
+      qb.andWhere('p.tipo_fornecedor = true');
+    }
+
+    return qb.getMany();
+  }
+
+  async count(user: JwtPayload): Promise<number> {
+    const where: any = { ...this.tenantFilter(user), deletedAt: IsNull(), ativo: true };
+    return this.repo.count({ where });
+  }
+
+  async stats(user: JwtPayload) {
+    const qb = this.repo.createQueryBuilder('p')
+      .select('COUNT(*)', 'total')
+      .addSelect('COUNT(*) FILTER (WHERE p.tipo_cliente = true)', 'clientes')
+      .addSelect('COUNT(*) FILTER (WHERE p.tipo_fornecedor = true)', 'fornecedores')
+      .addSelect('COUNT(*) FILTER (WHERE p.tipo_vendedor = true)', 'vendedores')
+      .addSelect('COUNT(*) FILTER (WHERE p.tipo_auxiliar = true)', 'auxiliares')
+      .addSelect('COUNT(*) FILTER (WHERE p.tipo_funcionario = true)', 'funcionarios')
+      .where('p.ativo = true')
+      .andWhere('p.deleted_at IS NULL');
+
+    qb.andWhere('p.tenant_id = :tenantId', { tenantId: tenantIdOf(user) });
+
+    const raw = await qb.getRawOne();
+    return {
+      total: Number(raw.total),
+      clientes: Number(raw.clientes),
+      fornecedores: Number(raw.fornecedores),
+      vendedores: Number(raw.vendedores),
+      auxiliares: Number(raw.auxiliares),
+      funcionarios: Number(raw.funcionarios),
+    };
+  }
+
+  async findOne(id: number, user: JwtPayload) {
+    const where: any = { id, ...this.tenantFilter(user) };
+    const pessoa = await this.repo.findOne({ where });
+    if (!pessoa) throw new NotFoundException('Pessoa não encontrada');
+    return pessoa;
+  }
+
+  private resolveCpfCnpj(body: any): string | undefined {
+    if (body.cpfCnpj) return body.cpfCnpj;
+    return body.tipo === 'pj' ? body.cnpj : body.cpf;
+  }
+
+  async create(user: JwtPayload, body: any) {
+    const tenantId = tenantIdOf(user);
+    const cpfCnpj = this.resolveCpfCnpj(body);
+    const entity = this.repo.create({
+      ...stripProtectedFields(body),
+      tenantId,
+      cpfCnpj,
+      nome: body.tipo === 'pj' ? (body.razaoSocial || body.nome) : body.nome,
+    });
+    const result = await this.repo.save(entity) as unknown as PessoaEntity;
+    // Pessoas cadastradas pela Qualidata são os clientes do Global Office: com CPF/CNPJ
+    // preenchido, já ganham tenant e usuário gerente (mesmo comportamento de antes).
+    if (user.isMasterTenant && result?.id && result.cpfCnpj) {
+      await this.provisionarAcessoCliente(result);
+    }
+    return result;
+  }
+
+  async update(id: number, user: JwtPayload, body: any) {
+    const pessoa = await this.findOne(id, user);
+    Object.assign(pessoa, { ...stripProtectedFields(body), cpfCnpj: this.resolveCpfCnpj(body) });
+    if (body.tipo === 'pj' && body.razaoSocial) {
+      pessoa.nome = body.razaoSocial;
+    }
+    return this.repo.save(pessoa);
+  }
+
+  async remove(id: number, user: JwtPayload) {
+    const pessoa = await this.findOne(id, user);
+    pessoa.ativo = false;
+    await this.repo.save(pessoa);
+  }
+
+  async reactivate(id: number, user: JwtPayload) {
+    const where: any = { id, ...this.tenantFilter(user) };
+    const pessoa = await this.repo.findOne({ where });
+    if (!pessoa) throw new NotFoundException('Pessoa não encontrada');
+    pessoa.ativo = true;
+    return this.repo.save(pessoa);
+  }
+
+  // ─── Grupos ───────────────────────────────────────────────────────────────
+
+  async listGrupos(pessoaId: number, user: JwtPayload) {
+    await this.findOne(pessoaId, user);
+    const vinculos = await this.grupoRepo.find({
+      where: { pessoaId },
+      relations: ['grupo'],
+    });
+    return vinculos.map(v => ({ id: v.grupoId, descricao: v.grupo?.descricao }));
+  }
+
+  async addGrupo(pessoaId: number, grupoId: number, user: JwtPayload) {
+    await this.findOne(pessoaId, user);
+    const grupo = await this.tabelaRepo.findOne({ where: { id: grupoId, ...this.tenantFilter(user) } });
+    if (!grupo) throw new NotFoundException('Grupo não encontrado');
+    const existing = await this.grupoRepo.findOne({ where: { pessoaId, grupoId } });
+    if (existing) return existing;
+    const tenantId = tenantIdOf(user);
+    const vinculo = this.grupoRepo.create({ pessoaId, grupoId, tenantId });
+    return this.grupoRepo.save(vinculo);
+  }
+
+  async removeGrupo(pessoaId: number, grupoId: number, user: JwtPayload) {
+    await this.findOne(pessoaId, user);
+    await this.grupoRepo.delete({ pessoaId, grupoId });
+  }
+
+  // ─── Documentos ───────────────────────────────────────────────────────────
+
+  async listDocumentos(pessoaId: number, user: JwtPayload, categoria?: string) {
+    await this.findOne(pessoaId, user);
+    const where: any = { pessoaId };
+    if (categoria) where.categoria = categoria;
+    return this.documentoRepo.find({ where, order: { createdAt: 'DESC' } });
+  }
+
+  async addDocumento(
+    pessoaId: number,
+    user: JwtPayload,
+    body: any,
+    file?: Express.Multer.File,
+  ) {
+    await this.findOne(pessoaId, user);
+    const tenantId = tenantIdOf(user);
+    const doc = this.documentoRepo.create({
+      pessoaId,
+      tenantId,
+      nome: body.nome,
+      tipoDocumento: body.tipoDocumento || null,
+      observacao: body.observacao || null,
+      dataRegistro: body.dataRegistro || null,
+      arquivoNome: file?.originalname || null,
+      arquivoPath: file?.path || null,
+      arquivoSize: file?.size || null,
+      arquivoMime: file?.mimetype || null,
+      categoria: body.categoria || 'geral',
+    });
+    return this.documentoRepo.save(doc);
+  }
+
+  async updateDocumento(
+    pessoaId: number,
+    docId: number,
+    user: JwtPayload,
+    body: any,
+    file?: Express.Multer.File,
+  ) {
+    await this.findOne(pessoaId, user);
+    const doc = await this.documentoRepo.findOne({ where: { id: docId, pessoaId } });
+    if (!doc) throw new NotFoundException('Documento não encontrado');
+    if (body.nome) doc.nome = body.nome;
+    if (body.tipoDocumento !== undefined) doc.tipoDocumento = body.tipoDocumento || null;
+    if (body.dataRegistro !== undefined) doc.dataRegistro = body.dataRegistro || null;
+    if (file) {
+      if (doc.arquivoPath) {
+        try { unlinkSync(doc.arquivoPath); } catch { /* ignore */ }
+      }
+      doc.arquivoNome = file.originalname;
+      doc.arquivoPath = file.path;
+      doc.arquivoSize = file.size;
+      doc.arquivoMime = file.mimetype;
+    }
+    return this.documentoRepo.save(doc);
+  }
+
+  async removeDocumento(pessoaId: number, docId: number, user: JwtPayload) {
+    await this.findOne(pessoaId, user);
+    const doc = await this.documentoRepo.findOne({ where: { id: docId, pessoaId } });
+    if (!doc) throw new NotFoundException('Documento não encontrado');
+    if (doc.arquivoPath) {
+      try { unlinkSync(doc.arquivoPath); } catch { /* ignore */ }
+    }
+    await this.documentoRepo.delete(docId);
+  }
+
+  async getArquivoDocumento(pessoaId: number, docId: number, user: JwtPayload) {
+    await this.findOne(pessoaId, user);
+    const doc = await this.documentoRepo.findOne({ where: { id: docId, pessoaId } });
+    if (!doc || !doc.arquivoPath) throw new NotFoundException('Arquivo não encontrado');
+    return { path: doc.arquivoPath, mime: doc.arquivoMime, nome: doc.arquivoNome };
+  }
+
+  // ─── Contatos ─────────────────────────────────────────────────────────────
+
+  async listContatos(pessoaId: number, user: JwtPayload) {
+    await this.findOne(pessoaId, user);
+    return this.contatoRepo.find({
+      where: { pessoaId },
+      order: { nome: 'ASC' },
+    });
+  }
+
+  async addContato(pessoaId: number, user: JwtPayload, body: any) {
+    await this.findOne(pessoaId, user);
+    const tenantId = tenantIdOf(user);
+    const contato = this.contatoRepo.create({
+      pessoaId,
+      tenantId,
+      nome: body.nome,
+      tipoContato: body.tipoContato || null,
+      financeiro: body.financeiro ?? false,
+      financeiroNfe: body.financeiroNfe ?? false,
+      cep: body.cep || null,
+      endereco: body.endereco || null,
+      complemento: body.complemento || null,
+      bairro: body.bairro || null,
+      cidade: body.cidade || null,
+      uf: body.uf || null,
+      email: body.email || null,
+      telefone: body.telefone || null,
+      celular: body.celular || null,
+    });
+    return this.contatoRepo.save(contato);
+  }
+
+  async updateContato(pessoaId: number, contatoId: number, user: JwtPayload, body: any) {
+    await this.findOne(pessoaId, user);
+    const contato = await this.contatoRepo.findOne({ where: { id: contatoId, pessoaId } });
+    if (!contato) throw new NotFoundException('Contato não encontrado');
+    Object.assign(contato, {
+      nome: body.nome ?? contato.nome,
+      tipoContato: body.tipoContato !== undefined ? (body.tipoContato || null) : contato.tipoContato,
+      financeiro: body.financeiro ?? contato.financeiro,
+      financeiroNfe: body.financeiroNfe ?? contato.financeiroNfe,
+      cep: body.cep !== undefined ? (body.cep || null) : contato.cep,
+      endereco: body.endereco !== undefined ? (body.endereco || null) : contato.endereco,
+      complemento: body.complemento !== undefined ? (body.complemento || null) : contato.complemento,
+      bairro: body.bairro !== undefined ? (body.bairro || null) : contato.bairro,
+      cidade: body.cidade !== undefined ? (body.cidade || null) : contato.cidade,
+      uf: body.uf !== undefined ? (body.uf || null) : contato.uf,
+      email: body.email !== undefined ? (body.email || null) : contato.email,
+      telefone: body.telefone !== undefined ? (body.telefone || null) : contato.telefone,
+      celular: body.celular !== undefined ? (body.celular || null) : contato.celular,
+    });
+    return this.contatoRepo.save(contato);
+  }
+
+  async removeContato(pessoaId: number, contatoId: number, user: JwtPayload) {
+    await this.findOne(pessoaId, user);
+    const contato = await this.contatoRepo.findOne({ where: { id: contatoId, pessoaId } });
+    if (!contato) throw new NotFoundException('Contato não encontrado');
+    await this.contatoRepo.delete(contatoId);
+  }
+
+  // ─── Contrato / Módulos ────────────────────────────────────────────────────
+
+  async getContrato(pessoaId: number, user: JwtPayload) {
+    await this.findOne(pessoaId, user);
+    const contrato = await this.contratoRepo.findOne({ where: { pessoaId, ...this.tenantFilter(user) } });
+    const modulosExclusivos = await this.moduloExclusivoRepo.find();
+    // Which exclusive modules are assigned to this person (via raw query)
+    let assignedIds: number[] = [];
+    if (contrato) {
+      const rows = await this.contratoRepo.query(
+        `SELECT modulo_exclusivo_id FROM cliente_modulos_exclusivos WHERE pessoa_id = $1`,
+        [pessoaId],
+      );
+      assignedIds = rows.map((r: any) => r.modulo_exclusivo_id);
+    }
+    return { contrato: contrato || null, modulosExclusivos, assignedIds };
+  }
+
+  async saveContrato(pessoaId: number, user: JwtPayload, body: any) {
+    await this.findOne(pessoaId, user);
+    const tenantId = tenantIdOf(user);
+
+    let contrato = await this.contratoRepo.findOne({ where: { pessoaId, tenantId } });
+    const isTrialStart = body.statusContrato === 'trial' && (!contrato || contrato.statusContrato !== 'trial');
+
+    if (!contrato) {
+      contrato = this.contratoRepo.create({ pessoaId, tenantId });
+    }
+
+    contrato.statusContrato = body.statusContrato ?? contrato.statusContrato;
+    contrato.diasTrial = body.diasTrial ?? null;
+    contrato.modAdministrativo = body.modAdministrativo ?? false;
+    contrato.modFinanceiro = body.modFinanceiro ?? false;
+    contrato.modJuridico = body.modJuridico ?? false;
+    contrato.processosJuridico = body.processosJuridico ?? null;
+    contrato.modDjen = body.modDjen ?? false;
+    contrato.modWhatsapp = body.modWhatsapp ?? false;
+
+    if (isTrialStart) {
+      contrato.trialInicio = new Date();
+    }
+
+    const saved = await this.contratoRepo.save(contrato);
+
+    // O contrato é o que libera o cliente: garante o tenant dele e replica os módulos
+    // contratados em tenant_modules (usados pelo ModuleGuard, menu e login).
+    const pessoa = await this.findOne(pessoaId, user);
+    const clienteTenantId = await this.provisionarAcessoCliente(pessoa);
+    await this.provisioning.syncContrato(clienteTenantId, saved);
+
+    // Sync exclusive modules
+    if (Array.isArray(body.modulosExclusivos)) {
+      await this.contratoRepo.query(
+        `DELETE FROM cliente_modulos_exclusivos WHERE pessoa_id = $1`,
+        [pessoaId],
+      );
+      for (const id of body.modulosExclusivos) {
+        await this.contratoRepo.query(
+          `INSERT INTO cliente_modulos_exclusivos(pessoa_id, modulo_exclusivo_id) VALUES($1,$2) ON CONFLICT DO NOTHING`,
+          [pessoaId, id],
+        );
+      }
+    }
+
+    return saved;
+  }
+
+  async modulosStats() {
+    const [row] = await this.contratoRepo.query(`
+      SELECT
+        COUNT(*) FILTER (WHERE mod_administrativo = true) AS administrativo,
+        COUNT(*) FILTER (WHERE mod_financeiro = true) AS financeiro,
+        COUNT(*) FILTER (WHERE mod_juridico = true) AS juridico,
+        COUNT(*) FILTER (WHERE mod_djen = true) AS djen,
+        COUNT(*) FILTER (WHERE mod_whatsapp = true) AS whatsapp
+      FROM cliente_contratos
+    `);
+    return {
+      administrativo: Number(row.administrativo),
+      financeiro: Number(row.financeiro),
+      juridico: Number(row.juridico),
+      djen: Number(row.djen),
+      whatsapp: Number(row.whatsapp),
+    };
+  }
+
+  async listModulosExclusivos() {
+    return this.moduloExclusivoRepo.find({ order: { nome: 'ASC' } });
+  }
+
+  async createModuloExclusivo(body: { nome: string; descricao?: string }) {
+    const tenantId = await this.masterTenant.getId();
+    if (!tenantId) throw new BadRequestException('Tenant da Qualidata não encontrado');
+    const m = this.moduloExclusivoRepo.create({ nome: body.nome, descricao: body.descricao || null, tenantId });
+    return this.moduloExclusivoRepo.save(m);
+  }
+
+  async deleteModuloExclusivo(id: number) {
+    await this.moduloExclusivoRepo.delete(id);
+  }
+
+  async sendBoasVindas(pessoaId: number, user: JwtPayload): Promise<{ message: string }> {
+    const pessoa = await this.findOne(pessoaId, user);
+    if (!pessoa.email) throw new BadRequestException('Esta pessoa não possui e-mail cadastrado');
+
+    const smtpConfig = await this.smtpRepo.findOne({ where: this.tenantFilter(user) });
+    if (!smtpConfig?.host) throw new BadRequestException('Configure o servidor SMTP em Cadastros → Configuração de SMTP antes de enviar e-mails');
+
+    const transporter = nodemailer.createTransport({
+      host: smtpConfig.host,
+      port: smtpConfig.porta,
+      secure: smtpConfig.porta === 465,
+      auth: smtpConfig.usuario ? { user: smtpConfig.usuario, pass: smtpConfig.senha } : undefined,
+      tls: { rejectUnauthorized: false },
+    });
+
+    const from = smtpConfig.remetente
+      ? `"${smtpConfig.nomePadrao || 'Qualidata Tecnologia'}" <${smtpConfig.remetente}>`
+      : '"Qualidata Tecnologia" <noreply@qualidata.com.br>';
+
+    const loginAcesso = pessoa.cpfCnpj || '(não informado)';
+    const nomeCliente = pessoa.nome || 'Cliente';
+
+    const logoPath = join(process.cwd(), 'src', 'assets', 'qualidata-logo.jpg');
+    let logoAttachment: any[] = [];
+    try {
+      const logoContent = readFileSync(logoPath);
+      logoAttachment = [{ filename: 'qualidata-logo.jpg', content: logoContent, cid: 'qualidata-logo' }];
+    } catch {
+      // logo não encontrada, segue sem ela
+    }
+
+    await transporter.sendMail({
+      from,
+      to: pessoa.email,
+      subject: 'Bem-vindo(a) ao Global Office — Qualidata Tecnologia',
+      attachments: logoAttachment,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 640px; margin: 0 auto; background: #ffffff;">
+          <div style="background: #0d1f3d; padding: 32px 40px; text-align: center;">
+            <h1 style="color: #ffffff; margin: 0; font-size: 26px; font-weight: 700; letter-spacing: 1px;">Global Office</h1>
+            <p style="color: #a0b4d6; margin: 6px 0 0; font-size: 14px;">Sistema de Gestão Qualidata</p>
+          </div>
+
+          <div style="padding: 36px 40px; background: #f8fafc; border-left: 1px solid #e2e8f0; border-right: 1px solid #e2e8f0;">
+            <p style="color: #1e293b; font-size: 16px; margin: 0 0 16px;">Prezado(a) <strong>${nomeCliente}</strong>,</p>
+
+            <p style="color: #475569; font-size: 15px; line-height: 1.7; margin: 0 0 16px;">
+              É com grande satisfação que recebemos você na <strong>Qualidata</strong>. Agradecemos pela confiança depositada em nosso serviço e estamos prontos para iniciar essa parceria.
+            </p>
+
+            <p style="color: #475569; font-size: 15px; line-height: 1.7; margin: 0 0 24px;">
+              Seu contrato já está ativo e seu ambiente de acesso foi liberado. Abaixo estão os dados para acessar o sistema:
+            </p>
+
+            <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 24px; margin-bottom: 24px;">
+              <table style="width: 100%; border-collapse: collapse;">
+                <tr>
+                  <td style="padding: 8px 0; color: #64748b; font-size: 14px; width: 110px;">Login:</td>
+                  <td style="padding: 8px 0; color: #1e293b; font-size: 14px; font-weight: 600;">${loginAcesso}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px 0; color: #64748b; font-size: 14px;">Usuário:</td>
+                  <td style="padding: 8px 0; color: #1e293b; font-size: 14px; font-weight: 600;">Gerente</td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px 0; color: #64748b; font-size: 14px;">Senha:</td>
+                  <td style="padding: 8px 0; color: #1e293b; font-size: 14px; font-weight: 600;">123456</td>
+                </tr>
+              </table>
+            </div>
+
+            <div style="text-align: center; margin-bottom: 24px;">
+              <a href="https://www.globalofficeweb.com.br"
+                 style="display: inline-block; background: #1e54b7; color: #ffffff; padding: 14px 32px;
+                        text-decoration: none; border-radius: 8px; font-size: 15px; font-weight: 600;">
+                🔗 Acessar o Sistema
+              </a>
+              <p style="color: #94a3b8; font-size: 12px; margin: 8px 0 0;">www.globalofficeweb.com.br</p>
+            </div>
+
+            <div style="background: #fef3c7; border: 1px solid #fbbf24; border-radius: 8px; padding: 14px 18px; margin-bottom: 24px;">
+              <p style="color: #92400e; font-size: 14px; margin: 0;">
+                ⚠️ Recomendamos que, no primeiro acesso, você altere sua senha para garantir a segurança dos dados.
+              </p>
+            </div>
+
+            <p style="color: #475569; font-size: 15px; line-height: 1.7; margin: 0 0 24px;">
+              Caso tenha qualquer dúvida sobre o uso da plataforma, nossa equipe de suporte está à disposição para ajudar.
+            </p>
+
+            <p style="color: #1e293b; font-size: 15px; margin: 0;">
+              Seja muito bem-vindo(a)!<br><br>
+              <strong>Atenciosamente,</strong><br>
+              <strong>Equipe da Qualidata Tecnologia</strong>
+            </p>
+          </div>
+
+          <div style="background: #0d1f3d; padding: 24px 40px; text-align: center;">
+            <img src="cid:qualidata-logo" alt="Qualidata Tecnologia" style="height: 48px; margin-bottom: 10px;" />
+            <p style="color: #64748b; font-size: 12px; margin: 0;">© Qualidata Tecnologia — Global Office</p>
+          </div>
+        </div>
+      `,
+    });
+
+    return { message: `E-mail de boas-vindas enviado para ${pessoa.email}` };
+  }
+}

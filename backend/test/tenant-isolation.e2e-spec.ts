@@ -1,0 +1,315 @@
+/*
+ * Testes de integração do isolamento por cliente e dos módulos contratados.
+ * Rodam contra um PostgreSQL real, com as migrations já aplicadas.
+ *
+ *   E2E_POSTGRES_DB=globaloffice_teste \
+ *   POSTGRES_HOST=... POSTGRES_USER=<dono> POSTGRES_PASSWORD=... JWT_SECRET=qualquer \
+ *   [E2E_APP_DB_USER=globaloffice_app E2E_APP_DB_PASSWORD=...]   # opcional: testa o RLS
+ *   npm run test:e2e:tenancy
+ *
+ * Sem E2E_POSTGRES_DB os testes são ignorados. Os dados criados são removidos no final.
+ */
+import { Test } from '@nestjs/testing';
+import { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import { Client } from 'pg';
+import * as bcrypt from 'bcrypt';
+import { randomInt } from 'crypto';
+import { AppModule } from '../src/app.module';
+import { configureApp } from '../src/app.setup';
+
+const DB = process.env.E2E_POSTGRES_DB;
+const d = DB ? describe : describe.skip;
+
+const SENHA = 'Senha-E2E-123';
+const randomDoc = () =>
+  Array.from({ length: 14 }, () => randomInt(10)).join('');
+
+function pgClient(user?: string, password?: string) {
+  return new Client({
+    host: process.env.POSTGRES_HOST ?? 'localhost',
+    port: Number(process.env.POSTGRES_PORT ?? 5432),
+    user: user ?? process.env.POSTGRES_USER,
+    password: password ?? process.env.POSTGRES_PASSWORD,
+    database: DB,
+  });
+}
+
+d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
+  let app: INestApplication;
+  let owner: Client;
+  const docA = randomDoc();
+  const docB = randomDoc();
+  let tenantA: string;
+  let tenantB: string;
+  let receitaA: number;
+  let tokenA: string;
+  let tokenB: string;
+
+  const api = () => request(app.getHttpServer());
+  const login = async (cnpj: string) => {
+    const res = await api()
+      .post('/api/v1/auth/login')
+      .send({ cnpj, login: 'gerente', password: SENHA })
+      .expect(200);
+    return (res.body.data ?? res.body).accessToken as string;
+  };
+
+  beforeAll(async () => {
+    process.env.POSTGRES_DB = DB;
+    owner = pgClient();
+    await owner.connect();
+
+    const hash = await bcrypt.hash(SENHA, 10);
+    const novoTenant = async (nome: string, doc: string, modulos: string[]) => {
+      const [t] = (
+        await owner.query(
+          `INSERT INTO tenants (nome, cnpj, status) VALUES ($1, $2, 'ativo') RETURNING id`,
+          [nome, doc],
+        )
+      ).rows;
+      await owner.query(
+        `INSERT INTO users (tenant_id, nome, login, senha_hash, tipo, is_active, is_controller) VALUES ($1, 'Gerente', 'gerente', $2, 'gerente', true, true)`,
+        [t.id, hash],
+      );
+      for (const m of modulos) {
+        await owner.query(
+          `INSERT INTO tenant_modules (tenant_id, module_code, is_active) VALUES ($1, $2, true)`,
+          [t.id, m],
+        );
+      }
+      return t.id as string;
+    };
+    tenantA = await novoTenant('E2E Cliente A', docA, ['financeiro']);
+    tenantB = await novoTenant('E2E Cliente B', docB, ['administrativo']);
+    receitaA = (
+      await owner.query(
+        `INSERT INTO fin_receitas (tenant_id, data, total_liquido) VALUES ($1, '2026-01-01', 123) RETURNING id`,
+        [tenantA],
+      )
+    ).rows[0].id;
+
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+    app = moduleRef.createNestApplication();
+    configureApp(app);
+    await app.init();
+
+    tokenA = await login(docA);
+    tokenB = await login(docB);
+  });
+
+  afterAll(async () => {
+    if (owner) {
+      const ids = [tenantA, tenantB].filter(Boolean);
+      await owner.query(
+        `DELETE FROM fin_receitas WHERE tenant_id = ANY($1::uuid[])`,
+        [ids],
+      );
+      await owner.query(
+        `DELETE FROM tenant_modules WHERE tenant_id = ANY($1::uuid[])`,
+        [ids],
+      );
+      await owner.query(
+        `DELETE FROM refresh_tokens WHERE user_id IN (SELECT id FROM users WHERE tenant_id = ANY($1::uuid[]))`,
+        [ids],
+      );
+      await owner.query(`DELETE FROM users WHERE tenant_id = ANY($1::uuid[])`, [
+        ids,
+      ]);
+      await owner.query(`DELETE FROM tenants WHERE id = ANY($1::uuid[])`, [
+        ids,
+      ]);
+      await owner.end();
+    }
+    if (app) await app.close();
+  });
+
+  describe('módulos contratados', () => {
+    it('cliente com Financeiro acessa o Financeiro', async () => {
+      await api()
+        .get('/api/v1/financeiro/receitas')
+        .set('Authorization', `Bearer ${tokenA}`)
+        .expect(200);
+    });
+
+    it('cliente sem Financeiro recebe 403 no Financeiro', async () => {
+      const res = await api()
+        .get('/api/v1/financeiro/receitas')
+        .set('Authorization', `Bearer ${tokenB}`)
+        .expect(403);
+      expect(res.body.message).toContain('financeiro');
+    });
+
+    it('cliente sem Administrativo recebe 403 no Administrativo', async () => {
+      await api()
+        .get('/api/v1/administrativo/tarefas')
+        .set('Authorization', `Bearer ${tokenA}`)
+        .expect(403);
+    });
+
+    it('cliente sem Jurídico recebe 403 no cadastro de advogados', async () => {
+      await api()
+        .get('/api/v1/cadastros/advogados')
+        .set('Authorization', `Bearer ${tokenA}`)
+        .expect(403);
+    });
+
+    it('suspender o módulo bloqueia na hora, sem esperar o token expirar', async () => {
+      await owner.query(
+        `UPDATE tenant_modules SET is_active = false WHERE tenant_id = $1 AND module_code = 'financeiro'`,
+        [tenantA],
+      );
+      await api()
+        .get('/api/v1/financeiro/receitas')
+        .set('Authorization', `Bearer ${tokenA}`)
+        .expect(403);
+      await owner.query(
+        `UPDATE tenant_modules SET is_active = true WHERE tenant_id = $1 AND module_code = 'financeiro'`,
+        [tenantA],
+      );
+    });
+
+    it('rotas da Qualidata são negadas a clientes', async () => {
+      await api()
+        .get('/api/v1/sistema-config/menu-sistema')
+        .set('Authorization', `Bearer ${tokenA}`)
+        .expect(403);
+      await api()
+        .get('/api/v1/pessoas/modulos-stats')
+        .set('Authorization', `Bearer ${tokenA}`)
+        .expect(403);
+      await api()
+        .get('/api/v1/tenants')
+        .set('Authorization', `Bearer ${tokenA}`)
+        .expect(403);
+    });
+  });
+
+  describe('isolamento de dados', () => {
+    beforeAll(async () => {
+      // B passa a ter Financeiro para que o teste chegue até a camada de dados.
+      await owner.query(
+        `INSERT INTO tenant_modules (tenant_id, module_code, is_active) VALUES ($1, 'financeiro', true)`,
+        [tenantB],
+      );
+    });
+
+    it('B não vê as receitas de A na listagem', async () => {
+      const res = await api()
+        .get('/api/v1/financeiro/receitas')
+        .set('Authorization', `Bearer ${tokenB}`)
+        .expect(200);
+      const ids = (res.body.data ?? res.body).map((r: { id: number }) => r.id);
+      expect(ids).not.toContain(receitaA);
+    });
+
+    it('B recebe 404 ao ler, alterar ou excluir a receita de A', async () => {
+      const auth = { Authorization: `Bearer ${tokenB}` };
+      await api()
+        .get(`/api/v1/financeiro/receitas/${receitaA}`)
+        .set(auth)
+        .expect(404);
+      await api()
+        .put(`/api/v1/financeiro/receitas/${receitaA}`)
+        .set(auth)
+        .send({ totalLiquido: 1 })
+        .expect(404);
+      await api()
+        .delete(`/api/v1/financeiro/receitas/${receitaA}`)
+        .set(auth)
+        .expect(404);
+      const { rows } = await owner.query(
+        `SELECT total_liquido, deleted_at FROM fin_receitas WHERE id = $1`,
+        [receitaA],
+      );
+      expect(Number(rows[0].total_liquido)).toBe(123);
+      expect(rows[0].deleted_at).toBeNull();
+    });
+
+    it('tenantId e id enviados no corpo são ignorados', async () => {
+      const res = await api()
+        .post('/api/v1/financeiro/receitas')
+        .set('Authorization', `Bearer ${tokenB}`)
+        .send({
+          id: receitaA,
+          tenantId: tenantA,
+          data: '2026-02-02',
+          totalLiquido: 7,
+        })
+        .expect(201);
+      const criada = res.body.data ?? res.body;
+      expect(criada.id).not.toBe(receitaA);
+      expect(criada.tenantId).toBe(tenantB);
+      const { rows } = await owner.query(
+        `SELECT tenant_id, total_liquido FROM fin_receitas WHERE id = $1`,
+        [receitaA],
+      );
+      expect(rows[0].tenant_id).toBe(tenantA);
+      expect(Number(rows[0].total_liquido)).toBe(123);
+    });
+
+    it('o banco recusa registro sem tenant (NOT NULL)', async () => {
+      await expect(
+        owner.query(
+          `INSERT INTO fin_receitas (tenant_id, data, total_liquido) VALUES (NULL, '2026-01-01', 1)`,
+        ),
+      ).rejects.toThrow(/null value in column "tenant_id"/);
+    });
+  });
+
+  const appUser = process.env.E2E_APP_DB_USER;
+  (appUser ? describe : describe.skip)(
+    'RLS no PostgreSQL (usuário restrito da aplicação)',
+    () => {
+      let appDb: Client;
+      beforeAll(async () => {
+        appDb = pgClient(appUser, process.env.E2E_APP_DB_PASSWORD);
+        await appDb.connect();
+      });
+      afterAll(() => appDb?.end());
+
+      const comoTenant = (tenantId: string) =>
+        appDb.query(
+          `SELECT set_config('app.tenant_id', $1, false), set_config('app.rls_bypass', 'off', false)`,
+          [tenantId],
+        );
+
+      it('cada tenant só enxerga as próprias linhas, mesmo sem filtro na query', async () => {
+        await comoTenant(tenantB);
+        const { rows } = await appDb.query(
+          `SELECT id FROM fin_receitas WHERE id = $1`,
+          [receitaA],
+        );
+        expect(rows).toHaveLength(0);
+        await comoTenant(tenantA);
+        const own = await appDb.query(
+          `SELECT id FROM fin_receitas WHERE id = $1`,
+          [receitaA],
+        );
+        expect(own.rows).toHaveLength(1);
+      });
+
+      it('não deixa gravar linha em nome de outro tenant', async () => {
+        await comoTenant(tenantB);
+        await expect(
+          appDb.query(
+            `INSERT INTO fin_receitas (tenant_id, data, total_liquido) VALUES ($1, '2026-01-01', 1)`,
+            [tenantA],
+          ),
+        ).rejects.toThrow(/row-level security/);
+      });
+
+      it('sem tenant definido, não enxerga nada', async () => {
+        await appDb.query(
+          `SELECT set_config('app.tenant_id', '', false), set_config('app.rls_bypass', 'off', false)`,
+        );
+        const { rows } = await appDb.query(
+          `SELECT count(*)::int AS n FROM fin_receitas`,
+        );
+        expect(rows[0].n).toBe(0);
+      });
+    },
+  );
+});

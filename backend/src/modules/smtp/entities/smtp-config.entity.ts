@@ -1,0 +1,29 @@
+import { Column, Entity } from 'typeorm';
+import { SuperEntity } from 'src/database/entities/super.entity';
+
+@Entity('smtp_configs')
+export class SmtpConfigEntity extends SuperEntity {
+  @Column({ name: 'tenant_id', type: 'uuid', nullable: false })
+  tenantId: string;
+
+  @Column({ length: 255, default: '' })
+  remetente: string;
+
+  @Column({ name: 'nome_padrao', length: 255, default: '' })
+  nomePadrao: string;
+
+  @Column({ length: 255, default: '' })
+  host: string;
+
+  @Column({ type: 'int', default: 587 })
+  porta: number;
+
+  @Column({ length: 255, default: '' })
+  usuario: string;
+
+  @Column({ length: 500, default: '' })
+  senha: string;
+
+  @Column({ name: 'copia_automatica', type: 'boolean', default: false })
+  copiaAutomatica: boolean;
+}
