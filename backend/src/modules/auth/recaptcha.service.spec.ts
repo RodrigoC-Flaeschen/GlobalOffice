@@ -43,6 +43,11 @@ describe('RecaptchaService (Não sou um robô)', () => {
     await expect(make('segredo').verify('tok')).rejects.toThrow(RECAPTCHA_MSG_INVALIDO);
   });
 
+  it('recusa quando o Google devolve resposta inválida', async () => {
+    fetchMock.mockResolvedValue({ json: async () => { throw new SyntaxError('bad json'); } });
+    await expect(make('segredo').verify('tok')).rejects.toThrow(RECAPTCHA_MSG_INVALIDO);
+  });
+
   it('recusa quando o Google não responde (falha fechada)', async () => {
     fetchMock.mockRejectedValue(new Error('timeout'));
     await expect(make('segredo').verify('tok')).rejects.toThrow(RECAPTCHA_MSG_INVALIDO);
