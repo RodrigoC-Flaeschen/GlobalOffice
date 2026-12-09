@@ -17,3 +17,15 @@ export const RequireModule = (...codes: string[]) =>
  * diferenciar "rota liberada de propósito" de "rota esquecida sem proteção".
  */
 export const NoModuleRequired = () => SetMetadata(NO_MODULE_REQUIRED_KEY, true);
+
+export const MENU_ITEM_KEYS = 'menuItemKeys';
+
+/**
+ * Liga a rota aos itens dos menus genéricos (Cadastros, Tabelas, Configurações) que a usam.
+ * Quando a Qualidata marca um desses itens com J/F/A na tela "Menu do Sistema", o item
+ * aparece para quem contratou qualquer um dos módulos marcados — e esta rota passa a ser
+ * liberada para esses mesmos clientes, para a tela nunca recusar um item que o menu mostrou.
+ * Sem marcação (ou sem configuração salva), vale só o @RequireModule da rota.
+ */
+export const MenuItemKeys = (...keys: string[]) =>
+  SetMetadata(MENU_ITEM_KEYS, keys);

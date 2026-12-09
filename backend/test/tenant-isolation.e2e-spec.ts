@@ -108,6 +108,10 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
         [ids],
       );
       await owner.query(
+        `DELETE FROM advogados WHERE tenant_id = ANY($1::uuid[])`,
+        [ids],
+      );
+      await owner.query(
         `DELETE FROM tenant_modules WHERE tenant_id = ANY($1::uuid[])`,
         [ids],
       );
@@ -154,6 +158,80 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
         .get('/api/v1/cadastros/advogados')
         .set('Authorization', `Bearer ${tokenA}`)
         .expect(403);
+    });
+
+    it('marcação J/F/A do Menu do Sistema libera a tela para os módulos marcados', async () => {
+      const original = (
+        await owner.query(
+          `SELECT valor FROM sistema_configs WHERE chave = 'menu-sistema'`,
+        )
+      ).rows[0]?.valor as unknown;
+      const salvar = (valor: unknown) =>
+        owner.query(
+          `INSERT INTO sistema_configs (chave, valor) VALUES ('menu-sistema', $1)
+           ON CONFLICT (chave) DO UPDATE SET valor = EXCLUDED.valor`,
+          [JSON.stringify(valor)],
+        );
+      try {
+        // Advogados marcado com J e F: cliente A (só Financeiro) passa a acessar
+        await salvar({
+          cadastros: [
+            { key: 'advogados', label: 'Advogados', sistemas: ['juridico', 'financeiro'] },
+          ],
+        });
+        await api()
+          .get('/api/v1/cadastros/advogados')
+          .set('Authorization', `Bearer ${tokenA}`)
+          .expect(200);
+        // Cliente B (só Administrativo) não tem nenhum módulo marcado: continua 403
+        await api()
+          .get('/api/v1/cadastros/advogados')
+          .set('Authorization', `Bearer ${tokenB}`)
+          .expect(403);
+        // A marcação não abre outras rotas
+        await api()
+          .get('/api/v1/administrativo/tarefas')
+          .set('Authorization', `Bearer ${tokenA}`)
+          .expect(403);
+
+        // Escrita liberada pela marcação continua isolada por cliente
+        await salvar({
+          cadastros: [
+            {
+              key: 'advogados',
+              label: 'Advogados',
+              sistemas: ['financeiro', 'administrativo'],
+            },
+          ],
+        });
+        const criado = await api()
+          .post('/api/v1/cadastros/advogados')
+          .set('Authorization', `Bearer ${tokenA}`)
+          .send({ nome: 'Advogado do cliente A' })
+          .expect(201);
+        const idAdvogado = (criado.body.data ?? criado.body).id as number;
+        const listaB = await api()
+          .get('/api/v1/cadastros/advogados')
+          .set('Authorization', `Bearer ${tokenB}`)
+          .expect(200);
+        expect(JSON.stringify(listaB.body)).not.toContain('Advogado do cliente A');
+        await api()
+          .delete(`/api/v1/cadastros/advogados/${idAdvogado}`)
+          .set('Authorization', `Bearer ${tokenB}`)
+          .expect(404);
+        await api()
+          .delete(`/api/v1/cadastros/advogados/${idAdvogado}`)
+          .set('Authorization', `Bearer ${tokenA}`)
+          .expect(204);
+      } finally {
+        if (original === undefined) {
+          await owner.query(
+            `DELETE FROM sistema_configs WHERE chave = 'menu-sistema'`,
+          );
+        } else {
+          await salvar(original);
+        }
+      }
     });
 
     it('suspender o módulo bloqueia na hora, sem esperar o token expirar', async () => {

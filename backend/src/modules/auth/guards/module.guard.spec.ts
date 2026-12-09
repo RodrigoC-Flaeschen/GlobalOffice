@@ -1,7 +1,12 @@
 import { ExecutionContext, ForbiddenException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ModuleGuard } from './module.guard';
-import { RequireModule } from '../decorators/require-module.decorator';
+import { TenantModulesService } from '../../tenant-modules/tenant-modules.service';
+import { SistemaConfigService } from '../../sistema-config/sistema-config.service';
+import {
+  MenuItemKeys,
+  RequireModule,
+} from '../decorators/require-module.decorator';
 
 class FakeController {
   @RequireModule('financeiro')
@@ -11,6 +16,14 @@ class FakeController {
   compartilhado() {}
 
   livre() {}
+
+  @RequireModule('juridico')
+  @MenuItemKeys('advogados')
+  advogados() {}
+
+  @RequireModule('financeiro')
+  @MenuItemKeys('plano-contas', 'produtos', 'taxas')
+  planoContas() {}
 }
 
 function ctx(handler: keyof FakeController, user: unknown): ExecutionContext {
@@ -31,14 +44,23 @@ describe('ModuleGuard', () => {
       codes.some((c) => (contratados[tenantId] ?? []).includes(c)),
     ),
   };
-  const guard = new ModuleGuard(new Reflector(), tenantModules as any);
+  let menuConfig: Record<string, unknown> | null = null;
+  const sistemaConfig = { get: jest.fn(() => Promise.resolve(menuConfig)) };
+  const guard = new ModuleGuard(
+    new Reflector(),
+    tenantModules as unknown as TenantModulesService,
+    sistemaConfig as unknown as SistemaConfigService,
+  );
   const cliente = (tenantId: string | null) => ({
     sub: 'u',
     tenantId,
     isMasterTenant: false,
   });
 
-  beforeEach(() => tenantModules.tenantHasAnyModule.mockClear());
+  beforeEach(() => {
+    tenantModules.tenantHasAnyModule.mockClear();
+    menuConfig = null;
+  });
 
   it('libera cliente que contratou o módulo', async () => {
     await expect(
@@ -83,5 +105,89 @@ describe('ModuleGuard', () => {
       guard.canActivate(ctx('livre', cliente('tenant-adm'))),
     ).resolves.toBe(true);
     expect(tenantModules.tenantHasAnyModule).not.toHaveBeenCalled();
+  });
+
+  describe('marcações J/F/A do Menu do Sistema', () => {
+    it('rota ligada a vários itens: basta um deles estar marcado com módulo contratado', async () => {
+      menuConfig = {
+        cadastros: [
+          { key: 'plano-contas', sistemas: ['financeiro'] },
+          { key: 'produtos', sistemas: ['administrativo'] },
+          { key: 'taxas', sistemas: 'administrativo' },
+        ],
+      };
+      await expect(
+        guard.canActivate(ctx('planoContas', cliente('tenant-adm'))),
+      ).resolves.toBe(true);
+    });
+
+    it('configuração malformada (sistemas fora de lista) não libera nada', async () => {
+      menuConfig = {
+        cadastros: [{ key: 'advogados', sistemas: 'financeiro' }],
+        tabelas: 'x',
+      };
+      await expect(
+        guard.canActivate(ctx('advogados', cliente('tenant-fin'))),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('Qualidata passa direto, sem consultar a configuração', async () => {
+      sistemaConfig.get.mockClear();
+      const master = { sub: 'm', tenantId: 'qualidata', isMasterTenant: true };
+      await expect(guard.canActivate(ctx('advogados', master))).resolves.toBe(
+        true,
+      );
+      expect(sistemaConfig.get).not.toHaveBeenCalled();
+    });
+
+    it('cliente com o módulo da rota não consulta a configuração', async () => {
+      sistemaConfig.get.mockClear();
+      await expect(
+        guard.canActivate(ctx('planoContas', cliente('tenant-fin'))),
+      ).resolves.toBe(true);
+      expect(sistemaConfig.get).not.toHaveBeenCalled();
+    });
+
+    const marcar = (sistemas?: string[]) => {
+      menuConfig = {
+        cadastros: [{ key: 'advogados', label: 'Advogados', sistemas }],
+      };
+    };
+
+    it('sem configuração salva, vale só o módulo exigido pela rota', async () => {
+      await expect(
+        guard.canActivate(ctx('advogados', cliente('tenant-fin'))),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('item marcado com F libera a tela para quem contratou Financeiro', async () => {
+      marcar(['juridico', 'financeiro']);
+      await expect(
+        guard.canActivate(ctx('advogados', cliente('tenant-fin'))),
+      ).resolves.toBe(true);
+    });
+
+    it('item marcado só com módulos não contratados continua bloqueado', async () => {
+      marcar(['juridico', 'financeiro']);
+      await expect(
+        guard.canActivate(ctx('advogados', cliente('tenant-adm'))),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('item sem marcação não libera nada além do módulo da rota', async () => {
+      marcar([]);
+      await expect(
+        guard.canActivate(ctx('advogados', cliente('tenant-fin'))),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('marcação não afeta rotas sem item de menu', async () => {
+      menuConfig = {
+        cadastros: [{ key: 'financeiro', sistemas: ['administrativo'] }],
+      };
+      await expect(
+        guard.canActivate(ctx('financeiro', cliente('tenant-adm'))),
+      ).rejects.toThrow(ForbiddenException);
+    });
   });
 });

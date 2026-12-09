@@ -21,6 +21,7 @@ import { TenantEntity } from '../tenants/entities/tenant.entity';
 import { TenantModuleEntity } from '../tenant-modules/entities/tenant-module.entity';
 import { TenantModulesModule } from '../tenant-modules/tenant-modules.module';
 import { UsersModule } from '../users/users.module';
+import { SistemaConfigModule } from '../sistema-config/sistema-config.module';
 import { PessoaEntity } from '../pessoas/entities/pessoa.entity';
 import { ClienteContratoEntity } from '../pessoas/entities/cliente-contrato.entity';
 import { SmtpConfigEntity } from '../smtp/entities/smtp-config.entity';
@@ -49,6 +50,7 @@ import { SmtpConfigEntity } from '../smtp/entities/smtp-config.entity';
     ]),
     forwardRef(() => TenantModulesModule),
     forwardRef(() => UsersModule),
+    SistemaConfigModule,
   ],
   controllers: [AuthController],
   providers: [

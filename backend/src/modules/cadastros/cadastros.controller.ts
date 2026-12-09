@@ -27,7 +27,10 @@ import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { CadastrosService } from './cadastros.service';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
-import { RequireModule } from '../auth/decorators/require-module.decorator';
+import {
+  MenuItemKeys,
+  RequireModule,
+} from '../auth/decorators/require-module.decorator';
 
 @ApiTags('Cadastros')
 @ApiBearerAuth()
@@ -39,6 +42,7 @@ export class CadastrosController {
   // ─── Advogados ──────────────────────────────────────────────────────────────
 
   @Get('advogados')
+  @MenuItemKeys('advogados')
   @RequireModule('juridico')
   @ApiOperation({ summary: 'Listar advogados do tenant' })
   findAllAdvogados(@CurrentUser() user: JwtPayload) {
@@ -46,6 +50,7 @@ export class CadastrosController {
   }
 
   @Get('advogados/:id')
+  @MenuItemKeys('advogados')
   @RequireModule('juridico')
   @ApiOperation({ summary: 'Detalhe de advogado' })
   findOneAdvogado(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
@@ -53,6 +58,7 @@ export class CadastrosController {
   }
 
   @Post('advogados')
+  @MenuItemKeys('advogados')
   @RequireModule('juridico')
   @ApiOperation({ summary: 'Criar advogado' })
   createAdvogado(@CurrentUser() user: JwtPayload, @Body() body: any) {
@@ -60,6 +66,7 @@ export class CadastrosController {
   }
 
   @Put('advogados/:id')
+  @MenuItemKeys('advogados')
   @RequireModule('juridico')
   @ApiOperation({ summary: 'Atualizar advogado' })
   updateAdvogado(
@@ -71,6 +78,7 @@ export class CadastrosController {
   }
 
   @Delete('advogados/:id')
+  @MenuItemKeys('advogados')
   @RequireModule('juridico')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover advogado' })
@@ -81,6 +89,7 @@ export class CadastrosController {
   // ─── Advogados Contrários ──────────────────────────────────────────────────
 
   @Get('advogados-contrarios')
+  @MenuItemKeys('advogado-contrario')
   @RequireModule('juridico')
   @ApiOperation({ summary: 'Listar advogados contrários do tenant' })
   findAllAdvContrarios(@CurrentUser() user: JwtPayload) {
@@ -88,6 +97,7 @@ export class CadastrosController {
   }
 
   @Get('advogados-contrarios/:id')
+  @MenuItemKeys('advogado-contrario')
   @RequireModule('juridico')
   @ApiOperation({ summary: 'Detalhe de advogado contrário' })
   findOneAdvContrario(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
@@ -95,6 +105,7 @@ export class CadastrosController {
   }
 
   @Post('advogados-contrarios')
+  @MenuItemKeys('advogado-contrario')
   @RequireModule('juridico')
   @ApiOperation({ summary: 'Criar advogado contrário' })
   createAdvContrario(@CurrentUser() user: JwtPayload, @Body() body: any) {
@@ -102,6 +113,7 @@ export class CadastrosController {
   }
 
   @Put('advogados-contrarios/:id')
+  @MenuItemKeys('advogado-contrario')
   @RequireModule('juridico')
   @ApiOperation({ summary: 'Atualizar advogado contrário' })
   updateAdvContrario(
@@ -113,6 +125,7 @@ export class CadastrosController {
   }
 
   @Delete('advogados-contrarios/:id')
+  @MenuItemKeys('advogado-contrario')
   @RequireModule('juridico')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover advogado contrário' })
@@ -123,6 +136,7 @@ export class CadastrosController {
   // ─── Impostos ───────────────────────────────────────────────────────────────
 
   @Get('impostos')
+  @MenuItemKeys('impostos')
   @RequireModule('financeiro')
   @ApiOperation({ summary: 'Listar impostos do tenant' })
   findAllImpostos(@CurrentUser() user: JwtPayload) {
@@ -130,6 +144,7 @@ export class CadastrosController {
   }
 
   @Get('impostos/:id')
+  @MenuItemKeys('impostos')
   @RequireModule('financeiro')
   @ApiOperation({ summary: 'Detalhe de imposto' })
   findOneImposto(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
@@ -137,6 +152,7 @@ export class CadastrosController {
   }
 
   @Post('impostos')
+  @MenuItemKeys('impostos')
   @RequireModule('financeiro')
   @ApiOperation({ summary: 'Criar imposto' })
   createImposto(@CurrentUser() user: JwtPayload, @Body() body: any) {
@@ -144,6 +160,7 @@ export class CadastrosController {
   }
 
   @Put('impostos/:id')
+  @MenuItemKeys('impostos')
   @RequireModule('financeiro')
   @ApiOperation({ summary: 'Atualizar imposto' })
   updateImposto(
@@ -155,6 +172,7 @@ export class CadastrosController {
   }
 
   @Delete('impostos/:id')
+  @MenuItemKeys('impostos')
   @RequireModule('financeiro')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover imposto' })
@@ -165,24 +183,28 @@ export class CadastrosController {
   // ─── Produtos ───────────────────────────────────────────────────────────────
 
   @Get('produtos')
+  @MenuItemKeys('produtos')
   @ApiOperation({ summary: 'Listar produtos do tenant' })
   findAllProdutos(@CurrentUser() user: JwtPayload) {
     return this.service.findAllProdutos(user);
   }
 
   @Get('produtos/:id')
+  @MenuItemKeys('produtos')
   @ApiOperation({ summary: 'Detalhe de produto' })
   findOneProduto(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
     return this.service.findOneProduto(id, user);
   }
 
   @Post('produtos')
+  @MenuItemKeys('produtos')
   @ApiOperation({ summary: 'Criar produto' })
   createProduto(@CurrentUser() user: JwtPayload, @Body() body: any) {
     return this.service.createProduto(body, user);
   }
 
   @Put('produtos/:id')
+  @MenuItemKeys('produtos')
   @ApiOperation({ summary: 'Atualizar produto' })
   updateProduto(
     @Param('id', ParseIntPipe) id: number,
@@ -193,6 +215,7 @@ export class CadastrosController {
   }
 
   @Delete('produtos/:id')
+  @MenuItemKeys('produtos')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover produto' })
   removeProduto(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
@@ -200,6 +223,7 @@ export class CadastrosController {
   }
 
   @Patch('produtos/:id/photo')
+  @MenuItemKeys('produtos')
   @ApiOperation({ summary: 'Upload de foto do produto' })
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(FileInterceptor('photo', {
@@ -231,24 +255,28 @@ export class CadastrosController {
   // ─── Serviços ───────────────────────────────────────────────────────────────
 
   @Get('servicos')
+  @MenuItemKeys('servicos')
   @ApiOperation({ summary: 'Listar serviços do tenant' })
   findAllServicos(@CurrentUser() user: JwtPayload) {
     return this.service.findAllServicos(user);
   }
 
   @Get('servicos/:id')
+  @MenuItemKeys('servicos')
   @ApiOperation({ summary: 'Detalhe de serviço' })
   findOneServico(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
     return this.service.findOneServico(id, user);
   }
 
   @Post('servicos')
+  @MenuItemKeys('servicos')
   @ApiOperation({ summary: 'Criar serviço' })
   createServico(@CurrentUser() user: JwtPayload, @Body() body: any) {
     return this.service.createServico(body, user);
   }
 
   @Put('servicos/:id')
+  @MenuItemKeys('servicos')
   @ApiOperation({ summary: 'Atualizar serviço' })
   updateServico(
     @Param('id', ParseIntPipe) id: number,
@@ -259,6 +287,7 @@ export class CadastrosController {
   }
 
   @Delete('servicos/:id')
+  @MenuItemKeys('servicos')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover serviço' })
   removeServico(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
@@ -268,24 +297,28 @@ export class CadastrosController {
   // ─── Taxas ──────────────────────────────────────────────────────────────────
 
   @Get('taxas')
+  @MenuItemKeys('taxas')
   @ApiOperation({ summary: 'Listar taxas do tenant' })
   findAllTaxas(@CurrentUser() user: JwtPayload) {
     return this.service.findAllTaxas(user);
   }
 
   @Get('taxas/:id')
+  @MenuItemKeys('taxas')
   @ApiOperation({ summary: 'Detalhe de taxa' })
   findOneTaxa(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
     return this.service.findOneTaxa(id, user);
   }
 
   @Post('taxas')
+  @MenuItemKeys('taxas')
   @ApiOperation({ summary: 'Criar taxa' })
   createTaxa(@CurrentUser() user: JwtPayload, @Body() body: any) {
     return this.service.createTaxa(body, user);
   }
 
   @Put('taxas/:id')
+  @MenuItemKeys('taxas')
   @ApiOperation({ summary: 'Atualizar taxa' })
   updateTaxa(
     @Param('id', ParseIntPipe) id: number,
@@ -296,6 +329,7 @@ export class CadastrosController {
   }
 
   @Delete('taxas/:id')
+  @MenuItemKeys('taxas')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover taxa' })
   removeTaxa(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
@@ -305,6 +339,7 @@ export class CadastrosController {
   // ─── Contas Financeiras ──────────────────────────────────────────────────────
 
   @Get('contas-financeiras')
+  @MenuItemKeys('contas-financeiras')
   @RequireModule('financeiro')
   @ApiOperation({ summary: 'Listar contas financeiras do tenant' })
   findAllContas(@CurrentUser() user: JwtPayload) {
@@ -312,6 +347,7 @@ export class CadastrosController {
   }
 
   @Get('contas-financeiras/:id')
+  @MenuItemKeys('contas-financeiras')
   @RequireModule('financeiro')
   @ApiOperation({ summary: 'Detalhe de conta financeira' })
   findOneConta(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
@@ -319,6 +355,7 @@ export class CadastrosController {
   }
 
   @Post('contas-financeiras')
+  @MenuItemKeys('contas-financeiras')
   @RequireModule('financeiro')
   @ApiOperation({ summary: 'Criar conta financeira' })
   createConta(@CurrentUser() user: JwtPayload, @Body() body: any) {
@@ -326,6 +363,7 @@ export class CadastrosController {
   }
 
   @Put('contas-financeiras/:id')
+  @MenuItemKeys('contas-financeiras')
   @RequireModule('financeiro')
   @ApiOperation({ summary: 'Atualizar conta financeira' })
   updateConta(
@@ -337,6 +375,7 @@ export class CadastrosController {
   }
 
   @Delete('contas-financeiras/:id')
+  @MenuItemKeys('contas-financeiras')
   @RequireModule('financeiro')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover conta financeira' })
@@ -347,6 +386,7 @@ export class CadastrosController {
   // ─── Formas de Pagamento ─────────────────────────────────────────────────────
 
   @Get('formas-pagamento')
+  @MenuItemKeys('formas-pagamento')
   @RequireModule('financeiro')
   @ApiOperation({ summary: 'Listar formas de pagamento do tenant' })
   findAllFormasPgto(@CurrentUser() user: JwtPayload) {
@@ -354,6 +394,7 @@ export class CadastrosController {
   }
 
   @Get('formas-pagamento/:id')
+  @MenuItemKeys('formas-pagamento')
   @RequireModule('financeiro')
   @ApiOperation({ summary: 'Detalhe de forma de pagamento' })
   findOneFormaPgto(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
@@ -361,6 +402,7 @@ export class CadastrosController {
   }
 
   @Post('formas-pagamento')
+  @MenuItemKeys('formas-pagamento')
   @RequireModule('financeiro')
   @ApiOperation({ summary: 'Criar forma de pagamento' })
   createFormaPgto(@CurrentUser() user: JwtPayload, @Body() body: any) {
@@ -368,6 +410,7 @@ export class CadastrosController {
   }
 
   @Put('formas-pagamento/:id')
+  @MenuItemKeys('formas-pagamento')
   @RequireModule('financeiro')
   @ApiOperation({ summary: 'Atualizar forma de pagamento' })
   updateFormaPgto(
@@ -379,6 +422,7 @@ export class CadastrosController {
   }
 
   @Delete('formas-pagamento/:id')
+  @MenuItemKeys('formas-pagamento')
   @RequireModule('financeiro')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover forma de pagamento' })
@@ -389,6 +433,7 @@ export class CadastrosController {
   // ─── Plano de Contas ─────────────────────────────────────────────────────────
 
   @Get('plano-contas')
+  @MenuItemKeys('plano-contas', 'impostos', 'produtos', 'servicos', 'taxas', 'estrutura-dre')
   @RequireModule('financeiro')
   @ApiOperation({ summary: 'Listar plano de contas do tenant' })
   findAllPlanoContas(@CurrentUser() user: JwtPayload) {
@@ -396,6 +441,7 @@ export class CadastrosController {
   }
 
   @Get('plano-contas/:id')
+  @MenuItemKeys('plano-contas', 'impostos', 'produtos', 'servicos', 'taxas', 'estrutura-dre')
   @RequireModule('financeiro')
   @ApiOperation({ summary: 'Detalhe de conta do plano' })
   findOnePlanoConta(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
@@ -403,6 +449,7 @@ export class CadastrosController {
   }
 
   @Post('plano-contas')
+  @MenuItemKeys('plano-contas')
   @RequireModule('financeiro')
   @ApiOperation({ summary: 'Criar conta no plano de contas' })
   createPlanoConta(@CurrentUser() user: JwtPayload, @Body() body: any) {
@@ -410,6 +457,7 @@ export class CadastrosController {
   }
 
   @Put('plano-contas/:id')
+  @MenuItemKeys('plano-contas')
   @RequireModule('financeiro')
   @ApiOperation({ summary: 'Atualizar conta do plano de contas' })
   updatePlanoConta(
@@ -421,6 +469,7 @@ export class CadastrosController {
   }
 
   @Delete('plano-contas/:id')
+  @MenuItemKeys('plano-contas')
   @RequireModule('financeiro')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover conta do plano de contas' })
@@ -431,18 +480,21 @@ export class CadastrosController {
   // ─── Grupo Econômico Integrantes ─────────────────────────────────────────────
 
   @Get('grupo-economico-integrantes/:grupoId')
+  @MenuItemKeys('grupos-economicos')
   @ApiOperation({ summary: 'Listar integrantes de um grupo econômico' })
   findGrupoIntegrantes(@Param('grupoId', ParseIntPipe) grupoId: number, @CurrentUser() user: JwtPayload) {
     return this.service.findGrupoIntegrantes(grupoId, user);
   }
 
   @Post('grupo-economico-integrantes')
+  @MenuItemKeys('grupos-economicos')
   @ApiOperation({ summary: 'Adicionar integrante ao grupo econômico' })
   createGrupoIntegrante(@Body() body: any, @CurrentUser() user: JwtPayload) {
     return this.service.createGrupoIntegrante(body, user);
   }
 
   @Delete('grupo-economico-integrantes/:id')
+  @MenuItemKeys('grupos-economicos')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover integrante do grupo econômico' })
   removeGrupoIntegrante(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
@@ -452,24 +504,28 @@ export class CadastrosController {
   // ─── Estrutura DRE ───────────────────────────────────────────────────────────
 
   @Get('estrutura-dre')
+  @MenuItemKeys('estrutura-dre')
   @RequireModule('financeiro')
   findAllEstruturaDre(@CurrentUser() user: JwtPayload) {
     return this.service.findAllEstruturaDre(user);
   }
 
   @Post('estrutura-dre')
+  @MenuItemKeys('estrutura-dre')
   @RequireModule('financeiro')
   createEstruturaDre(@Body() body: any, @CurrentUser() user: JwtPayload) {
     return this.service.createEstruturaDre(body, user);
   }
 
   @Put('estrutura-dre/:id')
+  @MenuItemKeys('estrutura-dre')
   @RequireModule('financeiro')
   updateEstruturaDre(@Param('id', ParseIntPipe) id: number, @Body() body: any, @CurrentUser() user: JwtPayload) {
     return this.service.updateEstruturaDre(id, body, user);
   }
 
   @Delete('estrutura-dre/:id')
+  @MenuItemKeys('estrutura-dre')
   @RequireModule('financeiro')
   @HttpCode(HttpStatus.NO_CONTENT)
   removeEstruturaDre(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {

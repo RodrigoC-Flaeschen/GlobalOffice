@@ -540,6 +540,11 @@ for (const moduleDef of Object.values(MODULE_MENU)) {
 // Shared sections (shown to all contracted clients, items filtered by sistemas flags)
 const SHARED_SECTIONS = ['cadastros', 'configuracoes', 'tabelas'] as const;
 
+/** Chaves dos itens dos menus genéricos (usado para conferir os @MenuItemKeys das rotas). */
+export const SHARED_MENU_ITEM_KEYS: ReadonlySet<string> = new Set(
+  SHARED_SECTIONS.flatMap((secao) => (MODULE_MENU[secao]?.children ?? []).map((c) => c.key)),
+);
+
 // Module sections in display order (shown if contracted)
 const MODULE_SECTION_ORDER = ['administrativo', 'financeiro', 'juridico', 'whatsapp', 'ia'] as const;
 
