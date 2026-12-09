@@ -45,12 +45,12 @@ cd e2e && npm ci && npx playwright install chromium && npm test
 ## Chave do Claude no GitHub
 
 O Claude programador (`.github/workflows/claude.yml`) e o Agente de testes
-(`.github/workflows/agente-testes.yml`) precisam de UM destes segredos em
-**Settings → Secrets and variables → Actions**:
+(`.github/workflows/agente-testes.yml`) usam o segredo **`CLAUDE_CODE_OAUTH_TOKEN`**
+(assinatura Claude), em **Settings → Secrets and variables → Actions → Repository secrets**.
 
-| Segredo | Quando usar | Como obter |
-|---|---|---|
-| `CLAUDE_CODE_OAUTH_TOKEN` | Usa a sua assinatura Claude (Pro/Max/Team) | `claude setup-token` no terminal |
-| `ANTHROPIC_API_KEY` | Cobra por uso na API | https://platform.claude.com |
+- Para gerar: `claude setup-token` no terminal e copiar só a linha que começa com `sk-ant-oat01-`.
+- Se o Claude responder "Not logged in" (erro 401) no log, o token venceu ou foi colado errado: gere outro e atualize o segredo.
+- Para usar uma chave de API no lugar, troque nos dois workflows a linha
+  `claude_code_oauth_token: ...` por `anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}`.
 
 Sem o segredo, o CI continua rodando normalmente; só o Claude e o agente de testes falham.
