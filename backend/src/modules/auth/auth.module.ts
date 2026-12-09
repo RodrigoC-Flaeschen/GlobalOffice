@@ -7,6 +7,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { EmailService } from './email.service';
+import { RecaptchaService } from './recaptcha.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { RequireMasterGuard } from './guards/require-master.guard';
@@ -56,6 +57,7 @@ import { SmtpConfigEntity } from '../smtp/entities/smtp-config.entity';
   providers: [
     AuthService,
     EmailService,
+    RecaptchaService,
     JwtStrategy,
     JwtAuthGuard,
     RequireMasterGuard,

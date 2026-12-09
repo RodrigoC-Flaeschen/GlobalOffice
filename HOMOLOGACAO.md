@@ -29,7 +29,8 @@ A primeira vez leva de 5 a 10 minutos. Depois abra:
 | Documentação da API (Swagger) | http://localhost:3000/api/docs |
 | Banco (DBeaver, pgAdmin…) | `localhost:5433`, banco `globaloffice`, usuário `globaloffice_owner`, senha `owner-homologacao` |
 
-Na homologação o login **não pede o reCAPTCHA** ("não sou um robô"), para facilitar os testes.
+Na tela de login, marque **"Não sou um robô"** antes de clicar em Entrar. Na homologação ele usa a chave de
+teste do Google: sempre aprova na hora e mostra um aviso vermelho "somente para testes" — isso é esperado.
 
 ## 4. Logins de teste
 

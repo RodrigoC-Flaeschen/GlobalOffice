@@ -2,7 +2,8 @@
  * LoginDto — payload for authenticating a user.
  * CNPJ is optional: when provided, the user is looked up within that tenant.
  * When empty, the system attempts a master-user login.
- * recaptchaToken is validated on the frontend via Google reCAPTCHA.
+ * recaptchaToken ("Não sou um robô") is checked by RecaptchaService when
+ * RECAPTCHA_SECRET_KEY is configured.
  */
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsString, IsNotEmpty, MaxLength, IsOptional } from 'class-validator';
@@ -28,5 +29,6 @@ export class LoginDto {
   @ApiPropertyOptional({ description: 'Token do reCAPTCHA v2' })
   @IsOptional()
   @IsString()
+  @MaxLength(4000)
   recaptchaToken?: string;
 }
