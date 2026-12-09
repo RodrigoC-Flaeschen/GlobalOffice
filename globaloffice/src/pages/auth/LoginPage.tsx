@@ -29,8 +29,10 @@ const IframeModal: React.FC<{ url: string; title: string; onClose: () => void }>
   </div>
 );
 
+// Chave pública (do site). Sem configuração, usa a chave de TESTE do Google
+// (sempre aprova e mostra o aviso "somente para testes").
 const RECAPTCHA_SITE_KEY =
-  import.meta.env.VITE_RECAPTCHA_SITE_KEY ?? "6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI";
+  import.meta.env.VITE_RECAPTCHA_SITE_KEY || "6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI";
 // Em homologação/testes automatizados o reCAPTCHA pode ser desligado no build
 // (VITE_RECAPTCHA_DISABLED=true). Nunca usar em produção.
 const RECAPTCHA_DISABLED = import.meta.env.VITE_RECAPTCHA_DISABLED === "true";
@@ -434,7 +436,7 @@ export const LoginPage: React.FC = () => {
           setStep("login");
           setError("");
         }}
-        onSuccess={() => navigate(from, { replace: true })}
+        onSuccess={() => navigate("/dashboard", { replace: true })}
       />
     );
   }
@@ -566,20 +568,6 @@ export const LoginPage: React.FC = () => {
               </button>
             </div>
 
-            {/* reCAPTCHA */}
-            {!RECAPTCHA_DISABLED && (
-            <div className="flex justify-center py-0.5">
-              <div style={{ borderRadius: "4px", overflow: "hidden", opacity: 0.92 }}>
-                <ReCAPTCHA
-                  ref={recaptchaRef}
-                  sitekey={RECAPTCHA_SITE_KEY}
-                  onChange={(token) => setRecaptchaToken(token)}
-                  onExpired={() => setRecaptchaToken(null)}
-                />
-              </div>
-            </div>
-            )}
-
             {/* Política de privacidade */}
             <p className="text-xs text-center" style={{ color: "#93c5fd" }}>
               Confirmando o acesso, você declara estar de acordo com a nossa{" "}
@@ -588,6 +576,22 @@ export const LoginPage: React.FC = () => {
                 onClick={() => setIframeModal({ url: "https://www.globalofficeweb.com.br/politicadeprivacidade", title: "POLÍTICA DE PRIVACIDADE" })}
               >Política de Privacidade</span>.
             </p>
+
+            {/* "Não sou um robô" (reCAPTCHA) — logo acima do botão Entrar */}
+            {!RECAPTCHA_DISABLED && (
+              <div className="flex justify-center py-0.5" data-testid="nao-sou-robo">
+                <div style={{ borderRadius: "4px", overflow: "hidden", opacity: 0.92 }}>
+                  <ReCAPTCHA
+                    ref={recaptchaRef}
+                    sitekey={RECAPTCHA_SITE_KEY}
+                    hl="pt-BR"
+                    theme="dark"
+                    onChange={(token) => setRecaptchaToken(token)}
+                    onExpired={() => setRecaptchaToken(null)}
+                  />
+                </div>
+              </div>
+            )}
 
             {/* Botão Entrar */}
             <button

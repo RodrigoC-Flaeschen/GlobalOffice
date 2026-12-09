@@ -9,7 +9,9 @@ RUN npm ci --no-audit --no-fund
 COPY . .
 ARG VITE_API_URL=/api
 ARG VITE_RECAPTCHA_DISABLED=false
-ENV VITE_API_URL=${VITE_API_URL} VITE_RECAPTCHA_DISABLED=${VITE_RECAPTCHA_DISABLED}
+# Chave PÚBLICA (do site) do reCAPTCHA "Não sou um robô". Vazia = chave de teste do Google.
+ARG VITE_RECAPTCHA_SITE_KEY=
+ENV VITE_API_URL=${VITE_API_URL} VITE_RECAPTCHA_DISABLED=${VITE_RECAPTCHA_DISABLED} VITE_RECAPTCHA_SITE_KEY=${VITE_RECAPTCHA_SITE_KEY}
 # "build:app" = vite build. A checagem de tipos roda separada no CI ("npm run typecheck").
 RUN npm run build:app
 

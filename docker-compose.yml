@@ -63,6 +63,9 @@ services:
       NODE_ENV: production
       PORT: 3000
       FRONTEND_URL: http://localhost:8080
+      # "Não sou um robô": chave SECRETA do reCAPTCHA. Padrão = chave de TESTE pública
+      # do Google (sempre aprova). Em produção use a chave real, fora do código.
+      RECAPTCHA_SECRET_KEY: ${RECAPTCHA_SECRET_KEY-6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe}
     ports:
       - "${API_PORT:-3000}:3000"
     volumes:
@@ -82,8 +85,10 @@ services:
       context: ./globaloffice
       args:
         VITE_API_URL: /api
-        # Homologação: login sem reCAPTCHA (facilita testes manuais e automáticos)
-        VITE_RECAPTCHA_DISABLED: "true"
+        # "Não sou um robô" aparece na homologação com a chave de TESTE do Google
+        # (sempre aprova e mostra o aviso "somente para testes").
+        VITE_RECAPTCHA_DISABLED: ${RECAPTCHA_DISABLED:-false}
+        VITE_RECAPTCHA_SITE_KEY: ${RECAPTCHA_SITE_KEY:-}
     ports:
       - "${WEB_PORT:-8080}:80"
     depends_on:

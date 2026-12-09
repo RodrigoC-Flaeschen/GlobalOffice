@@ -4,6 +4,7 @@
 import { Controller, Post, Body, Get, HttpCode, HttpStatus } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
+import { RecaptchaService } from './recaptcha.service';
 import { LoginDto } from './dto/login.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
@@ -17,13 +18,18 @@ import { NoModuleRequired } from './decorators/require-module.decorator';
 @NoModuleRequired()
 @Controller({ path: 'auth', version: '1' })
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly recaptcha: RecaptchaService,
+  ) {}
 
   @Public()
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Login de usuário' })
   async login(@Body() dto: LoginDto) {
+    // "Não sou um robô": confere com o Google antes de olhar usuário/senha.
+    await this.recaptcha.verify(dto.recaptchaToken);
     return this.authService.login(dto);
   }
 

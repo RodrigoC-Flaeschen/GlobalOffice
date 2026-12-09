@@ -1,5 +1,5 @@
 import { test, expect, APIRequestContext } from '@playwright/test';
-import { auth, tokenDaApi } from './helpers';
+import { auth, marcarNaoSouRobo, RECAPTCHA_TOKEN_TESTE, tokenDaApi } from './helpers';
 
 /**
  * Cliente cadastrado pela Qualidata: depois de configurar os módulos do contrato,
@@ -30,13 +30,14 @@ async function loginComo(page: import('@playwright/test').Page, cnpj: string, lo
   await form.getByPlaceholder('CNPJ da Empresa').fill(cnpj);
   await form.getByPlaceholder('Usuário').fill(login);
   await form.getByPlaceholder('Senha').fill(senha);
+  await marcarNaoSouRobo(page);
   await form.locator('button[type="submit"]').click();
   await expect(page).toHaveURL(/\/dashboard/);
 }
 
 async function tokenDoCliente(request: APIRequestContext, cnpj: string, login: string, senha: string) {
   const res = await request.post('/api/v1/auth/login', {
-    data: { cnpj: cnpj.replace(/\D/g, ''), login, password: senha },
+    data: { cnpj: cnpj.replace(/\D/g, ''), login, password: senha, recaptchaToken: RECAPTCHA_TOKEN_TESTE },
   });
   expect(res.status(), `login de ${login} no cliente novo`).toBe(200);
   const body = await res.json();
