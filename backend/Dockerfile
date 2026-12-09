@@ -53,6 +53,6 @@ CMD ["node", "dist/main.js"]
 # ---------- Stage extra: migrator (usado pelo docker-compose de homologação) ----------
 # Aplica as migrations, cria o usuário restrito do RLS e carrega os dados de teste.
 FROM builder AS migrator
-RUN apk add --no-cache postgresql16-client
+RUN apk add --no-cache postgresql-client
 COPY scripts ./scripts
 CMD ["sh", "scripts/homologacao/preparar-banco.sh"]

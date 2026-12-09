@@ -42,7 +42,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - name: Testes unitários
-        run: npx jest --ci --json --outputFile=../resultados/backend-unit.json
+        run: mkdir -p ../resultados && npx jest --ci --json --outputFile=../resultados/backend-unit.json
       - name: Lint (informativo)
         continue-on-error: true
         run: npx eslint "{src,test}/**/*.ts" --max-warnings=-1 | tail -5
@@ -93,7 +93,7 @@ jobs:
       - name: Migrations + usuário do RLS (sem dados de teste)
         run: SEED_HOMOLOGACAO=0 sh scripts/homologacao/preparar-banco.sh
       - name: Testes de integração
-        run: npx jest --config ./test/jest-e2e.json --runInBand --ci --json --outputFile=../resultados/backend-integracao.json test/tenant-isolation.e2e-spec.ts
+        run: mkdir -p ../resultados && npx jest --config ./test/jest-e2e.json --runInBand --ci --json --outputFile=../resultados/backend-integracao.json test/tenant-isolation.e2e-spec.ts
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -155,7 +155,7 @@ jobs:
         run: npx playwright test
       - name: Logs do ambiente (se falhar)
         if: failure()
-        run: docker compose logs --no-color --tail=200 > e2e/test-results/docker-compose.log || true
+        run: mkdir -p e2e/test-results && docker compose logs --no-color --tail=200 > e2e/test-results/docker-compose.log || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
