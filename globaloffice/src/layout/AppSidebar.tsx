@@ -188,10 +188,10 @@ const AppSidebar: React.FC = () => {
             />
             {isVisible && (
               <img
-                src="/images/logo-globaloffice.png"
+                src="/images/logo-globaloffice-login.png"
                 alt="Global Office"
-                className="object-contain bg-white rounded-md px-2 py-1"
-                style={{ height: 48, maxWidth: 220 }}
+                className="object-contain"
+                style={{ height: 52, maxWidth: 220 }}
               />
             )}
           </div>
