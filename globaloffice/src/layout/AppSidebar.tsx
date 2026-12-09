@@ -180,18 +180,20 @@ const AppSidebar: React.FC = () => {
         {/* Logo */}
         <div className="flex items-center h-16 px-3 border-b border-white/10">
           <div className="flex items-center gap-2 min-w-0">
-            <img
-              src="/images/logo-qualidata.png"
-              alt="Qualidata"
-              className="flex-shrink-0 object-contain"
-              style={{ width: 36, height: 36 }}
-            />
-            {isVisible && (
+            {/* Menu aberto: só a logo do Global Office. Menu recolhido: só o "Q". */}
+            {isVisible ? (
               <img
                 src="/images/logo-globaloffice-login.png"
                 alt="Global Office"
                 className="object-contain"
                 style={{ height: 52, maxWidth: 220 }}
+              />
+            ) : (
+              <img
+                src="/images/logo-qualidata-q.png"
+                alt="Qualidata"
+                className="flex-shrink-0 object-contain"
+                style={{ width: 36, height: 36 }}
               />
             )}
           </div>
