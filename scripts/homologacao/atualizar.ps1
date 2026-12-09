@@ -77,7 +77,12 @@ try {
 
         $branch = (git rev-parse --abbrev-ref HEAD).Trim()
         $local = (git rev-parse HEAD).Trim()
-        $remoto = (git rev-parse "origin/$branchPrincipal").Trim()
+        $remoto = git rev-parse --verify --quiet "origin/$branchPrincipal"
+        if (-not $remoto) {
+            Escrever "Pulando: não encontrei a branch '$branchPrincipal' no GitHub (origin/$branchPrincipal)."
+            exit 0
+        }
+        $remoto = "$remoto".Trim()
         $construida = ''
         if (Test-Path $estado) { $construida = (Get-Content $estado -Raw).Trim() }
 
