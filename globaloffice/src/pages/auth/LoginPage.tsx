@@ -281,9 +281,9 @@ const OtpStep: React.FC<OtpStepProps> = ({ twoFAToken, onBack, onSuccess }) => {
         {/* Logo */}
         <div className="flex justify-center mb-4">
           <img
-            src="/images/logo-globaloffice.png"
+            src="/images/logo-globaloffice-login.png"
             alt="Global Office"
-            className="object-contain bg-white rounded-xl px-4 py-2"
+            className="object-contain"
             style={{ height: "86px" }}
           />
         </div>
@@ -471,9 +471,9 @@ export const LoginPage: React.FC = () => {
           {/* Logo */}
           <div className="flex justify-center mb-4">
             <img
-              src="/images/logo-globaloffice.png"
+              src="/images/logo-globaloffice-login.png"
               alt="Global Office"
-              className="object-contain bg-white rounded-xl px-4 py-2"
+              className="object-contain"
               style={{ height: "86px" }}
             />
           </div>
