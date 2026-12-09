@@ -12,7 +12,7 @@ import { ScrollToTop } from "./components/common/ScrollToTop";
 // GlobalOffice pages
 import LoginPage from "./pages/auth/LoginPage";
 import ResetPasswordPage from "./pages/auth/ResetPasswordPage";
-import DashboardPage from "./pages/dashboard/DashboardPage";
+import DashboardPage from "./pages/inicio/DashboardPage";
 import UsuariosPage from "./pages/usuarios/UsuariosPage";
 import PerfisPage from "./pages/usuarios/PerfisPage";
 
