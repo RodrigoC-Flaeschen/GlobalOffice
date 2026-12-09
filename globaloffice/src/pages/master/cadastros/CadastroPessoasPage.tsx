@@ -12,7 +12,7 @@ import {
   Plus, Pencil, Trash2, Loader2, Users, X,
   FileText, Phone, BarChart2, Mail, Database,
   Settings, ClipboardList, Search, CheckCircle, AlertCircle, RefreshCw,
-  Download, Paperclip, Save, Printer, Eye,
+  Download, Paperclip, Save, Printer, Eye, Eraser,
 } from "lucide-react";
 import { api } from '../../../services/api';
 import { useAuth } from '../../../hooks/useAuth';
@@ -91,6 +91,7 @@ interface PfForm {
   ramoAtividade: string;
   tabelaHonorarios: string;
   valorHora: string;
+  indiceCorrecao: string;
   matricula: string;
   observacoes: string;
 }
@@ -127,6 +128,7 @@ interface PjForm {
   ramoAtividade: string;
   tabelaHonorarios: string;
   valorHora: string;
+  indiceCorrecao: string;
   observacoes: string;
 }
 
@@ -141,7 +143,7 @@ const emptyPf: PfForm = {
   rg: "", orgaoRg: "", ctps: "", nit: "", profissao: "", naturalidade: "",
   nacionalidade: "", conjuge: "", nascimentoConjuge: "", nomeMae: "",
   nomePai: "", ramoAtividade: "", tabelaHonorarios: "", valorHora: "",
-  matricula: "", observacoes: "",
+  indiceCorrecao: "", matricula: "", observacoes: "",
 };
 
 const emptyPj: PjForm = {
@@ -152,7 +154,7 @@ const emptyPj: PjForm = {
   site: "", telefone: "", celular: "", vendedorParceiro: "",
   representante: "", cargo: "", celularRepresentante: "",
   inscricaoEstadual: "", inscricaoMunicipal: "", codigoContabil: "",
-  ramoAtividade: "", tabelaHonorarios: "", valorHora: "", observacoes: "",
+  ramoAtividade: "", tabelaHonorarios: "", valorHora: "", indiceCorrecao: "", observacoes: "",
 };
 
 interface Documento {
@@ -265,6 +267,7 @@ const CadastroPessoasPage: React.FC = () => {
   const [classificacoes, setClassificacoes] = useState<{id: number; descricao: string}[]>([]);
   const [ramosAtividade, setRamosAtividade] = useState<{id: number; descricao: string}[]>([]);
   const [tabelasHonorarios, setTabelasHonorarios] = useState<{id: number; descricao: string}[]>([]);
+  const [indicesCorrecao, setIndicesCorrecao] = useState<string[]>([]);
   const [profissoes, setProfissoes] = useState<{id: number; descricao: string}[]>([]);
   const [editLoading, setEditLoading] = useState(false);
   const { dialog: confirmDialog, askConfirm, closeDialog } = useConfirmDialog();
@@ -434,6 +437,7 @@ const CadastroPessoasPage: React.FC = () => {
       api.get('/v1/tabelas/classificacoes-clientes').then(r => setClassificacoes(Array.isArray(r.data) ? r.data : r.data.data || [])).catch(() => {}),
       api.get('/v1/tabelas/ramos-atividade').then(r => setRamosAtividade(Array.isArray(r.data) ? r.data : r.data.data || [])).catch(() => {}),
       api.get('/v1/tabelas/tabela-honorarios').then(r => setTabelasHonorarios(Array.isArray(r.data) ? r.data : r.data.data || [])).catch(() => {}),
+      api.get('/v1/indices-correcao/tipos').then(r => setIndicesCorrecao(Array.isArray(r.data) ? r.data : r.data.data || [])).catch(() => {}),
       api.get('/v1/tabelas/profissoes').then(r => setProfissoes(Array.isArray(r.data) ? r.data : r.data.data || [])).catch(() => {}),
       api.get('/v1/tabelas/tipos-documentos').then(r => setTiposDocumento(Array.isArray(r.data) ? r.data : r.data.data || [])).catch(() => {}),
       api.get('/v1/pessoas?tipoVendedor=true&limit=500').then(r => {
@@ -512,6 +516,7 @@ const CadastroPessoasPage: React.FC = () => {
           ramoAtividade: str(d.ramoAtividade),
           tabelaHonorarios: str(d.tabelaHonorarios),
           valorHora: str(d.valorHora),
+          indiceCorrecao: str(d.indiceCorrecao),
           matricula: str(d.matricula),
           observacoes: str(d.observacoes),
         });
@@ -549,6 +554,7 @@ const CadastroPessoasPage: React.FC = () => {
           ramoAtividade: str(d.ramoAtividade),
           tabelaHonorarios: str(d.tabelaHonorarios),
           valorHora: str(d.valorHora),
+          indiceCorrecao: str(d.indiceCorrecao),
           observacoes: str(d.observacoes),
         });
       }
@@ -1090,10 +1096,15 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
           </h1>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{items.length} pessoa(s) cadastrada(s)</p>
         </div>
-        <button onClick={openCreate} className="flex items-center gap-2 px-4 py-2.5 bg-brand-600 hover:bg-brand-700 text-white rounded-xl transition text-sm font-medium">
-          <Plus size={16} />
-          Novo
-        </button>
+        <div className="flex items-center gap-2">
+          <button onClick={() => setFiltros({ grupoId: "", uf: "", mostrarDesativados: false, comContratoAtivo: false })} className="flex items-center gap-2 px-4 py-2 border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-xl transition text-sm font-medium">
+            <Eraser size={15} /> Apagar filtro
+          </button>
+          <button onClick={openCreate} className="flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl transition text-sm font-medium">
+            <Plus size={16} />
+            Novo
+          </button>
+        </div>
       </div>
 
       {/* Filtros */}
@@ -1121,9 +1132,6 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
             <input type="checkbox" checked={filtros.comContratoAtivo} onChange={(e) => setFiltros((p) => ({ ...p, comContratoAtivo: e.target.checked }))} className="w-4 h-4 text-brand-600 rounded" />
             <span className="text-sm text-gray-700 dark:text-gray-300">Com contrato ativo</span>
           </label>
-          <button onClick={() => setFiltros({ grupoId: "", uf: "", mostrarDesativados: false, comContratoAtivo: false })} className="px-4 py-2.5 border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-xl transition text-sm font-medium">
-            Apagar filtro
-          </button>
         </div>
       </div>
 
@@ -1277,7 +1285,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
               <div className="flex justify-end mt-3">
                 <button type="submit" disabled={docSaving || !docForm.nome.trim()} className="flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl text-sm font-medium transition">
                   {docSaving ? <Loader2 size={14} className="animate-spin" /> : editingDoc ? <Save size={14} /> : <Plus size={14} />}
-                  {editingDoc ? 'Atualizar' : 'Salvar'}
+                  {editingDoc ? 'Atualizar' : 'Gravar'}
                 </button>
               </div>
             </form>
@@ -1521,7 +1529,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                 )}
                 <button type="submit" disabled={contatoSaving || !contatoForm.nome.trim()} className="flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl text-sm font-medium transition">
                   {contatoSaving ? <Loader2 size={14} className="animate-spin" /> : editingContato ? <Save size={14} /> : <Plus size={14} />}
-                  {editingContato ? 'Atualizar' : 'Salvar'}
+                  {editingContato ? 'Atualizar' : 'Gravar'}
                 </button>
               </div>
             </form>
@@ -1607,7 +1615,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                       {gruposModal.grupos.map(g => (
                         <li key={g.id} className="flex items-center justify-between bg-gray-50 dark:bg-gray-700 px-3 py-2 rounded-lg text-sm">
                           <span className="text-gray-700 dark:text-gray-200">{g.descricao}</span>
-                          <button onClick={() => handleRemoveGrupo(g.id)} className="text-red-400 hover:text-red-600 transition" title="Remover">
+                          <button onClick={() => handleRemoveGrupo(g.id)} className="text-gray-400 hover:text-brand-600 transition" title="Remover">
                             <X size={14} />
                           </button>
                         </li>
@@ -1940,6 +1948,13 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                       <label className={labelCls}>Valor-hora</label>
                       <input value={pf.valorHora} onChange={(e) => setPf((p) => ({ ...p, valorHora: e.target.value }))} placeholder="R$ 0,00" className={inputCls} />
                     </div>
+                    <div className="w-32">
+                      <label className={labelCls}>Índice</label>
+                      <select value={pf.indiceCorrecao} onChange={(e) => setPf((p) => ({ ...p, indiceCorrecao: e.target.value }))} className={selectCls}>
+                        <option value="">— Selecione —</option>
+                        {indicesCorrecao.map(i => <option key={i} value={i}>{i}</option>)}
+                      </select>
+                    </div>
                     <div className="w-36">
                       <label className={labelCls}>Matrícula</label>
                       <input value={pf.matricula} onChange={(e) => setPf((p) => ({ ...p, matricula: e.target.value }))} className={inputCls} />
@@ -2165,6 +2180,13 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                       <input value={pj.valorHora} onChange={(e) => setPj((p) => ({ ...p, valorHora: e.target.value }))} placeholder="R$ 0,00" className={inputCls} />
                     </div>
                     <div className="w-32">
+                      <label className={labelCls}>Índice</label>
+                      <select value={pj.indiceCorrecao} onChange={(e) => setPj((p) => ({ ...p, indiceCorrecao: e.target.value }))} className={selectCls}>
+                        <option value="">— Selecione —</option>
+                        {indicesCorrecao.map(i => <option key={i} value={i}>{i}</option>)}
+                      </select>
+                    </div>
+                    <div className="w-32">
                       <label className={labelCls}>Código Contábil</label>
                       <input value={pj.codigoContabil} onChange={(e) => setPj((p) => ({ ...p, codigoContabil: e.target.value }))} className={inputCls} />
                     </div>
@@ -2179,12 +2201,12 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
               )}
 
               <div className="flex gap-3 pt-4 border-t border-gray-100 dark:border-gray-700">
-                <button type="button" onClick={closeModal} className="flex-1 py-2.5 border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition text-sm font-medium">
+                <button type="button" onClick={closeModal} className="flex-1 py-2 border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition text-sm font-medium">
                   Cancelar
                 </button>
-                <button type="submit" disabled={saving} className="flex-1 py-2.5 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium flex items-center justify-center gap-2">
+                <button type="submit" disabled={saving} className="flex-1 py-2 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium flex items-center justify-center gap-2">
                   {saving && <Loader2 size={16} className="animate-spin" />}
-                  Salvar
+                  Gravar
                 </button>
               </div>
             </form>
@@ -2534,7 +2556,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                 <button onClick={() => setContratoModal(m => ({ ...m, open: false }))} className="px-4 py-2 border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition text-sm font-medium">Fechar</button>
                 <button onClick={saveContrato} disabled={contratoModal.saving} className="flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl text-sm font-medium transition">
                   {contratoModal.saving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
-                  Salvar
+                  Gravar
                 </button>
               </div>
             )}

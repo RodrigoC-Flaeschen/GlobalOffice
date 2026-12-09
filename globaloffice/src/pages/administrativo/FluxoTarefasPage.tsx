@@ -224,7 +224,7 @@ export default function FluxoTarefasPage() {
           <h1 className="text-xl font-semibold text-gray-800 dark:text-white">Fluxo de Tarefas</h1>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{total} registro{total !== 1 ? "s" : ""} encontrado{total !== 1 ? "s" : ""}</p>
         </div>
-        <button onClick={openNew} className={btnPrimaryCls}><Plus size={15} /> Novo</button>
+        <button onClick={openNew} className={btnPrimaryCls}><Plus size={16} /> Novo</button>
       </div>
 
       {/* Search */}
@@ -413,7 +413,7 @@ export default function FluxoTarefasPage() {
                         </button>
                       )}
                       <button onClick={handleAddTarefa} className={btnPrimaryCls}>
-                        <Plus size={14} /> {editingTarefaId !== null ? "Salvar" : "Adicionar"}
+                        <Plus size={14} /> {editingTarefaId !== null ? "Gravar" : "Adicionar"}
                       </button>
                     </div>
                   </div>
@@ -473,7 +473,7 @@ export default function FluxoTarefasPage() {
             <div className={modalFooterCls}>
               <button onClick={closeModal} className={btnSecondaryCls}>Cancelar</button>
               <button onClick={handleSave} disabled={saving} className={btnPrimaryCls}>
-                {saving && <Loader2 size={14} className="animate-spin" />} Salvar
+                {saving && <Loader2 size={14} className="animate-spin" />} Gravar
               </button>
             </div>
           </div>

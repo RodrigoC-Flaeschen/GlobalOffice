@@ -519,7 +519,7 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
                         }}
                         className={btnPrimaryCls}
                       >
-                        {ocorrenciaEditingId ? "Salvar" : "Adicionar"}
+                        {ocorrenciaEditingId ? "Gravar" : "Adicionar"}
                       </button>
                     </div>
                   </div>
@@ -688,7 +688,7 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
                         }}
                         className={btnPrimaryCls}
                       >
-                        {documentoEditingId ? "Salvar" : "Adicionar"}
+                        {documentoEditingId ? "Gravar" : "Adicionar"}
                       </button>
                     </div>
                   </div>
@@ -827,7 +827,7 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
             <div className={modalFooterCls}>
               <button onClick={handleClose} className={btnSecondaryCls}>Cancelar</button>
               <button onClick={handleSave} disabled={saving} className={btnPrimaryCls}>
-                {saving && <Loader2 size={14} className="animate-spin" />} Salvar
+                {saving && <Loader2 size={14} className="animate-spin" />} Gravar
               </button>
             </div>
           )}

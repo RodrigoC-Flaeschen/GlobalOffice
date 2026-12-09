@@ -351,17 +351,11 @@ export default function QuadroKanbanPage() {
           <h1 className="text-xl font-semibold text-gray-800 dark:text-white">Quadro Kanban</h1>
           <div className="flex flex-wrap items-end gap-3">
             <div>
-              <label className={labelCls}>Período de</label>
-              <div className="relative">
-                <DateInput value={periodoDe} onChange={(e) => setPeriodoDe(e.target.value)} placeholder="dd/mm/aaaa" className={inputCls} />
-                {periodoDe && <button type="button" onClick={() => setPeriodoDe("")} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X size={13} /></button>}
-              </div>
-            </div>
-            <div>
-              <label className={labelCls}>Até</label>
-              <div className="relative">
-                <DateInput value={periodoAte} onChange={(e) => setPeriodoAte(e.target.value)} placeholder="dd/mm/aaaa" className={inputCls} />
-                {periodoAte && <button type="button" onClick={() => setPeriodoAte("")} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X size={13} /></button>}
+              <label className={`${labelCls} block mb-2`}>Período</label>
+              <div className="flex items-center gap-2">
+                <DateInput value={periodoDe} onChange={(e) => setPeriodoDe(e.target.value)} />
+                <span className="text-xs text-gray-400">até</span>
+                <DateInput value={periodoAte} onChange={(e) => setPeriodoAte(e.target.value)} />
               </div>
             </div>
             <div>
@@ -597,7 +591,7 @@ export default function QuadroKanbanPage() {
                               }
                             }
                             setOcorrenciaForm({ ...emptyOcorrencia });
-                          }} className={btnPrimaryCls}>{ocorrenciaEditingId ? 'Salvar' : 'Adicionar'}</button>
+                          }} className={btnPrimaryCls}>{ocorrenciaEditingId ? 'Gravar' : 'Adicionar'}</button>
                         </div>
                       </div>
                       <div>
@@ -698,7 +692,7 @@ export default function QuadroKanbanPage() {
                             }
                             setDocumentoForm({ ...emptyDocumento });
                             if (documentoFileRef.current) documentoFileRef.current.value = '';
-                          }} className={btnPrimaryCls}>{documentoEditingId ? 'Salvar' : 'Adicionar'}</button>
+                          }} className={btnPrimaryCls}>{documentoEditingId ? 'Gravar' : 'Adicionar'}</button>
                         </div>
                       </div>
 
@@ -787,7 +781,7 @@ export default function QuadroKanbanPage() {
                 <div className={modalFooterCls}>
                   <button onClick={() => { setModalOpen(false); resetModal(); }} className={btnSecondaryCls}>Cancelar</button>
                   <button onClick={handleSave} disabled={saving} className={btnPrimaryCls}>
-                    {saving && <Loader2 size={14} className="animate-spin" />} Salvar
+                    {saving && <Loader2 size={14} className="animate-spin" />} Gravar
                   </button>
                 </div>
               )}

@@ -146,7 +146,7 @@ export default function PlanoContasPage() {
 
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800 dark:text-white">Plano de Contas</h1>
+          <h1 className="text-xl font-bold text-gray-800 dark:text-white">Plano de Contas</h1>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
             {filtered.length} {filtered.length === 1 ? "conta" : "contas"}
             {filtered.length !== items.length ? ` de ${items.length}` : ""}
@@ -277,7 +277,7 @@ export default function PlanoContasPage() {
                 <button type="button" onClick={closeModal} className={btnSecondaryCls}>Cancelar</button>
                 <button type="submit" disabled={saving} className={btnPrimaryCls}>
                   {saving ? <Loader2 size={15} className="animate-spin" /> : null}
-                  {editing ? "Salvar" : "Cadastrar"}
+                  Gravar
                 </button>
               </div>
             </form>

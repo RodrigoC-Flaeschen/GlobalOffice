@@ -280,46 +280,12 @@ export default function LancamentoAtividadesPage() {
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{total} registro{total !== 1 ? "s" : ""} encontrado{total !== 1 ? "s" : ""}</p>
         </div>
         <div className="flex items-end justify-between gap-4">
-          <div className="flex items-end gap-2">
-            <div>
-              <label className={labelCls}>Período de</label>
-              <div className="relative">
-                <DateInput
-                  value={periodoDE}
-                  onChange={e => setPeriodoDE(e.target.value)}
-                  placeholder="dd/mm/aaaa"
-                  className={inputCls}
-                />
-                {periodoDE && (
-                  <button
-                    type="button"
-                    onClick={() => setPeriodoDE("")}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                  >
-                    <X size={13} />
-                  </button>
-                )}
-              </div>
-            </div>
-            <div>
-              <label className={labelCls}>Até</label>
-              <div className="relative">
-                <DateInput
-                  value={periodoATE}
-                  onChange={e => setPeriodoATE(e.target.value)}
-                  placeholder="dd/mm/aaaa"
-                  className={inputCls}
-                />
-                {periodoATE && (
-                  <button
-                    type="button"
-                    onClick={() => setPeriodoATE("")}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                  >
-                    <X size={13} />
-                  </button>
-                )}
-              </div>
+          <div>
+            <label className={`${labelCls} block mb-2`}>Período</label>
+            <div className="flex items-center gap-2">
+              <DateInput value={periodoDE} onChange={e => setPeriodoDE(e.target.value)} />
+              <span className="text-xs text-gray-400">até</span>
+              <DateInput value={periodoATE} onChange={e => setPeriodoATE(e.target.value)} />
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -330,7 +296,7 @@ export default function LancamentoAtividadesPage() {
               <Timer size={15} /> Cronômetro
             </button>
             <button className={btnPrimaryCls} onClick={openNew}>
-              <Plus size={15} /> Novo
+              <Plus size={16} /> Novo
             </button>
           </div>
         </div>
@@ -686,7 +652,7 @@ export default function LancamentoAtividadesPage() {
               </button>
               <button className={btnPrimaryCls} onClick={handleSave} disabled={saving}>
                 {saving ? <Loader2 size={15} className="animate-spin" /> : null}
-                {editingId ? "Salvar alterações" : "Registrar"}
+                Gravar
               </button>
             </div>
           </div>

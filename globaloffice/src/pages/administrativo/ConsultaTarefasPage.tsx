@@ -20,7 +20,7 @@ import {
   thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
   fmtDate,
 } from "../../styles/form";
-import { Pencil, Trash2, Loader2, Search, X, Printer, FileText } from "lucide-react";
+import { Pencil, Trash2, Loader2, Search, X, Printer, FileText, Eraser } from "lucide-react";
 import { DateInput } from "../../components/ui/DateInput";
 import { TarefaModal } from "../../components/administrativo/TarefaModal";
 
@@ -370,7 +370,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb;vertical-align:top}tr:nth-child(even
         </div>
         <div className="flex items-center gap-2">
           <button onClick={clearFilters} className={btnSecondaryCls}>
-            <X size={15} /> Apagar filtro
+            <Eraser size={15} /> Apagar filtro
           </button>
           <button onClick={handleImprimir} className={btnSecondaryCls}>
             <Printer size={15} /> Imprimir
@@ -383,29 +383,11 @@ td{padding:5px 8px;border:1px solid #e5e7eb;vertical-align:top}tr:nth-child(even
           {/* Linha 1: datas + cliente + número */}
           <div className="flex flex-wrap items-end gap-3">
             <div>
-              <label className={labelCls}>Data solicitação de</label>
-              <div className="relative w-28">
-                <DateInput value={filters.dataDe} onChange={(e) => setF("dataDe", e.target.value)}
-                  placeholder="dd/mm/aaaa" className={inputCls} />
-                {filters.dataDe && (
-                  <button type="button" onClick={() => setF("dataDe", "")}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
-                    <X size={13} />
-                  </button>
-                )}
-              </div>
-            </div>
-            <div>
-              <label className={labelCls}>Até</label>
-              <div className="relative w-28">
-                <DateInput value={filters.dataAte} onChange={(e) => setF("dataAte", e.target.value)}
-                  placeholder="dd/mm/aaaa" className={inputCls} />
-                {filters.dataAte && (
-                  <button type="button" onClick={() => setF("dataAte", "")}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
-                    <X size={13} />
-                  </button>
-                )}
+              <label className={`${labelCls} block mb-2`}>Data Solicitação</label>
+              <div className="flex items-center gap-2">
+                <DateInput value={filters.dataDe} onChange={(e) => setF("dataDe", e.target.value)} />
+                <span className="text-xs text-gray-400">até</span>
+                <DateInput value={filters.dataAte} onChange={(e) => setF("dataAte", e.target.value)} />
               </div>
             </div>
             <div className="w-[400px]">

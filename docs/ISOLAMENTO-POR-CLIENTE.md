@@ -27,7 +27,7 @@ código original). Somente o backend (NestJS) mudou; o frontend não precisa de 
 
 ## O que mudou
 
-### 1. Cliente obrigatório no banco (migrations 076 a 078)
+### 1. Cliente obrigatório no banco (migrations 133 a 135)
 
 - **A Qualidata virou um tenant como os outros** (o do CNPJ 26.481.887/0001-70, que já
   existia). Os dados dela que estavam com `NULL` passam a usar esse tenant.
@@ -41,7 +41,7 @@ código original). Somente o backend (NestJS) mudou; o frontend não precisa de 
   - `eventos`: os feriados nacionais (`NULL`) aparecem para todos, e só a Qualidata edita;
   - `tabelas_itens`: só os tipos fiscais (CFOP, CST…) podem ser globais, com um `CHECK`
     que garante isso.
-- A migration 076 cria colunas que as entidades já usavam, mas que nenhuma migration
+- A migration 133 cria colunas que as entidades já usavam, mas que nenhuma migration
   criava (`users.pessoa_id`, `sessao_min`, `editar_atendimento*`, `atendimentos.modulo`
   etc., além da tabela `sistema_configs`). Sem elas, **o login nem funcionava** num banco
   restaurado do backup.

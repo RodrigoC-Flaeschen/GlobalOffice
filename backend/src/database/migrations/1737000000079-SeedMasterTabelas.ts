@@ -1,0 +1,183 @@
+import { MigrationInterface, QueryRunner } from 'typeorm';
+
+/**
+ * Seed: tabelas de lookup do tenant Master (Qualidata).
+ * Inclui todos os tipos de dropdown (assuntos, CFOP, CSOSN, CST, grupos, etc.)
+ */
+export class SeedMasterTabelas1737000000079 implements MigrationInterface {
+  public async up(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query(`
+      INSERT INTO tabelas_itens (tipo, tenant_id, descricao, ativo, parent_id, codigo) VALUES
+        ('assuntos-atendimento', 'd95450ea-1d7e-4117-813a-8dd9024b68a7', 'Consulta Trabalhista', true, NULL, NULL),
+        ('assuntos-atendimento', 'd95450ea-1d7e-4117-813a-8dd9024b68a7', 'Orientação Fiscal', true, NULL, NULL),
+        ('assuntos-atendimento', 'd95450ea-1d7e-4117-813a-8dd9024b68a7', 'Revisão de Contrato', true, NULL, NULL),
+        ('assuntos-atendimento', 'd95450ea-1d7e-4117-813a-8dd9024b68a7', 'Planejamento Tributário', true, NULL, NULL),
+        ('cfop', NULL, 'Prestação de serviço tributado Dentro do Estado', true, NULL, '5933'),
+        ('cfop', NULL, 'Prestação de serviço tributado Fora do Estado', true, NULL, '6933'),
+        ('classificacoes-clientes', 'd95450ea-1d7e-4117-813a-8dd9024b68a7', 'Consumidor Final', true, NULL, NULL),
+        ('cores-destaque', 'd95450ea-1d7e-4117-813a-8dd9024b68a7', 'Azul', true, NULL, NULL),
+        ('cores-destaque', 'd95450ea-1d7e-4117-813a-8dd9024b68a7', 'Verde', true, NULL, NULL),
+        ('cores-destaque', 'd95450ea-1d7e-4117-813a-8dd9024b68a7', 'Vermelho', true, NULL, NULL),
+        ('cores-destaque', 'd95450ea-1d7e-4117-813a-8dd9024b68a7', 'Amarelo', true, NULL, NULL),
+        ('cores-destaque', 'd95450ea-1d7e-4117-813a-8dd9024b68a7', 'Laranja', true, NULL, NULL),
+        ('cores-destaque', 'd95450ea-1d7e-4117-813a-8dd9024b68a7', 'Roxo', true, NULL, NULL),
+        ('cores-destaque', 'd95450ea-1d7e-4117-813a-8dd9024b68a7', 'Rosa', true, NULL, NULL),
+        ('cores-destaque', 'd95450ea-1d7e-4117-813a-8dd9024b68a7', 'Cinza', true, NULL, NULL),
+        ('csosn', NULL, 'Tributada pelo Simples Nacional com permissão de crédito', true, NULL, '0'),
+        ('csosn', NULL, 'Tributada pelo Simples Nacional com permissão de crédito', true, NULL, '101'),
+        ('csosn', NULL, 'Tributada pelo Simples Nacional sem permissão de crédito', true, NULL, '102'),
+        ('csosn', NULL, 'Isenção do ICMS no Simples Nacional para faixa de receita bruta', true, NULL, '103'),
+        ('csosn', NULL, 'Tributada pelo Simples Nacional com permissão de crédito e com cobrança do ICMS por substituição tributária', true, NULL, '201'),
+        ('csosn', NULL, 'Tributada pelo Simples Nacional sem permissão de crédito e com cobrança do ICMS por substituição tributária', true, NULL, '202'),
+        ('csosn', NULL, 'Isenção do ICMS no Simples Nacional para faixa de receita bruta e com cobrança do ICMS por substituição tributária', true, NULL, '203'),
+        ('csosn', NULL, 'Imune', true, NULL, '300'),
+        ('csosn', NULL, 'Não tributada pelo Simples Nacional', true, NULL, '400'),
+        ('csosn', NULL, 'ICMS cobrado anteriormente por substituição tributária (substituído) ou por antecipação', true, NULL, '500'),
+        ('csosn', NULL, 'Outros', true, NULL, '900'),
+        ('cst-cofins', NULL, 'Operação Tributável com Alíquota Básica', true, NULL, '01'),
+        ('cst-cofins', NULL, 'Operação Tributável com Alíquota Diferenciada', true, NULL, '02'),
+        ('cst-cofins', NULL, 'Operação Tributável com Alíquota por Unidade de Medida de Produto', true, NULL, '03'),
+        ('cst-cofins', NULL, 'Operação Tributável Monofásica - Revenda a Alíquota Zero', true, NULL, '04'),
+        ('cst-cofins', NULL, 'Operação Tributável por Substituição Tributária', true, NULL, '05'),
+        ('cst-cofins', NULL, 'Operação Tributável a Alíquota Zero', true, NULL, '06'),
+        ('cst-cofins', NULL, 'Operação Isenta da Contribuição', true, NULL, '07'),
+        ('cst-cofins', NULL, 'Operação sem Incidência da Contribuição', true, NULL, '08'),
+        ('cst-cofins', NULL, 'Operação com Suspensão da Contribuição', true, NULL, '09'),
+        ('cst-cofins', NULL, 'Outras Operações de Saída', true, NULL, '49'),
+        ('cst-cofins', NULL, 'Operação com Direito a Crédito - Vinculada Exclusivamente a Receita Tributada no Mercado Interno', true, NULL, '50'),
+        ('cst-cofins', NULL, 'Operação com Direito a Crédito - Vinculada Exclusivamente a Receita Não-Tributada no Mercado Interno', true, NULL, '51'),
+        ('cst-cofins', NULL, 'Operação com Direito a Crédito - Vinculada Exclusivamente a Receita de Exportação', true, NULL, '52'),
+        ('cst-cofins', NULL, 'Operação com Direito a Crédito - Vinculada a Receitas Tributadas e Não-Tributadas no Mercado Interno', true, NULL, '53'),
+        ('cst-cofins', NULL, 'Operação com Direito a Crédito - Vinculada a Receitas Tributadas no Mercado Interno e de Exportação', true, NULL, '54'),
+        ('cst-cofins', NULL, 'Operação com Direito a Crédito - Vinculada a Receitas Não Tributadas no Mercado Interno e de Exportação', true, NULL, '55'),
+        ('cst-cofins', NULL, 'Operação com Direito a Crédito - Vinculada a Receitas Tributadas e Não-Tributadas no Mercado Interno e de Exportação', true, NULL, '56'),
+        ('cst-cofins', NULL, 'Crédito Presumido - Operação de Aquisição Vinculada Exclusivamente a Receita Tributada no Mercado Interno', true, NULL, '60'),
+        ('cst-cofins', NULL, 'Crédito Presumido - Operação de Aquisição Vinculada Exclusivamente a Receita Não-Tributada no Mercado Interno', true, NULL, '61'),
+        ('cst-cofins', NULL, 'Crédito Presumido - Operação de Aquisição Vinculada Exclusivamente a Receita de Exportação', true, NULL, '62'),
+        ('cst-cofins', NULL, 'Crédito Presumido - Operação de Aquisição Vinculada a Receitas Tributadas e Não-Tributadas no Mercado Interno', true, NULL, '63'),
+        ('cst-cofins', NULL, 'Crédito Presumido - Operação de Aquisição Vinculada a Receitas Tributadas no Mercado Interno e de Exportação', true, NULL, '64'),
+        ('cst-cofins', NULL, 'Crédito Presumido - Operação de Aquisição Vinculada a Receitas Não-Tributadas no Mercado Interno e de Exportação', true, NULL, '65'),
+        ('cst-cofins', NULL, 'Crédito Presumido - Operação de Aquisição Vinculada a Receitas Tributadas e Não-Tributadas no Mercado Interno e de Exportação', true, NULL, '66')
+      ON CONFLICT DO NOTHING;
+    `);
+    await queryRunner.query(`
+      INSERT INTO tabelas_itens (tipo, tenant_id, descricao, ativo, parent_id, codigo) VALUES
+        ('cst-cofins', NULL, 'Crédito Presumido - Outras Operações', true, NULL, '67'),
+        ('cst-cofins', NULL, 'Operação de Aquisição sem Direito a Crédito', true, NULL, '70'),
+        ('cst-cofins', NULL, 'Operação de Aquisição com Isenção', true, NULL, '71'),
+        ('cst-cofins', NULL, 'Operação de Aquisição com Suspensão', true, NULL, '72'),
+        ('cst-cofins', NULL, 'Operação de Aquisição a Alíquota Zero', true, NULL, '73'),
+        ('cst-cofins', NULL, 'Operação de Aquisição sem Incidência da Contribuição', true, NULL, '74'),
+        ('cst-cofins', NULL, 'Operação de Aquisição por Substituição Tributária', true, NULL, '75'),
+        ('cst-cofins', NULL, 'Outras Operações de Entrada', true, NULL, '98'),
+        ('cst-cofins', NULL, 'Outras Operações', true, NULL, '99'),
+        ('cst-icms', NULL, 'Tributada Integralmente', true, NULL, '00'),
+        ('cst-icms', NULL, 'Tributada e com cobrança do ICMS por substituição tributária', true, NULL, '10'),
+        ('cst-icms', NULL, 'Com redução de base de cálculo', true, NULL, '20'),
+        ('cst-icms', NULL, 'Isenta ou não tributada e com cobrança do ICMS por substituição tributária', true, NULL, '30'),
+        ('cst-icms', NULL, 'Isenta', true, NULL, '40'),
+        ('cst-icms', NULL, 'Não tributada', true, NULL, '41'),
+        ('cst-icms', NULL, 'Suspensão', true, NULL, '50'),
+        ('cst-icms', NULL, 'Diferimento', true, NULL, '51'),
+        ('cst-icms', NULL, 'ICMS cobrado anteriormente por substituição tributária', true, NULL, '60'),
+        ('cst-icms', NULL, 'Com redução de base de cálculo e cobrança do ICMS por substituição tributária', true, NULL, '70'),
+        ('cst-icms', NULL, 'Outras', true, NULL, '90'),
+        ('cst-icms', NULL, 'Part10', true, NULL, '100'),
+        ('cst-icms', NULL, 'Part90', true, NULL, '101'),
+        ('cst-icms', NULL, 'Resp41', true, NULL, '102'),
+        ('cst-icms', NULL, 'Vazio', true, NULL, '103'),
+        ('cst-icms', NULL, 'ICMSOutraUF', true, NULL, '104'),
+        ('cst-icms', NULL, 'ICMSSN', true, NULL, '105'),
+        ('cst-ipi', NULL, 'Entrada com Recuperação de Crédito', true, NULL, '00'),
+        ('cst-ipi', NULL, 'Entrada Tributável com Alíquota Zero', true, NULL, '01'),
+        ('cst-ipi', NULL, 'Entrada Isenta', true, NULL, '02'),
+        ('cst-ipi', NULL, 'Entrada Não-Tributada', true, NULL, '03'),
+        ('cst-ipi', NULL, 'Entrada Imune', true, NULL, '04'),
+        ('cst-ipi', NULL, 'Entrada com Suspensão', true, NULL, '05'),
+        ('cst-ipi', NULL, 'Outras Entradas', true, NULL, '49'),
+        ('cst-ipi', NULL, 'Saída Tributada', true, NULL, '50'),
+        ('cst-ipi', NULL, 'Saída Tributável com Alíquota Zero', true, NULL, '51'),
+        ('cst-ipi', NULL, 'Saída Isenta', true, NULL, '52'),
+        ('cst-ipi', NULL, 'Saída Não-Tributada', true, NULL, '53'),
+        ('cst-ipi', NULL, 'Saída Imune', true, NULL, '54'),
+        ('cst-ipi', NULL, 'Saída com Suspensão', true, NULL, '55'),
+        ('cst-ipi', NULL, 'Outras Saídas', true, NULL, '99'),
+        ('cst-pis', NULL, 'Operação Tributável com Alíquota Básica', true, NULL, '01'),
+        ('cst-pis', NULL, 'Operação Tributável com Alíquota Diferenciada', true, NULL, '02'),
+        ('cst-pis', NULL, 'Operação Tributável com Alíquota por Unidade de Medida de Produto', true, NULL, '03'),
+        ('cst-pis', NULL, 'Operação Tributável Monofásica - Revenda a Alíquota Zero', true, NULL, '04'),
+        ('cst-pis', NULL, 'Operação Tributável por Substituição Tributária', true, NULL, '05'),
+        ('cst-pis', NULL, 'Operação Tributável a Alíquota Zero', true, NULL, '06'),
+        ('cst-pis', NULL, 'Operação Isenta da Contribuição', true, NULL, '07'),
+        ('cst-pis', NULL, 'Operação sem Incidência da Contribuição', true, NULL, '08'),
+        ('cst-pis', NULL, 'Operação com Suspensão da Contribuição', true, NULL, '09'),
+        ('cst-pis', NULL, 'Outras Operações de Saída', true, NULL, '49')
+      ON CONFLICT DO NOTHING;
+    `);
+    await queryRunner.query(`
+      INSERT INTO tabelas_itens (tipo, tenant_id, descricao, ativo, parent_id, codigo) VALUES
+        ('cst-pis', NULL, 'Operação com Direito a Crédito - Vinculada Exclusivamente a Receita Tributada no Mercado Interno', true, NULL, '50'),
+        ('cst-pis', NULL, 'Operação com Direito a Crédito - Vinculada Exclusivamente a Receita Não-Tributada no Mercado Interno', true, NULL, '51'),
+        ('cst-pis', NULL, 'Operação com Direito a Crédito - Vinculada Exclusivamente a Receita de Exportação', true, NULL, '52'),
+        ('cst-pis', NULL, 'Operação com Direito a Crédito - Vinculada a Receitas Tributadas e Não-Tributadas no Mercado Interno', true, NULL, '53'),
+        ('cst-pis', NULL, 'Operação com Direito a Crédito - Vinculada a Receitas Tributadas no Mercado Interno e de Exportação', true, NULL, '54'),
+        ('cst-pis', NULL, 'Operação com Direito a Crédito - Vinculada a Receitas Não-Tributadas no Mercado Interno e de Exportação', true, NULL, '55'),
+        ('cst-pis', NULL, 'Operação com Direito a Crédito - Vinculada a Receitas Tributadas e Não-Tributadas no Mercado Interno e de Exportação', true, NULL, '56'),
+        ('cst-pis', NULL, 'Crédito Presumido - Operação de Aquisição Vinculada Exclusivamente a Receita Tributada no Mercado Interno', true, NULL, '60'),
+        ('cst-pis', NULL, 'Crédito Presumido - Operação de Aquisição Vinculada Exclusivamente a Receita Não-Tributada no Mercado Interno', true, NULL, '61'),
+        ('cst-pis', NULL, 'Crédito Presumido - Operação de Aquisição Vinculada Exclusivamente a Receita de Exportação', true, NULL, '62'),
+        ('cst-pis', NULL, 'Crédito Presumido - Operação de Aquisição Vinculada a Receitas Tributadas e Não-Tributadas no Mercado Interno', true, NULL, '63'),
+        ('cst-pis', NULL, 'Crédito Presumido - Operação de Aquisição Vinculada a Receitas Tributadas no Mercado Interno e de Exportação', true, NULL, '64'),
+        ('cst-pis', NULL, 'Crédito Presumido - Operação de Aquisição Vinculada a Receitas Não-Tributadas no Mercado Interno e de Exportação', true, NULL, '65'),
+        ('cst-pis', NULL, 'Crédito Presumido - Operação de Aquisição Vinculada a Receitas Tributadas e Não-Tributadas no Mercado Interno e de Exportação', true, NULL, '66'),
+        ('cst-pis', NULL, 'Crédito Presumido - Outras Operações', true, NULL, '67'),
+        ('cst-pis', NULL, 'Operação de Aquisição sem Direito a Crédito', true, NULL, '70'),
+        ('cst-pis', NULL, 'Operação de Aquisição com Isenção', true, NULL, '71'),
+        ('cst-pis', NULL, 'Operação de Aquisição com Suspensão', true, NULL, '72'),
+        ('cst-pis', NULL, 'Operação de Aquisição a Alíquota Zero', true, NULL, '73'),
+        ('cst-pis', NULL, 'Operação de Aquisição sem Incidência da Contribuição', true, NULL, '74'),
+        ('cst-pis', NULL, 'Operação de Aquisição por Substituição Tributária', true, NULL, '75'),
+        ('cst-pis', NULL, 'Outras Operações de Entrada', true, NULL, '98'),
+        ('cst-pis', NULL, 'Outras Operações', true, NULL, '99'),
+        ('grupos-clientes', 'd95450ea-1d7e-4117-813a-8dd9024b68a7', 'Global Office', true, NULL, NULL),
+        ('grupos-clientes', 'd95450ea-1d7e-4117-813a-8dd9024b68a7', 'Qualidata', true, NULL, NULL),
+        ('grupos-clientes', 'd95450ea-1d7e-4117-813a-8dd9024b68a7', 'Teste', true, NULL, NULL),
+        ('materias', 'd95450ea-1d7e-4117-813a-8dd9024b68a7', 'teste', true, NULL, NULL),
+        ('natureza-operacao', NULL, 'Aquisição de Serviços de dentro do Estado', true, NULL, NULL),
+        ('natureza-operacao', NULL, 'Aquisição de Serviços de fora do Estado', true, NULL, NULL),
+        ('natureza-operacao', NULL, 'Aquisição de Serviços do Exterior', true, NULL, NULL),
+        ('natureza-operacao', NULL, 'Entrada de Mercadoria de dentro do Estado', true, NULL, NULL),
+        ('natureza-operacao', NULL, 'Entrada de Mercadoria de fora do Estado', true, NULL, NULL),
+        ('natureza-operacao', NULL, 'Entrada de Mercadoria do Exterior', true, NULL, NULL),
+        ('natureza-operacao', NULL, 'Prestação de Serviços para dentro do Estado', true, NULL, NULL),
+        ('natureza-operacao', NULL, 'Prestação de Serviços para fora do Estado', true, NULL, NULL),
+        ('natureza-operacao', NULL, 'Prestação de Serviços para o Exterior', true, NULL, NULL),
+        ('natureza-operacao', NULL, 'Saída de Mercadoria para dentro do Estado', true, NULL, NULL),
+        ('natureza-operacao', NULL, 'Saída de Mercadoria para fora do Estado', true, NULL, NULL),
+        ('natureza-operacao', NULL, 'Saída de Mercadoria para o Exterior', true, NULL, NULL),
+        ('origem-mercadorias', NULL, 'Nacional', true, NULL, '0'),
+        ('origem-mercadorias', NULL, 'Importação Direta', true, NULL, '1'),
+        ('origem-mercadorias', NULL, 'Estrangeira Adquirida no Mercado Interno', true, NULL, '2'),
+        ('profissoes', 'd95450ea-1d7e-4117-813a-8dd9024b68a7', 'Desenvolvedor', true, NULL, NULL),
+        ('profissoes', 'd95450ea-1d7e-4117-813a-8dd9024b68a7', 'Marketing', true, NULL, NULL),
+        ('profissoes', 'd95450ea-1d7e-4117-813a-8dd9024b68a7', 'Suporte', true, NULL, NULL),
+        ('ramos-atividade', 'd95450ea-1d7e-4117-813a-8dd9024b68a7', 'Teste', true, NULL, NULL),
+        ('tipos-atendimento', 'd95450ea-1d7e-4117-813a-8dd9024b68a7', 'Presencial', true, NULL, NULL),
+        ('tipos-atendimento', 'd95450ea-1d7e-4117-813a-8dd9024b68a7', 'Videoconferência', true, NULL, NULL),
+        ('tipos-atendimento', 'd95450ea-1d7e-4117-813a-8dd9024b68a7', 'Telefônico', true, NULL, NULL),
+        ('tipos-contato', 'd95450ea-1d7e-4117-813a-8dd9024b68a7', 'teste', true, NULL, NULL)
+      ON CONFLICT DO NOTHING;
+    `);
+    await queryRunner.query(`
+      INSERT INTO tabelas_itens (tipo, tenant_id, descricao, ativo, parent_id, codigo) VALUES
+        ('tipos-documentos', 'd95450ea-1d7e-4117-813a-8dd9024b68a7', 'Cartão CNPJ', true, NULL, NULL),
+        ('tratamentos', 'd95450ea-1d7e-4117-813a-8dd9024b68a7', 'teste', true, NULL, NULL)
+      ON CONFLICT DO NOTHING;
+    `);
+
+  }
+
+  public async down(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query(`DELETE FROM tabelas_itens WHERE tenant_id = 'd95450ea-1d7e-4117-813a-8dd9024b68a7' OR tenant_id IS NULL;`);
+  }
+}

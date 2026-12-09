@@ -253,7 +253,7 @@ const RegistroEventosPage: React.FC = () => {
               </button>
               <button onClick={handleSave} disabled={saving} className={btnPrimaryCls}>
                 {saving && <Loader2 size={14} className="animate-spin" />}
-                Salvar
+                Gravar
               </button>
             </div>
           </div>

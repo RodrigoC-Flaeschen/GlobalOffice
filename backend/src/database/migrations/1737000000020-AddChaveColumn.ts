@@ -20,7 +20,11 @@ export class AddChaveColumn1737000000020 implements MigrationInterface {
       WHERE "users".id = sub.id AND "users"."chave" IS NULL
     `);
     await queryRunner.query(`
-      SELECT setval('users_chave_seq', COALESCE((SELECT MAX("chave") FROM "users"), 1), (SELECT MAX("chave") FROM "users") IS NOT NULL)
+      SELECT setval(
+        'users_chave_seq',
+        COALESCE((SELECT MAX("chave") FROM "users"), 1),
+        (SELECT MAX("chave") FROM "users") IS NOT NULL
+      )
     `);
     await queryRunner.query(`ALTER TABLE "users" ALTER COLUMN "chave" SET DEFAULT nextval('users_chave_seq')`);
     await queryRunner.query(`ALTER TABLE "users" ALTER COLUMN "chave" SET NOT NULL`);
@@ -37,7 +41,11 @@ export class AddChaveColumn1737000000020 implements MigrationInterface {
       WHERE "tenants".id = sub.id AND "tenants"."chave" IS NULL
     `);
     await queryRunner.query(`
-      SELECT setval('tenants_chave_seq', COALESCE((SELECT MAX("chave") FROM "tenants"), 1), (SELECT MAX("chave") FROM "tenants") IS NOT NULL)
+      SELECT setval(
+        'tenants_chave_seq',
+        COALESCE((SELECT MAX("chave") FROM "tenants"), 1),
+        (SELECT MAX("chave") FROM "tenants") IS NOT NULL
+      )
     `);
     await queryRunner.query(`ALTER TABLE "tenants" ALTER COLUMN "chave" SET DEFAULT nextval('tenants_chave_seq')`);
     await queryRunner.query(`ALTER TABLE "tenants" ALTER COLUMN "chave" SET NOT NULL`);

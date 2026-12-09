@@ -68,10 +68,10 @@ const TableDropdown: React.FC<DropdownProps> = ({
       <div onClick={toggle} ref={buttonRef}>
         {dropdownButton}
       </div>
-      <div className="z-10" ref={contentRef}>
+      <div className="z-[100000]" ref={contentRef}>
         <div
           style={{ display: isOpen ? "block" : "none" }}
-          className="p-2 bg-white border border-gray-200 rounded-2xl shadow-lg dark:border-gray-800 dark:bg-gray-900 w-40"
+          className="p-2 bg-white border border-gray-200 rounded-2xl shadow-lg dark:border-gray-800 dark:bg-gray-900 w-56 max-h-[70vh] overflow-y-auto"
         >
           <div
             className="space-y-1"

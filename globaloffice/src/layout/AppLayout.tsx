@@ -12,8 +12,8 @@ const LayoutContent: React.FC = () => {
       <AppSidebar />
       <Backdrop />
       <div
-        className={`flex-1 transition-all duration-300 ease-in-out  ${
-          isExpanded || isHovered ? "xl:ml-[290px]" : "xl:ml-[64px]"
+        className={`flex-1 min-w-0 transition-all duration-300 ease-in-out  ${
+          isExpanded || isHovered ? "xl:ml-[270px]" : "xl:ml-[64px]"
         } ${isMobileOpen ? "ml-0" : ""}`}
       >
         <AppHeader />

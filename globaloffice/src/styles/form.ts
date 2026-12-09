@@ -37,8 +37,9 @@ export const btnSecondaryCls =
 export const iconBtnCls =
   "p-1.5 text-gray-400 hover:text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-900/20 rounded-lg transition";
 
-export const iconBtnDangerCls =
-  "p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition";
+// Padrão do sistema: TODOS os botões de ícone (inclusive excluir) ficam
+// AZUL ao passar o mouse — nunca vermelho. Não sobrescrever com hover:text-red-*.
+export const iconBtnDangerCls = iconBtnCls;
 
 // ─── Modais ───────────────────────────────────────────────────────────────────
 

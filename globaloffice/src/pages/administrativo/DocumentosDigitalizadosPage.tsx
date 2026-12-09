@@ -275,10 +275,10 @@ export default function DocumentosDigitalizadosPage() {
         </div>
         <div className="flex gap-2">
           <button className={btnSecondaryCls} onClick={limparFiltros}>
-            <Eraser size={15} /> Limpar filtros
+            <Eraser size={15} /> Apagar Filtros
           </button>
           <button onClick={() => setModalOpen(true)} className={btnPrimaryCls}>
-            <Plus size={15} /> Novo
+            <Plus size={16} /> Novo
           </button>
         </div>
       </div>
@@ -522,7 +522,7 @@ export default function DocumentosDigitalizadosPage() {
             <div className={modalFooterCls}>
               <button onClick={closeModal} className={btnSecondaryCls}>Cancelar</button>
               <button onClick={handleSave} disabled={saving || !docForm.pessoaId || !docForm.nome.trim()} className={btnPrimaryCls}>
-                {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Salvar
+                {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Gravar
               </button>
             </div>
           </div>

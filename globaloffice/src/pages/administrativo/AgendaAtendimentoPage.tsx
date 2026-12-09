@@ -7,7 +7,7 @@
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import {
-  Plus, Pencil, Trash2, Loader2, Search, X, Check, Mail, MessageCircle, MessageSquareMore, FilterX, Printer, CalendarPlus, FileText,
+  Plus, Pencil, Trash2, Loader2, Search, X, Check, Mail, MessageCircle, MessageSquareMore, Eraser, Printer, CalendarPlus, FileText,
 } from "lucide-react";
 import { api } from "../../services/api";
 import { useAuthContext } from "../../context/AuthContext";
@@ -181,12 +181,8 @@ const AgendaAtendimentoPage: React.FC = () => {
 
   const horaInicioRef = useRef<HTMLInputElement>(null);
   const horaFimRef = useRef<HTMLInputElement>(null);
-  const dataInicioWrapRef = useRef<HTMLDivElement>(null);
-  const dataFimWrapRef = useRef<HTMLDivElement>(null);
   const [horaInicioFocused, setHoraInicioFocused] = useState(false);
   const [horaFimFocused, setHoraFimFocused] = useState(false);
-  const [dataInicioFocused, setDataInicioFocused] = useState(false);
-  const [dataFimFocused, setDataFimFocused] = useState(false);
 
   const formClienteSearchRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const buscarClientesForm = useCallback((texto: string) => {
@@ -661,7 +657,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
         </div>
         <div className="flex gap-2">
           <button onClick={limparFiltros} className={btnSecondaryCls}>
-            <FilterX size={16} /> Limpar filtros
+            <Eraser size={15} /> Apagar Filtros
           </button>
           <button onClick={handleImprimir} className={btnSecondaryCls}>
             <Printer size={16} /> Imprimir
@@ -694,25 +690,12 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               {setores.map(s => <option key={s} value={s}>{s}</option>)}
             </select>
           </div>
-          <div className="flex gap-2 items-end">
-            <div>
-              <label className={labelCls}>Período</label>
-              <div ref={dataInicioWrapRef} className="relative" onFocus={() => setDataInicioFocused(true)} onBlur={() => setDataInicioFocused(false)}>
-                <DateInput value={filterDataInicio} onChange={e => setFilterDataInicio(e.target.value)} placeholder="dd/mm/aaaa" />
-                {(filterDataInicio || dataInicioFocused) && (
-                  <button onMouseDown={e => { e.preventDefault(); const inp = dataInicioWrapRef.current?.querySelector('input'); if (inp) inp.value = ''; setFilterDataInicio(""); setDataInicioFocused(false); }} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
-                    <X size={14} />
-                  </button>
-                )}
-              </div>
-            </div>
-            <div ref={dataFimWrapRef} className="relative" style={{ marginTop: "1.35rem" }} onFocus={() => setDataFimFocused(true)} onBlur={() => setDataFimFocused(false)}>
-              <DateInput value={filterDataFim} onChange={e => setFilterDataFim(e.target.value)} className={`${inputCls} mt-0`} placeholder="dd/mm/aaaa" />
-              {(filterDataFim || dataFimFocused) && (
-                <button onMouseDown={e => { e.preventDefault(); const inp = dataFimWrapRef.current?.querySelector('input'); if (inp) inp.value = ''; setFilterDataFim(""); setDataFimFocused(false); }} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
-                  <X size={14} />
-                </button>
-              )}
+          <div>
+            <label className={`${labelCls} block mb-2`}>Período</label>
+            <div className="flex items-center gap-2">
+              <DateInput value={filterDataInicio} onChange={e => setFilterDataInicio(e.target.value)} />
+              <span className="text-xs text-gray-400">até</span>
+              <DateInput value={filterDataFim} onChange={e => setFilterDataFim(e.target.value)} />
             </div>
           </div>
           <div className="ml-auto">
@@ -1120,7 +1103,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               <button onClick={() => setModalOpen(false)} className={btnSecondaryCls}>Cancelar</button>
               <button onClick={handleSave} disabled={saving} className={btnPrimaryCls}>
                 {saving && <Loader2 size={14} className="animate-spin" />}
-                Salvar
+                Gravar
               </button>
             </div>
           </div>
@@ -1171,7 +1154,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                   {datasAdicionais.map(d => (
                     <li key={d} className="flex items-center justify-between px-3 py-1.5 bg-gray-50 dark:bg-gray-800 rounded-lg text-sm">
                       <span className="text-gray-800 dark:text-white">{d.split('-').reverse().join('/')}</span>
-                      <button onClick={() => setDatasAdicionais(prev => prev.filter(x => x !== d))} className="text-red-400 hover:text-red-600">
+                      <button onClick={() => setDatasAdicionais(prev => prev.filter(x => x !== d))} className="text-gray-400 hover:text-brand-600">
                         <X size={14} />
                       </button>
                     </li>

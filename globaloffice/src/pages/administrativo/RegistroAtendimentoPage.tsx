@@ -777,7 +777,7 @@ export default function RegistroAtendimentoPage() {
                   className={btnPrimaryCls + " ml-auto"}
                   onClick={() => { setNovaPessoaId(undefined); setNovaPessoaOpen(true); }}
                 >
-                  <Plus size={15} /> Novo cliente
+                  <Plus size={16} /> Novo cliente
                 </button>
               </div>
 
@@ -922,7 +922,7 @@ export default function RegistroAtendimentoPage() {
                   title={editingAtendId && !editingCanSave ? "Você não tem permissão para editar este atendimento" : "Gravar atendimento"}
                 >
                   {gravandoAtendimento ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
-                  {editingAtendId ? "Salvar Alterações" : "+ Gravar Atendimento"}
+                  {editingAtendId ? "Gravar Alterações" : "+ Gravar Atendimento"}
                 </button>
               </div>
 
@@ -1297,7 +1297,7 @@ export default function RegistroAtendimentoPage() {
               {/* Botão + Novo Documento */}
               <div className="flex justify-end">
                 <button className={btnPrimaryCls} onClick={() => handleOpenDocModal()} disabled={!selectedCliente}>
-                  <Plus size={15} /> Novo Documento
+                  <Plus size={16} /> Novo Documento
                 </button>
               </div>
 
@@ -1404,7 +1404,7 @@ export default function RegistroAtendimentoPage() {
               {/* Botão + Novo Documento */}
               <div className="flex justify-end">
                 <button className={btnPrimaryCls} onClick={() => handleOpenDocModal(undefined, "financeiro")} disabled={!selectedCliente}>
-                  <Plus size={15} /> Novo Documento
+                  <Plus size={16} /> Novo Documento
                 </button>
               </div>
 
@@ -1535,7 +1535,7 @@ export default function RegistroAtendimentoPage() {
                   title={editingAtendFinanId && !editingCanSaveFinan ? "Você não tem permissão para editar este atendimento" : "Gravar atendimento"}
                 >
                   {gravandoAtendFinan ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
-                  {editingAtendFinanId ? "Salvar Alterações" : "+ Gravar Atendimento"}
+                  {editingAtendFinanId ? "Gravar Alterações" : "+ Gravar Atendimento"}
                 </button>
               </div>
 
@@ -1902,7 +1902,7 @@ export default function RegistroAtendimentoPage() {
                       {gruposModal.grupos.map(g => (
                         <li key={g.id} className="flex items-center justify-between bg-gray-50 dark:bg-gray-700 px-3 py-2 rounded-lg text-sm">
                           <span className="text-gray-700 dark:text-gray-200">{g.descricao}</span>
-                          <button onClick={() => handleRemoveGrupo(g.id)} className="text-red-400 hover:text-red-600 transition" title="Remover">
+                          <button onClick={() => handleRemoveGrupo(g.id)} className="text-gray-400 hover:text-brand-600 transition" title="Remover">
                             <XIcon size={14} />
                           </button>
                         </li>
@@ -1973,7 +1973,7 @@ export default function RegistroAtendimentoPage() {
                 <button type="button" className={btnSecondaryCls} onClick={() => setDocModalOpen(false)}>Cancelar</button>
                 <button type="submit" className={btnPrimaryCls} disabled={docSaving || !docForm.nome.trim()}>
                   {docSaving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
-                  {editingDocumento ? "Atualizar" : "Salvar"}
+                  {editingDocumento ? "Atualizar" : "Gravar"}
                 </button>
               </div>
             </form>

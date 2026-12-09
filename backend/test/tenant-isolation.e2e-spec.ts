@@ -146,6 +146,20 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
       expect(res.body.message).toContain('financeiro');
     });
 
+    it('cliente sem Financeiro recebe 403 na Gestão de Cobrança e no Estoque', async () => {
+      for (const rota of [
+        '/api/v1/gestao-cobranca/unidades',
+        '/api/v1/gestao-cobranca/cobrancas',
+        '/api/v1/gestao-cobranca/registros',
+        '/api/v1/estoque/movimentacoes',
+      ]) {
+        await api()
+          .get(rota)
+          .set('Authorization', `Bearer ${tokenB}`)
+          .expect(403);
+      }
+    });
+
     it('cliente sem Administrativo recebe 403 no Administrativo', async () => {
       await api()
         .get('/api/v1/administrativo/tarefas')
@@ -318,8 +332,14 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
         })
         .expect(201);
       const criada = res.body.data ?? res.body;
+      expect(criada.id).toBeDefined();
       expect(criada.id).not.toBe(receitaA);
-      expect(criada.tenantId).toBe(tenantB);
+      // A resposta da receita não traz o tenant; confere direto no banco.
+      const { rows: nova } = await owner.query(
+        `SELECT tenant_id FROM fin_receitas WHERE id = $1`,
+        [criada.id],
+      );
+      expect(nova[0].tenant_id).toBe(tenantB);
       const { rows } = await owner.query(
         `SELECT tenant_id, total_liquido FROM fin_receitas WHERE id = $1`,
         [receitaA],

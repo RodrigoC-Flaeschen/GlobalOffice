@@ -128,17 +128,17 @@ export const TenantModulesModal: React.FC<Props> = ({ tenantId, tenantName, onCl
         <div className="flex gap-3 p-6 border-t border-gray-100 dark:border-gray-700">
           <button
             onClick={onClose}
-            className="flex-1 py-2.5 px-4 border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition text-sm font-medium"
+            className="flex-1 py-2 px-4 border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition text-sm font-medium"
           >
             Cancelar
           </button>
           <button
             onClick={handleSave}
             disabled={isSaving || isLoading}
-            className="flex-1 py-2.5 px-4 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium flex items-center justify-center gap-2"
+            className="flex-1 py-2 px-4 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium flex items-center justify-center gap-2"
           >
             {isSaving && <Loader2 size={16} className="animate-spin" />}
-            Salvar
+            Gravar
           </button>
         </div>
       </div>

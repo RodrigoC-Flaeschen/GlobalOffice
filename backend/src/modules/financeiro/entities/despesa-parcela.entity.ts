@@ -44,6 +44,9 @@ export class DespesaParcelaEntity {
   @Column({ name: 'forma_pagamento_id', type: 'int', nullable: true })
   formaPagamentoId: number | null;
 
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  documento: string | null;
+
   @Column({ type: 'varchar', length: 20, default: 'aberto' })
   status: string;
 

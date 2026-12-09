@@ -6,7 +6,7 @@
  */
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { MessageCircle, Loader2, Send, Paperclip, X } from "lucide-react";
+import { MessageCircle, Loader2, Send, Paperclip, X, Eraser } from "lucide-react";
 import { inputCls, labelCls } from "../../../styles/form";
 import { api } from "../../../services/api";
 import { useAuthContext } from "../../../context/AuthContext";
@@ -194,16 +194,16 @@ const ConfigurarWhatsappPage: React.FC = () => {
           <button
             onClick={handleSave}
             disabled={saving}
-            className="flex items-center gap-2 px-4 py-2.5 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium"
+            className="flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium"
           >
             {saving && <Loader2 size={15} className="animate-spin" />}
             Confirmar configuração
           </button>
           <button
             onClick={handleClear}
-            className="px-4 py-2.5 border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-xl transition text-sm font-medium"
+            className="flex items-center gap-2 px-4 py-2 border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-xl transition text-sm font-medium"
           >
-            Apagar campos
+            <Eraser size={15} /> Apagar campos
           </button>
         </div>
       </div>
@@ -288,7 +288,7 @@ const ConfigurarWhatsappPage: React.FC = () => {
           <button
             onClick={handleTest}
             disabled={testing}
-            className="flex items-center gap-2 px-4 py-2.5 border border-brand-600 text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-900/20 disabled:opacity-50 rounded-xl transition text-sm font-medium"
+            className="flex items-center gap-2 px-4 py-2 border border-brand-600 text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-900/20 disabled:opacity-50 rounded-xl transition text-sm font-medium"
           >
             {testing ? (
               <Loader2 size={15} className="animate-spin" />
@@ -299,9 +299,9 @@ const ConfigurarWhatsappPage: React.FC = () => {
           </button>
           <button
             onClick={clearTest}
-            className="px-4 py-2.5 border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-xl transition text-sm font-medium"
+            className="flex items-center gap-2 px-4 py-2 border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-xl transition text-sm font-medium"
           >
-            Apagar campos
+            <Eraser size={15} /> Apagar campos
           </button>
         </div>
       </div>

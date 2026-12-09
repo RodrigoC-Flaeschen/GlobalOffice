@@ -172,7 +172,7 @@ const TabelasCorrecaoPage: React.FC = () => {
           <button
             onClick={handlePublish}
             disabled={publishing}
-            className="flex items-center gap-2 px-4 py-2.5 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium"
+            className="flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium"
           >
             {publishing ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
             Publicar tabelas de índices
@@ -206,7 +206,7 @@ const TabelasCorrecaoPage: React.FC = () => {
             <input value={formMoeda} onChange={(e) => setFormMoeda(e.target.value)} placeholder="R$" className={inputCls} />
           </div>
           <div className="md:col-span-4">
-            <button type="submit" disabled={adding} className="flex items-center gap-2 px-4 py-2.5 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium">
+            <button type="submit" disabled={adding} className="flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium">
               {adding ? <Loader2 size={15} className="animate-spin" /> : <Plus size={15} />}
               Incluir registro
             </button>

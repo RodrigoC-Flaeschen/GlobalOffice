@@ -191,7 +191,7 @@ const IndicesCorrecaoPage: React.FC = () => {
             onClick={handleAtualizar}
             disabled={atualizando}
             title="Busca dados atualizados de todos os índices no Banco Central do Brasil"
-            className="flex items-center gap-2 px-4 py-2.5 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium"
+            className="flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium"
           >
             {atualizando ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}
             {atualizando ? "Buscando no Banco Central..." : "Atualizar índices (BCB)"}
@@ -199,12 +199,12 @@ const IndicesCorrecaoPage: React.FC = () => {
           <button
             onClick={load}
             disabled={loading}
-            className="flex items-center gap-2 px-4 py-2.5 border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-xl transition text-sm font-medium"
+            className="flex items-center gap-2 px-4 py-2 border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-xl transition text-sm font-medium"
           >
             {loading ? <Loader2 size={15} className="animate-spin" /> : <TrendingUp size={15} />}
             Pesquisar
           </button>
-          <button onClick={() => fileRef.current?.click()} className="flex items-center gap-2 px-4 py-2.5 border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-xl transition text-sm font-medium">
+          <button onClick={() => fileRef.current?.click()} className="flex items-center gap-2 px-4 py-2 border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-xl transition text-sm font-medium">
             <Upload size={15} />
             Importar Planilha Excel
           </button>

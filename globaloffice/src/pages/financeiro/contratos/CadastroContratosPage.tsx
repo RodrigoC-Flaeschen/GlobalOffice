@@ -40,7 +40,7 @@ import { ConfirmDialog } from "../../../components/common/ConfirmDialog";
 import { Pagination } from "../../../components/common/Pagination";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { DateInput } from "../../../components/ui/DateInput";
-import { Loader2, Plus, Search, X, Eye, Pencil, Trash2, Printer, Eraser } from "lucide-react";
+import { Loader2, Plus, Search, X, Eye, Pencil, Trash2 } from "lucide-react";
 
 interface Contrato {
   id: number;
@@ -361,25 +361,9 @@ export default function CadastroContratosPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <button
-            className={btnSecondaryCls}
-            onClick={() => { setBusca(""); setStatusFiltro("todos"); }}
-            title="Apagar filtros"
-          >
-            <Eraser size={15} />
-            Apagar Filtros
-          </button>
-          <button
-            className={btnSecondaryCls}
-            onClick={() => window.print()}
-            title="Imprimir"
-          >
-            <Printer size={15} />
-            Imprimir
-          </button>
           <button className={btnPrimaryCls} onClick={openNew}>
             <Plus size={15} />
-            Novo Contrato
+            Novo
           </button>
         </div>
       </div>
@@ -1020,7 +1004,7 @@ export default function CadastroContratosPage() {
               </button>
               <button className={btnPrimaryCls} onClick={handleSave} disabled={saving}>
                 {saving && <Loader2 size={13} className="animate-spin" />}
-                {saving ? "Salvando..." : "Gravar Dados"}
+                {saving ? "Gravando..." : "Gravar Dados"}
               </button>
             </div>
           </div>

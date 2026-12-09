@@ -43,7 +43,7 @@ const SECOES = [
   { key: "financeiro",     label: "Financeiro",                   headerCls: "bg-emerald-600 text-white",   bodyCls: "bg-emerald-50/50 dark:bg-emerald-900/10"},
   { key: "administrativo", label: "Administrativo",               headerCls: "bg-orange-500 text-white",    bodyCls: "bg-orange-50/50 dark:bg-orange-900/10" },
   { key: "tabelas",        label: "Tabelas",                      headerCls: "bg-gray-600 text-white",      bodyCls: "bg-gray-50/50 dark:bg-gray-900/20"     },
-  { key: "configuracoes",  label: "Configurações / Integrações",  headerCls: "bg-yellow-600 text-white",    bodyCls: "bg-yellow-50/50 dark:bg-yellow-900/10" },
+  { key: "configuracoes",  label: "Configurações",                headerCls: "bg-yellow-600 text-white",    bodyCls: "bg-yellow-50/50 dark:bg-yellow-900/10" },
   { key: "whatsapp",       label: "WhatsApp",                     headerCls: "bg-green-600 text-white",     bodyCls: "bg-green-50/50 dark:bg-green-900/10"   },
   { key: "ia",             label: "Inteligência Artificial",      headerCls: "bg-pink-600 text-white",      bodyCls: "bg-pink-50/50 dark:bg-pink-900/10"     },
 ];
@@ -140,21 +140,18 @@ const MENU_INICIAL: MenuState = {
     { key: "padrao-receitas",       label: "Padrão para Receitas",      subgroup: "Configurações" },
     // Contas
     { key: "conciliacao",           label: "Conciliação Bancária",      subgroup: "Contas" },
-    { key: "contas-consulta",       label: "Consulta Contas",           subgroup: "Contas" },
     { key: "contas-movimentacao",   label: "Movimentação de Contas",    subgroup: "Contas" },
     // Contratos
     { key: "contratos-cadastro",    label: "Cadastro de Contratos",     subgroup: "Contratos" },
     { key: "contratos-consulta",    label: "Consulta Contratos",        subgroup: "Contratos" },
     { key: "titulos-cobranca",      label: "Títulos de Cobrança",       subgroup: "Contratos" },
-    // Acesso Direto
-    { key: "dre",                   label: "Consulta DRE",              subgroup: "Acesso Direto" },
-    { key: "fluxo-caixa",           label: "Consulta Fluxo de Caixa",   subgroup: "Acesso Direto" },
-    { key: "propostas",             label: "Controle de Propostas",     subgroup: "Acesso Direto" },
+    // Acesso Direto (itens soltos, sem subgrupo)
+    { key: "dre",                   label: "Consulta DRE" },
+    { key: "fluxo-caixa",           label: "Consulta Fluxo de Caixa" },
+    { key: "propostas",             label: "Controle de Propostas" },
     // Despesas
     { key: "despesas-consulta",     label: "Consulta Despesas",         subgroup: "Despesas" },
-    { key: "despesas-estornos",     label: "Estornos de Despesas",      subgroup: "Despesas" },
     { key: "despesas-lancamento",   label: "Lançamento Despesas",       subgroup: "Despesas" },
-    { key: "despesas-quitacao",     label: "Quitação de Despesas",      subgroup: "Despesas" },
     // Estoque
     { key: "estoque-consulta",      label: "Consulta Estoque",          subgroup: "Estoque" },
     { key: "estoque-movimentacao",  label: "Movimentação de Estoque",   subgroup: "Estoque" },
@@ -173,9 +170,7 @@ const MENU_INICIAL: MenuState = {
     { key: "rascunho-lancamento",   label: "Lançamento Rascunhos",      subgroup: "Rascunho" },
     // Receitas
     { key: "receitas-consulta",     label: "Consulta Receitas",         subgroup: "Receitas" },
-    { key: "receitas-estornos",     label: "Estornos de Receitas",      subgroup: "Receitas" },
     { key: "receitas-lancamento",   label: "Lançamento Receitas",       subgroup: "Receitas" },
-    { key: "receitas-quitacao",     label: "Quitação de Receitas",      subgroup: "Receitas" },
   ],
 
   administrativo: [
@@ -254,6 +249,7 @@ const MENU_INICIAL: MenuState = {
     { key: "tipos-atendimento",      label: "Tipos de Atendimento" },
     { key: "tipos-audiencia",        label: "Tipos de Audiência" },
     { key: "tipos-cobranca",         label: "Tipos de Cobrança" },
+    { key: "tipo-operacao",          label: "Tipo de Operação" },
     { key: "tipos-compromisso",      label: "Tipos de Compromisso" },
     { key: "tipos-contato",          label: "Tipos de Contato" },
     { key: "tipos-contrato",         label: "Tipos de Contrato" },
@@ -411,7 +407,7 @@ const MenuSistemaPage: React.FC = () => {
           </button>
           <button type="button" onClick={salvar} disabled={salvando} className={btnPrimaryCls}>
             <Save size={15} />
-            {salvando ? "Salvando..." : "Salvar"}
+            {salvando ? "Gravando..." : "Gravar"}
           </button>
         </div>
       </div>

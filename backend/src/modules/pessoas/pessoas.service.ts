@@ -79,7 +79,7 @@ export class PessoasService {
       qb.andWhere('p.id IN (:...ids)', { ids: pessoaIds });
     }
     if (query.nome) {
-      qb.andWhere('p.nome ILIKE :nome', { nome: `%${query.nome}%` });
+      qb.andWhere('unaccent(p.nome) ILIKE unaccent(:nome)', { nome: `%${query.nome}%` });
     }
     if (query.uf) {
       qb.andWhere('UPPER(p.uf) = UPPER(:uf)', { uf: query.uf });
@@ -89,6 +89,9 @@ export class PessoasService {
     }
     if (query.bairro) {
       qb.andWhere('p.bairro ILIKE :bairro', { bairro: `%${query.bairro}%` });
+    }
+    if (query.profissao) {
+      qb.andWhere('p.profissao ILIKE :profissao', { profissao: `%${query.profissao}%` });
     }
     if (query.tipoPessoa && query.tipoPessoa !== 'todos') {
       qb.andWhere('p.tipo = :tipo', { tipo: query.tipoPessoa });
@@ -101,6 +104,10 @@ export class PessoasService {
       qb.andWhere("EXTRACT(MONTH FROM p.data_nascimento::date) = :mes", { mes: parseInt(query.nascimentoMes, 10) });
     }
     if (query.tipoVendedor === 'true') {
+      qb.andWhere('p.tipo_vendedor = true');
+    }
+    if (query.vendedorNome) {
+      qb.andWhere('unaccent(p.nome) ILIKE unaccent(:vendedorNome)', { vendedorNome: `%${query.vendedorNome}%` });
       qb.andWhere('p.tipo_vendedor = true');
     }
     if (query.tipoCliente === 'true') {

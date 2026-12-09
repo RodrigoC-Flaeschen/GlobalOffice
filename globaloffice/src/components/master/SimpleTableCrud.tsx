@@ -176,7 +176,7 @@ export const SimpleTableCrud: React.FC<Props> = ({ title, apiPath, itemLabel, fe
               ? <Loader2 size={13} className="animate-spin" />
               : isEditing ? <Check size={13} /> : <Plus size={13} />
             }
-            {isEditing ? "Salvar" : "Adicionar"}
+            {isEditing ? "Gravar" : "Adicionar"}
           </button>
 
           {isEditing && (
@@ -277,7 +277,7 @@ export const SimpleTableCrud: React.FC<Props> = ({ title, apiPath, itemLabel, fe
                           </button>
                           <button
                             onClick={() => handleDelete(item)}
-                            className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition"
+                            className="p-1.5 text-gray-400 hover:text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-900/20 rounded-lg transition"
                             title="Excluir"
                           >
                             <Trash2 size={15} />

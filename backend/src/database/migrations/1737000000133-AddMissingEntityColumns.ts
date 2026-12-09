@@ -7,7 +7,7 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * não funciona em um banco criado só pelas migrations ou restaurado do backup.
  * Tudo com IF NOT EXISTS: em bancos que já têm as colunas, nada muda.
  */
-export class AddMissingEntityColumns1737000000076 implements MigrationInterface {
+export class AddMissingEntityColumns1737000000133 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`
       ALTER TABLE users ADD COLUMN IF NOT EXISTS pessoa_id integer;

@@ -1,5 +1,5 @@
-import { useState, useMemo } from "react";
-import { Plus, Search, X, Pencil, Star, Trash2 } from "lucide-react";
+import { useState, useEffect, useMemo, useCallback } from "react";
+import { Plus, Search, X, Pencil, Star, Trash2, Loader2 } from "lucide-react";
 import {
   inputCls,
   labelCls,
@@ -20,34 +20,54 @@ import {
   modalFooterCls,
   searchInputCls,
 } from "../../../styles/form";
+import { api } from "../../../services/api";
 import { useToast } from "../../../hooks/useToast";
+import { useConfirmDialog } from "../../../hooks/useConfirmDialog";
 import { Toast } from "../../../components/common/Toast";
+import { ConfirmDialog } from "../../../components/common/ConfirmDialog";
 
 interface ModeloNota {
   id: number;
   nome: string;
   tipo: "NF-e" | "NFS-e" | "Recibo";
+  conteudo: string | null;
   padrao: boolean;
 }
-
-const MOCK_MODELOS: ModeloNota[] = [
-  { id: 1, nome: "Modelo padrão NF-e", tipo: "NF-e", padrao: true },
-  { id: 2, nome: "Modelo padrão NFS-e", tipo: "NFS-e", padrao: false },
-];
 
 const emptyForm = () => ({
   nome: "",
   tipo: "NF-e" as "NF-e" | "NFS-e" | "Recibo",
   conteudo: "",
+  padrao: false,
 });
 
 export default function ModelosNotasPage() {
-  const [items, setItems] = useState<ModeloNota[]>(MOCK_MODELOS);
+  const [items, setItems] = useState<ModeloNota[]>([]);
+  const [loading, setLoading] = useState(false);
   const [busca, setBusca] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<ModeloNota | null>(null);
   const [form, setForm] = useState(emptyForm());
+  const [saving, setSaving] = useState(false);
 
   const { toast, showToast } = useToast();
+  const { dialog, askConfirm, closeDialog } = useConfirmDialog();
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await api.get("/v1/financeiro/config/modelos-notas");
+      setItems(Array.isArray(res.data) ? res.data : res.data?.data ?? []);
+    } catch {
+      showToast("error", "Erro ao carregar modelos de notas.");
+    } finally {
+      setLoading(false);
+    }
+  }, [showToast]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const filtered = useMemo(() => {
     if (!busca.trim()) return items;
@@ -60,36 +80,81 @@ export default function ModelosNotasPage() {
   }, [items, busca]);
 
   const openNew = () => {
+    setEditing(null);
     setForm(emptyForm());
     setModalOpen(true);
   };
 
-  const handleSave = () => {
-    showToast("success", "Funcionalidade em desenvolvimento");
-    setModalOpen(false);
+  const openEdit = (m: ModeloNota) => {
+    setEditing(m);
+    setForm({ nome: m.nome, tipo: m.tipo, conteudo: m.conteudo ?? "", padrao: m.padrao });
+    setModalOpen(true);
   };
 
-  const handleSetPadrao = (id: number) => {
-    setItems((prev) =>
-      prev.map((m) => ({ ...m, padrao: m.id === id })),
-    );
+  const handleSave = async () => {
+    if (!form.nome.trim()) {
+      showToast("error", "Informe o nome do modelo.");
+      return;
+    }
+    setSaving(true);
+    try {
+      if (editing) {
+        await api.put(`/v1/financeiro/config/modelos-notas/${editing.id}`, form);
+        showToast("success", "Modelo atualizado.");
+      } else {
+        await api.post("/v1/financeiro/config/modelos-notas", form);
+        showToast("success", "Modelo criado.");
+      }
+      setModalOpen(false);
+      load();
+    } catch {
+      showToast("error", "Erro ao gravar modelo.");
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleDelete = (id: number) => {
-    setItems((prev) => prev.filter((m) => m.id !== id));
+  const handleSetPadrao = async (id: number) => {
+    try {
+      await api.put(`/v1/financeiro/config/modelos-notas/${id}/padrao`);
+      showToast("success", "Modelo definido como padrão.");
+      load();
+    } catch {
+      showToast("error", "Erro ao definir modelo padrão.");
+    }
   };
 
-  const set = (field: keyof ReturnType<typeof emptyForm>, value: string) =>
+  const handleDelete = (m: ModeloNota) => {
+    askConfirm({
+      title: "Excluir modelo de nota",
+      message: `Excluir o modelo "${m.nome}"? Esta ação não pode ser desfeita.`,
+      confirmLabel: "Excluir",
+      variant: "danger",
+      onConfirm: async () => {
+        closeDialog();
+        try {
+          await api.delete(`/v1/financeiro/config/modelos-notas/${m.id}`);
+          showToast("success", "Modelo excluído.");
+          load();
+        } catch {
+          showToast("error", "Erro ao excluir modelo.");
+        }
+      },
+    });
+  };
+
+  const set = (field: keyof ReturnType<typeof emptyForm>, value: string | boolean) =>
     setForm((prev) => ({ ...prev, [field]: value }));
 
   return (
     <div className="space-y-4">
       {toast && <Toast type={toast.type} msg={toast.msg} />}
+      <ConfirmDialog {...dialog} onCancel={closeDialog} />
 
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-800 dark:text-white">Modelos de Notas</h1>
+        <h1 className="text-xl font-bold text-gray-800 dark:text-white">Modelos de Notas</h1>
         <button className={btnPrimaryCls} onClick={openNew}>
-          <Plus className="w-4 h-4" />
+          <Plus size={16} />
           Novo Modelo
         </button>
       </div>
@@ -127,7 +192,13 @@ export default function ModelosNotasPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50 dark:divide-gray-700">
-              {filtered.length === 0 ? (
+              {loading ? (
+                <tr>
+                  <td colSpan={4} className="text-center py-8">
+                    <Loader2 className="w-5 h-5 animate-spin text-gray-400 mx-auto" />
+                  </td>
+                </tr>
+              ) : filtered.length === 0 ? (
                 <tr>
                   <td colSpan={4} className="text-center py-8 text-gray-400">
                     Nenhum modelo encontrado.
@@ -152,7 +223,7 @@ export default function ModelosNotasPage() {
                         <button
                           className={iconBtnCls}
                           title="Editar"
-                          onClick={() => showToast("success", "Funcionalidade em desenvolvimento")}
+                          onClick={() => openEdit(m)}
                         >
                           <Pencil className="w-4 h-4" />
                         </button>
@@ -166,7 +237,7 @@ export default function ModelosNotasPage() {
                         <button
                           className={iconBtnDangerCls}
                           title="Excluir"
-                          onClick={() => handleDelete(m.id)}
+                          onClick={() => handleDelete(m)}
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -184,7 +255,7 @@ export default function ModelosNotasPage() {
         <div className={modalOverlayCls}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
-              <h2 className={modalTitleCls}>Novo Modelo de Nota</h2>
+              <h2 className={modalTitleCls}>{editing ? "Editar Modelo de Nota" : "Novo Modelo de Nota"}</h2>
               <button
                 onClick={() => setModalOpen(false)}
                 className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition"
@@ -227,14 +298,24 @@ export default function ModelosNotasPage() {
                   style={{ minHeight: 180 }}
                 />
               </div>
+              <label className="flex items-center gap-1.5 cursor-pointer text-xs text-gray-700 dark:text-gray-300">
+                <input
+                  type="checkbox"
+                  checked={form.padrao}
+                  onChange={(e) => set("padrao", e.target.checked)}
+                  className="w-3.5 h-3.5 accent-blue-600"
+                />
+                Definir como modelo padrão
+              </label>
             </div>
 
             <div className={modalFooterCls}>
-              <button className={btnSecondaryCls} onClick={() => setModalOpen(false)}>
+              <button className={btnSecondaryCls} onClick={() => setModalOpen(false)} disabled={saving}>
                 Cancelar
               </button>
-              <button className={btnPrimaryCls} onClick={handleSave}>
-                Salvar
+              <button className={btnPrimaryCls} onClick={handleSave} disabled={saving}>
+                {saving && <Loader2 size={14} className="animate-spin" />}
+                Gravar
               </button>
             </div>
           </div>

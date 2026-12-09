@@ -7,7 +7,7 @@
  */
 
 import React, { useState, useEffect, useRef } from "react";
-import { Eye, EyeOff, Loader2, Mail, X, Send } from "lucide-react";
+import { Eye, EyeOff, Loader2, Mail, X, Send, Eraser } from "lucide-react";
 import { inputCls, labelCls } from '../../../styles/form';
 import { api } from '../../../services/api';
 import { useToast } from '../../../hooks/useToast';
@@ -174,14 +174,14 @@ const SmtpPage: React.FC = () => {
               <button
                 onClick={() => setShowTestModal(false)}
                 disabled={testing}
-                className="px-4 py-2.5 border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-xl transition text-sm font-medium"
+                className="px-4 py-2 border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-xl transition text-sm font-medium"
               >
                 Cancelar
               </button>
               <button
                 onClick={handleSendTest}
                 disabled={testing || !destinatario.trim()}
-                className="flex items-center gap-2 px-4 py-2.5 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium"
+                className="flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium"
               >
                 {testing ? (
                   <><Loader2 size={15} className="animate-spin" /> Enviando...</>
@@ -308,7 +308,7 @@ const SmtpPage: React.FC = () => {
           <button
             onClick={handleOpenTestModal}
             disabled={saving}
-            className="flex items-center gap-2 px-4 py-2.5 border border-brand-600 text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-900/20 rounded-xl transition text-sm font-medium"
+            className="flex items-center gap-2 px-4 py-2 border border-brand-600 text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-900/20 rounded-xl transition text-sm font-medium"
           >
             <Send size={15} />
             Testar configuração
@@ -316,16 +316,16 @@ const SmtpPage: React.FC = () => {
           <button
             onClick={handleSave}
             disabled={saving}
-            className="flex items-center gap-2 px-4 py-2.5 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium"
+            className="flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium"
           >
             {saving && <Loader2 size={15} className="animate-spin" />}
             Confirmar atualização
           </button>
           <button
             onClick={handleClear}
-            className="px-4 py-2.5 border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-xl transition text-sm font-medium"
+            className="flex items-center gap-2 px-4 py-2 border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-xl transition text-sm font-medium"
           >
-            Apagar campos
+            <Eraser size={15} /> Apagar campos
           </button>
         </div>
       </div>

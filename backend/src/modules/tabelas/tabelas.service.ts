@@ -17,6 +17,7 @@ const SYSTEM_GLOBAL_TYPES = new Set([
   'cst-pis',
   'natureza-operacao',
   'origem-mercadorias',
+  'tipo-operacao',
 ]);
 
 const ALLOWED_TYPES = new Set([
@@ -87,6 +88,8 @@ const ALLOWED_TYPES = new Set([
   'tipos-tarefa',
   'tipos-sentenca',
   'grupos-economicos',
+  'series-nfe',
+  'tipo-operacao',
 ]);
 
 @Injectable()

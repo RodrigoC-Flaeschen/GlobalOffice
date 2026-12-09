@@ -3,8 +3,8 @@
  * Rota: /financeiro/boletos/cadastro
  */
 
-import { useState, useMemo, useEffect, useRef } from "react";
-import { Search, X, Plus, Pencil, Eye, Ban, FileText, RefreshCw, ListChecks, Download, Copy, FilterX, Printer, UserPlus, Trash2 } from "lucide-react";
+import React, { useState, useMemo, useEffect, useCallback, useRef } from "react";
+import { Search, X, Plus, FileText, RefreshCw, ListChecks, Download, Copy, Eraser, Printer, UserPlus, Trash2, Loader2, Pencil, Ban, Check, Mail, MessageCircle, MessagesSquare, Receipt, FileCheck2 } from "lucide-react";
 import { api } from "../../../services/api";
 import {
   inputCls,
@@ -32,7 +32,9 @@ import {
 } from "../../../styles/form";
 import { useToast } from "../../../hooks/useToast";
 import { usePagination } from "../../../hooks/usePagination";
+import { useConfirmDialog } from "../../../hooks/useConfirmDialog";
 import { Toast } from "../../../components/common/Toast";
+import { ConfirmDialog } from "../../../components/common/ConfirmDialog";
 import { Pagination } from "../../../components/common/Pagination";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { DateInput } from "../../../components/ui/DateInput";
@@ -41,15 +43,23 @@ interface Boleto {
   id: string;
   dataEmissao: string;
   cliente: string;
+  clienteId: number | null;
   valor: number;
   vencimento: string;
   opcao: string;
   status: string;
   nota: string;
   rps: string;
+  escritorioId: number | null;
+  modeloId: number | null;
+  itemVenda: string;
+  repeticao: number;
+  instrucoes: string;
+  enviarEmail: boolean;
+  permiteReplicagem: boolean;
+  emailAlternativo: string;
+  homologacao: boolean;
 }
-
-const MOCK_BOLETOS: Boleto[] = [];
 
 const fmtCurrency = (v: number | null | undefined) =>
   v != null ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "—";
@@ -71,15 +81,65 @@ type Situacao = "Todos" | "Em aberto" | "Quitados" | "Cancelados";
 type EmailFiltro = "Não aplica" | "Já enviados" | "Não enviados";
 type RelatorioOpcao = "Por Cliente" | "Por Vencimento" | "Por Data de geração";
 
+const FORM_VAZIO = {
+  escritorio: "", modelo: "", padraoReceitas: "", homologacao: false,
+  cliente: "", clienteId: null as number | null, itemVenda: "", valor: "", vencimento: "", repeticao: "0",
+  instrucoes: "", enviarEmail: false, permiteReplicagem: false, emailAlternativo: "",
+};
+
 export default function CadastroBoletosPage() {
-  const [boletos] = useState<Boleto[]>(MOCK_BOLETOS);
+  const [boletos, setBoletos] = useState<Boleto[]>([]);
+  const [loadingBoletos, setLoadingBoletos] = useState(false);
+  const [selecionados, setSelecionados] = useState<Set<string>>(new Set());
+  const toggleSelecionado = (id: string) => {
+    setSelecionados((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
   const [busca, setBusca] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
-  const [form, setForm] = useState({
-    escritorio: "", modelo: "", padraoReceitas: "", homologacao: false,
-    cliente: "", itemVenda: "", valor: "", vencimento: "", repeticao: "0",
-    instrucoes: "", enviarEmail: false, permiteReplicagem: false, emailAlternativo: "",
-  });
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState(FORM_VAZIO);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [previewModal, setPreviewModal] = useState<{ open: boolean; html: string }>({ open: false, html: "" });
+  const previewIframeRef = useRef<HTMLIFrameElement>(null);
+
+  const loadBoletos = useCallback(async () => {
+    setLoadingBoletos(true);
+    try {
+      const res = await api.get("/v1/financeiro/boletos");
+      const lista = Array.isArray(res.data) ? res.data : (res.data?.data ?? []);
+      setBoletos(lista.map((b: any) => ({
+        id: String(b.id),
+        dataEmissao: b.dataEmissao,
+        cliente: b.clienteNome ?? "",
+        clienteId: b.pessoaId ?? null,
+        valor: Number(b.valor ?? 0),
+        vencimento: b.vencimento,
+        opcao: b.opcao ?? "",
+        status: b.status ?? "Aberto",
+        nota: b.nota ?? "",
+        rps: b.rps ?? "",
+        escritorioId: b.escritorioId ?? null,
+        modeloId: b.modeloId ?? null,
+        itemVenda: b.itemVenda ?? "",
+        repeticao: Number(b.repeticao ?? 0),
+        instrucoes: b.instrucoes ?? "",
+        enviarEmail: !!b.enviarEmail,
+        permiteReplicagem: !!b.permiteReplicagem,
+        emailAlternativo: b.emailAlternativo ?? "",
+        homologacao: !!b.homologacao,
+      })));
+    } catch {
+      setBoletos([]);
+    } finally {
+      setLoadingBoletos(false);
+    }
+  }, []);
+
+  useEffect(() => { loadBoletos(); }, [loadBoletos]);
 
   // Filtros
   const [filtCliente, setFiltCliente] = useState("");
@@ -102,12 +162,15 @@ export default function CadastroBoletosPage() {
     }).catch(() => {});
   }, []);
 
-  // Modelos de boleto (formas de pagamento com modeloBoleto)
+  // Modelos de boleto (configurações cadastradas em Configurações/Integrações → Configurar Boletos)
   const [modelos, setModelos] = useState<{ id: number; descricao: string }[]>([]);
   useEffect(() => {
-    api.get("/v1/cadastros/formas-pagamento").then((res) => {
+    api.get("/v1/financeiro/config/boletos").then((res) => {
       const lista = Array.isArray(res.data) ? res.data : (res.data?.data ?? []);
-      setModelos(lista.filter((f: any) => f.modeloBoleto).map((f: any) => ({ id: f.id, descricao: f.descricao })));
+      setModelos(lista.map((c: any) => ({
+        id: c.id,
+        descricao: c.modelo || [c.numeroBanco, c.banco].filter(Boolean).join(" - ") || `Configuração #${c.id}`,
+      })));
     }).catch(() => {});
   }, []);
 
@@ -115,8 +178,10 @@ export default function CadastroBoletosPage() {
   const [modalClienteSugestoes, setModalClienteSugestoes] = useState<{ id: number; nome: string }[]>([]);
   const [modalClienteDropdown, setModalClienteDropdown] = useState(false);
   const modalClienteRef = useRef<HTMLDivElement>(null);
+  const skipClienteSearchRef = useRef(false);
 
   useEffect(() => {
+    if (skipClienteSearchRef.current) { skipClienteSearchRef.current = false; return; }
     const q = form.cliente.trim();
     if (q.length < 2) { setModalClienteSugestoes([]); setModalClienteDropdown(false); return; }
     const timer = setTimeout(async () => {
@@ -145,6 +210,7 @@ export default function CadastroBoletosPage() {
   const [itemVendaSugestoes, setItemVendaSugestoes] = useState<{ id: number; codigo: string | null; descricao: string }[]>([]);
   const [itemVendaDropdown, setItemVendaDropdown] = useState(false);
   const itemVendaRef = useRef<HTMLDivElement>(null);
+  const skipItemVendaSearchRef = useRef(false);
 
   useEffect(() => {
     api.get("/v1/cadastros/servicos").then((res) => {
@@ -154,6 +220,7 @@ export default function CadastroBoletosPage() {
   }, []);
 
   useEffect(() => {
+    if (skipItemVendaSearchRef.current) { skipItemVendaSearchRef.current = false; return; }
     const q = form.itemVenda.trim().toLowerCase();
     if (q.length < 2) { setItemVendaSugestoes([]); setItemVendaDropdown(false); return; }
     const filtrados = todosServicos.filter((s) =>
@@ -198,8 +265,10 @@ export default function CadastroBoletosPage() {
   const [clienteSugestoes, setClienteSugestoes] = useState<{ id: number; nome: string }[]>([]);
   const [clienteDropdownAberto, setClienteDropdownAberto] = useState(false);
   const clienteRef = useRef<HTMLDivElement>(null);
+  const skipFiltClienteSearchRef = useRef(false);
 
   useEffect(() => {
+    if (skipFiltClienteSearchRef.current) { skipFiltClienteSearchRef.current = false; return; }
     const q = filtCliente.trim();
     if (q.length < 2) { setClienteSugestoes([]); setClienteDropdownAberto(false); return; }
     const timer = setTimeout(async () => {
@@ -224,6 +293,18 @@ export default function CadastroBoletosPage() {
   }, []);
 
   const { toast, showToast } = useToast();
+  const { dialog, askConfirm, closeDialog } = useConfirmDialog();
+
+  const boletoAcaoBtn = (icon: React.ReactNode, title: string, onClick?: () => void) => (
+    <button
+      key={title}
+      className={`${iconBtnCls} !p-1`}
+      title={title}
+      onClick={onClick ?? (() => showToast("success", "Funcionalidade em desenvolvimento"))}
+    >
+      {icon}
+    </button>
+  );
 
   // Padrões de Receita (para Ações em Massa)
   const [padroesReceita, setPadroesReceita] = useState<{ id: number; titulo: string }[]>([]);
@@ -307,6 +388,17 @@ export default function CadastroBoletosPage() {
     const q = busca.toLowerCase().trim();
     return boletos.filter((b) => {
       if (filtCliente && !b.cliente.toLowerCase().includes(filtCliente.toLowerCase())) return false;
+      if (filtEscritorio && b.escritorioId !== Number(filtEscritorio)) return false;
+      if (filtModelo && b.modeloId !== Number(filtModelo)) return false;
+      if (vencDe && (!b.vencimento || b.vencimento < vencDe)) return false;
+      if (vencAte && (!b.vencimento || b.vencimento > vencAte)) return false;
+      if (geradoDe && (!b.dataEmissao || b.dataEmissao < geradoDe)) return false;
+      if (geradoAte && (!b.dataEmissao || b.dataEmissao > geradoAte)) return false;
+      if (emailFiltro !== "Não aplica") {
+        const jaEnviado = !!b.enviarEmail;
+        if (emailFiltro === "Já enviados" && !jaEnviado) return false;
+        if (emailFiltro === "Não enviados" && jaEnviado) return false;
+      }
       if (situacao !== "Todos") {
         const map: Record<Situacao, string> = { "Todos": "", "Em aberto": "Aberto", "Quitados": "Pago", "Cancelados": "Cancelado" };
         if (b.status !== map[situacao]) return false;
@@ -314,28 +406,197 @@ export default function CadastroBoletosPage() {
       if (!q) return true;
       return [b.id, b.cliente, b.status, b.opcao, b.nota, b.rps, fmtDate(b.vencimento), fmtDate(b.dataEmissao)].join(" ").toLowerCase().includes(q);
     });
-  }, [boletos, busca, filtCliente, situacao]);
+  }, [boletos, busca, filtCliente, filtEscritorio, filtModelo, vencDe, vencAte, geradoDe, geradoAte, emailFiltro, situacao]);
 
   const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
 
-  const handleSave = () => {
-    showToast("success", "Funcionalidade em desenvolvimento");
+  const handleImprimir = () => {
+    const now = new Date().toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+    const ordenados = [...filtered].sort((a, b) => {
+      if (relatorio === "Por Cliente") return a.cliente.localeCompare(b.cliente);
+      if (relatorio === "Por Vencimento") return (a.vencimento || "").localeCompare(b.vencimento || "");
+      return (a.dataEmissao || "").localeCompare(b.dataEmissao || "");
+    });
+
+    const filtrosAtivos: string[] = [];
+    if (filtCliente) filtrosAtivos.push(`Cliente: ${filtCliente}`);
+    if (filtEscritorio) filtrosAtivos.push(`Escritório: ${escritorios.find((e) => String(e.id) === filtEscritorio)?.nome ?? filtEscritorio}`);
+    if (filtModelo) filtrosAtivos.push(`Modelo: ${modelos.find((m) => String(m.id) === filtModelo)?.descricao ?? filtModelo}`);
+    if (vencDe || vencAte) filtrosAtivos.push(`Vencimento: ${vencDe ? fmtDate(vencDe) : "início"} até ${vencAte ? fmtDate(vencAte) : "hoje"}`);
+    if (geradoDe || geradoAte) filtrosAtivos.push(`Gerados: ${geradoDe ? fmtDate(geradoDe) : "início"} até ${geradoAte ? fmtDate(geradoAte) : "hoje"}`);
+    if (situacao !== "Todos") filtrosAtivos.push(`Situação: ${situacao}`);
+    if (emailFiltro !== "Não aplica") filtrosAtivos.push(`Enviado por e-mail: ${emailFiltro}`);
+    if (busca) filtrosAtivos.push(`Busca: "${busca}"`);
+    const filtrosHtml = filtrosAtivos.length > 0
+      ? `<div class="filtros"><strong>Filtros:</strong> ${filtrosAtivos.join(" &nbsp;·&nbsp; ")}</div>`
+      : "";
+
+    // Agrupa os boletos pelo mesmo critério da ordenação: um destaque
+    // (cliente / vencimento / data de geração) e, abaixo, os boletos dele.
+    const chaveGrupo = (b: Boleto) =>
+      relatorio === "Por Cliente" ? (b.cliente || "Sem cliente")
+      : relatorio === "Por Vencimento" ? fmtDate(b.vencimento)
+      : fmtDate(b.dataEmissao);
+
+    const grupos: { titulo: string; boletos: Boleto[] }[] = [];
+    for (const b of ordenados) {
+      const titulo = chaveGrupo(b);
+      const ultimo = grupos[grupos.length - 1];
+      if (ultimo && ultimo.titulo === titulo) ultimo.boletos.push(b);
+      else grupos.push({ titulo, boletos: [b] });
+    }
+
+    type Coluna = { label: string; get: (b: Boleto) => string };
+    const colStatus: Coluna = { label: "Status", get: (b) => `<span class="status status-${b.status.toLowerCase()}">${b.status}</span>` };
+    const colValor: Coluna = { label: "Valor", get: (b) => fmtCurrency(b.valor) };
+    const colNota: Coluna = { label: "Nota", get: (b) => b.nota || "—" };
+    const colRps: Coluna = { label: "RPS", get: (b) => b.rps || "—" };
+    const colDataEmissao: Coluna = { label: "Data Emissão", get: (b) => fmtDate(b.dataEmissao) };
+    const colCliente: Coluna = { label: "Cliente", get: (b) => b.cliente || "—" };
+    const colVencimento: Coluna = { label: "Vencimento", get: (b) => fmtDate(b.vencimento) };
+
+    const colunas: Coluna[] =
+      relatorio === "Por Cliente" ? [colDataEmissao, colValor, colVencimento, colStatus, colNota, colRps]
+      : relatorio === "Por Vencimento" ? [colDataEmissao, colCliente, colValor, colStatus, colNota, colRps]
+      : [colCliente, colValor, colVencimento, colStatus, colNota, colRps];
+
+    const gruposHtml = grupos.map((g) => `
+      <div class="grupo">
+        <div class="grupo-titulo">${g.titulo}</div>
+        <table><thead><tr>${colunas.map((c) => `<th>${c.label}</th>`).join("")}</tr></thead>
+        <tbody>${g.boletos.map((b) => `<tr>${colunas.map((c) => `<td>${c.get(b)}</td>`).join("")}</tr>`).join("")}</tbody></table>
+      </div>`).join("");
+
+    const cssBase = `*{box-sizing:border-box;margin:0;padding:0}html{background-color:#fff;color-scheme:light}body{font-family:Arial,sans-serif;font-size:12px;color:#222;padding:28px;background-color:#fff}
+.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:12px;border-bottom:2px solid #1a56db}
+.system-name{font-size:22px;font-weight:800;color:#1a56db;letter-spacing:-0.5px}
+.report-title{font-size:16px;font-weight:600;color:#333;margin-bottom:6px}.report-count{font-size:13px;color:#555}
+.filtros{background:#f0f4ff;border:1px solid #c7d2fe;border-radius:4px;padding:6px 10px;margin-bottom:14px;font-size:10px;color:#374151}
+.grupo{margin-bottom:16px;break-inside:avoid}
+.grupo-titulo{font-size:13px;font-weight:800;color:#1a56db;background:#eff6ff;border:1px solid #c7d2fe;padding:6px 10px;border-radius:4px;margin-bottom:6px}
+table{width:100%;border-collapse:collapse;margin-top:4px;font-size:11px}
+th{background:#f3f4f6;text-align:left;padding:5px 8px;font-size:9px;text-transform:uppercase;color:#666;border:1px solid #ddd}
+td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fafafa}
+.status{font-weight:bold}.status-aberto{color:#92640a}.status-pago{color:#15803d}.status-cancelado{color:#b91c1c}
+.footer{margin-top:24px;font-size:10px;color:#bbb;text-align:right;border-top:1px solid #eee;padding-top:8px}
+@media print{body{padding:0}}`;
+
+    const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"/>
+      <title>Boletos</title>
+      <style>${cssBase}</style>
+    </head><body>
+      <div class="header-bar"><div class="system-name">GlobalOffice</div></div>
+      <div class="report-title">Boletos — ${relatorio}</div>
+      <div class="report-count">Total: ${ordenados.length} registro(s) · Gerado em ${now}</div>
+      <br/>${filtrosHtml}
+      ${gruposHtml}
+      <div class="footer">GlobalOffice · Gerado em ${now}</div>
+    </body></html>`;
+
+    setPreviewModal({ open: true, html });
+  };
+
+  const handleImprimirDaPrevia = () => {
+    previewIframeRef.current?.contentWindow?.print();
+  };
+
+  const openNew = () => {
+    setEditingId(null);
+    setForm(FORM_VAZIO);
+    setModalOpen(true);
+  };
+
+  const openEdit = (b: Boleto) => {
+    setEditingId(b.id);
+    skipClienteSearchRef.current = true;
+    skipItemVendaSearchRef.current = true;
+    setModalClienteSugestoes([]);
+    setModalClienteDropdown(false);
+    setItemVendaSugestoes([]);
+    setItemVendaDropdown(false);
+    setForm({
+      escritorio: b.escritorioId ? String(b.escritorioId) : "",
+      modelo: b.modeloId ? String(b.modeloId) : "",
+      padraoReceitas: "",
+      homologacao: b.homologacao,
+      cliente: b.cliente,
+      clienteId: b.clienteId,
+      itemVenda: b.itemVenda,
+      valor: b.valor ? maskCurrency(String(Math.round(b.valor * 100))) : "",
+      vencimento: b.vencimento ?? "",
+      repeticao: String(b.repeticao ?? 0),
+      instrucoes: b.instrucoes,
+      enviarEmail: b.enviarEmail,
+      permiteReplicagem: b.permiteReplicagem,
+      emailAlternativo: b.emailAlternativo,
+    });
+    setModalOpen(true);
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      const valorNumerico = parseFloat(form.valor.replace(/[^\d,]/g, "").replace(",", ".")) || 0;
+      const payload = {
+        escritorioId: form.escritorio ? Number(form.escritorio) : null,
+        modeloId: form.modelo ? Number(form.modelo) : null,
+        pessoaId: form.clienteId,
+        clienteNome: form.cliente.trim() || null,
+        itemVenda: form.itemVenda.trim() || null,
+        valor: valorNumerico,
+        vencimento: form.vencimento || null,
+        repeticao: Number(form.repeticao) || 0,
+        instrucoes: form.instrucoes.trim() || null,
+        enviarEmail: form.enviarEmail,
+        permiteReplicagem: form.permiteReplicagem,
+        emailAlternativo: form.emailAlternativo.trim() || null,
+        homologacao: form.homologacao,
+      };
+      if (editingId) {
+        await api.put(`/v1/financeiro/boletos/${editingId}`, payload);
+        showToast("success", "Boleto atualizado com sucesso!");
+      } else {
+        await api.post("/v1/financeiro/boletos", payload);
+        showToast("success", "Boleto cadastrado com sucesso!");
+      }
+      setForm(FORM_VAZIO);
+      setEditingId(null);
+      setModalOpen(false);
+      loadBoletos();
+    } catch {
+      showToast("error", "Erro ao gravar boleto. Tente novamente.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleCancel = () => {
+    setForm(FORM_VAZIO);
+    setEditingId(null);
     setModalOpen(false);
   };
 
-  const FORM_VAZIO = {
-    escritorio: "", modelo: "", padraoReceitas: "", homologacao: false,
-    cliente: "", itemVenda: "", valor: "", vencimento: "", repeticao: "0",
-    instrucoes: "", enviarEmail: false, permiteReplicagem: false, emailAlternativo: "",
-  };
-  const handleCancel = () => {
-    setForm(FORM_VAZIO);
-    setModalOpen(false);
+  const handleDelete = (b: Boleto) => {
+    askConfirm({
+      message: `Excluir o boleto de "${b.cliente || "cliente sem nome"}" no valor de ${fmtCurrency(b.valor)}?`,
+      onConfirm: async () => {
+        closeDialog();
+        try {
+          await api.delete(`/v1/financeiro/boletos/${b.id}`);
+          showToast("success", "Boleto excluído com sucesso!");
+          loadBoletos();
+        } catch {
+          showToast("error", "Erro ao excluir boleto. Tente novamente.");
+        }
+      },
+    });
   };
 
   return (
     <div className="space-y-4">
       {toast && <Toast type={toast.type} msg={toast.msg} />}
+      <ConfirmDialog open={dialog.open} title={dialog.title} message={dialog.message} confirmLabel={dialog.confirmLabel} variant={dialog.variant} onConfirm={dialog.onConfirm} onCancel={closeDialog} />
 
       {/* Header */}
       <div className="flex items-center justify-between gap-2">
@@ -359,13 +620,13 @@ export default function CadastroBoletosPage() {
             <Copy size={13} /> Replicar
           </button>
           <button className={btnSecondaryCls} onClick={handleApagarFiltro}>
-            <FilterX size={13} /> Apagar Filtro
+            <Eraser size={13} /> Apagar Filtros
           </button>
-          <button className={btnSecondaryCls} onClick={() => showToast("success", "Funcionalidade em desenvolvimento")}>
+          <button className={btnSecondaryCls} onClick={handleImprimir}>
             <Printer size={13} /> Imprimir
           </button>
-          <button className={btnPrimaryCls} onClick={() => setModalOpen(true)}>
-            <Plus size={15} /> Novo
+          <button className={btnPrimaryCls} onClick={openNew}>
+            <Plus size={16} /> Novo
           </button>
         </div>
       </div>
@@ -391,7 +652,7 @@ export default function CadastroBoletosPage() {
                   <li
                     key={c.id}
                     className="px-3 py-2 cursor-pointer hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:text-brand-600 dark:hover:text-brand-400 text-gray-700 dark:text-gray-300"
-                    onMouseDown={() => { setFiltCliente(c.nome); setClienteDropdownAberto(false); }}
+                    onMouseDown={() => { skipFiltClienteSearchRef.current = true; setFiltCliente(c.nome); setClienteSugestoes([]); setClienteDropdownAberto(false); }}
                   >
                     {c.nome}
                   </li>
@@ -433,7 +694,7 @@ export default function CadastroBoletosPage() {
             <label className={`${labelCls} block mb-2`}>Vencimento entre</label>
             <div className="flex items-center gap-2">
               <DateInput value={vencDe} onChange={(e) => setVencDe(e.target.value)} />
-              <span className="text-xs text-gray-400">e</span>
+              <span className="text-xs text-gray-400">até</span>
               <DateInput value={vencAte} onChange={(e) => setVencAte(e.target.value)} />
             </div>
           </div>
@@ -441,7 +702,7 @@ export default function CadastroBoletosPage() {
             <label className={`${labelCls} block mb-2`}>Gerados entre</label>
             <div className="flex items-center gap-2">
               <DateInput value={geradoDe} onChange={(e) => setGeradoDe(e.target.value)} />
-              <span className="text-xs text-gray-400">e</span>
+              <span className="text-xs text-gray-400">até</span>
               <DateInput value={geradoAte} onChange={(e) => setGeradoAte(e.target.value)} />
             </div>
           </div>
@@ -511,22 +772,29 @@ export default function CadastroBoletosPage() {
           <table className="w-full text-sm">
             <thead className="border-b border-gray-200 dark:border-white/10">
               <tr>
-                <th className={thCls}>Data Emissão</th>
-                <th className={thCls}>Cliente</th>
-                <th className={thCls}>Valor</th>
-                <th className={thCls}>Vencimento</th>
-                <th className={thCls}>Opção</th>
-                <th className={thCls}>Status</th>
-                <th className={thCls}>Nota</th>
-                <th className={thCls}>RPS</th>
+                <th className={`${thCls} !px-2`}>Data Emissão</th>
+                <th className={`${thCls} !px-2`}>Cliente</th>
+                <th className={`${thCls} !px-2`}>Valor</th>
+                <th className={`${thCls} !px-2`}>Vencimento</th>
+                <th className={`${thCls} !px-2`}>Status</th>
+                <th className={`${thCls} !px-2`}>Nota</th>
+                <th className={`${thCls} !px-2`}>RPS</th>
                 <th className={thIdCls}>Id</th>
-                <th className={thAcoesCls}>Ações</th>
+                <th className={`${thAcoesCls} !text-center`}>Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-              {paginatedItems.length === 0 ? (
+              {loadingBoletos ? (
                 <tr>
-                  <td colSpan={10} className="py-12 text-center">
+                  <td colSpan={9} className="py-12 text-center">
+                    <div className="flex items-center justify-center">
+                      <Loader2 className="animate-spin text-gray-400" size={28} />
+                    </div>
+                  </td>
+                </tr>
+              ) : paginatedItems.length === 0 ? (
+                <tr>
+                  <td colSpan={9} className="py-12 text-center">
                     <div className="flex flex-col items-center gap-2 text-gray-400">
                       <FileText size={32} strokeWidth={1.5} />
                       <span className="text-sm">Nenhum registro encontrado</span>
@@ -536,38 +804,34 @@ export default function CadastroBoletosPage() {
               ) : (
                 paginatedItems.map((b) => (
                   <tr key={b.id} className={trRowCls}>
-                    <td className={tdCls}>{fmtDate(b.dataEmissao)}</td>
-                    <td className={tdCls}>{b.cliente}</td>
-                    <td className={tdCls}>{fmtCurrency(b.valor)}</td>
-                    <td className={tdCls}>{fmtDate(b.vencimento)}</td>
-                    <td className={tdCls}>{b.opcao || "—"}</td>
-                    <td className={tdCls}>{statusBadge(b.status)}</td>
-                    <td className={tdCls}>{b.nota || "—"}</td>
-                    <td className={tdCls}>{b.rps || "—"}</td>
+                    <td className={`${tdCls} !px-2`}>{fmtDate(b.dataEmissao)}</td>
+                    <td className={`${tdCls} !px-2`}>{b.cliente}</td>
+                    <td className={`${tdCls} !px-2`}>{fmtCurrency(b.valor)}</td>
+                    <td className={`${tdCls} !px-2`}>{fmtDate(b.vencimento)}</td>
+                    <td className={`${tdCls} !px-2`}>{statusBadge(b.status)}</td>
+                    <td className={`${tdCls} !px-2`}>{b.nota || "—"}</td>
+                    <td className={`${tdCls} !px-2`}>{b.rps || "—"}</td>
                     <td className={tdIdCls}><IdBadge id={b.id} /></td>
-                    <td className={tdAcoesCls}>
-                      <div className="flex gap-1 justify-end">
-                        <button
-                          className={iconBtnCls}
-                          title="Visualizar"
-                          onClick={() => showToast("success", "Funcionalidade em desenvolvimento")}
-                        >
-                          <Eye size={14} />
-                        </button>
-                        <button
-                          className={iconBtnCls}
-                          title="Editar"
-                          onClick={() => showToast("success", "Funcionalidade em desenvolvimento")}
-                        >
-                          <Pencil size={14} />
-                        </button>
-                        <button
-                          className={iconBtnCls}
-                          title="Cancelar boleto"
-                          onClick={() => showToast("success", "Funcionalidade em desenvolvimento")}
-                        >
-                          <Ban size={14} />
-                        </button>
+                    <td className={`${tdAcoesCls} !px-1`}>
+                      <div className="flex flex-nowrap items-center justify-center gap-0.5 w-fit mx-auto">
+                        {boletoAcaoBtn(<Pencil size={13} />, "Editar", () => openEdit(b))}
+                        {boletoAcaoBtn(<Ban size={13} />, "Cancelar")}
+                        {boletoAcaoBtn(<Check size={13} />, "Quitar")}
+                        {boletoAcaoBtn(<Mail size={13} />, "Enviar Por Email")}
+                        {boletoAcaoBtn(<MessageCircle size={13} />, "Enviar por Whatsapp")}
+                        {boletoAcaoBtn(<MessagesSquare size={13} />, "Abrir Conversa Pelo Whatsapp")}
+                        {boletoAcaoBtn(<Printer size={13} />, "Imprimir")}
+                        {boletoAcaoBtn(<Receipt size={13} />, "Gerar Fatura")}
+                        {boletoAcaoBtn(<FileCheck2 size={13} />, "Gerar Fatura e enviar a SEFAZ")}
+                        {boletoAcaoBtn(<Trash2 size={13} />, "Excluir", () => handleDelete(b))}
+                        <label className={`${iconBtnCls} !p-1 flex items-center justify-center cursor-pointer`} title="Selecionar">
+                          <input
+                            type="checkbox"
+                            checked={selecionados.has(b.id)}
+                            onChange={() => toggleSelecionado(b.id)}
+                            className="w-3.5 h-3.5 accent-blue-600"
+                          />
+                        </label>
                       </div>
                     </td>
                   </tr>
@@ -584,9 +848,9 @@ export default function CadastroBoletosPage() {
         <div className={modalOverlayCls}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
-              <h2 className={modalTitleCls}>Novo Boleto</h2>
+              <h2 className={modalTitleCls}>{editingId ? "Editar Boleto" : "Novo Boleto"}</h2>
               <button
-                onClick={() => setModalOpen(false)}
+                onClick={handleCancel}
                 className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition"
               >
                 <X size={18} />
@@ -634,7 +898,7 @@ export default function CadastroBoletosPage() {
                   className={inputCls}
                   placeholder="Digite o nome do cliente..."
                   value={form.cliente}
-                  onChange={(e) => { setForm({ ...form, cliente: e.target.value }); setModalClienteDropdown(true); }}
+                  onChange={(e) => { setForm({ ...form, cliente: e.target.value, clienteId: null }); setModalClienteDropdown(true); }}
                   onFocus={() => modalClienteSugestoes.length > 0 && setModalClienteDropdown(true)}
                   autoComplete="off"
                 />
@@ -644,7 +908,7 @@ export default function CadastroBoletosPage() {
                       <li
                         key={c.id}
                         className="px-3 py-2 cursor-pointer hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:text-brand-600 dark:hover:text-brand-400 text-gray-700 dark:text-gray-300"
-                        onMouseDown={() => { setForm((f) => ({ ...f, cliente: c.nome })); setModalClienteDropdown(false); }}
+                        onMouseDown={() => { skipClienteSearchRef.current = true; setForm((f) => ({ ...f, cliente: c.nome, clienteId: c.id })); setModalClienteSugestoes([]); setModalClienteDropdown(false); }}
                       >
                         {c.nome}
                       </li>
@@ -671,7 +935,7 @@ export default function CadastroBoletosPage() {
                       <li
                         key={s.id}
                         className="px-3 py-2 cursor-pointer hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:text-brand-600 dark:hover:text-brand-400 text-gray-700 dark:text-gray-300"
-                        onMouseDown={() => { setForm((f) => ({ ...f, itemVenda: s.codigo ? `${s.codigo} - ${s.descricao}` : s.descricao })); setItemVendaDropdown(false); }}
+                        onMouseDown={() => { skipItemVendaSearchRef.current = true; setForm((f) => ({ ...f, itemVenda: s.codigo ? `${s.codigo} - ${s.descricao}` : s.descricao })); setItemVendaSugestoes([]); setItemVendaDropdown(false); }}
                       >
                         {s.codigo && <span className="font-medium text-gray-500 dark:text-gray-400 mr-1">[{s.codigo}]</span>}
                         {s.descricao}
@@ -751,8 +1015,9 @@ export default function CadastroBoletosPage() {
               <button className={btnSecondaryCls} onClick={handleCancel}>
                 Cancelar
               </button>
-              <button className={btnPrimaryCls} onClick={handleSave}>
-                Salvar
+              <button className={btnPrimaryCls} onClick={handleSave} disabled={saving}>
+                {saving && <Loader2 size={14} className="animate-spin" />}
+                Gravar
               </button>
             </div>
           </div>
@@ -1031,6 +1296,49 @@ export default function CadastroBoletosPage() {
                   ))
                 )}
               </ul>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Prévia do Relatório */}
+      {previewModal.open && (
+        <div className="fixed inset-0 bg-black/50 z-[999998] flex items-center justify-center px-4">
+          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-4xl flex flex-col" style={{ height: "90vh" }}>
+            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700 shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-full bg-brand-100 dark:bg-brand-900/30 flex items-center justify-center text-brand-600">
+                  <FileText size={18} />
+                </div>
+                <div>
+                  <h2 className="text-base font-semibold text-gray-800 dark:text-white">Prévia do Relatório</h2>
+                  <p className="text-xs text-gray-500">{relatorio} · {filtered.length} registro(s)</p>
+                </div>
+              </div>
+              <button onClick={() => setPreviewModal({ open: false, html: "" })} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-hidden bg-gray-100 dark:bg-gray-900">
+              <iframe
+                ref={previewIframeRef}
+                srcDoc={previewModal.html}
+                className="w-full h-full border-0"
+                title="Prévia do relatório"
+              />
+            </div>
+
+            <div className="flex items-center justify-between px-6 py-4 border-t border-gray-100 dark:border-gray-700 shrink-0">
+              <p className="text-xs text-gray-400">Clique em "Imprimir" para imprimir ou salvar como PDF</p>
+              <div className="flex gap-2">
+                <button onClick={() => setPreviewModal({ open: false, html: "" })} className="px-4 py-2 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 border border-gray-200 dark:border-gray-600 rounded-xl">
+                  Fechar
+                </button>
+                <button onClick={handleImprimirDaPrevia} className="flex items-center gap-2 px-4 py-2 text-sm bg-brand-600 hover:bg-brand-700 text-white rounded-xl font-medium">
+                  <Printer size={15} /> Imprimir / Salvar PDF
+                </button>
+              </div>
             </div>
           </div>
         </div>
