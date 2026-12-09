@@ -30,8 +30,8 @@ const AppHeader: React.FC = () => {
   };
 
   return (
-    <header className="sticky top-0 flex w-full bg-white border-b border-gray-200 z-[99999] dark:border-gray-800 dark:bg-gray-900">
-      <div className="flex items-center justify-between grow px-4 py-1.5 xl:px-6">
+    <header className="sticky top-0 flex w-full h-16 bg-white border-b border-gray-200 z-[99999] dark:border-gray-800 dark:bg-gray-900">
+      <div className="flex items-center justify-between grow h-full px-4 xl:px-6">
         {/* Hamburger */}
         <button
           className={`flex items-center justify-center w-10 h-10 text-gray-500 border border-gray-200 rounded-lg dark:border-gray-800 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition ${

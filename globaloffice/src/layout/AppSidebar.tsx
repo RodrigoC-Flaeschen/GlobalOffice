@@ -178,8 +178,9 @@ const AppSidebar: React.FC = () => {
         onMouseLeave={() => setIsHovered(false)}
       >
         {/* Logo */}
-        <div className="flex items-center h-16 px-3 border-b border-white/10">
-          <div className="flex items-center gap-2 min-w-0">
+        {/* Mesma altura da barra superior (h-16), para as linhas se encontrarem */}
+        <div className="flex items-center justify-center h-16 px-3 border-b border-white/10">
+          <div className="flex items-center justify-center min-w-0">
             {/* Menu aberto: só a logo do Global Office. Menu recolhido: só o "Q". */}
             {isVisible ? (
               <img
