@@ -1,0 +1,27 @@
+import { test, expect, Page } from '@playwright/test';
+import { loginPelaTela } from './helpers';
+
+// Confere se a imagem carregou de verdade (e não só se a tag <img> existe).
+async function imagemCarregou(page: Page, seletor: string) {
+  const img = page.locator(`${seletor} >> visible=true`).first();
+  await expect(img).toBeVisible();
+  await expect
+    .poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0))
+    .toBe(true);
+}
+
+test.describe('Logos e ícone da aba', () => {
+  test('tela de login mostra a logo e a aba tem título e favicon', async ({ page, request }) => {
+    await page.goto('/login');
+    await imagemCarregou(page, 'img[alt="Global Office"]');
+    await expect(page).toHaveTitle('Global Office');
+    const favicon = await request.get('/favicon.ico');
+    expect(favicon.ok()).toBe(true);
+  });
+
+  test('menu lateral mostra a logo depois do login', async ({ page }) => {
+    await loginPelaTela(page, 'completo');
+    await imagemCarregou(page, 'aside img[alt="Qualidata"]');
+    await imagemCarregou(page, 'aside img[alt="Global Office"]');
+  });
+});
