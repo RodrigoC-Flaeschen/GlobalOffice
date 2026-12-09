@@ -2,12 +2,13 @@
  * PermissionGuard — enforces per-resource action permissions on the user's profile.
  * Applied globally via APP_GUARD. Routes decorated with @RequirePermission('resource', 'action')
  * are blocked when the user's profile lacks that permission.
- * Master users and isController users bypass this check.
+ * Master users, isController users and gerentes sem perfil bypass this check (ver full-access.ts).
  */
 import { Injectable, CanActivate, ExecutionContext, ForbiddenException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { REQUIRE_PERMISSION_KEY } from '../decorators/require-permission.decorator';
 import { UsersService } from '../../users/users.service';
+import { hasFullAccess } from '../full-access';
 
 @Injectable()
 export class PermissionGuard implements CanActivate {
@@ -28,7 +29,7 @@ export class PermissionGuard implements CanActivate {
     const user = request.user;
 
     if (!user) return false;
-    if (user.isMasterTenant || user.isController) return true;
+    if (hasFullAccess(user)) return true;
 
     if (!user.perfilId) {
       throw new ForbiddenException('Perfil de acesso não configurado');
