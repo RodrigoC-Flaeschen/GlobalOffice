@@ -41,3 +41,16 @@ cd e2e && npm ci && npx playwright install chromium && npm test
 1. Use `loginPelaTela(page, 'completo')` de `e2e/tests/helpers.ts`.
 2. Prefira localizar por texto visível ou placeholder (`getByText`, `getByPlaceholder`, `getByRole`).
 3. Cada critério de aceite da issue vira pelo menos um `test(...)`.
+
+## Chave do Claude no GitHub
+
+O Claude programador (`.github/workflows/claude.yml`) e o Agente de testes
+(`.github/workflows/agente-testes.yml`) usam o segredo **`CLAUDE_CODE_OAUTH_TOKEN`**
+(assinatura Claude), em **Settings → Secrets and variables → Actions → Repository secrets**.
+
+- Para gerar: `claude setup-token` no terminal e copiar só a linha que começa com `sk-ant-oat01-`.
+- Se o Claude responder "Not logged in" (erro 401) no log, o token venceu ou foi colado errado: gere outro e atualize o segredo.
+- Para usar uma chave de API no lugar, troque nos dois workflows a linha
+  `claude_code_oauth_token: ...` por `anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}`.
+
+Sem o segredo, o CI continua rodando normalmente; só o Claude e o agente de testes falham.
