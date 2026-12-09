@@ -55,4 +55,6 @@ CMD ["node", "dist/main.js"]
 FROM builder AS migrator
 RUN apk add --no-cache postgresql-client
 COPY scripts ./scripts
+# Remove CR de finais de linha do Windows (clone com autocrlf)
+RUN find scripts -name "*.sh" -exec sed -i "s/\r$//" {} +
 CMD ["sh", "scripts/homologacao/preparar-banco.sh"]

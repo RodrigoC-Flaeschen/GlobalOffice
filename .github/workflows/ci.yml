@@ -115,6 +115,11 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: globaloffice/package-lock.json
+      - name: Pastas/arquivos que só diferem em maiúsculas (quebram no Windows/Mac)
+        working-directory: .
+        run: |
+          dup=$( { git ls-files; git ls-files | xargs -n1 dirname; } | sort -u | awk '{print tolower($0)}' | sort | uniq -d )
+          if [ -n "$dup" ]; then echo "Caminhos que colidem no Windows:"; echo "$dup"; exit 1; fi
       - run: npm ci
       - run: npm run build:app
         env:
