@@ -20,6 +20,10 @@ class FakeController {
   @RequireModule('juridico')
   @MenuItemKeys('advogados')
   advogados() {}
+
+  @RequireModule('financeiro')
+  @MenuItemKeys('plano-contas', 'produtos', 'taxas')
+  planoContas() {}
 }
 
 function ctx(handler: keyof FakeController, user: unknown): ExecutionContext {
@@ -104,6 +108,46 @@ describe('ModuleGuard', () => {
   });
 
   describe('marcações J/F/A do Menu do Sistema', () => {
+    it('rota ligada a vários itens: basta um deles estar marcado com módulo contratado', async () => {
+      menuConfig = {
+        cadastros: [
+          { key: 'plano-contas', sistemas: ['financeiro'] },
+          { key: 'produtos', sistemas: ['administrativo'] },
+          { key: 'taxas', sistemas: 'administrativo' },
+        ],
+      };
+      await expect(
+        guard.canActivate(ctx('planoContas', cliente('tenant-adm'))),
+      ).resolves.toBe(true);
+    });
+
+    it('configuração malformada (sistemas fora de lista) não libera nada', async () => {
+      menuConfig = {
+        cadastros: [{ key: 'advogados', sistemas: 'financeiro' }],
+        tabelas: 'x',
+      };
+      await expect(
+        guard.canActivate(ctx('advogados', cliente('tenant-fin'))),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('Qualidata passa direto, sem consultar a configuração', async () => {
+      sistemaConfig.get.mockClear();
+      const master = { sub: 'm', tenantId: 'qualidata', isMasterTenant: true };
+      await expect(guard.canActivate(ctx('advogados', master))).resolves.toBe(
+        true,
+      );
+      expect(sistemaConfig.get).not.toHaveBeenCalled();
+    });
+
+    it('cliente com o módulo da rota não consulta a configuração', async () => {
+      sistemaConfig.get.mockClear();
+      await expect(
+        guard.canActivate(ctx('planoContas', cliente('tenant-fin'))),
+      ).resolves.toBe(true);
+      expect(sistemaConfig.get).not.toHaveBeenCalled();
+    });
+
     const marcar = (sistemas?: string[]) => {
       menuConfig = {
         cadastros: [{ key: 'advogados', label: 'Advogados', sistemas }],

@@ -108,6 +108,10 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
         [ids],
       );
       await owner.query(
+        `DELETE FROM advogados WHERE tenant_id = ANY($1::uuid[])`,
+        [ids],
+      );
+      await owner.query(
         `DELETE FROM tenant_modules WHERE tenant_id = ANY($1::uuid[])`,
         [ids],
       );
@@ -189,6 +193,36 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
           .get('/api/v1/administrativo/tarefas')
           .set('Authorization', `Bearer ${tokenA}`)
           .expect(403);
+
+        // Escrita liberada pela marcação continua isolada por cliente
+        await salvar({
+          cadastros: [
+            {
+              key: 'advogados',
+              label: 'Advogados',
+              sistemas: ['financeiro', 'administrativo'],
+            },
+          ],
+        });
+        const criado = await api()
+          .post('/api/v1/cadastros/advogados')
+          .set('Authorization', `Bearer ${tokenA}`)
+          .send({ nome: 'Advogado do cliente A' })
+          .expect(201);
+        const idAdvogado = (criado.body.data ?? criado.body).id as number;
+        const listaB = await api()
+          .get('/api/v1/cadastros/advogados')
+          .set('Authorization', `Bearer ${tokenB}`)
+          .expect(200);
+        expect(JSON.stringify(listaB.body)).not.toContain('Advogado do cliente A');
+        await api()
+          .delete(`/api/v1/cadastros/advogados/${idAdvogado}`)
+          .set('Authorization', `Bearer ${tokenB}`)
+          .expect(404);
+        await api()
+          .delete(`/api/v1/cadastros/advogados/${idAdvogado}`)
+          .set('Authorization', `Bearer ${tokenA}`)
+          .expect(204);
       } finally {
         if (original === undefined) {
           await owner.query(
