@@ -190,8 +190,8 @@ const AppSidebar: React.FC = () => {
               <img
                 src="/images/logo-globaloffice.png"
                 alt="Global Office"
-                className="object-contain"
-                style={{ height: 60, maxWidth: 220 }}
+                className="object-contain bg-white rounded-md px-2 py-1"
+                style={{ height: 48, maxWidth: 220 }}
               />
             )}
           </div>
