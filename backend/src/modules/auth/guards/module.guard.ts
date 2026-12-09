@@ -5,6 +5,12 @@
  * tenant_modules. A consulta é feita no banco a cada requisição, então suspender um
  * módulo tem efeito imediato (não depende do token expirar).
  * Usuários da Qualidata (master) passam direto — eles administram todos os clientes.
+ *
+ * Marcações J/F/A do "Menu do Sistema": rotas com @MenuItemKeys(...) também são liberadas
+ * quando o item do menu genérico ligado a elas está marcado com algum módulo que o cliente
+ * contratou. Assim, se o menu mostra o item, a tela funciona. As marcações só ampliam o
+ * acesso: sem marcação vale o @RequireModule, e esses cadastros continuam disponíveis
+ * como listas de apoio para as telas dos módulos que dependem deles.
  */
 import {
   Injectable,
@@ -13,14 +19,20 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { REQUIRE_MODULE_KEY } from '../decorators/require-module.decorator';
+import {
+  MENU_ITEM_KEYS,
+  REQUIRE_MODULE_KEY,
+} from '../decorators/require-module.decorator';
 import { TenantModulesService } from '../../tenant-modules/tenant-modules.service';
+import { SistemaConfigService } from '../../sistema-config/sistema-config.service';
+import { MENU_SISTEMA_CHAVE, modulosMarcados } from '../../menu/menu-marcacoes';
 
 @Injectable()
 export class ModuleGuard implements CanActivate {
   constructor(
     private reflector: Reflector,
     private tenantModulesService: TenantModulesService,
+    private sistemaConfigService: SistemaConfigService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -43,11 +55,30 @@ export class ModuleGuard implements CanActivate {
       user.tenantId,
       required,
     );
-    if (!hasModule) {
+    if (
+      !hasModule &&
+      !(await this.liberadoPelaMarcacao(context, user.tenantId))
+    ) {
       const nomes = required.map((c) => `"${c}"`).join(' ou ');
       throw new ForbiddenException(`Módulo ${nomes} não contratado`);
     }
 
     return true;
+  }
+
+  /** true se algum item de menu ligado à rota estiver marcado com um módulo contratado. */
+  private async liberadoPelaMarcacao(
+    context: ExecutionContext,
+    tenantId: string,
+  ): Promise<boolean> {
+    const keys = this.reflector.getAllAndOverride<string[] | undefined>(
+      MENU_ITEM_KEYS,
+      [context.getHandler(), context.getClass()],
+    );
+    if (!keys || keys.length === 0) return false;
+    const config = await this.sistemaConfigService.get(MENU_SISTEMA_CHAVE);
+    const marcados = modulosMarcados(config, keys);
+    if (marcados.length === 0) return false;
+    return this.tenantModulesService.tenantHasAnyModule(tenantId, marcados);
   }
 }

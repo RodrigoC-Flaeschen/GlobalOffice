@@ -156,6 +156,50 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
         .expect(403);
     });
 
+    it('marcação J/F/A do Menu do Sistema libera a tela para os módulos marcados', async () => {
+      const original = (
+        await owner.query(
+          `SELECT valor FROM sistema_configs WHERE chave = 'menu-sistema'`,
+        )
+      ).rows[0]?.valor as unknown;
+      const salvar = (valor: unknown) =>
+        owner.query(
+          `INSERT INTO sistema_configs (chave, valor) VALUES ('menu-sistema', $1)
+           ON CONFLICT (chave) DO UPDATE SET valor = EXCLUDED.valor`,
+          [JSON.stringify(valor)],
+        );
+      try {
+        // Advogados marcado com J e F: cliente A (só Financeiro) passa a acessar
+        await salvar({
+          cadastros: [
+            { key: 'advogados', label: 'Advogados', sistemas: ['juridico', 'financeiro'] },
+          ],
+        });
+        await api()
+          .get('/api/v1/cadastros/advogados')
+          .set('Authorization', `Bearer ${tokenA}`)
+          .expect(200);
+        // Cliente B (só Administrativo) não tem nenhum módulo marcado: continua 403
+        await api()
+          .get('/api/v1/cadastros/advogados')
+          .set('Authorization', `Bearer ${tokenB}`)
+          .expect(403);
+        // A marcação não abre outras rotas
+        await api()
+          .get('/api/v1/administrativo/tarefas')
+          .set('Authorization', `Bearer ${tokenA}`)
+          .expect(403);
+      } finally {
+        if (original === undefined) {
+          await owner.query(
+            `DELETE FROM sistema_configs WHERE chave = 'menu-sistema'`,
+          );
+        } else {
+          await salvar(original);
+        }
+      }
+    });
+
     it('suspender o módulo bloqueia na hora, sem esperar o token expirar', async () => {
       await owner.query(
         `UPDATE tenant_modules SET is_active = false WHERE tenant_id = $1 AND module_code = 'financeiro'`,
