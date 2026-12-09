@@ -1,0 +1,95 @@
+name: Scripts do Windows (homologação)
+
+# Confere os scripts de atualização da homologação no Windows PowerShell 5.1,
+# o mesmo que vem no Windows do dono do produto.
+on:
+  pull_request:
+    paths:
+      - 'atualizar.bat'
+      - 'scripts/homologacao/**'
+      - '.gitattributes'
+      - '.github/workflows/scripts-windows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # o teste do modo automático empurra para um origin local
+
+      - name: Arquivos com fim de linha CRLF e .ps1 com BOM
+        run: |
+          $erros = 0
+          $arquivos = @('atualizar.bat') + (Get-ChildItem scripts/homologacao -File | ForEach-Object { $_.FullName })
+          foreach ($f in $arquivos) {
+            $b = [IO.File]::ReadAllBytes((Resolve-Path $f))
+            $t = [Text.Encoding]::UTF8.GetString($b)
+            if (($t -replace "`r`n", '') -match "`n") { Write-Host "::error file=$f::linha sem CRLF"; $erros++ }
+            if ($f -like '*.ps1' -and -not ($b[0] -eq 0xEF -and $b[1] -eq 0xBB -and $b[2] -eq 0xBF)) { Write-Host "::error file=$f::.ps1 sem BOM UTF-8"; $erros++ }
+          }
+          if ($erros) { exit 1 }
+
+      - name: Sintaxe dos .ps1 no PowerShell 5.1
+        run: |
+          $PSVersionTable.PSVersion
+          $erros = 0
+          foreach ($f in Get-ChildItem scripts/homologacao -Filter *.ps1) {
+            $tokens = $null; $falhas = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$tokens, [ref]$falhas) | Out-Null
+            foreach ($e in $falhas) { Write-Host "::error file=$($f.Name)::$($e.Message) (linha $($e.Extent.StartLineNumber))"; $erros++ }
+          }
+          if ($erros) { exit 1 }
+
+      - name: Instalar e desinstalar a tarefa agendada
+        run: |
+          $nome = 'GlobalOffice - Atualizar homologacao'
+          & .\scripts\homologacao\instalar-atualizacao-automatica.ps1 -NaoIniciarAgora
+          $t = Get-ScheduledTask -TaskName $nome
+          $t.Actions | Format-List Execute, Arguments, WorkingDirectory
+          $t.Triggers[0].Repetition | Format-List Interval, Duration
+          if ($t.Actions[0].Execute -ne 'wscript.exe') { throw 'ação errada' }
+          if ($t.Actions[0].Arguments -notlike '*executar-oculto.vbs*') { throw 'argumento errado' }
+          if ($t.Triggers[0].Repetition.Interval -ne 'PT5M') { throw 'intervalo errado' }
+          if ($t.Triggers[0].Repetition.Duration) { throw "a repetição deveria ser sem fim, veio $($t.Triggers[0].Repetition.Duration)" }
+          & .\scripts\homologacao\desinstalar-atualizacao-automatica.ps1
+          if (Get-ScheduledTask -TaskName $nome -ErrorAction SilentlyContinue) { throw 'tarefa não foi removida' }
+
+      - name: Modo automático (sem novidade / com arquivos alterados)
+        run: |
+          $dados = "$env:LOCALAPPDATA\GlobalOffice"
+          $log = "$dados\atualizacao.log"
+          New-Item -ItemType Directory -Force $dados | Out-Null
+          git config user.email ci@example.com
+          git config user.name CI
+          # "GitHub" de mentira: um repositório local fazendo papel de origin
+          git checkout --quiet -B main
+          git init --quiet --bare ..\origem.git
+          git remote set-url origin ..\origem.git
+          git push --quiet origin main
+          git fetch --quiet origin
+          git rev-parse HEAD | Set-Content "$dados\ultima-versao-construida.txt"
+
+          # 1) Já está na última versão e ela já foi construída: não faz nada e não escreve log
+          & .\scripts\homologacao\atualizar.ps1 -Automatico
+          if ($LASTEXITCODE -ne 0) { throw "saiu com código $LASTEXITCODE" }
+          if (Test-Path $log) { Get-Content $log; throw 'não deveria ter escrito no log' }
+
+          # 2) Sai versão nova na main, mas há arquivo alterado: pula e avisa no log
+          git commit --quiet --allow-empty -m 'versão nova'
+          git push --quiet origin main
+          git reset --quiet --hard HEAD~1
+          Add-Content README.md 'alteração local'
+          & .\scripts\homologacao\atualizar.ps1 -Automatico
+          if ($LASTEXITCODE -ne 0) { throw "saiu com código $LASTEXITCODE" }
+          Get-Content $log
+          if (-not (Select-String -Path $log -Pattern 'arquivos alterados' -Quiet)) { throw 'deveria ter pulado por causa dos arquivos alterados' }
+          if ((git rev-parse HEAD) -eq (git rev-parse origin/main)) { throw 'não deveria ter atualizado o código' }
