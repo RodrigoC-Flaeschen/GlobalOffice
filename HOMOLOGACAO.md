@@ -50,12 +50,46 @@ mas sem senha conhecida.
 
 ## 5. Atualizar para a versão mais nova
 
+### Na hora, com dois cliques (Windows)
+
+Dê dois cliques em **`atualizar.bat`**, na pasta do projeto (ou rode `.\atualizar.bat` no PowerShell).
+Ele faz o `git pull` e o `docker compose up -d --build` e mostra o resultado. O Docker Desktop
+precisa estar aberto.
+
+Em qualquer sistema, o mesmo pode ser feito à mão:
+
 ```bash
 git pull
 docker compose up -d --build
 ```
 
 As migrations novas rodam sozinhas a cada `up`.
+
+### Sozinho, sempre que sair versão nova (Windows)
+
+Instale uma vez, com dois cliques em **`scripts\homologacao\instalar-atualizacao-automatica.bat`**
+(ou, no PowerShell, na pasta do projeto: `.\scripts\homologacao\instalar-atualizacao-automatica.bat`).
+Não precisa ser administrador.
+
+Isso cria no Windows a tarefa agendada **"GlobalOffice - Atualizar homologacao"**, que a cada
+5 minutos olha se saiu versão nova na `main` do GitHub. Se saiu, ela baixa e reconstrói o
+ambiente sozinha, sem abrir janela. Depois de cada merge, é só esperar uns minutos e abrir o navegador.
+
+Ela **não mexe em nada** quando:
+
+- o Docker Desktop está fechado (atualiza quando você abrir);
+- há arquivos alterados na pasta do projeto (para não perder o que você mudou);
+- a pasta está em outra branch que não a `main`;
+- você não está logado no Windows.
+
+Se a construção falhar, ela não insiste na mesma versão: espera a próxima, ou use o `atualizar.bat`.
+
+O histórico fica em **`%LOCALAPPDATA%\GlobalOffice\atualizacao.log`** (cole esse caminho no
+Explorador de Arquivos para abrir).
+
+Para remover: dois cliques em `scripts\homologacao\desinstalar-atualizacao-automatica.bat`.
+Para mudar o intervalo, rode o instalador de novo no PowerShell com, por exemplo,
+`.\scripts\homologacao\instalar-atualizacao-automatica.bat -Minutos 10`.
 
 ## 6. Parar, recomeçar do zero
 
