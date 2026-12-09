@@ -19,6 +19,7 @@ import { UserEntity } from '../users/entities/user.entity';
 import { SistemaConfigService } from '../sistema-config/sistema-config.service';
 import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
 import { tenantIdOf } from 'src/common/tenant';
+import { hasFullAccess } from '../auth/full-access';
 
 interface MenuItemDef {
   key: string;
@@ -593,15 +594,23 @@ export class MenuService {
       permissionMap.set(p.moduleCode, p);
     }
 
+    // Controller, ou gerente sem perfil, enxerga tudo o que o cliente contratou.
+    // Usa o cadastro atual do usuário (não o token) para o tipo e o perfil.
+    const fullAccess = hasFullAccess({
+      isController: currentUser.isController || !!user?.isController,
+      userType: user?.tipo ?? currentUser.userType,
+      perfilId: user ? user.perfilId : currentUser.perfilId,
+    });
+
     const passesFeatureAndPermission = (key: string, featureKey?: string): boolean => {
       if (featureKey && !activeFeatureKeys.has(featureKey)) return false;
-      if (currentUser.isController) return true;
+      if (fullAccess) return true;
       return !!(permissionMap.get(key)?.canView);
     };
 
     const buildPermissions = (key: string) => {
       const perm = permissionMap.get(key);
-      const ctrl = currentUser.isController;
+      const ctrl = fullAccess;
       return {
         canView:   ctrl || (perm?.canView   ?? false),
         canCreate: ctrl || (perm?.canCreate ?? false),
