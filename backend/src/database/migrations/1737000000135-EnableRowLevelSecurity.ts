@@ -25,7 +25,7 @@ import { CATALOG_TABLES, listTenantTables } from '../tenant-tables';
 const q = (ident: string) => `"${ident.replace(/"/g, '""')}"`;
 const TENANT_MATCH = `(app_rls_bypass() OR tenant_id = app_current_tenant())`;
 
-export class EnableRowLevelSecurity1737000000078 implements MigrationInterface {
+export class EnableRowLevelSecurity1737000000135 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`
       CREATE OR REPLACE FUNCTION app_current_tenant() RETURNS uuid

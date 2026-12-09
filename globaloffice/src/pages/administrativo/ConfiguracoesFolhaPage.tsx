@@ -327,7 +327,7 @@ export default function ConfiguracoesFolhaPage() {
             {total} configuração{total !== 1 ? "s" : ""} — cabeçalho, rodapé e marca d'água reutilizáveis nos templates
           </p>
         </div>
-        <button onClick={openNew} className={btnPrimaryCls}><Plus size={15} /> Novo</button>
+        <button onClick={openNew} className={btnPrimaryCls}><Plus size={16} /> Novo</button>
       </div>
 
       {/* Search */}
@@ -445,7 +445,7 @@ export default function ConfiguracoesFolhaPage() {
                       <>
                         <img src={form.cabecalhoImg} alt="" className="h-7 rounded border border-gray-200 object-contain" />
                         <button type="button" onClick={() => setF("cabecalhoImg", "")}
-                          className="text-gray-400 hover:text-red-500"><X size={12} /></button>
+                          className="text-gray-400 hover:text-brand-600"><X size={12} /></button>
                       </>
                     )}
                   </div>
@@ -478,7 +478,7 @@ export default function ConfiguracoesFolhaPage() {
                       <>
                         <img src={form.rodapeImg} alt="" className="h-7 rounded border border-gray-200 object-contain" />
                         <button type="button" onClick={() => setF("rodapeImg", "")}
-                          className="text-gray-400 hover:text-red-500"><X size={12} /></button>
+                          className="text-gray-400 hover:text-brand-600"><X size={12} /></button>
                       </>
                     )}
                   </div>
@@ -511,7 +511,7 @@ export default function ConfiguracoesFolhaPage() {
                       <>
                         <img src={form.marcaDaguaImg} alt="" className="h-7 rounded border border-gray-200 object-contain" />
                         <button type="button" onClick={() => setF("marcaDaguaImg", "")}
-                          className="text-gray-400 hover:text-red-500"><X size={12} /></button>
+                          className="text-gray-400 hover:text-brand-600"><X size={12} /></button>
                       </>
                     )}
                   </div>
@@ -544,7 +544,7 @@ export default function ConfiguracoesFolhaPage() {
             <div className={modalFooterCls}>
               <button onClick={closeModal} className={btnSecondaryCls}>Cancelar</button>
               <button onClick={handleSave} disabled={saving} className={btnPrimaryCls}>
-                {saving && <Loader2 size={14} className="animate-spin" />} Salvar
+                {saving && <Loader2 size={14} className="animate-spin" />} Gravar
               </button>
             </div>
           </div>

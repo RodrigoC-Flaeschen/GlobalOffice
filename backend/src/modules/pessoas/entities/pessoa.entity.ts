@@ -177,6 +177,11 @@ export class PessoaEntity extends SuperEntity {
   @Column({ type: 'boolean', default: true })
   ativo: boolean;
 
+  // Índice usado para corrigir monetariamente os débitos de cobrança deste
+  // cliente (ex.: INPC, IGPM, IPCA). Se vazio, usa o INPC como padrão.
+  @Column({ name: 'indice_correcao', type: 'varchar', length: 20, nullable: true })
+  indiceCorrecao: string | null;
+
   @Column({ name: 'deleted_at', type: 'timestamptz', nullable: true })
   deletedAt: Date | null;
 }

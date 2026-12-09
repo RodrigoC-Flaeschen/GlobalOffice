@@ -50,7 +50,7 @@ const ChildLink: React.FC<{
 }> = ({ child, isActive, italic = false }) => (
   <Link
     to={child.path}
-    className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition
+    className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition
       ${italic ? "italic" : ""}
       ${
         isActive(child.path)
@@ -75,7 +75,7 @@ const SubGroupSection: React.FC<{
     <div>
       <button
         onClick={onToggle}
-        className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-semibold transition
+        className={`w-full flex items-center justify-between px-3 py-1.5 rounded-lg text-sm font-semibold transition
           ${hasActive ? "text-brand-400" : "text-gray-200 hover:text-white"}
           hover:bg-white/5
         `}
@@ -171,7 +171,7 @@ const AppSidebar: React.FC = () => {
 
       <aside
         className={`fixed top-0 left-0 h-screen z-50 flex flex-col bg-[#1e293b] transition-all duration-300
-          ${isExpanded || isHovered ? "w-[290px]" : "w-[64px]"}
+          ${isExpanded || isHovered ? "w-[270px]" : "w-[64px]"}
           ${isMobileOpen ? "translate-x-0" : "-translate-x-full xl:translate-x-0"}
         `}
         onMouseEnter={() => setIsHovered(true)}
@@ -201,7 +201,7 @@ const AppSidebar: React.FC = () => {
         </div>
 
         {/* Menu */}
-        <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1">
+        <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-0.5">
           {isLoading ? (
             <div className="space-y-2">
               {[...Array(5)].map((_, i) => (
@@ -218,7 +218,7 @@ const AppSidebar: React.FC = () => {
                   <>
                     <button
                       onClick={() => toggleItem(item.key)}
-                      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition
+                      className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition
                         ${
                           isParentActive(item)
                             ? "bg-brand-600/20 text-brand-400"
@@ -243,28 +243,50 @@ const AppSidebar: React.FC = () => {
 
                     {isVisible && openItems[item.key] && (
                       <div className="ml-4 mt-1 border-l border-white/10 pl-3">
-                        {/* Flat children */}
-                        {item.children && (
+                        {item.entries ? (
+                          /* Ordem exata: itens soltos intercalados com grupos */
                           <div className="space-y-0.5">
-                            {item.children.map((child) => (
-                              <ChildLink key={child.key} child={child} isActive={isActive} />
-                            ))}
+                            {item.entries.map((entry) =>
+                              entry.type === "link" ? (
+                                <ChildLink key={entry.key} child={entry} isActive={isActive} />
+                              ) : (
+                                <div key={entry.key} className="pt-0.5 first:pt-0">
+                                  <SubGroupSection
+                                    group={entry}
+                                    isActive={isActive}
+                                    isOpen={openSubGroup === entry.key}
+                                    onToggle={() => toggleSubGroup(entry.key)}
+                                  />
+                                </div>
+                              ),
+                            )}
                           </div>
-                        )}
+                        ) : (
+                          <>
+                            {/* Flat children */}
+                            {item.children && (
+                              <div className="space-y-0.5">
+                                {item.children.map((child) => (
+                                  <ChildLink key={child.key} child={child} isActive={isActive} />
+                                ))}
+                              </div>
+                            )}
 
-                        {/* Sub-grouped children */}
-                        {item.subGroups && (
-                          <div className="pt-1">
-                            {item.subGroups.map((group) => (
-                              <SubGroupSection
-                                key={group.key}
-                                group={group}
-                                isActive={isActive}
-                                isOpen={openSubGroup === group.key}
-                                onToggle={() => toggleSubGroup(group.key)}
-                              />
-                            ))}
-                          </div>
+                            {/* Sub-grouped children */}
+                            {item.subGroups && (
+                              <div className="pt-1">
+                                {item.subGroups.map((group) => (
+                                  <SubGroupSection
+                                    key={group.key}
+                                    group={group}
+                                    isActive={isActive}
+                                    isOpen={openSubGroup === group.key}
+                                    onToggle={() => toggleSubGroup(group.key)}
+                                  />
+                                ))}
+                              </div>
+                            )}
+                          </>
                         )}
                       </div>
                     )}
@@ -272,7 +294,7 @@ const AppSidebar: React.FC = () => {
                 ) : (
                   <a
                     href={item.path || "/"}
-                    className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition
+                    className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition
                       ${
                         isActive(item.path)
                           ? "bg-brand-600 text-white"

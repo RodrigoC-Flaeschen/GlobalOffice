@@ -27,7 +27,7 @@ export default function ConfigCobrancaPage() {
     <div className="space-y-4">
       {toast && <Toast type={toast.type} msg={toast.msg} />}
 
-      <h1 className="text-2xl font-bold text-gray-800 dark:text-white">Configuração de Cobrança</h1>
+      <h1 className="text-xl font-bold text-gray-800 dark:text-white">Configuração de Cobrança</h1>
 
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -104,7 +104,7 @@ export default function ConfigCobrancaPage() {
             className={btnPrimaryCls}
             onClick={() => showToast("success", "Funcionalidade em desenvolvimento")}
           >
-            Salvar
+            Gravar
           </button>
         </div>
       </div>

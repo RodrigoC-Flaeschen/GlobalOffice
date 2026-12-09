@@ -72,7 +72,7 @@ const MASTER_MENU = [
   },
   {
     key: 'master-whatsapp',
-    label: 'Integração WhatsApp',
+    label: 'WhatsApp',
     icon: 'message-circle',
     children: [
       { key: 'master-whatsapp-chatbot', label: 'Configurar Chatbot', path: '/whatsapp/chatbot' },
@@ -92,7 +92,7 @@ const MASTER_MENU = [
   },
   {
     key: 'master-configuracoes',
-    label: 'Configurações / Integrações',
+    label: 'Configurações',
     icon: 'settings',
     children: [
       { key: 'master-menu-sistema', label: 'Menu do Sistema', path: '/configuracoes/menu-sistema' },
@@ -131,11 +131,11 @@ const MODULE_MENU: Record<string, ModuleDef> = {
       { key: 'advogado-contrario', label: 'Advogado Contrário', path: '/cadastros/advogado-contrario' },
       { key: 'impostos', label: 'Impostos', path: '/cadastros/impostos' },
       { key: 'pessoas', label: 'Pessoas / Clientes', path: '/cadastros/pessoas' },
+      { key: 'consulta-pessoas', label: 'Consulta de Pessoas', path: '/cadastros/consulta-pessoas' },
       { key: 'produtos', label: 'Produtos', path: '/cadastros/produtos' },
       { key: 'servicos', label: 'Serviços', path: '/cadastros/servicos' },
       { key: 'taxas', label: 'Taxas', path: '/cadastros/taxas' },
       { key: 'smtp', label: 'Config. de SMTP', path: '/cadastros/smtp' },
-      { key: 'consulta-pessoas', label: 'Consulta de Pessoas', path: '/cadastros/consulta-pessoas' },
       { key: 'contas-financeiras', label: 'Contas Financeiras', path: '/cadastros/contas-financeiras' },
       { key: 'empresas', label: 'Empresas', path: '/cadastros/empresas' },
       { key: 'escritorios', label: 'Escritórios', path: '/cadastros/escritorios' },
@@ -249,6 +249,11 @@ const MODULE_MENU: Record<string, ModuleDef> = {
   financeiro: {
     label: 'Financeiro',
     icon: 'dollar-sign',
+    children: [
+      { key: 'dre', label: 'Consulta DRE', path: '/financeiro/dre' },
+      { key: 'fluxo-caixa', label: 'Consulta Fluxo de Caixa', path: '/financeiro/fluxo-caixa' },
+      { key: 'propostas', label: 'Controle de Propostas', path: '/financeiro/propostas' },
+    ],
     subGroups: [
       {
         key: 'boletos',
@@ -286,7 +291,6 @@ const MODULE_MENU: Record<string, ModuleDef> = {
         label: 'Contas',
         children: [
           { key: 'conciliacao', label: 'Conciliação Bancária', path: '/financeiro/contas/conciliacao' },
-          { key: 'contas-consulta', label: 'Consulta Contas', path: '/financeiro/contas/consulta' },
           { key: 'contas-movimentacao', label: 'Movimentação de Contas', path: '/financeiro/contas/movimentacao' },
         ],
       },
@@ -300,22 +304,11 @@ const MODULE_MENU: Record<string, ModuleDef> = {
         ],
       },
       {
-        key: 'acesso-direto',
-        label: 'Acesso Direto',
-        children: [
-          { key: 'dre', label: 'Consulta DRE', path: '/financeiro/dre' },
-          { key: 'fluxo-caixa', label: 'Consulta Fluxo de Caixa', path: '/financeiro/fluxo-caixa' },
-          { key: 'propostas', label: 'Controle de Propostas', path: '/financeiro/propostas' },
-        ],
-      },
-      {
         key: 'despesas',
         label: 'Despesas',
         children: [
           { key: 'despesas-consulta', label: 'Consulta Despesas', path: '/financeiro/despesas/consulta' },
-          { key: 'despesas-estornos', label: 'Estornos de Despesas', path: '/financeiro/despesas/estornos' },
           { key: 'despesas-lancamento', label: 'Lançamento Despesas', path: '/financeiro/despesas/lancamento' },
-          { key: 'despesas-quitacao', label: 'Quitação de Despesas', path: '/financeiro/despesas/quitacao' },
         ],
       },
       {
@@ -359,9 +352,7 @@ const MODULE_MENU: Record<string, ModuleDef> = {
         label: 'Receitas',
         children: [
           { key: 'receitas-consulta', label: 'Consulta Receitas', path: '/financeiro/receitas/consulta' },
-          { key: 'receitas-estornos', label: 'Estornos de Receitas', path: '/financeiro/receitas/estornos' },
           { key: 'receitas-lancamento', label: 'Lançamento Receitas', path: '/financeiro/receitas/lancamento' },
-          { key: 'receitas-quitacao', label: 'Quitação de Receitas', path: '/financeiro/receitas/quitacao' },
         ],
       },
     ],
@@ -423,7 +414,7 @@ const MODULE_MENU: Record<string, ModuleDef> = {
   },
 
   configuracoes: {
-    label: 'Configurações / Integrações',
+    label: 'Configurações',
     icon: 'settings',
     children: [
       { key: 'controle-acesso', label: 'Controle de Acesso', path: '/administrativo/controladoria/acesso' },
@@ -482,6 +473,7 @@ const MODULE_MENU: Record<string, ModuleDef> = {
       { key: 'tipos-atendimento', label: 'Tipos de Atendimento', path: '/tabelas/tipos-atendimento' },
       { key: 'tipos-audiencia', label: 'Tipos de Audiência', path: '/tabelas/tipos-audiencia' },
       { key: 'tipos-cobranca', label: 'Tipos de Cobrança', path: '/tabelas/tipos-cobranca' },
+      { key: 'tipo-operacao', label: 'Tipo de Operação', path: '/tabelas/tipo-operacao' },
       { key: 'tipos-compromisso', label: 'Tipos de Compromisso', path: '/tabelas/tipos-compromisso' },
       { key: 'tipos-contato', label: 'Tipos de Contato', path: '/tabelas/tipos-contato' },
       { key: 'tipos-contrato', label: 'Tipos de Contrato', path: '/tabelas/tipos-contrato' },
@@ -495,7 +487,7 @@ const MODULE_MENU: Record<string, ModuleDef> = {
   },
 
   whatsapp: {
-    label: 'Integração WhatsApp',
+    label: 'WhatsApp',
     icon: 'message-circle',
     children: [
       { key: 'whatsapp-config', label: 'Configurar WhatsApp', path: '/whatsapp/config' },
@@ -698,23 +690,46 @@ export class MenuService {
       };
 
       if (moduleDef.subGroups) {
-        // Reconstruct subgroups from saved config's `subgroup` field on each item
+        // Reconstruct subgroups from saved config's `subgroup` field on each item.
+        // Itens sem `subgroup` ficam soltos (flat) direto na seção, sem agrupamento.
+        // `entries` preserva a ordem exata (itens soltos intercalados com grupos,
+        // na posição em que aparecem pela primeira vez em sectionItems).
+        const flatChildren: any[] = [];
         const sgMap = new Map<string, { key: string; label: string; children: any[] }>();
+        const entries: any[] = [];
         for (const item of sectionItems) {
           const pathDef = ALL_PATHS.get(item.key);
           if (!pathDef) continue;
           const allowed = isItemAllowed(item.key, item.label);
           if (!allowed) continue;
           if (!passesForItem(item.key, pathDef.featureKey, allowed)) continue;
-          const label = item.subgroup ?? 'Geral';
-          if (!sgMap.has(label)) {
-            sgMap.set(label, { key: label.toLowerCase().replace(/[\s/]+/g, '-'), label, children: [] });
+          const menuItem = toMenuItem(item.key, item.label, pathDef.path);
+          if (!item.subgroup) {
+            flatChildren.push(menuItem);
+            entries.push({ type: 'link', ...menuItem });
+            continue;
           }
-          sgMap.get(label)!.children.push(toMenuItem(item.key, item.label, pathDef.path));
+          const label = item.subgroup;
+          let group = sgMap.get(label);
+          if (!group) {
+            group = { key: label.toLowerCase().replace(/[\s/]+/g, '-'), label, children: [] };
+            sgMap.set(label, group);
+            entries.push({ type: 'group', ...group });
+          }
+          group.children.push(menuItem);
         }
         const subGroups = Array.from(sgMap.values()).filter((sg) => sg.children.length > 0);
-        if (subGroups.length > 0) {
-          items.push({ key: code, label: moduleDef.label, icon: moduleDef.icon, moduleCode: code, subGroups });
+        const finalEntries = entries.filter((e) => e.type === 'link' || e.children.length > 0);
+        if (flatChildren.length > 0 || subGroups.length > 0) {
+          items.push({
+            key: code,
+            label: moduleDef.label,
+            icon: moduleDef.icon,
+            moduleCode: code,
+            ...(flatChildren.length > 0 ? { children: flatChildren } : {}),
+            ...(subGroups.length > 0 ? { subGroups } : {}),
+            entries: finalEntries,
+          });
         }
       } else {
         // Flat children
@@ -733,12 +748,12 @@ export class MenuService {
       }
     }
 
-    // ── Configurações / Integrações (shared, filtered by sistemas flags) ───────
+    // ── Configurações (shared, filtered by sistemas flags) ───────
     const configItems = this.buildSharedSection(
       savedConfig, 'configuracoes', activeModuleCodes, activeFeatureKeys, passesFeatureAndPermission, toMenuItem,
     );
     if (configItems.length > 0) {
-      items.push({ key: 'configuracoes', label: 'Configurações / Integrações', icon: 'settings', children: configItems });
+      items.push({ key: 'configuracoes', label: 'Configurações', icon: 'settings', children: configItems });
     }
 
     // ── Tabelas (shared, filtered by sistemas flags) ───────────────────────────
@@ -841,25 +856,30 @@ export class MenuService {
 
       const allowedFuncoes = hasModulosRestriction ? (modulosAcessoMap.get(code) ?? new Set<string>()) : null;
 
-      if (moduleDef.children) {
-        const children = moduleDef.children
-          .filter((c) => isChildAllowed(allowedFuncoes, c) && filterChildWithBypass(allowedFuncoes, c))
-          .map(mapChild);
-        if (children.length > 0) {
-          items.push({ key: code, label: moduleDef.label, icon: moduleDef.icon, moduleCode: code, children });
-        }
-      } else if (moduleDef.subGroups) {
-        const subGroups = moduleDef.subGroups
-          .map((sg) => {
-            const sgChildren = sg.children
-              .filter((c) => isChildAllowed(allowedFuncoes, c) && filterChildWithBypass(allowedFuncoes, c))
-              .map(mapChild);
-            return { key: sg.key, label: sg.label, children: sgChildren };
-          })
-          .filter((sg) => sg.children.length > 0);
-        if (subGroups.length > 0) {
-          items.push({ key: code, label: moduleDef.label, icon: moduleDef.icon, moduleCode: code, subGroups });
-        }
+      const children = moduleDef.children
+        ? moduleDef.children
+            .filter((c) => isChildAllowed(allowedFuncoes, c) && filterChildWithBypass(allowedFuncoes, c))
+            .map(mapChild)
+        : [];
+      const subGroups = moduleDef.subGroups
+        ? moduleDef.subGroups
+            .map((sg) => {
+              const sgChildren = sg.children
+                .filter((c) => isChildAllowed(allowedFuncoes, c) && filterChildWithBypass(allowedFuncoes, c))
+                .map(mapChild);
+              return { key: sg.key, label: sg.label, children: sgChildren };
+            })
+            .filter((sg) => sg.children.length > 0)
+        : [];
+      if (children.length > 0 || subGroups.length > 0) {
+        items.push({
+          key: code,
+          label: moduleDef.label,
+          icon: moduleDef.icon,
+          moduleCode: code,
+          ...(children.length > 0 ? { children } : {}),
+          ...(subGroups.length > 0 ? { subGroups } : {}),
+        });
       }
     }
 
@@ -868,7 +888,7 @@ export class MenuService {
     if (configDef?.children) {
       const children = configDef.children.filter(filterChild).map(mapChild);
       if (children.length > 0) {
-        items.push({ key: 'configuracoes', label: 'Configurações / Integrações', icon: 'settings', children });
+        items.push({ key: 'configuracoes', label: 'Configurações', icon: 'settings', children });
       }
     }
 

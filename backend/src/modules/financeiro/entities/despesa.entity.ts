@@ -44,6 +44,21 @@ export class DespesaEntity {
   @Column({ type: 'text', nullable: true })
   observacoes: string | null;
 
+  @Column({ name: 'doc_interno', type: 'text', nullable: true })
+  docInterno: string | null;
+
+  @Column({ name: 'anexo_nome', type: 'varchar', length: 255, nullable: true })
+  anexoNome: string | null;
+
+  @Column({ name: 'anexo_path', type: 'varchar', length: 255, nullable: true })
+  anexoPath: string | null;
+
+  @Column({ name: 'anexo_size', type: 'int', nullable: true })
+  anexoSize: number | null;
+
+  @Column({ name: 'anexo_mime', type: 'varchar', length: 100, nullable: true })
+  anexoMime: string | null;
+
   @DeleteDateColumn({ name: 'deleted_at', type: 'timestamptz', nullable: true })
   deletedAt: Date | null;
 

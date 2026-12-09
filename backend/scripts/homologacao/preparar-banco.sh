@@ -13,6 +13,16 @@ export PGHOST="${POSTGRES_HOST:-localhost}" PGPORT="${POSTGRES_PORT:-5432}" \
 echo ">> Aguardando o PostgreSQL..."
 until pg_isready -q; do sleep 1; done
 
+# As migrations de isolamento por cliente passaram de 076-078 para 133-135 (para rodarem
+# depois das migrations da versão nova). Um banco de homologação criado antes disso não
+# consegue receber as cargas novas (que gravam tenant_id vazio). Como ele só tem dados de
+# teste, é recriado do zero. Nunca acontece fora da homologação (SEED_HOMOLOGACAO=1).
+if [ "${SEED_HOMOLOGACAO:-1}" = "1" ] && \
+   [ "$(psql -Atqc "SELECT to_regclass('public.migrations') IS NOT NULL AND EXISTS (SELECT 1 FROM migrations WHERE name = 'EnforceTenantIsolation1737000000077')")" = "t" ]; then
+  echo ">> Banco de homologação antigo: recriando do zero (só dados de teste)"
+  psql -q -v ON_ERROR_STOP=1 -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
+fi
+
 echo ">> Aplicando migrations"
 # -t none: a migration 021 falha dentro de transação num banco novo.
 npm run --silent migration:run -- -t none

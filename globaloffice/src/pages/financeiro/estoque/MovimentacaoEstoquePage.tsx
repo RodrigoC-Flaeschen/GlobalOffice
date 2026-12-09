@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Search, X, Plus, Eye } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Search, X, Plus, Pencil, Trash2, Loader2, Eraser } from "lucide-react";
 import {
   inputCls,
   labelCls,
@@ -9,6 +9,10 @@ import {
   iconBtnCls,
   thCls,
   tdCls,
+  thIdCls,
+  tdIdCls,
+  thAcoesCls,
+  tdAcoesCls,
   trRowCls,
   tableCardCls,
   modalOverlayCls,
@@ -21,86 +25,279 @@ import {
 } from "../../../styles/form";
 import { useToast } from "../../../hooks/useToast";
 import { Toast } from "../../../components/common/Toast";
+import { useConfirmDialog } from "../../../hooks/useConfirmDialog";
+import { ConfirmDialog } from "../../../components/common/ConfirmDialog";
 import { DateInput } from "../../../components/ui/DateInput";
+import { IdBadge } from "../../../components/common/IdBadge";
+import { api, getErrorMessage } from "../../../services/api";
 
-const fmtMoney = (v: number | null | undefined) =>
-  v != null ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "—";
+const normalizar = (s: string) =>
+  s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+interface ProdutoEstoque {
+  id: number;
+  codigo: string | null;
+  descricao: string;
+}
 
 const fmtDate = (d: string) =>
-  d ? new Date(d + "T12:00:00").toLocaleDateString("pt-BR") : "—";
+  d ? new Date(d.slice(0, 10) + "T12:00:00").toLocaleDateString("pt-BR") : "—";
 
-type MovTipo = "entrada" | "saida";
+const parseQtde = (v: string) => Number(v.replace(",", ".")) || 0;
+
+type MovTipo = "entrada" | "saida" | "transferencia";
 
 interface Movimentacao {
   id: number;
   data: string;
-  produto: string;
+  numeroDocumento: string | null;
   tipo: MovTipo;
-  qtde: number;
-  valorUnit: number;
-  documento: string;
+  historico: string | null;
+  fornecedorCliente: string | null;
+  deposito: string | null;
+  depositoDestino: string | null;
+  produtoId: number | null;
+  produtoDescricao: string | null;
+  quantidade: number;
 }
-
-const mockMovimentacoes: Movimentacao[] = [
-  { id: 1, data: "2026-07-02", produto: "Papel A4 Resma 500fls", tipo: "entrada", qtde: 20, valorUnit: 28.9, documento: "NF-1234" },
-  { id: 2, data: "2026-07-05", produto: "Toner HP LaserJet 85A", tipo: "saida", qtde: 2, valorUnit: 189.0, documento: "REQ-010" },
-  { id: 3, data: "2026-07-12", produto: "Caneta BIC Azul cx/50", tipo: "entrada", qtde: 5, valorUnit: 32.5, documento: "NF-1298" },
-  { id: 4, data: "2026-07-18", produto: "Pasta AZ Ofício", tipo: "saida", qtde: 3, valorUnit: 15.9, documento: "REQ-015" },
-];
 
 const tipoBadge: Record<MovTipo, string> = {
   entrada: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300",
   saida: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300",
+  transferencia: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300",
 };
 
 const tipoLabel: Record<MovTipo, string> = {
   entrada: "Entrada",
   saida: "Saída",
+  transferencia: "Transferência",
 };
 
 export default function MovimentacaoEstoquePage() {
-  const [produto, setProduto] = useState("");
+  const [items, setItems] = useState<Movimentacao[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  const [depositoId, setDepositoId] = useState("");
+  const [periodoDe, setPeriodoDe] = useState("");
+  const [periodoAte, setPeriodoAte] = useState("");
   const [tipo, setTipo] = useState("todos");
-  const [de, setDe] = useState("");
-  const [ate, setAte] = useState("");
+  const [itemEstoque, setItemEstoque] = useState("");
   const [search, setSearch] = useState("");
   const [showModal, setShowModal] = useState(false);
-
-  const [formProduto, setFormProduto] = useState("");
-  const [formTipo, setFormTipo] = useState<MovTipo>("entrada");
-  const [formQtde, setFormQtde] = useState("");
-  const [formValorUnit, setFormValorUnit] = useState("");
-  const [formDocumento, setFormDocumento] = useState("");
-  const [formObs, setFormObs] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
 
   const { toast, showToast } = useToast();
+  const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
-  const filtered = mockMovimentacoes.filter((m) => {
+  const load = useCallback(() => {
+    setLoading(true);
+    api
+      .get("/v1/estoque/movimentacoes")
+      .then((res) => setItems(Array.isArray(res.data) ? res.data : res.data?.data ?? []))
+      .catch(() => showToast("error", "Erro ao carregar movimentações."))
+      .finally(() => setLoading(false));
+  }, [showToast]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const [produtos, setProdutos] = useState<ProdutoEstoque[]>([]);
+  useEffect(() => {
+    api
+      .get("/v1/cadastros/produtos")
+      .then((res) => {
+        const lista = Array.isArray(res.data) ? res.data : res.data?.data ?? [];
+        setProdutos(lista.map((p: any) => ({ id: p.id, codigo: p.codigo ?? null, descricao: p.descricao })));
+      })
+      .catch(() => setProdutos([]));
+  }, []);
+
+  const [itemSugestoes, setItemSugestoes] = useState<ProdutoEstoque[]>([]);
+  const [itemDropdown, setItemDropdown] = useState(false);
+  const itemRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (itemRef.current && !itemRef.current.contains(e.target as Node)) setItemDropdown(false);
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+
+  const [formDepositoId, setFormDepositoId] = useState("");
+  const [formDepositoDestinoId, setFormDepositoDestinoId] = useState("");
+  const [formNumeroDocumento, setFormNumeroDocumento] = useState("");
+  const [formData, setFormData] = useState("");
+  const [formTipo, setFormTipo] = useState<MovTipo>("entrada");
+  const [formItemEstoque, setFormItemEstoque] = useState("");
+  const [formItemEstoqueId, setFormItemEstoqueId] = useState<number | null>(null);
+  const [formQtde, setFormQtde] = useState("");
+  const [formHistorico, setFormHistorico] = useState("");
+  const [formFornecedorCliente, setFormFornecedorCliente] = useState("");
+
+  const [formItemSugestoes, setFormItemSugestoes] = useState<ProdutoEstoque[]>([]);
+  const [formItemDropdown, setFormItemDropdown] = useState(false);
+  const formItemRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (formItemRef.current && !formItemRef.current.contains(e.target as Node)) setFormItemDropdown(false);
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+
+  // ─── Fornecedor/Cliente — autocomplete (mesmo padrão do Lançamento de Despesas) ──
+  const [fornecedorClienteSugestoes, setFornecedorClienteSugestoes] = useState<{ id: number; nome: string }[]>([]);
+  const [fornecedorClienteDropdown, setFornecedorClienteDropdown] = useState(false);
+  const fornecedorClienteRef = useRef<HTMLDivElement>(null);
+  const skipFornecedorClienteSearchRef = useRef(false);
+
+  useEffect(() => {
+    if (skipFornecedorClienteSearchRef.current) { skipFornecedorClienteSearchRef.current = false; return; }
+    const q = formFornecedorCliente.trim();
+    if (q.length < 2) { setFornecedorClienteSugestoes([]); setFornecedorClienteDropdown(false); return; }
+    const timer = setTimeout(async () => {
+      try {
+        const res = await api.get("/v1/pessoas", { params: { nome: q, limit: 10, tipoFornecedor: "true" } });
+        const lista = Array.isArray(res.data) ? res.data : res.data?.data ?? [];
+        setFornecedorClienteSugestoes(lista.map((p: any) => ({ id: p.id, nome: p.nome })));
+        setFornecedorClienteDropdown(true);
+      } catch { setFornecedorClienteSugestoes([]); }
+    }, 300);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formFornecedorCliente]);
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (fornecedorClienteRef.current && !fornecedorClienteRef.current.contains(e.target as Node)) setFornecedorClienteDropdown(false);
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+
+  const filtered = items.filter((m) => {
     const term = search.toLowerCase();
     const matchesSearch =
       !term ||
-      m.produto.toLowerCase().includes(term) ||
-      m.documento.toLowerCase().includes(term) ||
+      (m.produtoDescricao ?? "").toLowerCase().includes(term) ||
+      (m.numeroDocumento ?? "").toLowerCase().includes(term) ||
       tipoLabel[m.tipo].toLowerCase().includes(term);
     const matchesTipo = tipo === "todos" || m.tipo === tipo;
-    return matchesSearch && matchesTipo;
+    const matchesItem = !itemEstoque.trim() || normalizar(m.produtoDescricao ?? "").includes(normalizar(itemEstoque));
+    return matchesSearch && matchesTipo && matchesItem;
   });
 
-  const handleAction = () => showToast("success", "Funcionalidade em desenvolvimento");
+  const handleApagarFiltro = () => {
+    setDepositoId("");
+    setPeriodoDe("");
+    setPeriodoAte("");
+    setTipo("todos");
+    setItemEstoque("");
+    setSearch("");
+  };
 
-  const handleSave = () => {
-    setShowModal(false);
-    showToast("success", "Funcionalidade em desenvolvimento");
+  const openNew = () => {
+    setEditingId(null);
+    setFormDepositoId("");
+    setFormDepositoDestinoId("");
+    setFormNumeroDocumento("");
+    setFormData("");
+    setFormTipo("entrada");
+    setFormItemEstoque("");
+    setFormItemEstoqueId(null);
+    setFormQtde("");
+    setFormHistorico("");
+    setFormFornecedorCliente("");
+    setShowModal(true);
+  };
+
+  const openEdit = (item: Movimentacao) => {
+    setEditingId(item.id);
+    setFormDepositoId(item.deposito ?? "");
+    setFormDepositoDestinoId(item.depositoDestino ?? "");
+    setFormNumeroDocumento(item.numeroDocumento ?? "");
+    setFormData(item.data ? item.data.slice(0, 10) : "");
+    setFormTipo(item.tipo);
+    setFormItemEstoque(item.produtoDescricao ?? "");
+    setFormItemEstoqueId(item.produtoId);
+    setFormQtde(item.quantidade != null ? String(item.quantidade) : "");
+    setFormHistorico(item.historico ?? "");
+    setFormFornecedorCliente(item.fornecedorCliente ?? "");
+    setShowModal(true);
   };
 
   const closeModal = () => {
     setShowModal(false);
-    setFormProduto("");
+    setEditingId(null);
+    setFormDepositoId("");
+    setFormDepositoDestinoId("");
+    setFormNumeroDocumento("");
+    setFormData("");
     setFormTipo("entrada");
+    setFormItemEstoque("");
+    setFormItemEstoqueId(null);
     setFormQtde("");
-    setFormValorUnit("");
-    setFormDocumento("");
-    setFormObs("");
+    setFormHistorico("");
+    setFormFornecedorCliente("");
+  };
+
+  const handleSave = async () => {
+    if (!formData) {
+      showToast("error", "Informe a data da movimentação.");
+      return;
+    }
+    const payload = {
+      data: formData,
+      numeroDocumento: formNumeroDocumento || null,
+      tipo: formTipo,
+      historico: formHistorico || null,
+      fornecedorCliente: formFornecedorCliente || null,
+      deposito: formDepositoId || null,
+      depositoDestino: formTipo === "transferencia" ? (formDepositoDestinoId || null) : null,
+      produtoId: formItemEstoqueId,
+      produtoDescricao: formItemEstoque || null,
+      quantidade: parseQtde(formQtde),
+    };
+
+    setSaving(true);
+    try {
+      if (editingId != null) {
+        await api.put(`/v1/estoque/movimentacoes/${editingId}`, payload);
+        showToast("success", "Movimentação atualizada.");
+      } else {
+        await api.post("/v1/estoque/movimentacoes", payload);
+        showToast("success", "Movimentação gravada.");
+      }
+      closeModal();
+      load();
+    } catch (err) {
+      showToast("error", getErrorMessage(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleRemover = (item: Movimentacao) => {
+    askConfirm({
+      title: "Excluir movimentação",
+      message: `Excluir a movimentação de ${tipoLabel[item.tipo].toLowerCase()} de "${item.produtoDescricao ?? "item"}"?`,
+      confirmLabel: "Excluir",
+      variant: "danger",
+      onConfirm: async () => {
+        closeDialog();
+        try {
+          await api.delete(`/v1/estoque/movimentacoes/${item.id}`);
+          showToast("success", "Movimentação excluída.");
+          load();
+        } catch (err) {
+          showToast("error", getErrorMessage(err));
+        }
+      },
+    });
   };
 
   return (
@@ -109,42 +306,101 @@ export default function MovimentacaoEstoquePage() {
         <h1 className="text-xl font-semibold text-gray-800 dark:text-white">
           Movimentação de Estoque
         </h1>
-        <button className={btnPrimaryCls} onClick={() => setShowModal(true)}>
-          <Plus className="w-4 h-4" />
-          Nova Movimentação
-        </button>
+        <div className="flex items-center gap-2">
+          <button className={btnSecondaryCls} onClick={handleApagarFiltro}>
+            <Eraser size={15} /> Apagar Filtros
+          </button>
+          <button className={btnPrimaryCls} onClick={openNew}>
+            <Plus size={16} />
+            Novo
+          </button>
+        </div>
       </div>
 
-      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4">
+      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4 space-y-4">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 items-end">
           <div>
-            <label className={labelCls}>Produto</label>
-            <input
-              className={inputCls}
-              placeholder="Nome do produto"
-              value={produto}
-              onChange={(e) => setProduto(e.target.value)}
-            />
-          </div>
-          <div>
-            <label className={labelCls}>Tipo</label>
+            <label className={labelCls}>Depósito</label>
             <select
               className={selectCls}
-              value={tipo}
-              onChange={(e) => setTipo(e.target.value)}
+              value={depositoId}
+              onChange={(e) => setDepositoId(e.target.value)}
             >
-              <option value="todos">Todos</option>
-              <option value="entrada">Entrada</option>
-              <option value="saida">Saída</option>
+              <option value="">-- Selecione --</option>
             </select>
           </div>
           <div>
-            <label className={labelCls}>De</label>
-            <DateInput value={de} onChange={(e) => setDe(e.target.value)} />
+            <label className={labelCls}>Período Entre</label>
+            <div className="flex items-center gap-2">
+              <DateInput value={periodoDe} onChange={(e) => setPeriodoDe(e.target.value)} />
+              <span className="text-xs text-gray-400">até</span>
+              <DateInput value={periodoAte} onChange={(e) => setPeriodoAte(e.target.value)} />
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 items-start">
+          <div>
+            <label className={labelCls}>Ítens de Estoque</label>
+            <div className="relative" ref={itemRef}>
+              <input
+                type="text"
+                className={inputCls}
+                placeholder="Pesquisar item de estoque..."
+                value={itemEstoque}
+                autoComplete="off"
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setItemEstoque(v);
+                  if (v.trim()) {
+                    const q = normalizar(v);
+                    setItemSugestoes(produtos.filter((p) => normalizar(p.descricao).includes(q)).slice(0, 10));
+                    setItemDropdown(true);
+                  } else {
+                    setItemDropdown(false);
+                  }
+                }}
+                onFocus={() => { if (itemEstoque.trim() && itemSugestoes.length > 0) setItemDropdown(true); }}
+              />
+              {itemDropdown && itemSugestoes.length > 0 && (
+                <ul className="absolute z-50 top-full left-0 right-0 mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-lg shadow-lg max-h-48 overflow-y-auto text-xs">
+                  {itemSugestoes.map((p) => (
+                    <li
+                      key={p.id}
+                      className="px-3 py-2 cursor-pointer hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:text-brand-600 dark:hover:text-brand-400 text-gray-700 dark:text-gray-300"
+                      onMouseDown={() => {
+                        setItemEstoque(p.codigo ? `${p.codigo} - ${p.descricao}` : p.descricao);
+                        setItemDropdown(false);
+                      }}
+                    >
+                      {p.codigo ? `${p.codigo} - ${p.descricao}` : p.descricao}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </div>
           <div>
-            <label className={labelCls}>Até</label>
-            <DateInput value={ate} onChange={(e) => setAte(e.target.value)} />
+            <label className={`${labelCls} block mb-2`}>Tipo de Movimentação</label>
+            <div className="flex flex-wrap gap-3">
+              {([
+                { value: "todos", label: "Todos" },
+                { value: "entrada", label: "Entrada" },
+                { value: "saida", label: "Saída" },
+              ] as const).map((opt) => (
+                <label key={opt.value} className="flex items-center gap-1.5 cursor-pointer text-xs text-gray-700 dark:text-gray-300">
+                  <input
+                    type="radio"
+                    name="tipo"
+                    value={opt.value}
+                    checked={tipo === opt.value}
+                    onChange={() => setTipo(opt.value)}
+                    className="accent-blue-600"
+                  />
+                  {opt.label}
+                </label>
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -168,23 +424,29 @@ export default function MovimentacaoEstoquePage() {
       </div>
 
       <div className={tableCardCls}>
+        {loading ? (
+          <div className="flex items-center justify-center py-16 text-gray-400">
+            <Loader2 size={28} className="animate-spin" />
+          </div>
+        ) : (
         <table className="w-full">
           <thead className="bg-gray-50 dark:bg-gray-700/50">
             <tr>
               <th className={thCls}>Data</th>
-              <th className={thCls}>Produto</th>
-              <th className={thCls}>Tipo</th>
-              <th className={thCls + " text-right"}>Qtde</th>
-              <th className={thCls + " text-right"}>Valor Unit.</th>
-              <th className={thCls + " text-right"}>Total</th>
               <th className={thCls}>Documento</th>
-              <th className={thCls + " text-center"}>Ações</th>
+              <th className={thCls}>Tipo</th>
+              <th className={thCls}>Histórico</th>
+              <th className={thCls}>Fornecedor/Cliente</th>
+              <th className={thCls}>Depósito</th>
+              <th className={thCls + " text-right"}>Quantidade</th>
+              <th className={thIdCls}>Id</th>
+              <th className={thAcoesCls}>Ações</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={8} className={tdCls + " text-center py-8"}>
+                <td colSpan={9} className={tdCls + " text-center py-8"}>
                   Nenhuma movimentação encontrada.
                 </td>
               </tr>
@@ -192,7 +454,7 @@ export default function MovimentacaoEstoquePage() {
             {filtered.map((m) => (
               <tr key={m.id} className={trRowCls}>
                 <td className={tdCls}>{fmtDate(m.data)}</td>
-                <td className={tdCls}>{m.produto}</td>
+                <td className={tdCls}>{m.numeroDocumento ?? "—"}</td>
                 <td className={tdCls}>
                   <span
                     className={
@@ -203,16 +465,20 @@ export default function MovimentacaoEstoquePage() {
                     {tipoLabel[m.tipo]}
                   </span>
                 </td>
-                <td className={tdCls + " text-right"}>{m.qtde}</td>
-                <td className={tdCls + " text-right"}>{fmtMoney(m.valorUnit)}</td>
-                <td className={tdCls + " text-right font-medium text-gray-700 dark:text-gray-200"}>
-                  {fmtMoney(m.qtde * m.valorUnit)}
+                <td className={tdCls}>{m.historico ?? "—"}</td>
+                <td className={tdCls}>{m.fornecedorCliente ?? "—"}</td>
+                <td className={tdCls}>{m.deposito ?? "—"}</td>
+                <td className={tdCls + " text-right"}>{Number(m.quantidade)}</td>
+                <td className={tdIdCls}>
+                  <IdBadge id={m.id} />
                 </td>
-                <td className={tdCls}>{m.documento}</td>
-                <td className={tdCls}>
-                  <div className="flex items-center justify-center">
-                    <button className={iconBtnCls} onClick={handleAction} title="Visualizar">
-                      <Eye className="w-4 h-4" />
+                <td className={tdAcoesCls}>
+                  <div className="flex items-center justify-center gap-1">
+                    <button className={iconBtnCls} onClick={() => openEdit(m)} title="Editar">
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                    <button className={iconBtnCls} onClick={() => handleRemover(m)} title="Excluir">
+                      <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
                 </td>
@@ -220,13 +486,14 @@ export default function MovimentacaoEstoquePage() {
             ))}
           </tbody>
         </table>
+        )}
       </div>
 
       {showModal && (
         <div className={modalOverlayCls}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
-              <h2 className={modalTitleCls}>Nova Movimentação</h2>
+              <h2 className={modalTitleCls}>{editingId != null ? "Editar Movimentação" : "Nova Movimentação"}</h2>
               <button
                 className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
                 onClick={closeModal}
@@ -236,69 +503,181 @@ export default function MovimentacaoEstoquePage() {
             </div>
 
             <div className="p-6 space-y-4">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-3 gap-4">
                 <div>
-                  <label className={labelCls}>Produto</label>
+                  <label className={labelCls}>Depósito</label>
+                  <select
+                    className={selectCls}
+                    value={formDepositoId}
+                    onChange={(e) => setFormDepositoId(e.target.value)}
+                  >
+                    <option value="">-- Selecione --</option>
+                  </select>
+                </div>
+                <div>
+                  <label className={labelCls}>Nº Documento</label>
                   <input
                     className={inputCls}
-                    placeholder="Nome do produto"
-                    value={formProduto}
-                    onChange={(e) => setFormProduto(e.target.value)}
+                    placeholder="Ex.: NF-1234 ou REQ-010"
+                    value={formNumeroDocumento}
+                    onChange={(e) => setFormNumeroDocumento(e.target.value)}
                   />
                 </div>
                 <div>
-                  <label className={labelCls}>Tipo</label>
-                  <select
-                    className={selectCls}
-                    value={formTipo}
-                    onChange={(e) => setFormTipo(e.target.value as MovTipo)}
-                  >
-                    <option value="entrada">Entrada</option>
-                    <option value="saida">Saída</option>
-                  </select>
+                  <label className={labelCls}>Data</label>
+                  <DateInput value={formData} onChange={(e) => setFormData(e.target.value)} />
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="flex flex-wrap items-end gap-6">
                 <div>
-                  <label className={labelCls}>Quantidade</label>
+                  <label className={`${labelCls} block mb-2`}>Tipo</label>
+                  <div className="flex flex-wrap gap-3">
+                    {([
+                      { value: "entrada", label: "Entrada" },
+                      { value: "saida", label: "Saída" },
+                      { value: "transferencia", label: "Transferência" },
+                    ] as const).map((opt) => (
+                      <label key={opt.value} className="flex items-center gap-1.5 cursor-pointer text-xs text-gray-700 dark:text-gray-300">
+                        <input
+                          type="radio"
+                          name="formTipo"
+                          value={opt.value}
+                          checked={formTipo === opt.value}
+                          onChange={() => setFormTipo(opt.value)}
+                          className="accent-blue-600"
+                        />
+                        {opt.label}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                {formTipo === "transferencia" && (
+                  <div className="w-52">
+                    <label className={labelCls}>Depósito de Destino</label>
+                    <select
+                      className={selectCls}
+                      value={formDepositoDestinoId}
+                      onChange={(e) => setFormDepositoDestinoId(e.target.value)}
+                    >
+                      <option value="">-- Selecione --</option>
+                    </select>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex gap-4">
+                <div className="flex-1">
+                  <label className={labelCls}>Item do Estoque</label>
+                  <div className="relative" ref={formItemRef}>
+                    <input
+                      type="text"
+                      className={inputCls}
+                      placeholder="Pesquisar item de estoque..."
+                      value={formItemEstoque}
+                      autoComplete="off"
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        setFormItemEstoque(v);
+                        setFormItemEstoqueId(null);
+                        if (v.trim()) {
+                          const q = normalizar(v);
+                          setFormItemSugestoes(produtos.filter((p) => normalizar(p.descricao).includes(q)).slice(0, 10));
+                          setFormItemDropdown(true);
+                        } else {
+                          setFormItemDropdown(false);
+                        }
+                      }}
+                      onFocus={() => { if (formItemEstoque.trim() && formItemSugestoes.length > 0) setFormItemDropdown(true); }}
+                    />
+                    {formItemDropdown && formItemSugestoes.length > 0 && (
+                      <ul className="absolute z-50 top-full left-0 right-0 mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-lg shadow-lg max-h-48 overflow-y-auto text-xs">
+                        {formItemSugestoes.map((p) => (
+                          <li
+                            key={p.id}
+                            className="px-3 py-2 cursor-pointer hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:text-brand-600 dark:hover:text-brand-400 text-gray-700 dark:text-gray-300"
+                            onMouseDown={() => {
+                              setFormItemEstoque(p.codigo ? `${p.codigo} - ${p.descricao}` : p.descricao);
+                              setFormItemEstoqueId(p.id);
+                              setFormItemDropdown(false);
+                            }}
+                          >
+                            {p.codigo ? `${p.codigo} - ${p.descricao}` : p.descricao}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </div>
+                <div className="w-20">
+                  <label className={labelCls}>Qtd</label>
                   <input
                     className={inputCls}
-                    type="number"
+                    type="text"
+                    inputMode="decimal"
                     placeholder="0"
                     value={formQtde}
                     onChange={(e) => setFormQtde(e.target.value)}
                   />
                 </div>
-                <div>
-                  <label className={labelCls}>Valor Unitário (R$)</label>
+              </div>
+
+              <div>
+                <label className={labelCls}>Fornecedor/Cliente</label>
+                <div ref={fornecedorClienteRef} className="relative flex items-center gap-2">
                   <input
+                    type="text"
                     className={inputCls}
-                    type="number"
-                    placeholder="0,00"
-                    value={formValorUnit}
-                    onChange={(e) => setFormValorUnit(e.target.value)}
+                    placeholder="Pesquisar fornecedor ou cliente..."
+                    value={formFornecedorCliente}
+                    autoComplete="off"
+                    onChange={(e) => {
+                      setFormFornecedorCliente(e.target.value);
+                      setFornecedorClienteDropdown(true);
+                    }}
+                    onFocus={() => fornecedorClienteSugestoes.length > 0 && setFornecedorClienteDropdown(true)}
                   />
+                  {formFornecedorCliente && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        skipFornecedorClienteSearchRef.current = true;
+                        setFormFornecedorCliente("");
+                      }}
+                      className="text-gray-400 hover:text-red-600 transition"
+                      title="Limpar"
+                    >
+                      <X size={16} />
+                    </button>
+                  )}
+                  {fornecedorClienteDropdown && fornecedorClienteSugestoes.length > 0 && (
+                    <ul className="absolute z-50 top-full left-0 right-0 mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-lg shadow-lg max-h-48 overflow-y-auto text-xs">
+                      {fornecedorClienteSugestoes.map((p) => (
+                        <li
+                          key={p.id}
+                          className="px-3 py-2 cursor-pointer hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:text-brand-600 dark:hover:text-brand-400 text-gray-700 dark:text-gray-300"
+                          onMouseDown={() => {
+                            skipFornecedorClienteSearchRef.current = true;
+                            setFormFornecedorCliente(p.nome);
+                            setFornecedorClienteDropdown(false);
+                          }}
+                        >
+                          {p.nome}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               </div>
 
               <div>
-                <label className={labelCls}>Documento</label>
-                <input
-                  className={inputCls}
-                  placeholder="Ex.: NF-1234 ou REQ-010"
-                  value={formDocumento}
-                  onChange={(e) => setFormDocumento(e.target.value)}
-                />
-              </div>
-
-              <div>
-                <label className={labelCls}>Observações</label>
+                <label className={labelCls}>Histórico</label>
                 <textarea
                   className={textareaCls}
-                  placeholder="Observações da movimentação..."
-                  value={formObs}
-                  onChange={(e) => setFormObs(e.target.value)}
+                  placeholder="Histórico da movimentação..."
+                  value={formHistorico}
+                  onChange={(e) => setFormHistorico(e.target.value)}
                 />
               </div>
             </div>
@@ -307,13 +686,16 @@ export default function MovimentacaoEstoquePage() {
               <button className={btnSecondaryCls} onClick={closeModal}>
                 Cancelar
               </button>
-              <button className={btnPrimaryCls} onClick={handleSave}>
-                Salvar
+              <button className={btnPrimaryCls} onClick={handleSave} disabled={saving}>
+                {saving && <Loader2 size={14} className="animate-spin" />}
+                Gravar
               </button>
             </div>
           </div>
         </div>
       )}
+
+      <ConfirmDialog {...dialog} onCancel={closeDialog} />
 
       {toast && <Toast type={toast.type} msg={toast.msg} />}
     </div>

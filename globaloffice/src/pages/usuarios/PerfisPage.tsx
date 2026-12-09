@@ -94,7 +94,6 @@ const MODULOS_SISTEMA = [
   { sistema: "financeiro", code: "modelos-notas", label: "Config. — Modelos de Notas" },
   { sistema: "financeiro", code: "padrao-receitas", label: "Config. — Padrão para Receitas" },
   { sistema: "financeiro", code: "conciliacao", label: "Contas — Conciliação Bancária" },
-  { sistema: "financeiro", code: "contas-consulta", label: "Contas — Consulta" },
   { sistema: "financeiro", code: "contas-movimentacao", label: "Contas — Movimentação" },
   { sistema: "financeiro", code: "contratos-cadastro", label: "Contratos — Cadastro" },
   { sistema: "financeiro", code: "contratos-consulta", label: "Contratos — Consulta" },
@@ -594,18 +593,18 @@ const PermissionsModal: React.FC<PermissionsModalProps> = ({ profile, onClose })
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 py-2.5 border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition text-sm font-medium"
+            className="flex-1 py-2 border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition text-sm font-medium"
           >
             Cancelar
           </button>
           <button
             onClick={handleSave}
             disabled={isSaving || isLoading}
-            className="flex-1 py-2.5 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium flex items-center justify-center gap-2"
+            className="flex-1 py-2 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium flex items-center justify-center gap-2"
           >
             {isSaving && <Loader2 size={16} className="animate-spin" />}
             <Save size={16} />
-            Salvar Permissões
+            Gravar Permissões
           </button>
         </div>
       </div>
@@ -668,17 +667,17 @@ const ProfileForm: React.FC<ProfileFormProps> = ({
         <button
           type="button"
           onClick={onCancel}
-          className="flex-1 py-2.5 border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition text-sm font-medium"
+          className="flex-1 py-2 border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition text-sm font-medium"
         >
           Cancelar
         </button>
         <button
           type="submit"
           disabled={isLoading}
-          className="flex-1 py-2.5 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium flex items-center justify-center gap-2"
+          className="flex-1 py-2 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium flex items-center justify-center gap-2"
         >
           {isLoading && <Loader2 size={16} className="animate-spin" />}
-          Salvar
+          Gravar
         </button>
       </div>
     </form>
@@ -806,10 +805,10 @@ export const PerfisPage: React.FC = () => {
             setFormError("");
             setModalMode("create");
           }}
-          className="flex items-center gap-2 px-4 py-2.5 bg-brand-600 hover:bg-brand-700 text-white rounded-xl transition text-sm font-medium"
+          className="flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl transition text-sm font-medium"
         >
           <Plus size={16} />
-          Novo Perfil
+          Novo
         </button>
       </div>
 

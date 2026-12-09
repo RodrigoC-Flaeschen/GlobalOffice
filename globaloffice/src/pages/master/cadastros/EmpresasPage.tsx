@@ -296,7 +296,7 @@ const EmpresasPage: React.FC = () => {
           <h1 className="text-xl font-bold text-gray-800 dark:text-white">Empresas</h1>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{items.length} empresa(s) cadastrada(s)</p>
         </div>
-        <button onClick={openCreate} className="flex items-center gap-2 px-4 py-2.5 bg-brand-600 hover:bg-brand-700 text-white rounded-xl transition text-sm font-medium">
+        <button onClick={openCreate} className="flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl transition text-sm font-medium">
           <Plus size={16} />
           Nova
         </button>
@@ -632,12 +632,12 @@ const EmpresasPage: React.FC = () => {
 
 
               <div className="flex gap-3 pt-4 border-t border-gray-100 dark:border-gray-700">
-                <button type="button" onClick={closeModal} className="flex-1 py-2.5 border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition text-sm font-medium">
+                <button type="button" onClick={closeModal} className="flex-1 py-2 border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition text-sm font-medium">
                   Cancelar
                 </button>
-                <button type="submit" disabled={saving} className="flex-1 py-2.5 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium flex items-center justify-center gap-2">
+                <button type="submit" disabled={saving} className="flex-1 py-2 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium flex items-center justify-center gap-2">
                   {saving && <Loader2 size={16} className="animate-spin" />}
-                  Salvar
+                  Gravar
                 </button>
               </div>
             </form>

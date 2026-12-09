@@ -273,7 +273,7 @@ export default function PadraoReceitasPage() {
                 Cancelar
               </button>
               <button className={btnPrimaryCls} onClick={handleSave}>
-                Salvar
+                Gravar
               </button>
             </div>
           </div>

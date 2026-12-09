@@ -649,7 +649,7 @@ export default function CronometrosPage() {
               </button>
               <button className={btnPrimaryCls} onClick={handleSave} disabled={saving}>
                 {saving ? <Loader2 size={15} className="animate-spin" /> : editingId ? <Pencil size={15} /> : <Play size={15} />}
-                {editingId ? "Salvar alterações" : "Iniciar cronômetro"}
+                {editingId ? "Gravar alterações" : "Iniciar cronômetro"}
               </button>
             </div>
           </div>

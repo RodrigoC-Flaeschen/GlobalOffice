@@ -12,7 +12,7 @@ import {
   btnPrimaryCls, btnSecondaryCls, iconBtnCls,
   modalOverlayCls, modalHeaderCls, modalTitleCls, modalFooterCls,
 } from "../../styles/form";
-import { X, Loader2, Printer, Save } from "lucide-react";
+import { X, Loader2, Printer, Save, Eraser } from "lucide-react";
 
 interface FolhaConfig {
   marcaDagua?: string | null;
@@ -403,7 +403,7 @@ export default function GeracaoImpressaoPage() {
         {/* Botões de ação */}
         <div className="flex items-center gap-3 pt-2">
           <button type="button" onClick={handleLimpar} className={btnSecondaryCls}>
-            <X size={15} /> Apagar campos
+            <Eraser size={15} /> Apagar campos
           </button>
           <button type="button" onClick={handleGerar} className={btnPrimaryCls}>
             <Printer size={15} /> Gerar documento
@@ -439,7 +439,7 @@ export default function GeracaoImpressaoPage() {
               </button>
               <button onClick={handleSalvar} disabled={salvando} className={btnSecondaryCls}>
                 {salvando ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
-                {salvando ? "Salvando..." : "Salvar"}
+                {salvando ? "Gravando..." : "Gravar"}
               </button>
               <button onClick={handleImprimir} className={btnPrimaryCls}>
                 <Printer size={15} /> Imprimir

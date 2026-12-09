@@ -6,7 +6,7 @@ import timeGridPlugin from "@fullcalendar/timegrid";
 import listPlugin from "@fullcalendar/list";
 import interactionPlugin from "@fullcalendar/interaction";
 import ptBr from "@fullcalendar/core/locales/pt-br";
-import { Calendar, CalendarPlus, Columns3, Loader2, Plus, X, RefreshCw, FilterX, Scale, AlarmClock, ClipboardList, ExternalLink, Search, Pencil, Trash2, Check } from "lucide-react";
+import { Calendar, CalendarPlus, Columns3, Loader2, Plus, X, RefreshCw, Eraser, Scale, AlarmClock, ClipboardList, ExternalLink, Search, Pencil, Trash2, Check } from "lucide-react";
 import { IdBadge } from "../../components/common/IdBadge";
 import { ConfirmDialog } from "../../components/common/ConfirmDialog";
 import { useConfirmDialog } from "../../hooks/useConfirmDialog";
@@ -634,7 +634,7 @@ const NovoAtendimentoModal: React.FC<{
             </button>
           )}
           <button onClick={onSave} disabled={saving} className={btnPrimaryCls}>
-            {saving ? "Salvando..." : "Salvar"}
+            {saving ? "Gravando..." : "Gravar"}
           </button>
         </div>
       </div>
@@ -669,7 +669,7 @@ const NovoAtendimentoModal: React.FC<{
                   {datasAdicionais.map(d => (
                     <li key={d} className="flex items-center justify-between px-3 py-1.5 bg-gray-50 dark:bg-gray-800 rounded-lg text-sm">
                       <span className="text-gray-800 dark:text-white">{fmtDate(d)}</span>
-                      <button onClick={() => setDatasAdicionais(prev => prev.filter(x => x !== d))} className="text-red-400 hover:text-red-600">
+                      <button onClick={() => setDatasAdicionais(prev => prev.filter(x => x !== d))} className="text-gray-400 hover:text-brand-600">
                         <X size={14} />
                       </button>
                     </li>
@@ -832,7 +832,7 @@ const CompromissoModal: React.FC<{
           <button onClick={onClose} className={btnSecondaryCls}>Cancelar</button>
           <button onClick={onSave} disabled={saving} className={btnPrimaryCls}>
             {saving && <Loader2 size={14} className="animate-spin" />}
-            Salvar
+            Gravar
           </button>
         </div>
       </div>
@@ -864,11 +864,7 @@ const AgendaUnificadaPage: React.FC = () => {
   const [filtroOpcaoImpressao, setFiltroOpcaoImpressao] = useState("Relatório completo");
   const [filtroTipos, setFiltroTipos] = useState<Set<TipoAtividade>>(new Set(ALL_TIPOS));
 
-  const dataInicioWrapRef = useRef<HTMLDivElement>(null);
-  const dataFimWrapRef = useRef<HTMLDivElement>(null);
   const clienteSearchRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [dataInicioFocused, setDataInicioFocused] = useState(false);
-  const [dataFimFocused, setDataFimFocused] = useState(false);
   const [clienteSugestoes, setClienteSugestoes] = useState<string[]>([]);
   const [clienteSugestoesOpen, setClienteSugestoesOpen] = useState(false);
   const [clienteInputValue, setClienteInputValue] = useState("");
@@ -1539,9 +1535,9 @@ const AgendaUnificadaPage: React.FC = () => {
               <Columns3 size={15} /> Colunas
             </button>
           </div>
-          {/* Limpar filtros */}
+          {/* Apagar Filtros */}
           <button onClick={limparFiltros} className={btnSecondaryCls}>
-            <FilterX size={16} /> Limpar filtros
+            <Eraser size={15} /> Apagar Filtros
           </button>
           {/* Botões de ação — visíveis apenas no Calendário */}
           {viewMode === "calendario" && (<>
@@ -1620,15 +1616,12 @@ const AgendaUnificadaPage: React.FC = () => {
               {setores.map(s => <option key={s} value={s}>{s}</option>)}
             </select>
           </div>
-          <div className="flex gap-2 items-end">
-            <div>
-              <label className={labelCls}>Período</label>
-              <div ref={dataInicioWrapRef} className="relative">
-                <DateInput value={filtroDataInicio} onChange={e => setFiltroDataInicio(e.target.value)} placeholder="dd/mm/aaaa" />
-              </div>
-            </div>
-            <div ref={dataFimWrapRef} className="relative" style={{ marginTop: "1.35rem" }}>
-              <DateInput value={filtroDataFim} onChange={e => setFiltroDataFim(e.target.value)} placeholder="dd/mm/aaaa" />
+          <div>
+            <label className={`${labelCls} block mb-2`}>Período</label>
+            <div className="flex items-center gap-2">
+              <DateInput value={filtroDataInicio} onChange={e => setFiltroDataInicio(e.target.value)} />
+              <span className="text-xs text-gray-400">até</span>
+              <DateInput value={filtroDataFim} onChange={e => setFiltroDataFim(e.target.value)} />
             </div>
           </div>
           <div className="ml-auto">
@@ -1929,7 +1922,7 @@ const AgendaUnificadaPage: React.FC = () => {
                             }
                           }
                           setTarefaOcorrenciaForm({ dataOcorrencia: '', executor: '', detalhamento: '' });
-                        }} className={btnPrimaryCls}>{tarefaOcorrenciaEditingId ? 'Salvar' : 'Adicionar'}</button>
+                        }} className={btnPrimaryCls}>{tarefaOcorrenciaEditingId ? 'Gravar' : 'Adicionar'}</button>
                       </div>
                     </div>
                     <div>
@@ -2028,7 +2021,7 @@ const AgendaUnificadaPage: React.FC = () => {
                           }
                           setTarefaDocumentoForm({ dataRegistro: '', tipoDocumento: '', descricaoDocumento: '', arquivo: null, arquivoNome: '' });
                           if (tarefaDocumentoFileRef.current) tarefaDocumentoFileRef.current.value = '';
-                        }} className={btnPrimaryCls}>{tarefaDocumentoEditingId ? 'Salvar' : 'Adicionar'}</button>
+                        }} className={btnPrimaryCls}>{tarefaDocumentoEditingId ? 'Gravar' : 'Adicionar'}</button>
                       </div>
                     </div>
                     <div className="w-1/2">
@@ -2099,7 +2092,7 @@ const AgendaUnificadaPage: React.FC = () => {
               <div className={modalFooterCls}>
                 <button onClick={() => { setNovaTarefaOpen(false); setEditingTarefaId(null); resetTarefaModal(); }} className={btnSecondaryCls}>Cancelar</button>
                 <button onClick={handleSaveTarefa} disabled={novaTarefaSaving} className={btnPrimaryCls}>
-                  {novaTarefaSaving && <Loader2 size={14} className="animate-spin" />} Salvar
+                  {novaTarefaSaving && <Loader2 size={14} className="animate-spin" />} Gravar
                 </button>
               </div>
             )}

@@ -1,6 +1,10 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 export class RenameUserTypes1737000000021 implements MigrationInterface {
+  // Disabled: ALTER TYPE ... ADD VALUE cannot be used in the same transaction
+  // that adds it, so this migration must run each statement auto-committed.
+  public transaction = false;
+
   public async up(queryRunner: QueryRunner): Promise<void> {
     // Step 1: add new values to the existing enum
     await queryRunner.query(`ALTER TYPE user_type ADD VALUE IF NOT EXISTS 'gerente'`);
@@ -19,6 +23,7 @@ export class RenameUserTypes1737000000021 implements MigrationInterface {
     await queryRunner.query(`CREATE TYPE user_type AS ENUM ('gerente', 'operador')`);
 
     // Step 5: convert column back to the new enum
+    // (default must be dropped first — Postgres cannot auto-cast a text default to the new enum type)
     await queryRunner.query(`ALTER TABLE "users" ALTER COLUMN "tipo" DROP DEFAULT`);
     await queryRunner.query(`ALTER TABLE "users" ALTER COLUMN "tipo" TYPE user_type USING "tipo"::user_type`);
     await queryRunner.query(`ALTER TABLE "users" ALTER COLUMN "tipo" SET DEFAULT 'operador'`);
@@ -34,6 +39,7 @@ export class RenameUserTypes1737000000021 implements MigrationInterface {
     await queryRunner.query(`ALTER TABLE "users" ALTER COLUMN "tipo" SET DEFAULT 'operacional'`);
     await queryRunner.query(`DROP TYPE IF EXISTS user_type`);
     await queryRunner.query(`CREATE TYPE user_type AS ENUM ('master', 'admin', 'operacional')`);
+    await queryRunner.query(`ALTER TABLE "users" ALTER COLUMN "tipo" DROP DEFAULT`);
     await queryRunner.query(`ALTER TABLE "users" ALTER COLUMN "tipo" TYPE user_type USING "tipo"::user_type`);
     await queryRunner.query(`ALTER TABLE "users" ALTER COLUMN "tipo" SET DEFAULT 'operacional'`);
   }

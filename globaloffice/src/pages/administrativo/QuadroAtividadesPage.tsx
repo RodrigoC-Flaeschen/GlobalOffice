@@ -21,7 +21,7 @@ import {
   fmtDate,
 } from "../../styles/form";
 import { IdBadge } from "../../components/common/IdBadge";
-import { Pencil, Trash2, Loader2, X, Search } from "lucide-react";
+import { Pencil, Trash2, Loader2, X, Search, Eraser } from "lucide-react";
 import { DateInput } from "../../components/ui/DateInput";
 import { TarefaModal } from "../../components/administrativo/TarefaModal";
 import type { Tarefa } from "../../components/administrativo/TarefaModal";
@@ -120,7 +120,7 @@ export default function QuadroAtividadesPage() {
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{total} registro{total !== 1 ? "s" : ""} encontrado{total !== 1 ? "s" : ""}</p>
         </div>
         <button onClick={clearFilters} className={btnSecondaryCls}>
-          <X size={15} /> Apagar filtro
+          <Eraser size={15} /> Apagar filtro
         </button>
       </div>
 
@@ -128,22 +128,12 @@ export default function QuadroAtividadesPage() {
       <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 p-4">
         <div className="flex flex-wrap items-end gap-4">
           <div>
-            <label className={labelCls}>Prazo final de</label>
-            <DateInput
-              value={filters.prazoDe}
-              onChange={(e) => setF("prazoDe", e.target.value)}
-              placeholder="dd/mm/aaaa"
-              className={inputCls}
-            />
-          </div>
-          <div>
-            <label className={labelCls}>Até</label>
-            <DateInput
-              value={filters.prazoAte}
-              onChange={(e) => setF("prazoAte", e.target.value)}
-              placeholder="dd/mm/aaaa"
-              className={inputCls}
-            />
+            <label className={`${labelCls} block mb-2`}>Prazo Final</label>
+            <div className="flex items-center gap-2">
+              <DateInput value={filters.prazoDe} onChange={(e) => setF("prazoDe", e.target.value)} />
+              <span className="text-xs text-gray-400">até</span>
+              <DateInput value={filters.prazoAte} onChange={(e) => setF("prazoAte", e.target.value)} />
+            </div>
           </div>
           <div className="w-[215px]">
             <label className={labelCls}>Executor</label>

@@ -114,7 +114,7 @@ const Autenticacao2FAPage: React.FC = () => {
             <button
               onClick={handleConfirm}
               disabled={saving}
-              className="flex items-center gap-2 px-6 py-2.5 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium"
+              className="flex items-center gap-2 px-6 py-2 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium"
             >
               {saving && <Loader2 size={16} className="animate-spin" />}
               Confirmar

@@ -5,7 +5,7 @@
  */
 
 import React, { useState, useEffect } from "react";
-import { Loader2, Cpu } from "lucide-react";
+import { Loader2, Cpu, Eraser } from "lucide-react";
 import { inputCls, labelCls, textareaCls } from '../../../styles/form';
 import { api } from '../../../services/api';
 
@@ -125,16 +125,16 @@ const ConfigurarClaudePage: React.FC = () => {
               <button
                 onClick={handleSave}
                 disabled={saving}
-                className="flex items-center gap-2 px-4 py-2.5 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium whitespace-nowrap"
+                className="flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium whitespace-nowrap"
               >
                 {saving && <Loader2 size={15} className="animate-spin" />}
                 Confirmar
               </button>
               <button
                 onClick={handleClearConfig}
-                className="px-4 py-2.5 border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-xl transition text-sm font-medium whitespace-nowrap"
+                className="flex items-center gap-2 px-4 py-2 border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-xl transition text-sm font-medium whitespace-nowrap"
               >
-                Apagar
+                <Eraser size={15} /> Apagar
               </button>
             </div>
           </div>
@@ -189,16 +189,16 @@ const ConfigurarClaudePage: React.FC = () => {
             <button
               onClick={handleSend}
               disabled={sending || !msgEnvio.trim()}
-              className="flex items-center gap-2 px-4 py-2.5 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium"
+              className="flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium"
             >
               {sending && <Loader2 size={15} className="animate-spin" />}
               Enviar
             </button>
             <button
               onClick={handleClearTest}
-              className="px-4 py-2.5 border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-xl transition text-sm font-medium"
+              className="flex items-center gap-2 px-4 py-2 border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-xl transition text-sm font-medium"
             >
-              Apagar
+              <Eraser size={15} /> Apagar
             </button>
           </div>
         </div>

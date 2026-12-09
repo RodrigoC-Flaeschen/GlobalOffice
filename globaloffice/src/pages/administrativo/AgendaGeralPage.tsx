@@ -7,7 +7,7 @@
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import {
-  Plus, Pencil, Trash2, Loader2, Search, X, Filter,
+  Plus, Pencil, Trash2, Loader2, Search, X, Filter, Eraser,
 } from "lucide-react";
 import { api } from "../../services/api";
 import { useToast } from "../../hooks/useToast";
@@ -235,7 +235,7 @@ const AgendaGeralPage: React.FC = () => {
             <Filter size={16} /> Filtrar
           </button>
           <button onClick={clearFilters} className={btnSecondaryCls}>
-            <X size={16} /> Limpar Filtro
+            <Eraser size={16} /> Apagar Filtros
           </button>
           <button onClick={openNew} className={btnPrimaryCls}>
             <Plus size={16} /> Novo
@@ -430,7 +430,7 @@ const AgendaGeralPage: React.FC = () => {
               <button onClick={() => setModalOpen(false)} className={btnSecondaryCls}>Cancelar</button>
               <button onClick={handleSave} disabled={saving} className={btnPrimaryCls}>
                 {saving && <Loader2 size={14} className="animate-spin" />}
-                Salvar
+                Gravar
               </button>
             </div>
           </div>

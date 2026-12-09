@@ -25,7 +25,7 @@ export default function EmDesenvolvimentoPage() {
 
       <button
         onClick={() => navigate(-1)}
-        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-brand-600 text-white text-sm font-medium hover:bg-brand-700 transition"
+        className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-brand-600 text-white text-sm font-medium hover:bg-brand-700 transition"
       >
         <ArrowLeft size={16} />
         Voltar

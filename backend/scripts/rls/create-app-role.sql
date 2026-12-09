@@ -7,7 +7,7 @@
 --
 -- Rodar UMA vez, conectado ao banco do Global Office com o usuário dono das
 -- tabelas (o mesmo que roda as migrations), depois de aplicar as migrations
--- 1737000000077 e 1737000000078. Troque a senha abaixo.
+-- 1737000000134 e 1737000000135. Troque a senha abaixo.
 --
 -- Depois, no .env da API:
 --   POSTGRES_USER=globaloffice_app

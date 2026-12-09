@@ -187,7 +187,7 @@ const GruposEconomicosPage: React.FC = () => {
       <ConfirmDialog open={dialog.open} title={dialog.title} message={dialog.message} confirmLabel={dialog.confirmLabel} variant={dialog.variant} onConfirm={dialog.onConfirm} onCancel={closeDialog} />
 
       <div>
-        <h1 className="text-2xl font-bold text-gray-800 dark:text-white">Grupos Econômicos</h1>
+        <h1 className="text-xl font-bold text-gray-800 dark:text-white">Grupos Econômicos</h1>
         <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{items.length} {items.length === 1 ? "registro" : "registros"} cadastrados</p>
       </div>
 
@@ -217,7 +217,7 @@ const GruposEconomicosPage: React.FC = () => {
             className="flex items-center gap-1.5 px-3 py-1.5 bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white rounded-lg transition text-xs font-medium whitespace-nowrap"
           >
             {saving ? <Loader2 size={13} className="animate-spin" /> : isEditing ? <Check size={13} /> : <Plus size={13} />}
-            {isEditing ? "Salvar" : "Adicionar"}
+            {isEditing ? "Gravar" : "Adicionar"}
           </button>
           {isEditing && (
             <button

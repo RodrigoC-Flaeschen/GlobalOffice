@@ -1,139 +1,545 @@
-import { useState } from "react";
+/*
+ * ConfigBoletosPage — CRUD de configurações de emissão de boletos (banco/cedente/API).
+ * Rota: /financeiro/config/boletos
+ * Colunas: Modelo | Nº Banco | Banco | Agência | Cód. Cedente | Convênio | Carteira | Cedente | Id | Ações
+ */
+import { useState, useEffect, useMemo, useCallback } from "react";
+import { Plus, Pencil, Trash2, Loader2, Search, X, Landmark } from "lucide-react";
 import {
-  inputCls,
-  labelCls,
-  btnPrimaryCls,
+  inputCls, labelCls, selectCls, textareaCls, btnPrimaryCls, btnSecondaryCls, iconBtnCls,
+  modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
+  thCls, tdCls, trRowCls, tableCardCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
+  searchInputCls, radioCls, checkLabelCls,
 } from "../../../styles/form";
+import { api } from "../../../services/api";
 import { useToast } from "../../../hooks/useToast";
+import { usePagination } from "../../../hooks/usePagination";
+import { useConfirmDialog } from "../../../hooks/useConfirmDialog";
 import { Toast } from "../../../components/common/Toast";
+import { ConfirmDialog } from "../../../components/common/ConfirmDialog";
+import { Pagination } from "../../../components/common/Pagination";
+import { IdBadge } from "../../../components/common/IdBadge";
+
+interface ConfigBoleto {
+  id: number;
+  modelo: string | null;
+  numeroBanco: string | null;
+  banco: string | null;
+  convenio: string | null;
+  agencia: string | null;
+  codCedente: string | null;
+  cedente: string | null;
+  carteira: string | null;
+  variacao: string | null;
+  especieDoc: string | null;
+  localPagamento: string | null;
+  aceite: string | null;
+  numeroContrato: string | null;
+  instrucoesGerais: string | null;
+  tipoMulta: string | null;
+  valorMulta: number | null;
+  prazoMultaDias: number | null;
+  tipoJuros: string | null;
+  valorJuros: number | null;
+  prazoJurosDias: number | null;
+  usaApi: boolean;
+  clientId: string | null;
+  opcaoPix: string | null;
+  clientSecret: string | null;
+  keyUser: string | null;
+  textoAlternativoEmail: string | null;
+}
+
+const ESPECIE_DOC_OPCOES = [
+  { value: "CH", label: "CH - Cheque" },
+  { value: "DM", label: "DM - Duplicata Mercantil" },
+  { value: "DMI", label: "DMI - Duplicata Mercantil Indicação" },
+  { value: "DS", label: "DS - Duplicata de Serviço" },
+  { value: "DSI", label: "DSI - Duplicata Serviço Indicação" },
+  { value: "DR", label: "DR - Duplicata Rural" },
+  { value: "LC", label: "LC - Letra de Câmbio" },
+  { value: "NCC", label: "NCC - Nota de Crédito Comercial" },
+  { value: "NCE", label: "NCE - Nota de Crédito Exportação" },
+  { value: "NCI", label: "NCI - Nota de Crédito Industrial" },
+  { value: "NCR", label: "NCR - Nota de Crédito Rural" },
+  { value: "NP", label: "NP - Nota Promissória" },
+  { value: "NPR", label: "NPR - Nota Promissória Rural" },
+  { value: "TM", label: "TM - Triplicata Mercantil" },
+  { value: "TS", label: "TS - Triplicata de Serviço" },
+  { value: "NS", label: "NS - Nota de Seguro" },
+  { value: "RC", label: "RC - Recibo" },
+  { value: "FAT", label: "FAT - Fatura" },
+  { value: "ND", label: "ND - Nota de Débito" },
+  { value: "AP", label: "AP - Apólice de Seguro" },
+  { value: "ME", label: "ME - Mensalidade Escolar" },
+  { value: "PC", label: "PC - Pagamento de Consórcio" },
+  { value: "NF", label: "NF - Nota Fiscal" },
+  { value: "DD", label: "DD - Documento de Dívida" },
+  { value: "CC", label: "CC - Cartão de Crédito" },
+  { value: "BDP", label: "BDP - Boleto Proposta" },
+  { value: "OU", label: "OU - Outros" },
+];
+
+const ACEITE_OPCOES = [
+  { value: "S", label: "Sim" },
+  { value: "N", label: "Não" },
+];
+
+const TIPO_MULTA_OPCOES = [
+  { value: "percentual", label: "Percentual" },
+  { value: "valor_fixo", label: "Valor Fixo" },
+  { value: "isento", label: "Isento" },
+];
+
+const TIPO_JUROS_OPCOES = [
+  { value: "valor_por_dia", label: "Valor por dia" },
+  { value: "taxa_mensal", label: "Taxa Mensal" },
+  { value: "isento", label: "Isento" },
+];
+
+const OPCAO_PIX_OPCOES = [
+  { value: "padrao", label: "Padrão" },
+  { value: "com_qrcode", label: "Com QR-Code Pix" },
+  { value: "sem_qrcode", label: "Sem QR-Code Pix" },
+];
+
+const empty = () => ({
+  modelo: "",
+  numeroBanco: "",
+  banco: "",
+  convenio: "",
+  agencia: "",
+  codCedente: "",
+  cedente: "",
+  carteira: "",
+  variacao: "",
+  especieDoc: "",
+  localPagamento: "",
+  aceite: "",
+  numeroContrato: "",
+  instrucoesGerais: "",
+  tipoMulta: "",
+  valorMulta: "0,00",
+  prazoMultaDias: "0",
+  tipoJuros: "",
+  valorJuros: "0,00",
+  prazoJurosDias: "0",
+  usaApi: false,
+  clientId: "",
+  opcaoPix: "",
+  clientSecret: "",
+  keyUser: "",
+  textoAlternativoEmail: "",
+});
+
+const toDecimal = (v: string) => {
+  const n = parseFloat(v.replace(/\./g, "").replace(",", "."));
+  return isNaN(n) ? 0 : n;
+};
 
 export default function ConfigBoletosPage() {
-  const [form, setForm] = useState({
-    banco: "",
-    agencia: "",
-    conta: "",
-    carteira: "",
-    convenio: "",
-    cedente: "",
-    cnpjCedente: "",
-    instrucao1: "",
-    instrucao2: "",
-  });
-
+  const [items, setItems] = useState<ConfigBoleto[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<ConfigBoleto | null>(null);
+  const [form, setForm] = useState(empty());
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [busca, setBusca] = useState("");
   const { toast, showToast } = useToast();
+  const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
-  const set = (field: keyof typeof form, value: string) =>
-    setForm((prev) => ({ ...prev, [field]: value }));
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await api.get("/v1/financeiro/config/boletos");
+      setItems(Array.isArray(res.data) ? res.data : res.data.data ?? []);
+    } catch {
+      setItems([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const filtered = useMemo(() => {
+    if (!busca.trim()) return items;
+    const q = busca.toLowerCase();
+    return items.filter(i =>
+      (i.banco ?? "").toLowerCase().includes(q) ||
+      (i.numeroBanco ?? "").toLowerCase().includes(q) ||
+      (i.cedente ?? "").toLowerCase().includes(q) ||
+      (i.modelo ?? "").toLowerCase().includes(q) ||
+      (i.convenio ?? "").toLowerCase().includes(q) ||
+      String(i.id).includes(q)
+    );
+  }, [items, busca]);
+
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+
+  const openNew = () => { setEditing(null); setForm(empty()); setFormError(""); setModalOpen(true); };
+  const openEdit = (item: ConfigBoleto) => {
+    setEditing(item);
+    setForm({
+      modelo: item.modelo ?? "",
+      numeroBanco: item.numeroBanco ?? "",
+      banco: item.banco ?? "",
+      convenio: item.convenio ?? "",
+      agencia: item.agencia ?? "",
+      codCedente: item.codCedente ?? "",
+      cedente: item.cedente ?? "",
+      carteira: item.carteira ?? "",
+      variacao: item.variacao ?? "",
+      especieDoc: item.especieDoc ?? "",
+      localPagamento: item.localPagamento ?? "",
+      aceite: item.aceite ?? "",
+      numeroContrato: item.numeroContrato ?? "",
+      instrucoesGerais: item.instrucoesGerais ?? "",
+      tipoMulta: item.tipoMulta ?? "",
+      valorMulta: Number(item.valorMulta ?? 0).toFixed(2).replace(".", ","),
+      prazoMultaDias: String(item.prazoMultaDias ?? 0),
+      tipoJuros: item.tipoJuros ?? "",
+      valorJuros: Number(item.valorJuros ?? 0).toFixed(2).replace(".", ","),
+      prazoJurosDias: String(item.prazoJurosDias ?? 0),
+      usaApi: !!item.usaApi,
+      clientId: item.clientId ?? "",
+      opcaoPix: item.opcaoPix ?? "",
+      clientSecret: item.clientSecret ?? "",
+      keyUser: item.keyUser ?? "",
+      textoAlternativoEmail: item.textoAlternativoEmail ?? "",
+    });
+    setFormError(""); setModalOpen(true);
+  };
+  const closeModal = () => setModalOpen(false);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true); setFormError("");
+    try {
+      const payload = {
+        modelo: form.modelo.trim() || null,
+        numeroBanco: form.numeroBanco.trim() || null,
+        banco: form.banco.trim() || null,
+        convenio: form.convenio.trim() || null,
+        agencia: form.agencia.trim() || null,
+        codCedente: form.codCedente.trim() || null,
+        cedente: form.cedente.trim() || null,
+        carteira: form.carteira.trim() || null,
+        variacao: form.variacao.trim() || null,
+        especieDoc: form.especieDoc || null,
+        localPagamento: form.localPagamento.trim() || null,
+        aceite: form.aceite || null,
+        numeroContrato: form.numeroContrato.trim() || null,
+        instrucoesGerais: form.instrucoesGerais.trim() || null,
+        tipoMulta: form.tipoMulta || null,
+        valorMulta: toDecimal(form.valorMulta),
+        prazoMultaDias: Number(form.prazoMultaDias) || 0,
+        tipoJuros: form.tipoJuros || null,
+        valorJuros: toDecimal(form.valorJuros),
+        prazoJurosDias: Number(form.prazoJurosDias) || 0,
+        usaApi: form.usaApi,
+        clientId: form.usaApi ? (form.clientId.trim() || null) : null,
+        opcaoPix: form.opcaoPix || null,
+        clientSecret: form.usaApi ? (form.clientSecret.trim() || null) : null,
+        keyUser: form.usaApi ? (form.keyUser.trim() || null) : null,
+        textoAlternativoEmail: form.textoAlternativoEmail.trim() || null,
+      };
+      if (editing) {
+        await api.put(`/v1/financeiro/config/boletos/${editing.id}`, payload);
+        showToast("success", "Configuração atualizada com sucesso!");
+      } else {
+        await api.post("/v1/financeiro/config/boletos", payload);
+        showToast("success", "Configuração cadastrada com sucesso!");
+      }
+      closeModal(); load();
+    } catch (err: any) {
+      const msg = err?.response?.data?.message ?? "Erro ao salvar.";
+      setFormError(Array.isArray(msg) ? msg.join(", ") : msg);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = (item: ConfigBoleto) => {
+    askConfirm({
+      message: `Excluir a configuração do banco "${item.numeroBanco}${item.banco ? " — " + item.banco : ""}"?`,
+      onConfirm: async () => {
+        closeDialog();
+        try {
+          await api.delete(`/v1/financeiro/config/boletos/${item.id}`);
+          showToast("success", "Configuração excluída com sucesso!");
+          load();
+        } catch {
+          showToast("error", "Erro ao excluir. Tente novamente.");
+        }
+      },
+    });
+  };
+
+  const f = (field: keyof ReturnType<typeof empty>) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
+    setForm(prev => ({ ...prev, [field]: e.target.value }));
 
   return (
     <div className="space-y-4">
       {toast && <Toast type={toast.type} msg={toast.msg} />}
+      <ConfirmDialog open={dialog.open} title={dialog.title} message={dialog.message} confirmLabel={dialog.confirmLabel} variant={dialog.variant} onConfirm={dialog.onConfirm} onCancel={closeDialog} />
 
-      <h1 className="text-2xl font-bold text-gray-800 dark:text-white">Configuração de Boletos</h1>
-
-      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label className={labelCls}>Banco</label>
-            <input
-              type="text"
-              className={inputCls}
-              placeholder="Ex: 001 — Banco do Brasil"
-              value={form.banco}
-              onChange={(e) => set("banco", e.target.value)}
-            />
-          </div>
-          <div>
-            <label className={labelCls}>Agência</label>
-            <input
-              type="text"
-              className={inputCls}
-              placeholder="Ex: 1234-5"
-              value={form.agencia}
-              onChange={(e) => set("agencia", e.target.value)}
-            />
-          </div>
-          <div>
-            <label className={labelCls}>Conta</label>
-            <input
-              type="text"
-              className={inputCls}
-              placeholder="Ex: 12345-6"
-              value={form.conta}
-              onChange={(e) => set("conta", e.target.value)}
-            />
-          </div>
-          <div>
-            <label className={labelCls}>Carteira</label>
-            <input
-              type="text"
-              className={inputCls}
-              placeholder="Ex: 17"
-              value={form.carteira}
-              onChange={(e) => set("carteira", e.target.value)}
-            />
-          </div>
-          <div>
-            <label className={labelCls}>Convênio</label>
-            <input
-              type="text"
-              className={inputCls}
-              placeholder="Número do convênio"
-              value={form.convenio}
-              onChange={(e) => set("convenio", e.target.value)}
-            />
-          </div>
-          <div>
-            <label className={labelCls}>Cedente</label>
-            <input
-              type="text"
-              className={inputCls}
-              placeholder="Nome do cedente"
-              value={form.cedente}
-              onChange={(e) => set("cedente", e.target.value)}
-            />
-          </div>
-          <div>
-            <label className={labelCls}>CNPJ Cedente</label>
-            <input
-              type="text"
-              className={inputCls}
-              placeholder="00.000.000/0001-00"
-              value={form.cnpjCedente}
-              onChange={(e) => set("cnpjCedente", e.target.value)}
-            />
-          </div>
-          <div>
-            <label className={labelCls}>Instrução 1</label>
-            <input
-              type="text"
-              className={inputCls}
-              placeholder="Ex: Multa de 2% após vencimento"
-              value={form.instrucao1}
-              onChange={(e) => set("instrucao1", e.target.value)}
-            />
-          </div>
-          <div className="sm:col-span-2">
-            <label className={labelCls}>Instrução 2</label>
-            <input
-              type="text"
-              className={inputCls}
-              placeholder="Ex: Cobrar juros de 0,033% ao dia"
-              value={form.instrucao2}
-              onChange={(e) => set("instrucao2", e.target.value)}
-            />
-          </div>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-xl font-bold text-gray-800 dark:text-white">Configuração de Boletos</h1>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{items.length} {items.length === 1 ? "configuração" : "configurações"}</p>
         </div>
-
-        <div className="flex justify-end mt-6 pt-4 border-t border-gray-100 dark:border-gray-700">
-          <button
-            className={btnPrimaryCls}
-            onClick={() => showToast("success", "Funcionalidade em desenvolvimento")}
-          >
-            Salvar Configurações
-          </button>
-        </div>
+        <button onClick={openNew} className={btnPrimaryCls}><Plus size={16} /> Nova Configuração</button>
       </div>
+
+      <div className="relative">
+        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+        <input type="text" placeholder="Pesquisar por modelo, banco, convênio ou cedente..." value={busca} onChange={e => setBusca(e.target.value)} className={searchInputCls} />
+        {busca && <button onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X size={13} /></button>}
+      </div>
+
+      <div className={tableCardCls}>
+        {loading ? (
+          <div className="flex items-center justify-center py-16"><Loader2 className="animate-spin text-gray-400" size={32} /></div>
+        ) : items.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Landmark size={48} className="mb-4" /><p className="text-lg font-medium">Nenhuma configuração cadastrada</p></div>
+        ) : filtered.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Search size={48} className="mb-4" /><p>Nenhum resultado para "{busca}"</p></div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-gray-50 dark:bg-gray-700">
+                <tr>
+                  <th className={thCls}>Modelo</th>
+                  <th className={thCls}>Nº Banco</th>
+                  <th className={thCls}>Banco</th>
+                  <th className={thCls}>Agência</th>
+                  <th className={thCls}>Cód. Cedente</th>
+                  <th className={thCls}>Convênio</th>
+                  <th className={thCls}>Carteira</th>
+                  <th className={thCls}>Cedente</th>
+                  <th className={thIdCls}>ID</th>
+                  <th className={thAcoesCls}>Ações</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+                {paginatedItems.map(item => (
+                  <tr key={item.id} className={trRowCls}>
+                    <td className={`${tdCls} font-medium text-gray-800 dark:text-white`}>{item.modelo ?? "—"}</td>
+                    <td className={tdCls}>{item.numeroBanco ?? "—"}</td>
+                    <td className={tdCls}>{item.banco ?? "—"}</td>
+                    <td className={tdCls}>{item.agencia ?? "—"}</td>
+                    <td className={tdCls}>{item.codCedente ?? "—"}</td>
+                    <td className={tdCls}>{item.convenio ?? "—"}</td>
+                    <td className={tdCls}>{item.carteira ?? "—"}</td>
+                    <td className={tdCls}>{item.cedente ?? "—"}</td>
+                    <td className={tdIdCls}><IdBadge id={item.id} /></td>
+                    <td className={tdAcoesCls}>
+                      <div className="flex items-center justify-center gap-1">
+                        <button onClick={() => openEdit(item)} className={iconBtnCls} title="Editar"><Pencil size={15} /></button>
+                        <button onClick={() => handleDelete(item)} className={iconBtnCls} title="Excluir"><Trash2 size={15} /></button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <Pagination page={page} totalPages={totalPages} total={total} pageSize={pageSize} onPageChange={setPage} />
+          </div>
+        )}
+      </div>
+
+      {modalOpen && (
+        <div className={modalOverlayCls}>
+          <div className={modalBoxCls} style={{ width: "min(96vw, 1020px)", maxWidth: "min(96vw, 1020px)" }}>
+            <div className={modalHeaderCls}>
+              <h2 className={modalTitleCls}>{editing ? "Editar Configuração de Boleto" : "Nova Configuração de Boleto"}</h2>
+              <button onClick={closeModal} className={iconBtnCls}><X size={18} /></button>
+            </div>
+            <form onSubmit={handleSave}>
+              <div className="p-6 space-y-3 max-h-[70vh] overflow-y-auto">
+                {/* Linha 1: Modelo | Nº Banco | Banco | Convênio */}
+                <div className="flex gap-3">
+                  <div className="w-28">
+                    <label className={labelCls}>Modelo</label>
+                    <input value={form.modelo} onChange={f("modelo")} className={inputCls} />
+                  </div>
+                  <div className="w-16">
+                    <label className={labelCls}>Nº</label>
+                    <input value={form.numeroBanco} onChange={f("numeroBanco")} placeholder="Ex: 001" className={inputCls} />
+                  </div>
+                  <div className="flex-1">
+                    <label className={labelCls}>Banco</label>
+                    <input value={form.banco} onChange={f("banco")} placeholder="Ex: Banco do Brasil" className={inputCls} />
+                  </div>
+                  <div className="w-32">
+                    <label className={labelCls}>Convênio</label>
+                    <input value={form.convenio} onChange={f("convenio")} className={inputCls} />
+                  </div>
+                </div>
+
+                {/* Linha 2: Agência | Cód.Cedente | Cedente | Carteira/Variação */}
+                <div className="flex gap-3">
+                  <div className="w-28">
+                    <label className={labelCls}>Agência</label>
+                    <input value={form.agencia} onChange={f("agencia")} className={inputCls} />
+                  </div>
+                  <div className="w-32">
+                    <label className={labelCls}>Cód.Cedente</label>
+                    <input value={form.codCedente} onChange={f("codCedente")} className={inputCls} />
+                  </div>
+                  <div className="flex-1">
+                    <label className={labelCls}>Cedente</label>
+                    <input value={form.cedente} onChange={f("cedente")} className={inputCls} />
+                  </div>
+                  <div className="w-20">
+                    <label className={labelCls}>Carteira</label>
+                    <input value={form.carteira} onChange={f("carteira")} className={inputCls} />
+                  </div>
+                  <div className="w-20">
+                    <label className={labelCls}>Variação</label>
+                    <input value={form.variacao} onChange={f("variacao")} className={inputCls} />
+                  </div>
+                </div>
+
+                {/* Linha 3: Espécie Doc. | Local de Pagamento | Aceite | Nº Contrato */}
+                <div className="flex gap-3">
+                  <div className="w-48">
+                    <label className={labelCls}>Espécie Doc.</label>
+                    <select value={form.especieDoc} onChange={f("especieDoc")} className={selectCls}>
+                      <option value="">— Selecione —</option>
+                      {ESPECIE_DOC_OPCOES.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
+                  </div>
+                  <div className="flex-1">
+                    <label className={labelCls}>Local de Pagamento</label>
+                    <input value={form.localPagamento} onChange={f("localPagamento")} placeholder="Ex: Pagável em qualquer banco até o vencimento" className={inputCls} />
+                  </div>
+                  <div className="w-40">
+                    <label className={labelCls}>Aceite</label>
+                    <select value={form.aceite} onChange={f("aceite")} className={selectCls}>
+                      <option value="">— Selecione —</option>
+                      {ACEITE_OPCOES.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
+                  </div>
+                  <div className="w-40">
+                    <label className={labelCls}>Nº Contrato</label>
+                    <input value={form.numeroContrato} onChange={f("numeroContrato")} className={inputCls} />
+                  </div>
+                </div>
+
+                {/* Linha 4: Instruções Gerais */}
+                <div>
+                  <label className={labelCls}>Instruções Gerais</label>
+                  <textarea value={form.instrucoesGerais} onChange={f("instrucoesGerais")} rows={3} className={textareaCls} />
+                </div>
+
+                {/* Linha 5: Tipo de Multa | Valor | Prazo (Dias) | Tipo de Juros | Valor | Prazo (Dias) */}
+                <div className="flex gap-3">
+                  <div className="flex-1">
+                    <label className={labelCls}>Tipo de Multa</label>
+                    <select value={form.tipoMulta} onChange={f("tipoMulta")} className={selectCls}>
+                      <option value="">— Selecione —</option>
+                      {TIPO_MULTA_OPCOES.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
+                  </div>
+                  <div className="w-28">
+                    <label className={labelCls}>Valor</label>
+                    <input
+                      value={form.valorMulta}
+                      onChange={f("valorMulta")}
+                      onBlur={() => setForm(p => ({ ...p, valorMulta: toDecimal(p.valorMulta).toFixed(2).replace(".", ",") }))}
+                      className={`${inputCls} text-right`}
+                    />
+                  </div>
+                  <div className="w-28">
+                    <label className={labelCls}>Prazo (Dias)</label>
+                    <input value={form.prazoMultaDias} onChange={f("prazoMultaDias")} className={`${inputCls} text-right`} />
+                  </div>
+                  <div className="flex-1">
+                    <label className={labelCls}>Tipo de Juros</label>
+                    <select value={form.tipoJuros} onChange={f("tipoJuros")} className={selectCls}>
+                      <option value="">— Selecione —</option>
+                      {TIPO_JUROS_OPCOES.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
+                  </div>
+                  <div className="w-28">
+                    <label className={labelCls}>Valor</label>
+                    <input
+                      value={form.valorJuros}
+                      onChange={f("valorJuros")}
+                      onBlur={() => setForm(p => ({ ...p, valorJuros: toDecimal(p.valorJuros).toFixed(2).replace(".", ",") }))}
+                      className={`${inputCls} text-right`}
+                    />
+                  </div>
+                  <div className="w-28">
+                    <label className={labelCls}>Prazo (Dias)</label>
+                    <input value={form.prazoJurosDias} onChange={f("prazoJurosDias")} className={`${inputCls} text-right`} />
+                  </div>
+                </div>
+
+                {/* Linha 6: Usa API | Client_ID | Opção Pix */}
+                <div className="flex gap-3 items-end">
+                  <div className="w-40">
+                    <label className={labelCls}>Usa API</label>
+                    <div className="flex gap-3 mt-2">
+                      <label className={checkLabelCls}>
+                        <input type="radio" className={radioCls} name="usaApi" checked={form.usaApi}
+                          onChange={() => setForm(p => ({ ...p, usaApi: true }))} />
+                        Sim
+                      </label>
+                      <label className={checkLabelCls}>
+                        <input type="radio" className={radioCls} name="usaApi" checked={!form.usaApi}
+                          onChange={() => setForm(p => ({ ...p, usaApi: false }))} />
+                        Não
+                      </label>
+                    </div>
+                  </div>
+                  <div className="flex-1">
+                    <label className={labelCls}>Client_ID</label>
+                    <input value={form.clientId} onChange={f("clientId")} disabled={!form.usaApi} className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`} />
+                  </div>
+                  <div className="w-48">
+                    <label className={labelCls}>Opção Pix</label>
+                    <select value={form.opcaoPix} onChange={f("opcaoPix")} className={selectCls}>
+                      <option value="">— Selecione —</option>
+                      {OPCAO_PIX_OPCOES.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Linha 7: Client Secret */}
+                <div>
+                  <label className={labelCls}>Client Secret</label>
+                  <input value={form.clientSecret} onChange={f("clientSecret")} disabled={!form.usaApi} className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`} />
+                </div>
+
+                {/* Linha 8: Key User */}
+                <div>
+                  <label className={labelCls}>Key User</label>
+                  <input value={form.keyUser} onChange={f("keyUser")} disabled={!form.usaApi} className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`} />
+                </div>
+
+                {/* Linha 9: Texto alternativo para envio de eMail */}
+                <div>
+                  <label className={labelCls}>Texto alternativo para envio de eMail</label>
+                  <textarea value={form.textoAlternativoEmail} onChange={f("textoAlternativoEmail")} rows={3} className={textareaCls} />
+                </div>
+
+                {formError && <p className="text-xs text-red-500">{formError}</p>}
+              </div>
+              <div className={modalFooterCls}>
+                <button type="button" onClick={closeModal} className={btnSecondaryCls}>Cancelar</button>
+                <button type="submit" disabled={saving} className={btnPrimaryCls}>
+                  {saving ? <Loader2 size={15} className="animate-spin" /> : null}
+                  Gravar
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

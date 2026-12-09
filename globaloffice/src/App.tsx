@@ -106,6 +106,8 @@ import TiposAbonoPage from "./pages/tabelas/TiposAbonoPage";
 import TiposAtendimentoPage from "./pages/tabelas/TiposAtendimentoPage";
 import TiposAudienciaPage from "./pages/tabelas/TiposAudienciaPage";
 import TiposCobrancaPage from "./pages/tabelas/TiposCobrancaPage";
+import SeriesNfePage from "./pages/tabelas/SeriesNfePage";
+import TipoOperacaoPage from "./pages/tabelas/TipoOperacaoPage";
 import TiposCompromissoPage from "./pages/tabelas/TiposCompromissoPage";
 import TiposContratoPage from "./pages/tabelas/TiposContratoPage";
 import TiposExecucaoPage from "./pages/tabelas/TiposExecucaoPage";
@@ -149,7 +151,6 @@ import QuitacaoDespesasPage from "./pages/financeiro/despesas/QuitacaoDespesasPa
 import EstornosDespesasPage from "./pages/financeiro/despesas/EstornosDespesasPage";
 
 // Financeiro — Contas
-import ConsultaContasPage from "./pages/financeiro/contas/ConsultaContasPage";
 import MovimentacaoContasPage from "./pages/financeiro/contas/MovimentacaoContasPage";
 
 // Financeiro — DRE e Fluxo de Caixa
@@ -338,6 +339,8 @@ export default function App() {
             <Route path="/tabelas/tipos-atendimento" element={<TiposAtendimentoPage />} />
             <Route path="/tabelas/tipos-audiencia" element={<TiposAudienciaPage />} />
             <Route path="/tabelas/tipos-cobranca" element={<TiposCobrancaPage />} />
+            <Route path="/tabelas/series-nfe" element={<SeriesNfePage />} />
+            <Route path="/tabelas/tipo-operacao" element={<TipoOperacaoPage />} />
             <Route path="/tabelas/tipos-compromisso" element={<TiposCompromissoPage />} />
             <Route path="/tabelas/tipos-contrato" element={<TiposContratoPage />} />
             <Route path="/tabelas/tipos-execucao" element={<TiposExecucaoPage />} />
@@ -384,7 +387,6 @@ export default function App() {
             <Route path="/financeiro/despesas/estornos" element={<EstornosDespesasPage />} />
 
             {/* Financeiro — Contas */}
-            <Route path="/financeiro/contas/consulta" element={<ConsultaContasPage />} />
             <Route path="/financeiro/contas/movimentacao" element={<MovimentacaoContasPage />} />
 
             {/* Financeiro — DRE e Fluxo de Caixa */}

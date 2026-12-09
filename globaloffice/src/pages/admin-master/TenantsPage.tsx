@@ -214,14 +214,14 @@ const TenantForm: React.FC<TenantFormProps> = ({ initial, onSubmit, onCancel, is
 
       <div className="flex gap-3 pt-2">
         <button type="button" onClick={onCancel}
-          className="flex-1 py-2.5 border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition text-sm font-medium">
+          className="flex-1 py-2 border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition text-sm font-medium">
           Cancelar
         </button>
         <button type="submit" disabled={isLoading}
-          className="flex-1 py-2.5 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium flex items-center justify-center gap-2"
+          className="flex-1 py-2 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium flex items-center justify-center gap-2"
         >
           {isLoading && <Loader2 size={16} className="animate-spin" />}
-          Salvar
+          Gravar
         </button>
       </div>
     </form>
@@ -374,7 +374,7 @@ export const TenantsPage: React.FC = () => {
             setFormError("");
             setModalMode("create");
           }}
-          className="flex items-center gap-2 px-4 py-2.5 bg-brand-600 hover:bg-brand-700 text-white rounded-xl transition text-sm font-medium"
+          className="flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl transition text-sm font-medium"
         >
           <Plus size={16} />
           Novo Cliente

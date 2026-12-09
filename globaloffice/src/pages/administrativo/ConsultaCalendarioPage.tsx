@@ -6,7 +6,7 @@
  */
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { Pencil, Loader2, Search, X, Filter, Printer } from "lucide-react";
+import { Pencil, Loader2, Search, X, Filter, Printer, Eraser } from "lucide-react";
 import { api } from "../../services/api";
 import { useToast } from "../../hooks/useToast";
 import { usePagination } from "../../hooks/usePagination";
@@ -158,7 +158,7 @@ const ConsultaCalendarioPage: React.FC = () => {
             <Filter size={16} /> Filtrar
           </button>
           <button onClick={clearFilters} className={btnSecondaryCls}>
-            <X size={16} /> Apagar filtro
+            <Eraser size={16} /> Apagar filtro
           </button>
           <button onClick={() => window.print()} className={btnSecondaryCls}>
             <Printer size={16} /> Imprimir

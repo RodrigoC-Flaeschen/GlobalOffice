@@ -166,7 +166,7 @@ export default function TaxasPage() {
 
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800 dark:text-white">Taxas</h1>
+          <h1 className="text-xl font-bold text-gray-800 dark:text-white">Taxas</h1>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{items.length} {items.length === 1 ? "registro" : "registros"}</p>
         </div>
         <button onClick={openNew} className={btnPrimaryCls}><Plus size={16} /> Novo</button>
@@ -305,7 +305,7 @@ export default function TaxasPage() {
                 <button type="button" onClick={closeModal} className={btnSecondaryCls}>Cancelar</button>
                 <button type="submit" disabled={saving} className={btnPrimaryCls}>
                   {saving ? <Loader2 size={15} className="animate-spin" /> : null}
-                  {editing ? "Salvar" : "Cadastrar"}
+                  Gravar
                 </button>
               </div>
             </form>

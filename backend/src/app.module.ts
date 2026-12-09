@@ -25,6 +25,8 @@ import { AdministrativoModule } from './modules/administrativo/administrativo.mo
 import { CadastrosModule } from './modules/cadastros/cadastros.module';
 import { FinanceiroModule } from './modules/financeiro/financeiro.module';
 import { TenancyModule } from './common/tenant/tenancy.module';
+import { EstoqueModule } from './modules/estoque/estoque.module';
+import { GestaoCobrancaModule } from './modules/gestao-cobranca/gestao-cobranca.module';
 
 @Module({
   imports: [
@@ -74,6 +76,8 @@ import { TenancyModule } from './common/tenant/tenancy.module';
     AdministrativoModule,
     CadastrosModule,
     FinanceiroModule,
+    EstoqueModule,
+    GestaoCobrancaModule,
   ],
   controllers: [AppController],
   providers: [AppService],

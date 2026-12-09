@@ -310,7 +310,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb;vertical-align:top}tr:nth-child(even
         </div>
         <div className="flex gap-2">
           <button className={btnSecondaryCls} onClick={clearFilters}>
-            <Eraser size={15} /> Limpar filtros
+            <Eraser size={15} /> Apagar Filtros
           </button>
           <button className={btnSecondaryCls} onClick={handleImprimir}>
             <Printer size={15} /> Imprimir
@@ -388,46 +388,12 @@ td{padding:5px 8px;border:1px solid #e5e7eb;vertical-align:top}tr:nth-child(even
               </div>
             )}
           </div>
-          <div className="flex items-end gap-2">
-            <div>
-              <label className={labelCls}>Período de</label>
-              <div className="relative">
-                <DateInput
-                  value={filters.periodoDE}
-                  onChange={e => setFilter("periodoDE", e.target.value)}
-                  placeholder="dd/mm/aaaa"
-                  className={inputCls}
-                />
-                {filters.periodoDE && (
-                  <button
-                    type="button"
-                    onClick={() => setFilter("periodoDE", "")}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                  >
-                    <X size={13} />
-                  </button>
-                )}
-              </div>
-            </div>
-            <div>
-              <label className={labelCls}>Até</label>
-              <div className="relative">
-                <DateInput
-                  value={filters.periodoATE}
-                  onChange={e => setFilter("periodoATE", e.target.value)}
-                  placeholder="dd/mm/aaaa"
-                  className={inputCls}
-                />
-                {filters.periodoATE && (
-                  <button
-                    type="button"
-                    onClick={() => setFilter("periodoATE", "")}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                  >
-                    <X size={13} />
-                  </button>
-                )}
-              </div>
+          <div>
+            <label className={`${labelCls} block mb-2`}>Período</label>
+            <div className="flex items-center gap-2">
+              <DateInput value={filters.periodoDE} onChange={e => setFilter("periodoDE", e.target.value)} />
+              <span className="text-xs text-gray-400">até</span>
+              <DateInput value={filters.periodoATE} onChange={e => setFilter("periodoATE", e.target.value)} />
             </div>
           </div>
         </div>

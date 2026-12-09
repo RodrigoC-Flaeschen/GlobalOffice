@@ -1,217 +1,155 @@
-import { useState, useRef } from "react";
-import { Search, X, FileCode, Upload } from "lucide-react";
-import {
-  inputCls,
-  labelCls,
-  btnPrimaryCls,
-  btnSecondaryCls,
-  thCls,
-  tdCls,
-  trRowCls,
-  tableCardCls,
-} from "../../../styles/form";
+import { useRef, useState } from "react";
+import { X, FileCheck2, Settings2, FileCode, Upload } from "lucide-react";
+import { inputCls, labelCls, btnSecondaryCls } from "../../../styles/form";
 import { useToast } from "../../../hooks/useToast";
 import { Toast } from "../../../components/common/Toast";
 
-interface Importacao {
-  id: number;
-  data: string;
-  arquivo: string;
-  qtdeRegistros: number;
-  status: "sucesso" | "erro";
-}
+const CAMPOS_RPS_NFSE = /rps|nfse|numero|serie|prestador|tomador|competencia|codigoverificacao|dataemissao|cnpj|inscricaomunicipal|razaosocial/i;
+const CAMPOS_ITENS = /item|servico|discriminacao|aliquota|quantidade|codigoservico|valorservicos|descricao|cnae|issretido/i;
+const CAMPOS_FATURA = /fatura|vencimento|parcela|valorliquido|valortotal|desconto|acrescimo|formapagamento/i;
 
-const MOCK_IMPORTACOES: Importacao[] = [
-  { id: 1, data: "2026-07-10", arquivo: "nfse_julho_01.xml", qtdeRegistros: 12, status: "sucesso" },
-  { id: 2, data: "2026-07-18", arquivo: "nfse_julho_02.xml", qtdeRegistros: 8, status: "sucesso" },
-  { id: 3, data: "2026-07-25", arquivo: "nfse_lote_erro.xml", qtdeRegistros: 0, status: "erro" },
-];
+const extrairCampos = (xml: Document): { rps: string[]; itens: string[]; fatura: string[] } => {
+  const rps: string[] = [];
+  const itens: string[] = [];
+  const fatura: string[] = [];
 
-const MOCK_PREVIEW = {
-  numero: "000042",
-  data: "2026-08-04",
-  tomador: "Empresa Exemplo Ltda",
-  valor: 2750.0,
-  iss: 137.5,
-};
-
-const fmtDate = (d: string) =>
-  d ? new Date(d + "T12:00:00").toLocaleDateString("pt-BR") : "—";
-
-const fmtMoney = (v: number | null | undefined) =>
-  v != null
-    ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`
-    : "—";
-
-const statusBadge = (status: Importacao["status"]) => {
-  if (status === "sucesso")
-    return (
-      <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700">
-        Sucesso
-      </span>
-    );
-  return (
-    <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700">
-      Erro
-    </span>
-  );
+  const elementos = Array.from(xml.getElementsByTagName("*"));
+  for (const el of elementos) {
+    if (el.children.length > 0) continue;
+    const texto = el.textContent?.trim();
+    if (!texto) continue;
+    const linha = `${el.tagName}: ${texto}`;
+    if (CAMPOS_ITENS.test(el.tagName)) itens.push(linha);
+    else if (CAMPOS_FATURA.test(el.tagName)) fatura.push(linha);
+    else if (CAMPOS_RPS_NFSE.test(el.tagName)) rps.push(linha);
+    else rps.push(linha);
+  }
+  return { rps, itens, fatura };
 };
 
 export default function ImportacaoXmlPage() {
   const { toast, showToast } = useToast();
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [search, setSearch] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [nomeArquivo, setNomeArquivo] = useState("");
+  const [dadosRps, setDadosRps] = useState("");
+  const [dadosItens, setDadosItens] = useState("");
+  const [dadosFatura, setDadosFatura] = useState("");
+
+  const limparArquivo = () => {
+    setNomeArquivo("");
+    setDadosRps("");
+    setDadosItens("");
+    setDadosFatura("");
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const processarArquivo = (file: File) => {
+    setNomeArquivo(file.name);
+    file
+      .text()
+      .then((texto) => {
+        const xml = new DOMParser().parseFromString(texto, "application/xml");
+        if (xml.querySelector("parsererror")) {
+          showToast("error", "Não foi possível ler o arquivo XML. Verifique se o arquivo é válido.");
+          setDadosRps("");
+          setDadosItens("");
+          setDadosFatura("");
+          return;
+        }
+        const { rps, itens, fatura } = extrairCampos(xml);
+        setDadosRps(rps.join("\n") || "Nenhum dado de RPS/NFSe encontrado no XML.");
+        setDadosItens(itens.join("\n") || "Nenhum item encontrado no XML.");
+        setDadosFatura(fatura.join("\n") || "Nenhum dado de fatura encontrado no XML.");
+      })
+      .catch(() => showToast("error", "Não foi possível ler o arquivo selecionado."));
+  };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0] ?? null;
-    setSelectedFile(file);
+    const file = e.target.files?.[0];
+    if (file) processarArquivo(file);
   };
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
-    const file = e.dataTransfer.files?.[0] ?? null;
-    if (file && file.name.endsWith(".xml")) setSelectedFile(file);
+    const file = e.dataTransfer.files?.[0];
+    if (file && file.name.toLowerCase().endsWith(".xml")) processarArquivo(file);
   };
 
-  const filtered = MOCK_IMPORTACOES.filter((i) => {
-    const q = search.toLowerCase();
-    return (
-      i.arquivo.toLowerCase().includes(q) ||
-      i.status.includes(q) ||
-      fmtDate(i.data).includes(q)
-    );
-  });
+  const exigirArquivo = (acao: () => void) => {
+    if (!nomeArquivo) {
+      showToast("error", "Selecione um arquivo XML primeiro.");
+      return;
+    }
+    acao();
+  };
 
   return (
     <div className="space-y-4">
       {toast && <Toast type={toast.type} msg={toast.msg} />}
 
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold text-gray-800">Importação de XML de NFS-e</h1>
-      </div>
-
-      <div className="bg-white rounded-lg border border-gray-200 p-4 space-y-4">
-        <div
-          className="border-2 border-dashed border-gray-300 rounded-lg p-8 flex flex-col items-center gap-3 cursor-pointer hover:border-blue-400 hover:bg-blue-50 transition-colors"
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={handleDrop}
-          onClick={() => fileInputRef.current?.click()}
-        >
-          <FileCode size={48} className="text-gray-400" />
-          <p className="text-gray-500 text-sm text-center">
-            Arraste o XML aqui ou clique para selecionar
-          </p>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".xml"
-            className="hidden"
-            onChange={handleFileChange}
-          />
-          <button
-            type="button"
-            className={btnSecondaryCls}
-            onClick={(e) => {
-              e.stopPropagation();
-              fileInputRef.current?.click();
-            }}
-          >
-            <Upload size={16} />
-            Escolher arquivo
+        <div>
+          <h1 className="text-xl font-bold text-gray-800 dark:text-white">Importação do XML da NFSe</h1>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Informações da importação</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button className={btnSecondaryCls} onClick={() => exigirArquivo(() => showToast("success", "Funcionalidade em desenvolvimento"))}>
+            <FileCheck2 size={15} /> Gerar DANFE pelo XML
+          </button>
+          <button className={btnSecondaryCls} onClick={() => exigirArquivo(() => showToast("success", "Funcionalidade em desenvolvimento"))}>
+            <Settings2 size={15} /> Importar Configuração Fiscal do XML
           </button>
         </div>
+      </div>
 
-        {selectedFile && (
-          <div className="border border-gray-200 rounded-lg p-4 space-y-3 bg-gray-50">
-            <div className="flex items-center gap-2 mb-2">
-              <FileCode size={18} className="text-blue-500" />
-              <span className="font-medium text-gray-700 text-sm">{selectedFile.name}</span>
+      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4">
+        <label className={labelCls}>Arquivo XML</label>
+        <input ref={fileInputRef} type="file" accept=".xml" className="hidden" onChange={handleFileChange} />
+        {nomeArquivo ? (
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700/50 px-4 py-3">
+            <div className="flex items-center gap-2 min-w-0">
+              <FileCode size={18} className="text-brand-600 shrink-0" />
+              <span className="text-sm font-medium text-gray-700 dark:text-gray-200 truncate">{nomeArquivo}</span>
             </div>
-            <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm">
-              <div>
-                <span className={labelCls}>Número</span>
-                <p className="font-medium">{MOCK_PREVIEW.numero}</p>
-              </div>
-              <div>
-                <span className={labelCls}>Data</span>
-                <p className="font-medium">{fmtDate(MOCK_PREVIEW.data)}</p>
-              </div>
-              <div>
-                <span className={labelCls}>Tomador</span>
-                <p className="font-medium">{MOCK_PREVIEW.tomador}</p>
-              </div>
-              <div>
-                <span className={labelCls}>Valor do Serviço</span>
-                <p className="font-medium">{fmtMoney(MOCK_PREVIEW.valor)}</p>
-              </div>
-              <div>
-                <span className={labelCls}>ISS Retido</span>
-                <p className="font-medium">{fmtMoney(MOCK_PREVIEW.iss)}</p>
-              </div>
-            </div>
-            <div className="flex justify-end pt-2">
-              <button
-                className={btnPrimaryCls}
-                onClick={() => showToast("success", "Funcionalidade em desenvolvimento")}
-              >
-                Importar NFS-e
-              </button>
-            </div>
+            <button className="text-gray-400 hover:text-gray-600 shrink-0" title="Remover arquivo" onClick={limparArquivo}>
+              <X size={16} />
+            </button>
+          </div>
+        ) : (
+          <div
+            className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-xl py-3 flex flex-row items-center justify-center gap-3 cursor-pointer hover:border-brand-400 hover:bg-brand-50 dark:hover:bg-brand-900/10 transition-colors"
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={handleDrop}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <FileCode size={18} className="text-gray-400" />
+            <p className="text-sm text-gray-500 dark:text-gray-400">Arraste o XML aqui ou clique para selecionar</p>
+            <button
+              type="button"
+              className={btnSecondaryCls}
+              onClick={(e) => {
+                e.stopPropagation();
+                fileInputRef.current?.click();
+              }}
+            >
+              <Upload size={15} /> Escolher arquivo
+            </button>
           </div>
         )}
       </div>
 
-      <div className={tableCardCls}>
-        <div className="p-3 border-b border-gray-200 flex items-center justify-between gap-3">
-          <span className="text-sm font-medium text-gray-600">Importações Anteriores</span>
-          <div className="relative w-64">
-            <Search size={16} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input
-              className={`${inputCls} pl-8 pr-8`}
-              placeholder="Buscar importações..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-            {search && (
-              <button
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                onClick={() => setSearch("")}
-              >
-                <X size={14} />
-              </button>
-            )}
-          </div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4">
+          <label className={labelCls}>Dados do RPS / NFSe</label>
+          <textarea readOnly className={`${inputCls} h-72 resize-y font-mono text-xs`} value={dadosRps} />
         </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr>
-                <th className={thCls}>Data</th>
-                <th className={thCls}>Arquivo</th>
-                <th className={thCls}>Qtde Registros</th>
-                <th className={thCls}>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((i) => (
-                <tr key={i.id} className={trRowCls}>
-                  <td className={tdCls}>{fmtDate(i.data)}</td>
-                  <td className={tdCls}>{i.arquivo}</td>
-                  <td className={tdCls}>{i.qtdeRegistros}</td>
-                  <td className={tdCls}>{statusBadge(i.status)}</td>
-                </tr>
-              ))}
-              {filtered.length === 0 && (
-                <tr>
-                  <td colSpan={4} className="text-center py-8 text-gray-400">
-                    Nenhuma importação encontrada.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4">
+          <label className={labelCls}>Dados dos Itens</label>
+          <textarea readOnly className={`${inputCls} h-72 resize-y font-mono text-xs`} value={dadosItens} />
+        </div>
+        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4">
+          <label className={labelCls}>Dados da Fatura</label>
+          <textarea readOnly className={`${inputCls} h-72 resize-y font-mono text-xs`} value={dadosFatura} />
         </div>
       </div>
     </div>

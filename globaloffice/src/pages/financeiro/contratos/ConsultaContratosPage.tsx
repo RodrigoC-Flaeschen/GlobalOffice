@@ -135,12 +135,12 @@ export default function ConsultaContratosPage() {
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4 flex flex-wrap gap-4 items-end">
         {/* Period */}
         <div>
-          <label className={labelCls}>Período De</label>
-          <DateInput value={periodoDE} onChange={(e) => setPeriodoDE(e.target.value)} />
-        </div>
-        <div>
-          <label className={labelCls}>Até</label>
-          <DateInput value={periodoATE} onChange={(e) => setPeriodoATE(e.target.value)} />
+          <label className={`${labelCls} block mb-2`}>Período entre</label>
+          <div className="flex items-center gap-2">
+            <DateInput value={periodoDE} onChange={(e) => setPeriodoDE(e.target.value)} />
+            <span className="text-xs text-gray-400">até</span>
+            <DateInput value={periodoATE} onChange={(e) => setPeriodoATE(e.target.value)} />
+          </div>
         </div>
 
         {/* Status radios */}

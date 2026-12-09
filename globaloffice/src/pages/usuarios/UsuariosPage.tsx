@@ -662,14 +662,14 @@ const UserForm: React.FC<UserFormProps> = ({
         <button
           type="button"
           onClick={onCancel}
-          className="flex-1 py-2.5 border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition text-sm font-medium"
+          className="flex-1 py-2 border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition text-sm font-medium"
         >
           Cancelar
         </button>
         <button
           type="submit"
           disabled={isLoading}
-          className="flex-1 py-2.5 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium flex items-center justify-center gap-2"
+          className="flex-1 py-2 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium flex items-center justify-center gap-2"
         >
           {isLoading && <Loader2 size={16} className="animate-spin" />}
           Gravar Dados
@@ -1012,10 +1012,10 @@ export const UsuariosPage: React.FC = () => {
               setFormError("");
               setModalMode("create");
             }}
-            className="flex items-center gap-2 px-4 py-2.5 bg-brand-600 hover:bg-brand-700 text-white rounded-xl transition text-sm font-medium"
+            className="flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl transition text-sm font-medium"
           >
             <Plus size={16} />
-            Novo Usuário
+            Novo
           </button>
         )}
       </div>
@@ -1286,7 +1286,7 @@ export const UsuariosPage: React.FC = () => {
             <div className="flex justify-end gap-2 p-5 border-t border-gray-100 dark:border-gray-700 shrink-0">
               <button onClick={() => setModulosModalUser(null)} className="px-4 py-2 text-sm rounded-lg border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">Cancelar</button>
               <button onClick={handleSaveModulos} disabled={savingModal} className="px-4 py-2 text-sm rounded-lg bg-brand-600 text-white hover:bg-brand-700 disabled:opacity-60">
-                {savingModal ? "Salvando..." : "Salvar"}
+                {savingModal ? "Gravando..." : "Gravar"}
               </button>
             </div>
           </div>
@@ -1326,7 +1326,7 @@ export const UsuariosPage: React.FC = () => {
             <div className="flex justify-end gap-2 p-5 border-t border-gray-100 dark:border-gray-700 shrink-0">
               <button onClick={() => setCalendarModalUser(null)} className="px-4 py-2 text-sm rounded-lg border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">Cancelar</button>
               <button onClick={handleSaveCalendar} disabled={savingModal} className="px-4 py-2 text-sm rounded-lg bg-brand-600 text-white hover:bg-brand-700 disabled:opacity-60">
-                {savingModal ? "Salvando..." : "Salvar"}
+                {savingModal ? "Gravando..." : "Gravar"}
               </button>
             </div>
           </div>
@@ -1428,7 +1428,7 @@ export const UsuariosPage: React.FC = () => {
             <div className="flex justify-end gap-2 p-5 border-t border-gray-100 dark:border-gray-700 shrink-0">
               <button onClick={() => setAtalhoModalUser(null)} className="px-4 py-2 text-sm rounded-lg border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">Cancelar</button>
               <button onClick={handleSaveAtalhos} disabled={savingModal} className="px-4 py-2 text-sm rounded-lg bg-brand-600 text-white hover:bg-brand-700 disabled:opacity-60">
-                {savingModal ? "Salvando..." : "Salvar"}
+                {savingModal ? "Gravando..." : "Gravar"}
               </button>
             </div>
           </div>

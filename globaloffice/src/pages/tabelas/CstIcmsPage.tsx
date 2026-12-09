@@ -110,7 +110,7 @@ const CstIcmsPage: React.FC = () => {
       />
 
       <div className="mb-5">
-        <h1 className="text-2xl font-bold text-gray-800 dark:text-white">CST ICMS</h1>
+        <h1 className="text-xl font-bold text-gray-800 dark:text-white">CST ICMS</h1>
         <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
           {items.length} {items.length === 1 ? "registro" : "registros"} cadastrados
         </p>
@@ -138,7 +138,7 @@ const CstIcmsPage: React.FC = () => {
           <button type="submit" disabled={saving || !codigo.trim() || !descricao.trim()}
             className="flex items-center gap-1.5 px-3 py-1.5 bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white rounded-lg transition text-xs font-medium whitespace-nowrap">
             {saving ? <Loader2 size={13} className="animate-spin" /> : isEditing ? <Check size={13} /> : <Plus size={13} />}
-            {isEditing ? "Salvar" : "Adicionar"}
+            {isEditing ? "Gravar" : "Adicionar"}
           </button>
           {isEditing && (
             <button type="button" onClick={cancelEdit}

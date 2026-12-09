@@ -44,6 +44,15 @@ export class IndicesCorrecaoService {
     }
   }
 
+  async listarTipos(): Promise<string[]> {
+    const linhas = await this.repo
+      .createQueryBuilder('i')
+      .select('DISTINCT i.indice', 'indice')
+      .orderBy('i.indice', 'ASC')
+      .getRawMany<{ indice: string }>();
+    return linhas.map((l) => l.indice);
+  }
+
   async findAll(indice: string, periodo?: string, variacao?: string): Promise<IndiceCorrecaoEntity[]> {
     const qb = this.repo.createQueryBuilder('i')
       .where('i.indice = :indice', { indice: indice.toUpperCase() })

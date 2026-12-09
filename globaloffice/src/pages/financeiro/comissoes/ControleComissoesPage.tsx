@@ -1,123 +1,128 @@
-import { useState, useMemo } from "react";
-import { Search, X } from "lucide-react";
+import { useState, useMemo, useEffect, useRef } from "react";
+import { Eye, Search, X } from "lucide-react";
 import {
+  inputCls,
+  labelCls,
   thCls,
   tdCls,
   trRowCls,
   tableCardCls,
-  btnPrimaryCls,
+  iconBtnCls,
+  thIdCls,
+  tdIdCls,
+  thAcoesCls,
+  tdAcoesCls,
   searchInputCls,
+  fmtDate,
 } from "../../../styles/form";
+import { api } from "../../../services/api";
 import { useToast } from "../../../hooks/useToast";
 import { Toast } from "../../../components/common/Toast";
+import { IdBadge } from "../../../components/common/IdBadge";
 
 interface Comissao {
   id: number;
-  colaborador: string;
-  valor: number;
-  vencimento: string;
+  vendedor: string;
+  dataVenda: string;
+  numeroDocumento: string;
+  cliente: string;
+  valorVenda: number;
+  valorComissao: number;
+  dataRegistro: string;
+  dataQuitacao: string | null;
   status: "pendente" | "pago";
 }
 
-const MOCK_COMISSOES: Comissao[] = [
-  { id: 1, colaborador: "Ana Paula Souza", valor: 625.0, vencimento: "2026-08-10", status: "pendente" },
-  { id: 2, colaborador: "Carlos Eduardo Lima", valor: 332.0, vencimento: "2026-08-10", status: "pendente" },
-  { id: 3, colaborador: "Fernanda Oliveira", valor: 750.0, vencimento: "2026-08-15", status: "pendente" },
-  { id: 4, colaborador: "Ricardo Mendes", valor: 480.0, vencimento: "2026-08-15", status: "pendente" },
-];
+const MOCK_COMISSOES: Comissao[] = [];
+
+const maskMesAno = (v: string): string => {
+  const d = v.replace(/\D/g, "").slice(0, 6);
+  if (d.length <= 2) return d;
+  return `${d.slice(0, 2)}/${d.slice(2)}`;
+};
 
 const fmtCurrency = (v: number) =>
   `R$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`;
 
-const fmtDate = (d: string) =>
-  new Date(d + "T12:00:00").toLocaleDateString("pt-BR");
-
-function StatusBadge({ status }: { status: "pendente" | "pago" }) {
-  if (status === "pago")
-    return (
-      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400">
-        Pago
-      </span>
-    );
-  return (
-    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400">
-      Pendente
-    </span>
-  );
-}
-
 export default function ControleComissoesPage() {
-  const [items, setItems] = useState<Comissao[]>(MOCK_COMISSOES);
-  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [items] = useState<Comissao[]>(MOCK_COMISSOES);
+  const [vendedor, setVendedor] = useState("");
+  const [periodo, setPeriodo] = useState("");
   const [busca, setBusca] = useState("");
 
   const { toast, showToast } = useToast();
 
+  // Autocomplete Vendedor — mesma função da tela Consulta de Comissões:
+  // busca em Pessoas/Clientes os registros marcados como vendedor
+  const [vendedorSugestoes, setVendedorSugestoes] = useState<{ id: number; nome: string }[]>([]);
+  const [vendedorDropdown, setVendedorDropdown] = useState(false);
+  const vendedorRef = useRef<HTMLDivElement>(null);
+  const skipVendedorSearchRef = useRef(false);
+
+  useEffect(() => {
+    if (skipVendedorSearchRef.current) { skipVendedorSearchRef.current = false; return; }
+    const q = vendedor.trim();
+    if (q.length < 2) { setVendedorSugestoes([]); setVendedorDropdown(false); return; }
+    const timer = setTimeout(async () => {
+      try {
+        const res = await api.get("/v1/pessoas", { params: { nome: q, limit: 10, tipoVendedor: 'true' } });
+        const lista = Array.isArray(res.data) ? res.data : (res.data?.data ?? []);
+        setVendedorSugestoes(lista.map((p: any) => ({ id: p.id, nome: p.nome })));
+        setVendedorDropdown(true);
+      } catch { setVendedorSugestoes([]); }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [vendedor]);
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (vendedorRef.current && !vendedorRef.current.contains(e.target as Node)) {
+        setVendedorDropdown(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+
   const filtered = useMemo(() => {
-    if (!busca.trim()) return items;
-    const q = busca.toLowerCase();
-    return items.filter(
-      (c) =>
-        c.colaborador.toLowerCase().includes(q) ||
-        c.status.toLowerCase().includes(q) ||
-        String(c.id).includes(q),
-    );
-  }, [items, busca]);
+    let data = items;
+    if (vendedor.trim()) {
+      const q = vendedor.toLowerCase();
+      data = data.filter((c) => c.vendedor.toLowerCase().includes(q));
+    }
+    if (periodo.length === 7) {
+      const [mm, aaaa] = periodo.split("/");
+      const chave = `${aaaa}-${mm}`;
+      data = data.filter((c) => c.dataVenda.slice(0, 7) === chave);
+    }
+    if (busca.trim()) {
+      const q = busca.toLowerCase();
+      data = data.filter(
+        (c) =>
+          c.vendedor.toLowerCase().includes(q) ||
+          c.cliente.toLowerCase().includes(q) ||
+          c.numeroDocumento.toLowerCase().includes(q) ||
+          String(c.id).includes(q),
+      );
+    }
+    return data;
+  }, [items, vendedor, periodo, busca]);
 
   const totalPendente = useMemo(
-    () => items.filter((c) => c.status === "pendente").reduce((acc, c) => acc + c.valor, 0),
+    () => items.filter((c) => c.status === "pendente").reduce((acc, c) => acc + c.valorComissao, 0),
     [items],
   );
 
   const totalPagoMes = useMemo(
-    () => items.filter((c) => c.status === "pago").reduce((acc, c) => acc + c.valor, 0),
+    () => items.filter((c) => c.status === "pago").reduce((acc, c) => acc + c.valorComissao, 0),
     [items],
   );
-
-  const toggleSelect = (id: number) => {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
-  const toggleAll = () => {
-    const pendentesIds = filtered
-      .filter((c) => c.status === "pendente")
-      .map((c) => c.id);
-    if (pendentesIds.every((id) => selected.has(id))) {
-      setSelected(new Set());
-    } else {
-      setSelected(new Set(pendentesIds));
-    }
-  };
-
-  const handleMarcarPago = () => {
-    setItems((prev) =>
-      prev.map((c) => (selected.has(c.id) ? { ...c, status: "pago" } : c)),
-    );
-    setSelected(new Set());
-    showToast("success", "Funcionalidade em desenvolvimento");
-  };
-
-  const hasSelected = selected.size > 0;
 
   return (
     <div className="space-y-4">
       {toast && <Toast type={toast.type} msg={toast.msg} />}
 
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-800 dark:text-white">Controle de Comissões</h1>
-        <button
-          className={btnPrimaryCls}
-          disabled={!hasSelected}
-          onClick={handleMarcarPago}
-        >
-          Marcar como Pago
-        </button>
-      </div>
+      <h1 className="text-xl font-bold text-gray-800 dark:text-white">Controle de Comissões</h1>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm p-4">
@@ -138,77 +143,110 @@ export default function ControleComissoesPage() {
         </div>
       </div>
 
-      <div className={tableCardCls}>
-        <div className="p-4 pb-0">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
+      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div ref={vendedorRef} className="relative">
+            <label className={labelCls}>Vendedor</label>
             <input
               type="text"
-              placeholder="Buscar por colaborador, status..."
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-              className={searchInputCls}
+              className={inputCls}
+              placeholder="Nome do vendedor"
+              value={vendedor}
+              onChange={(e) => { setVendedor(e.target.value); setVendedorDropdown(true); }}
+              onFocus={() => vendedorSugestoes.length > 0 && setVendedorDropdown(true)}
+              autoComplete="off"
             />
-            {busca && (
-              <button
-                onClick={() => setBusca("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-              >
-                <X className="w-4 h-4" />
-              </button>
+            {vendedorDropdown && vendedorSugestoes.length > 0 && (
+              <ul className="absolute z-50 top-full left-0 right-0 mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-lg shadow-lg max-h-48 overflow-y-auto text-xs">
+                {vendedorSugestoes.map((v) => (
+                  <li
+                    key={v.id}
+                    className="px-3 py-2 cursor-pointer hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:text-brand-600 dark:hover:text-brand-400 text-gray-700 dark:text-gray-300"
+                    onMouseDown={() => { skipVendedorSearchRef.current = true; setVendedor(v.nome); setVendedorSugestoes([]); setVendedorDropdown(false); }}
+                  >
+                    {v.nome}
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
+          <div>
+            <label className={labelCls}>Período</label>
+            <input
+              type="text"
+              inputMode="numeric"
+              placeholder="MM/AAAA"
+              className={inputCls.replace("w-full", "w-24")}
+              value={periodo}
+              onChange={(e) => setPeriodo(maskMesAno(e.target.value))}
+            />
+          </div>
         </div>
+      </div>
 
-        <div className="overflow-x-auto mt-3">
+      <div className="relative">
+        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+        <input
+          type="text"
+          placeholder="Buscar por vendedor, cliente, nº documento..."
+          value={busca}
+          onChange={(e) => setBusca(e.target.value)}
+          className={searchInputCls}
+        />
+        {busca && (
+          <button
+            onClick={() => setBusca("")}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+          >
+            <X size={13} />
+          </button>
+        )}
+      </div>
+
+      <div className={tableCardCls}>
+        <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="border-b border-gray-100 dark:border-gray-700">
               <tr>
-                <th className={thCls} style={{ width: 40 }}>
-                  <input
-                    type="checkbox"
-                    checked={
-                      filtered.filter((c) => c.status === "pendente").length > 0 &&
-                      filtered
-                        .filter((c) => c.status === "pendente")
-                        .every((c) => selected.has(c.id))
-                    }
-                    onChange={toggleAll}
-                    className="cursor-pointer w-4 h-4"
-                  />
-                </th>
-                <th className={thCls}>ID</th>
-                <th className={thCls}>Colaborador</th>
-                <th className={thCls}>Valor</th>
-                <th className={thCls}>Vencimento</th>
-                <th className={thCls}>Status</th>
+                <th className={thCls}>Vendedor</th>
+                <th className={thCls}>Data Venda</th>
+                <th className={thCls}>Nº Documento</th>
+                <th className={thCls}>Cliente</th>
+                <th className={thCls}>Valor da Venda</th>
+                <th className={thCls}>Valor Comissão</th>
+                <th className={thCls}>Data Registro</th>
+                <th className={thCls}>Data Quitação</th>
+                <th className={thIdCls}>Id</th>
+                <th className={thAcoesCls}>Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50 dark:divide-gray-700">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="text-center py-8 text-gray-400">
+                  <td colSpan={10} className="text-center py-8 text-gray-400">
                     Nenhuma comissão encontrada.
                   </td>
                 </tr>
               ) : (
                 filtered.map((c) => (
                   <tr key={c.id} className={trRowCls}>
-                    <td className={tdCls}>
-                      <input
-                        type="checkbox"
-                        checked={selected.has(c.id)}
-                        disabled={c.status === "pago"}
-                        onChange={() => toggleSelect(c.id)}
-                        className="cursor-pointer w-4 h-4 disabled:cursor-not-allowed disabled:opacity-40"
-                      />
-                    </td>
-                    <td className={tdCls}>{c.id}</td>
-                    <td className={tdCls}>{c.colaborador}</td>
-                    <td className={tdCls}>{fmtCurrency(c.valor)}</td>
-                    <td className={tdCls}>{fmtDate(c.vencimento)}</td>
-                    <td className={tdCls}>
-                      <StatusBadge status={c.status} />
+                    <td className={tdCls}>{c.vendedor}</td>
+                    <td className={tdCls}>{fmtDate(c.dataVenda)}</td>
+                    <td className={tdCls}>{c.numeroDocumento || "—"}</td>
+                    <td className={tdCls}>{c.cliente}</td>
+                    <td className={tdCls}>{fmtCurrency(c.valorVenda)}</td>
+                    <td className={tdCls}>{fmtCurrency(c.valorComissao)}</td>
+                    <td className={tdCls}>{fmtDate(c.dataRegistro)}</td>
+                    <td className={tdCls}>{c.dataQuitacao ? fmtDate(c.dataQuitacao) : "—"}</td>
+                    <td className={tdIdCls}><IdBadge id={c.id} /></td>
+                    <td className={tdAcoesCls}>
+                      <button
+                        className={iconBtnCls}
+                        title="Visualizar"
+                        onClick={() => showToast("success", "Funcionalidade em desenvolvimento")}
+                      >
+                        <Eye className="w-4 h-4" />
+                      </button>
                     </td>
                   </tr>
                 ))

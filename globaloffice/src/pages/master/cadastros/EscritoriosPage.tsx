@@ -272,7 +272,7 @@ const EscritoriosPage: React.FC = () => {
             onClick={empresaSelecionada ? openCreate : () => showToast("error", "Selecione uma empresa antes de cadastrar um escritório.")}
             disabled={!empresaSelecionada}
             title={!empresaSelecionada ? "Selecione uma empresa primeiro" : undefined}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition text-sm font-medium ${empresaSelecionada ? "bg-brand-600 hover:bg-brand-700 text-white cursor-pointer" : "bg-gray-300 dark:bg-gray-700 text-gray-400 dark:text-gray-500 cursor-not-allowed"}`}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl transition text-sm font-medium ${empresaSelecionada ? "bg-brand-600 hover:bg-brand-700 text-white cursor-pointer" : "bg-gray-300 dark:bg-gray-700 text-gray-400 dark:text-gray-500 cursor-not-allowed"}`}
           >
             <Plus size={16} />
             Novo
@@ -487,12 +487,12 @@ const EscritoriosPage: React.FC = () => {
                 </div>
               </div>
               <div className="flex gap-3 pt-2">
-                <button type="button" onClick={closeModal} className="flex-1 py-2.5 border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition text-sm font-medium">
+                <button type="button" onClick={closeModal} className="flex-1 py-2 border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition text-sm font-medium">
                   Cancelar
                 </button>
-                <button type="submit" disabled={saving} className="flex-1 py-2.5 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium flex items-center justify-center gap-2">
+                <button type="submit" disabled={saving} className="flex-1 py-2 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium flex items-center justify-center gap-2">
                   {saving && <Loader2 size={16} className="animate-spin" />}
-                  Salvar
+                  Gravar
                 </button>
               </div>
             </form>

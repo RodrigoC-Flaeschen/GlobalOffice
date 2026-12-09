@@ -29,7 +29,7 @@ Cadastros/Tabelas comuns, WhatsApp, IA e robôs de captura.
    O menu (`me/menu`) precisa refletir os mesmos módulos que a API libera.
 3. **Migrations** novas em `backend/src/database/migrations`, sempre com `down`. Tabela nova com
    `tenant_id` precisa de `NOT NULL`, FK para `tenants`, índice e policy de RLS (ver migrations
-   077 e 078 e `src/database/tenant-tables.ts`).
+   134 e 135 e `src/database/tenant-tables.ts`).
 4. **Testes acompanham a mudança.** Regra de negócio → teste unitário; regra de acesso/tenant →
    teste de integração (`backend/test/*.e2e-spec.ts`); fluxo de tela → teste Playwright em `e2e/tests`.
    Veja `docs/TESTES.md`.

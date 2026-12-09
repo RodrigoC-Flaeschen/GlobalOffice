@@ -43,7 +43,7 @@ function formatDoc(digits: string): string {
   return digits;
 }
 
-export class EnforceTenantIsolation1737000000077 implements MigrationInterface {
+export class EnforceTenantIsolation1737000000134 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
     // ── 1. Tenant da Qualidata ──────────────────────────────────────────────────
     let [master] = await queryRunner.query(

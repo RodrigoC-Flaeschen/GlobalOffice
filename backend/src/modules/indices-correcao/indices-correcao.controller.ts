@@ -13,6 +13,12 @@ import { RequireMaster } from '../auth/decorators/require-master.decorator';
 export class IndicesCorrecaoController {
   constructor(private readonly service: IndicesCorrecaoService) {}
 
+  @Get('tipos')
+  @ApiOperation({ summary: 'Listar os tipos de índice disponíveis (INPC, IGPM, IPCA...)' })
+  listarTipos() {
+    return this.service.listarTipos();
+  }
+
   @Get()
   @ApiOperation({ summary: 'Listar índices de correção com filtros' })
   findAll(

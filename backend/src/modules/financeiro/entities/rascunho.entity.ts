@@ -35,6 +35,18 @@ export class RascunhoEntity {
   @Column({ name: 'centro_custo_id', type: 'int', nullable: true })
   centroCustoId: number | null;
 
+  @Column({ name: 'favorecido_id', type: 'int', nullable: true })
+  favorecidoId: number | null;
+
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  processo: string | null;
+
+  @Column({ name: 'data_vencimento', type: 'date', nullable: true })
+  dataVencimento: string | null;
+
+  @Column({ name: 'data_fechamento', type: 'date', nullable: true })
+  dataFechamento: string | null;
+
   @Column({ name: 'valor_total', type: 'decimal', precision: 15, scale: 2, default: 0 })
   valorTotal: number;
 
