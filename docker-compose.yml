@@ -32,6 +32,8 @@ services:
       interval: 3s
       timeout: 3s
       retries: 30
+    # Volta sozinho quando o Docker inicia (ex.: depois de reiniciar o computador).
+    restart: unless-stopped
 
   # Roda uma vez a cada "up": migrations + usuário do RLS + dados de teste.
   migrate:
