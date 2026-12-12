@@ -12,6 +12,7 @@ import { ScrollToTop } from "./components/common/ScrollToTop";
 // GlobalOffice pages
 import LoginPage from "./pages/auth/LoginPage";
 import ResetPasswordPage from "./pages/auth/ResetPasswordPage";
+import TrocarSenhaPage from "./pages/auth/TrocarSenhaPage";
 import DashboardPage from "./pages/inicio/DashboardPage";
 import UsuariosPage from "./pages/usuarios/UsuariosPage";
 import PerfisPage from "./pages/usuarios/PerfisPage";
@@ -223,6 +224,7 @@ export default function App() {
           {/* Public routes */}
           <Route path="/login" element={<LoginPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/trocar-senha" element={<TrocarSenhaPage />} />
 
           {/* Protected routes inside AppLayout */}
           <Route

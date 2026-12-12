@@ -60,6 +60,7 @@ export class TenantsService {
       tipo: UserType.GERENTE,
       isController: true,
       isActive: true,
+      trocarSenha: true,
     });
     await TenantContext.runInTenant(saved.id, () => this.userRepo.save(gerenteUser));
 

@@ -21,6 +21,7 @@ interface SmtpConfig {
   usuario: string;
   senha: string;
   copiaAutomatica: boolean;
+  ignorarCertificado: boolean;
 }
 
 const emptyConfig: SmtpConfig = {
@@ -31,6 +32,7 @@ const emptyConfig: SmtpConfig = {
   usuario: "",
   senha: "",
   copiaAutomatica: false,
+  ignorarCertificado: false,
 };
 
 const SmtpPage: React.FC = () => {
@@ -95,6 +97,7 @@ const SmtpPage: React.FC = () => {
         senha: config.senha,
         remetente: config.remetente,
         nomePadrao: config.nomePadrao,
+        ignorarCertificado: config.ignorarCertificado,
       });
       const msg = res.data?.data?.message ?? res.data?.message ?? 'E-mail de teste enviado!';
       showToast('success', msg);
@@ -303,6 +306,26 @@ const SmtpPage: React.FC = () => {
             Cópia automática para remetente
           </span>
         </label>
+
+        <div>
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={config.ignorarCertificado}
+              onChange={(e) =>
+                setConfig((prev) => ({ ...prev, ignorarCertificado: e.target.checked }))
+              }
+              aria-describedby="smtp-certificado-ajuda"
+              className="w-4 h-4 text-brand-600 rounded focus:ring-brand-500"
+            />
+            <span className="text-sm text-gray-700 dark:text-gray-300">
+              Aceitar certificado não confirmado (não recomendado)
+            </span>
+          </label>
+          <p id="smtp-certificado-ajuda" className="mt-1 ml-6 text-xs text-gray-500 dark:text-gray-400">
+            Marque só se o teste falhar por causa do certificado do servidor (servidor próprio ou certificado vencido).
+          </p>
+        </div>
 
         <div className="flex flex-wrap gap-3 pt-2">
           <button

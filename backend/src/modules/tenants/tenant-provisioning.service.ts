@@ -150,6 +150,7 @@ export class TenantProvisioningService {
         tipo: UserType.GERENTE,
         isController: true,
         isActive: true,
+        trocarSenha: true,
       }),
     );
   }

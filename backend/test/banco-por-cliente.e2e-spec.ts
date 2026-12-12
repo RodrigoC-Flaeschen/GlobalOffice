@@ -48,15 +48,17 @@ d('Um banco de dados para cada cliente (e2e)', () => {
   let tokenB: string;
 
   const api = () => request(app.getHttpServer());
-  const login = async (cnpj: string) => {
+  /** Faz login e devolve o token de acesso e o de renovação (que vem só no cookie). */
+  const login = async (cnpj: string, user = 'gerente', senha = SENHA) => {
     const res = await api()
       .post('/api/v1/auth/login')
-      .send({ cnpj, login: 'gerente', password: SENHA })
+      .send({ cnpj, login: user, password: senha })
       .expect(200);
-    return (res.body.data ?? res.body) as {
-      accessToken: string;
-      refreshToken: string;
-    };
+    const body = (res.body.data ?? res.body) as Record<string, any>;
+    const cookies = ([] as string[]).concat(res.headers['set-cookie'] ?? []);
+    const cookie = cookies.find((c) => c.startsWith('go_sessao=')) ?? '';
+    const refreshToken = decodeURIComponent(cookie.split(';')[0].slice('go_sessao='.length));
+    return { ...body, accessToken: body.accessToken as string, refreshToken, cookie, body };
   };
   const dbOf = async (tenantId: string) => {
     const c = new Client({ ...creds(), database: tenantDatabaseName(tenantId) });
@@ -94,6 +96,11 @@ d('Um banco de dados para cada cliente (e2e)', () => {
       return t.id as string;
     };
     tenantA = await novoTenant('E2E Banco A', docA, ['financeiro']);
+    // Usuário ainda com a senha inicial: precisa trocar no primeiro acesso.
+    await central.query(
+      `INSERT INTO users (tenant_id, nome, login, senha_hash, tipo, is_active, is_controller) VALUES ($1, 'Novato', 'novato', $2, 'gerente', true, true)`,
+      [tenantA, await bcrypt.hash('123456', 10)],
+    );
     tenantB = await novoTenant('E2E Banco B', docB, ['administrativo']);
 
     // Clientes antigos: mesmo caminho do comando dist/scripts/bancos-clientes.js
@@ -205,18 +212,67 @@ d('Um banco de dados para cada cliente (e2e)', () => {
   });
 
   it('a renovação de sessão encontra o token no banco do cliente', async () => {
-    const { refreshToken } = await login(docA);
+    const { refreshToken, cookie, body } = await login(docA);
     expect(refreshToken.startsWith(`${tenantA}.`)).toBe(true);
+    // Sessão em cookie protegido: o token de renovação não vem no corpo.
+    expect(body).not.toHaveProperty('refreshToken');
+    expect(cookie).toMatch(/HttpOnly/i);
+    expect(cookie).toMatch(/SameSite=Strict/i);
+    await api()
+      .post('/api/v1/auth/refresh')
+      .set('Cookie', cookie.split(';')[0])
+      .send({})
+      .expect((res) => expect([200, 201]).toContain(res.status));
     await api()
       .post('/api/v1/auth/refresh')
       .send({ refreshToken })
       .expect((res) => expect([200, 201]).toContain(res.status));
+
+    // No banco fica só a impressão digital do token, nunca o token.
+    const a = await dbOf(tenantA);
+    try {
+      const rows = (await a.query(`SELECT token FROM refresh_tokens`)).rows as { token: string }[];
+      expect(rows.length).toBeGreaterThan(0);
+      expect(rows.some((r) => r.token === refreshToken)).toBe(false);
+      expect(rows.every((r) => /^[0-9a-f]{64}$/.test(r.token))).toBe(true);
+    } finally {
+      await a.end();
+    }
     // O mesmo segredo com o prefixo de outro cliente não vale.
     const trocado = refreshToken.replace(tenantA, tenantB);
     await api()
       .post('/api/v1/auth/refresh')
       .send({ refreshToken: trocado })
       .expect(401);
+  });
+
+  it('senha inicial: obriga a troca antes de usar o sistema', async () => {
+    const primeiro = await login(docA, 'novato', '123456');
+    expect(primeiro.body.user.trocarSenha).toBe(true);
+    const auth = { Authorization: `Bearer ${primeiro.accessToken}` };
+
+    // Até trocar, o sistema fica bloqueado; "me" continua liberado.
+    await api().get('/api/v1/financeiro/receitas').set(auth).expect(403);
+    await api().get('/api/v1/auth/me').set(auth).expect(200);
+
+    // Senha fraca ou senha atual errada: recusa.
+    await api().post('/api/v1/auth/trocar-senha').set(auth)
+      .send({ senhaAtual: '123456', novaSenha: 'curta1' }).expect(400);
+    await api().post('/api/v1/auth/trocar-senha').set(auth)
+      .send({ senhaAtual: 'errada', novaSenha: 'NovaSenha2026' }).expect(400);
+
+    const troca = await api().post('/api/v1/auth/trocar-senha').set(auth)
+      .send({ senhaAtual: '123456', novaSenha: 'NovaSenha2026' }).expect(200);
+    const nova = troca.body.data ?? troca.body;
+    expect(nova.user.trocarSenha).toBe(false);
+    expect(nova).not.toHaveProperty('refreshToken');
+    await api().get('/api/v1/financeiro/receitas')
+      .set('Authorization', `Bearer ${nova.accessToken}`)
+      .expect((res) => expect(res.status).not.toBe(403));
+
+    // Entrar de novo com a senha nova não pede troca.
+    const depois = await login(docA, 'novato', 'NovaSenha2026');
+    expect(depois.body.user.trocarSenha).toBe(false);
   });
 
   it('cadastro de cliente novo cria o banco dele, vazio e só com o próprio cadastro', async () => {

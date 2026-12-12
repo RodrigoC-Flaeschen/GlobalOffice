@@ -21,6 +21,9 @@ import { TwoFaOtpEntity } from './entities/two-fa-otp.entity';
 import { LoginDto } from './dto/login.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { AuthResetPasswordDto } from './dto/reset-password.dto';
+import { TrocarSenhaDto } from './dto/trocar-senha.dto';
+import { SENHA_INICIAL, problemaNaSenha } from './dto/senha.rules';
+import { REFRESH_DIAS } from './session-cookie';
 import { JwtPayload } from './interfaces/jwt-payload.interface';
 import { UserEntity } from '../users/entities/user.entity';
 import { TenantEntity, TenantStatus } from '../tenants/entities/tenant.entity';
@@ -31,6 +34,7 @@ import { EmailService } from './email.service';
 import {
   MASTER_CNPJ,
   TenantContext,
+  hashToken,
   runForToken,
   withTenantPrefix,
 } from 'src/common/tenant';
@@ -39,7 +43,11 @@ import {
  * Banco por cliente: o cadastro do cliente (tenants) e os módulos contratados ficam no
  * banco central; o usuário, os tokens de sessão e o 2FA ficam no banco do cliente.
  * Os tokens opacos levam o cliente no começo (withTenantPrefix) para o sistema saber em
- * qual banco procurá-los.
+ * qual banco procurá-los. No banco fica só a impressão digital do token (hashToken).
+ *
+ * Troca de senha obrigatória: quem entra com a senha inicial (123456) ou tem
+ * users.trocar_senha ligado recebe trocarSenha=true no token de acesso, e o
+ * TrocaSenhaGuard só deixa usar a troca de senha, o "me" e o sair até a troca ser feita.
  */
 
 
@@ -163,6 +171,12 @@ export class AuthService {
       }
     }
 
+    // Senha inicial: obriga a troca no primeiro acesso.
+    if (!user.trocarSenha && dto.password === SENHA_INICIAL) {
+      await this.userRepo.update(user.id, { trocarSenha: true } as any);
+      user.trocarSenha = true;
+    }
+
     // 2FA check — only for non-master users that have a tenantId and an email
     if (!isMasterTenant && user.tenantId && user.email) {
       if (tenant.autenticacao2FA) {
@@ -171,7 +185,7 @@ export class AuthService {
         const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
         await this.twoFaOtpRepo.save(
-          this.twoFaOtpRepo.create({ userId: user.id, token, code, expiresAt }),
+          this.twoFaOtpRepo.create({ userId: user.id, token: hashToken(token), code, expiresAt }),
         );
 
         await this.emailService.send({
@@ -206,6 +220,12 @@ export class AuthService {
       modules = await this.activeModules(tenant.id);
     }
 
+    return this.issueSession(user, isMasterTenant, modules);
+  }
+
+  /** Gera o token de acesso e o de renovação (guardado só como impressão digital). */
+  private async issueSession(user: UserEntity, isMasterTenant: boolean, modules: string[]) {
+    const trocarSenha = !!user.trocarSenha;
     const payload: JwtPayload = {
       sub: user.id,
       nome: user.nome,
@@ -217,6 +237,7 @@ export class AuthService {
       isController: user.isController,
       editarAtendimentoFinanceiro: user.editarAtendimentoFinanceiro ?? false,
       editarAtendimento: user.editarAtendimento ?? false,
+      ...(trocarSenha ? { trocarSenha: true } : {}),
     };
 
     const accessToken = this.jwtService.sign(payload);
@@ -226,10 +247,10 @@ export class AuthService {
     );
 
     const expiresAt = new Date();
-    expiresAt.setDate(expiresAt.getDate() + 30);
+    expiresAt.setDate(expiresAt.getDate() + REFRESH_DIAS);
 
     await this.refreshTokenRepo.save(
-      this.refreshTokenRepo.create({ userId: user.id, token: refreshToken, expiresAt }),
+      this.refreshTokenRepo.create({ userId: user.id, token: hashToken(refreshToken), expiresAt }),
     );
 
     return {
@@ -242,11 +263,12 @@ export class AuthService {
         isMasterTenant,
         tenantId: user.tenantId,
         isController: user.isController,
-      editarAtendimentoFinanceiro: user.editarAtendimentoFinanceiro ?? false,
-      editarAtendimento: user.editarAtendimento ?? false,
+        editarAtendimentoFinanceiro: user.editarAtendimentoFinanceiro ?? false,
+        editarAtendimento: user.editarAtendimento ?? false,
         modules,
         horarioAcesso: user.horarioAcesso ?? null,
         atalhos: (user.atalhos as string[] | null) ?? [],
+        trocarSenha,
       },
     };
   }
@@ -258,7 +280,7 @@ export class AuthService {
   }
 
   private async verify2FAInTenant(twoFAToken: string, code: string) {
-    const otpRecord = await this.twoFaOtpRepo.findOne({ where: { token: twoFAToken } });
+    const otpRecord = await this.twoFaOtpRepo.findOne({ where: { token: hashToken(twoFAToken) } });
 
     if (!otpRecord) {
       throw new UnauthorizedException('Token 2FA inválido');
@@ -287,48 +309,7 @@ export class AuthService {
       modules = await this.activeModules(user.tenantId);
     }
 
-    const payload: JwtPayload = {
-      sub: user.id,
-      nome: user.nome,
-      tenantId: user.tenantId ?? null,
-      userType: user.tipo as 'gerente' | 'operador',
-      isMasterTenant,
-      perfilId: user.perfilId ?? null,
-      modules,
-      isController: user.isController,
-      editarAtendimentoFinanceiro: user.editarAtendimentoFinanceiro ?? false,
-      editarAtendimento: user.editarAtendimento ?? false,
-    };
-
-    const accessToken = this.jwtService.sign(payload);
-    const refreshToken = withTenantPrefix(
-      user.tenantId,
-      randomBytes(64).toString('hex'),
-    );
-    const expiresAt = new Date();
-    expiresAt.setDate(expiresAt.getDate() + 30);
-
-    await this.refreshTokenRepo.save(
-      this.refreshTokenRepo.create({ userId: user.id, token: refreshToken, expiresAt }),
-    );
-
-    return {
-      accessToken,
-      refreshToken,
-      user: {
-        id: user.id,
-        name: user.nome,
-        userType: user.tipo,
-        isMasterTenant,
-        tenantId: user.tenantId,
-        isController: user.isController,
-      editarAtendimentoFinanceiro: user.editarAtendimentoFinanceiro ?? false,
-      editarAtendimento: user.editarAtendimento ?? false,
-        modules,
-        horarioAcesso: user.horarioAcesso ?? null,
-        atalhos: (user.atalhos as string[] | null) ?? [],
-      },
-    };
+    return this.issueSession(user, isMasterTenant, modules);
   }
 
   async forgotPassword(dto: ForgotPasswordDto): Promise<void> {
@@ -356,7 +337,7 @@ export class AuthService {
         if (!found || !found.email) return null;
         const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000);
         await this.passwordResetTokenRepo.save(
-          this.passwordResetTokenRepo.create({ userId: found.id, token, expiresAt }),
+          this.passwordResetTokenRepo.create({ userId: found.id, token: hashToken(token), expiresAt }),
         );
         return found;
       });
@@ -378,8 +359,11 @@ export class AuthService {
   private async resetPasswordInTenant(
     dto: AuthResetPasswordDto,
   ): Promise<{ success: boolean; message: string }> {
+    const problema = problemaNaSenha(dto.newPassword);
+    if (problema) throw new BadRequestException(problema);
+
     const tokenRecord = await this.passwordResetTokenRepo.findOne({
-      where: { token: dto.token },
+      where: { token: hashToken(dto.token) },
     });
 
     if (!tokenRecord || tokenRecord.used || tokenRecord.expiresAt < new Date()) {
@@ -399,7 +383,7 @@ export class AuthService {
 
     // Update password
     const senhaHash = await bcrypt.hash(dto.newPassword, 10);
-    await this.userRepo.update(user.id, { senhaHash } as any);
+    await this.userRepo.update(user.id, { senhaHash, trocarSenha: false } as any);
 
     // Mark token as used
     await this.passwordResetTokenRepo.update(tokenRecord.id, { used: true });
@@ -415,7 +399,9 @@ export class AuthService {
   }
 
   private async refreshInTenant(refreshToken: string) {
-    const tokenRecord = await this.refreshTokenRepo.findOne({ where: { token: refreshToken } });
+    const tokenRecord = await this.refreshTokenRepo.findOne({
+      where: { token: hashToken(refreshToken) },
+    });
     if (!tokenRecord || tokenRecord.expiresAt < new Date()) {
       throw new UnauthorizedException('Refresh token inválido ou expirado');
     }
@@ -440,6 +426,7 @@ export class AuthService {
       isController: user.isController,
       editarAtendimentoFinanceiro: user.editarAtendimentoFinanceiro ?? false,
       editarAtendimento: user.editarAtendimento ?? false,
+      ...(user.trocarSenha ? { trocarSenha: true } : {}),
     };
 
     const accessToken = this.jwtService.sign(payload);
@@ -448,7 +435,7 @@ export class AuthService {
 
   async logout(refreshToken: string) {
     await runForToken(refreshToken, () =>
-      this.refreshTokenRepo.delete({ token: refreshToken }),
+      this.refreshTokenRepo.delete({ token: hashToken(refreshToken) }),
     );
   }
 
@@ -475,7 +462,41 @@ export class AuthService {
       modules,
       photoUrl: user.photoUrl ?? null,
       atalhos: (user.atalhos as string[] | null) ?? [],
+      trocarSenha: !!user.trocarSenha,
     };
+  }
+
+  /**
+   * Troca de senha pelo próprio usuário (obrigatória no primeiro acesso). Roda no banco
+   * do cliente do token. Encerra as outras sessões e devolve uma sessão nova, já sem a
+   * obrigação de troca.
+   */
+  async trocarSenha(jwtUser: JwtPayload, dto: TrocarSenhaDto) {
+    const user = await this.userRepo
+      .createQueryBuilder('u')
+      .addSelect('u.senhaHash')
+      .where('u.id = :id', { id: jwtUser.sub })
+      .andWhere('u.deletedAt IS NULL')
+      .getOne();
+    if (!user || !user.isActive) throw new UnauthorizedException('Usuário não encontrado ou inativo');
+
+    if (!(await bcrypt.compare(dto.senhaAtual ?? '', user.senhaHash))) {
+      throw new BadRequestException('A senha atual não confere.');
+    }
+    const problema = problemaNaSenha(dto.novaSenha);
+    if (problema) throw new BadRequestException(problema);
+    if (dto.novaSenha === dto.senhaAtual) {
+      throw new BadRequestException('A nova senha precisa ser diferente da atual.');
+    }
+
+    const senhaHash = await bcrypt.hash(dto.novaSenha, 10);
+    await this.userRepo.update(user.id, { senhaHash, trocarSenha: false } as any);
+    await this.refreshTokenRepo.delete({ userId: user.id });
+    user.trocarSenha = false;
+
+    const isMasterTenant = await this.checkIsMasterTenant(user.tenantId);
+    const modules = !isMasterTenant && user.tenantId ? await this.activeModules(user.tenantId) : [];
+    return this.issueSession(user, isMasterTenant, modules);
   }
 
   /** Localiza o tenant pelo CPF/CNPJ (com ou sem máscara) ou pela pessoa que o originou. */

@@ -27,9 +27,10 @@ export const authService = {
     return res.data.data;
   },
 
-  async logout(refreshToken: string): Promise<void> {
+  /** Sai: a API apaga a sessão e o cookie. */
+  async logout(): Promise<void> {
     try {
-      await api.post("/v1/auth/logout", { refreshToken });
+      await api.post("/v1/auth/logout", {});
     } catch (_) {
       /* ignore errors on logout */
     }
@@ -38,6 +39,11 @@ export const authService = {
 
   async getMe() {
     const res = await api.get("/v1/auth/me");
+    return res.data.data;
+  },
+
+  async trocarSenha(senhaAtual: string, novaSenha: string): Promise<LoginResponse> {
+    const res = await api.post("/v1/auth/trocar-senha", { senhaAtual, novaSenha });
     return res.data.data;
   },
 

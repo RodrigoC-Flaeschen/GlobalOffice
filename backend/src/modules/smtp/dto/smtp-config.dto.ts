@@ -44,6 +44,11 @@ export class SmtpTestDto {
   @IsOptional()
   @MaxLength(255)
   nomePadrao?: string;
+
+  @ApiPropertyOptional({ example: false })
+  @IsBoolean()
+  @IsOptional()
+  ignorarCertificado?: boolean;
 }
 
 export class SmtpConfigDto {
@@ -89,4 +94,9 @@ export class SmtpConfigDto {
   @IsBoolean()
   @IsOptional()
   copiaAutomatica?: boolean;
+
+  @ApiPropertyOptional({ example: false, description: 'Aceitar certificado não confirmado (não recomendado)' })
+  @IsBoolean()
+  @IsOptional()
+  ignorarCertificado?: boolean;
 }

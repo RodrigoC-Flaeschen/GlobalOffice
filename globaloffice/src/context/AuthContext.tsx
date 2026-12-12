@@ -6,7 +6,27 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import { User } from "../types/auth.types";
 import { authService } from "../services/auth.service";
-import { setTokens, clearTokens, getAccessToken, getRefreshToken } from "../services/api";
+import { setAccessToken, clearTokens, renovarSessao } from "../services/api";
+import type { LoginResponse } from "../types/auth.types";
+
+/** Monta o usuário da tela a partir da resposta do login / troca de senha. */
+function usuarioDaSessao(res: LoginResponse): User {
+  const u = res.user as User & { horarioAcesso?: User['horarioAcesso']; atalhos?: string[] };
+  return {
+    id: u.id,
+    name: u.name,
+    userType: u.userType,
+    isMasterTenant: u.isMasterTenant ?? false,
+    tenantId: u.tenantId,
+    isController: u.isController ?? false,
+    editarAtendimentoFinanceiro: u.editarAtendimentoFinanceiro ?? false,
+    editarAtendimento: u.editarAtendimento ?? false,
+    modules: u.modules ?? [],
+    horarioAcesso: u.horarioAcesso ?? null,
+    atalhos: u.atalhos ?? [],
+    trocarSenha: u.trocarSenha ?? false,
+  };
+}
 
 interface AuthContextValue {
   user: User | null;
@@ -16,6 +36,7 @@ interface AuthContextValue {
   loginWith2FA: (twoFAToken: string, code: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
+  trocarSenha: (senhaAtual: string, novaSenha: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -37,8 +58,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const sessionTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const initAuth = useCallback(async () => {
-    const token = getAccessToken();
-    if (!token) {
+    // Ao abrir ou recarregar a página, o cookie da sessão (se houver) dá um token novo.
+    try {
+      await renovarSessao();
+    } catch {
+      clearTokens();
       setIsLoading(false);
       return;
     }
@@ -57,6 +81,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         modules: meData.modules ?? [],
         photoUrl: meData.photoUrl ?? null,
         atalhos: meData.atalhos ?? [],
+        trocarSenha: meData.trocarSenha ?? false,
       });
     } catch {
       clearTokens();
@@ -116,41 +141,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       throw { requires2FA: true, twoFAToken: result.twoFAToken };
     }
 
-    const res = result as import("../types/auth.types").LoginResponse;
-    setTokens(res.accessToken, res.refreshToken);
-    const newUser: User = {
-      id: res.user.id,
-      name: res.user.name,
-      userType: res.user.userType,
-      isMasterTenant: res.user.isMasterTenant ?? false,
-      tenantId: res.user.tenantId,
-      isController: res.user.isController ?? false,
-      editarAtendimentoFinanceiro: res.user.editarAtendimentoFinanceiro ?? false,
-      editarAtendimento: res.user.editarAtendimento ?? false,
-      modules: res.user.modules ?? [],
-      horarioAcesso: (res.user as any).horarioAcesso ?? null,
-      atalhos: (res.user as any).atalhos ?? [],
-    };
+    const res = result as LoginResponse;
+    setAccessToken(res.accessToken);
+    const newUser = usuarioDaSessao(res);
     setUser(newUser);
     startSessionTimer(newUser.horarioAcesso, doLogout);
   };
 
   const loginWith2FA = async (twoFAToken: string, code: string) => {
     const res = await authService.verify2FA(twoFAToken, code);
-    setTokens(res.accessToken, res.refreshToken);
-    const newUser: User = {
-      id: res.user.id,
-      name: res.user.name,
-      userType: res.user.userType,
-      isMasterTenant: res.user.isMasterTenant ?? false,
-      tenantId: res.user.tenantId,
-      isController: res.user.isController ?? false,
-      editarAtendimentoFinanceiro: res.user.editarAtendimentoFinanceiro ?? false,
-      editarAtendimento: res.user.editarAtendimento ?? false,
-      modules: res.user.modules ?? [],
-      horarioAcesso: (res.user as any).horarioAcesso ?? null,
-      atalhos: (res.user as any).atalhos ?? [],
-    };
+    setAccessToken(res.accessToken);
+    const newUser = usuarioDaSessao(res);
+    setUser(newUser);
+    startSessionTimer(newUser.horarioAcesso, doLogout);
+  };
+
+  const trocarSenha = async (senhaAtual: string, novaSenha: string) => {
+    const res = await authService.trocarSenha(senhaAtual, novaSenha);
+    setAccessToken(res.accessToken);
+    const newUser = usuarioDaSessao(res);
     setUser(newUser);
     startSessionTimer(newUser.horarioAcesso, doLogout);
   };
@@ -175,8 +184,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   async function doLogout() {
     stopSessionTimer();
     setSessionWarning(null);
-    const rt = getRefreshToken();
-    if (rt) await authService.logout(rt).catch(() => {});
+    await authService.logout().catch(() => {});
     clearTokens();
     setUser(null);
   }
@@ -184,7 +192,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = () => doLogout();
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, isAuthenticated: !!user, login, loginWith2FA, logout, refreshUser }}>
+    <AuthContext.Provider value={{ user, isLoading, isAuthenticated: !!user, login, loginWith2FA, logout, refreshUser, trocarSenha }}>
       {children}
       {sessionWarning && (
         <div

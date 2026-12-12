@@ -7,6 +7,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import * as nodemailer from 'nodemailer';
+import { smtpTls } from 'src/modules/smtp/smtp-tls';
 import { SmtpConfigEntity } from '../smtp/entities/smtp-config.entity';
 import { MasterTenantService, TenantContext } from 'src/common/tenant';
 
@@ -55,7 +56,7 @@ export class EmailService {
       port: config.porta,
       secure: config.porta === 465,
       auth: config.usuario ? { user: config.usuario, pass: config.senha } : undefined,
-      tls: { rejectUnauthorized: false },
+      tls: smtpTls(config),
     });
 
     const to = Array.isArray(opts.to) ? opts.to : [opts.to];

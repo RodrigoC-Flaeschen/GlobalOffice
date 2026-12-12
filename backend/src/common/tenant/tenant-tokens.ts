@@ -6,6 +6,7 @@
  * O prefixo não dá acesso a nada: o token continua precisando existir no banco do
  * cliente. Tokens antigos (sem prefixo) são procurados no banco central.
  */
+import { createHash } from 'crypto';
 import { TenantContext } from './tenant-context';
 
 const UUID_RE =
@@ -34,4 +35,12 @@ export function runForToken<T>(
   return tenantId
     ? TenantContext.runInTenant(tenantId, fn)
     : TenantContext.runCentral(fn);
+}
+
+/**
+ * "Impressão digital" (SHA-256) do token: é só isso que fica guardado no banco.
+ * Quem tiver acesso ao banco não consegue usar os tokens guardados lá.
+ */
+export function hashToken(token: string): string {
+  return createHash('sha256').update(token, 'utf8').digest('hex');
 }

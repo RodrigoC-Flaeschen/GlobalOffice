@@ -26,4 +26,8 @@ export class SmtpConfigEntity extends SuperEntity {
 
   @Column({ name: 'copia_automatica', type: 'boolean', default: false })
   copiaAutomatica: boolean;
+
+  /** Desliga a conferência do certificado do servidor de e-mail (ver smtp-tls.ts). */
+  @Column({ name: 'ignorar_certificado', type: 'boolean', default: false })
+  ignorarCertificado: boolean;
 }

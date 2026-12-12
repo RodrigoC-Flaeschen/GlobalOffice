@@ -1,6 +1,10 @@
 /*
  * Axios API client for GlobalOffice
  * Handles base URL configuration, JWT injection, and automatic token refresh on 401
+ *
+ * Sessão protegida: o token de renovação fica num cookie HttpOnly que nenhum script lê
+ * (o navegador envia sozinho para /api/v1/auth). O token de acesso, de vida curta, fica
+ * só na memória desta aba: não vai para o localStorage.
  */
 
 import axios, { AxiosError } from "axios";
@@ -9,22 +13,39 @@ const baseURL = import.meta.env.VITE_API_URL ?? "http://localhost:3000/api";
 
 export const api = axios.create({
   baseURL,
+  withCredentials: true,
   headers: {
     "Content-Type": "application/json",
   },
 });
 
-// Token storage helpers
-export const getAccessToken = () => localStorage.getItem("access_token");
-export const getRefreshToken = () => localStorage.getItem("refresh_token");
-export const setTokens = (accessToken: string, refreshToken: string) => {
-  localStorage.setItem("access_token", accessToken);
-  localStorage.setItem("refresh_token", refreshToken);
-};
-export const clearTokens = () => {
+// Token de acesso só em memória
+let accessToken: string | null = null;
+
+// Limpa o que versões antigas deixaram guardado no navegador.
+try {
   localStorage.removeItem("access_token");
   localStorage.removeItem("refresh_token");
+} catch {
+  /* navegador sem localStorage */
+}
+
+export const getAccessToken = () => accessToken;
+export const setAccessToken = (token: string | null) => {
+  accessToken = token;
 };
+export const clearTokens = () => {
+  accessToken = null;
+};
+
+/** Pede um token de acesso novo usando o cookie da sessão. */
+export async function renovarSessao(): Promise<string> {
+  const res = await axios.post(`${baseURL}/v1/auth/refresh`, {}, { withCredentials: true });
+  const token = res.data?.data?.accessToken ?? res.data?.accessToken;
+  if (!token) throw new Error("Sessão encerrada");
+  accessToken = token;
+  return token;
+}
 
 // Request interceptor — inject Bearer token
 api.interceptors.request.use((config) => {
@@ -48,7 +69,9 @@ api.interceptors.response.use(
   async (error: AxiosError) => {
     const originalRequest = error.config as any;
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    const url = String(originalRequest?.url ?? "");
+    const rotaDeLogin = /\/v1\/auth\/(login|refresh|verify-2fa|logout)/.test(url);
+    if (error.response?.status === 401 && !originalRequest._retry && !rotaDeLogin) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });
@@ -61,19 +84,10 @@ api.interceptors.response.use(
       originalRequest._retry = true;
       isRefreshing = true;
 
-      const refreshToken = getRefreshToken();
-      if (!refreshToken) {
-        clearTokens();
-        isRefreshing = false;
-        return Promise.reject(error); // AuthContext limpa user → PrivateRoute redireciona
-      }
-
       try {
-        const res = await axios.post(`${baseURL}/v1/auth/refresh`, { refreshToken });
-        const { accessToken } = res.data.data;
-        localStorage.setItem("access_token", accessToken);
-        processQueue(null, accessToken);
-        originalRequest.headers.Authorization = `Bearer ${accessToken}`;
+        const novo = await renovarSessao();
+        processQueue(null, novo);
+        originalRequest.headers.Authorization = `Bearer ${novo}`;
         return api(originalRequest);
       } catch (refreshError) {
         processQueue(refreshError, null);

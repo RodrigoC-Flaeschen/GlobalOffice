@@ -2,6 +2,7 @@ import { Injectable, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import * as nodemailer from 'nodemailer';
+import { smtpTls } from 'src/modules/smtp/smtp-tls';
 import { SmtpConfigEntity } from './entities/smtp-config.entity';
 import { SmtpConfigDto, SmtpTestDto } from './dto/smtp-config.dto';
 import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
@@ -32,6 +33,7 @@ export class SmtpService {
       usuario: record.usuario,
       senha: record.senha,
       copiaAutomatica: record.copiaAutomatica,
+      ignorarCertificado: record.ignorarCertificado ?? false,
     };
   }
 
@@ -48,6 +50,7 @@ export class SmtpService {
     record.usuario = dto.usuario ?? '';
     record.senha = dto.senha ?? '';
     record.copiaAutomatica = Boolean(dto.copiaAutomatica);
+    record.ignorarCertificado = Boolean(dto.ignorarCertificado);
     await this.repo.save(record);
     return this.findOne(user);
   }
@@ -60,7 +63,7 @@ export class SmtpService {
         port: Number(dto.porta) || 587,
         secure: Number(dto.porta) === 465,
         auth: dto.usuario ? { user: dto.usuario, pass: dto.senha } : undefined,
-        tls: { rejectUnauthorized: false },
+        tls: smtpTls(dto),
         connectionTimeout: 10000,
         greetingTimeout: 10000,
       });

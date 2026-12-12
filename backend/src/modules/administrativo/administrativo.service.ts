@@ -14,6 +14,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, IsNull, ILike } from 'typeorm';
 import { Cron } from '@nestjs/schedule';
 import * as nodemailer from 'nodemailer';
+import { smtpTls } from 'src/modules/smtp/smtp-tls';
 import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
 import { SmtpConfigEntity } from '../smtp/entities/smtp-config.entity';
 import { PessoaEntity } from '../pessoas/entities/pessoa.entity';
@@ -208,7 +209,7 @@ export class AdministrativoService {
       port: Number(smtp.porta) || 587,
       secure: Number(smtp.porta) === 465,
       auth: smtp.usuario ? { user: smtp.usuario, pass: smtp.senha } : undefined,
-      tls: { rejectUnauthorized: false },
+      tls: smtpTls(smtp),
       connectionTimeout: 15000,
       greetingTimeout: 10000,
     });
@@ -680,7 +681,7 @@ export class AdministrativoService {
       port: Number(smtp.porta) || 587,
       secure: Number(smtp.porta) === 465,
       auth: smtp.usuario ? { user: smtp.usuario, pass: smtp.senha } : undefined,
-      tls: { rejectUnauthorized: false },
+      tls: smtpTls(smtp),
       connectionTimeout: 15000,
       greetingTimeout: 10000,
     });

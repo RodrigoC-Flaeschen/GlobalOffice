@@ -13,4 +13,6 @@ export class JwtPayload {
   isController: boolean;
   editarAtendimentoFinanceiro?: boolean;
   editarAtendimento?: boolean;
+  /** Precisa trocar a senha antes de usar o sistema (ver TrocaSenhaGuard). */
+  trocarSenha?: boolean;
 }
