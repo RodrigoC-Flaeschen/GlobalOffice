@@ -18,7 +18,7 @@ import { PermissionEntity } from '../users/entities/permission.entity';
 import { UserEntity } from '../users/entities/user.entity';
 import { SistemaConfigService } from '../sistema-config/sistema-config.service';
 import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
-import { tenantIdOf } from 'src/common/tenant';
+import { TenantContext, tenantIdOf } from 'src/common/tenant';
 import { hasFullAccess } from '../auth/full-access';
 
 interface MenuItemDef {
@@ -564,8 +564,9 @@ export class MenuService {
     const tenantId = tenantIdOf(currentUser);
 
     const [activeModules, activeFeatures, user] = await Promise.all([
-      this.moduleRepo.find({ where: { tenantId, isActive: true } }),
-      this.featureRepo.find({ where: { tenantId, isActive: true } }),
+      // Módulos contratados: sempre do banco central (mesma fonte do ModuleGuard).
+      TenantContext.runCentral(() => this.moduleRepo.find({ where: { tenantId, isActive: true } })),
+      TenantContext.runCentral(() => this.featureRepo.find({ where: { tenantId, isActive: true } })),
       this.userRepo.findOne({ where: { id: currentUser.sub } }),
     ]);
 

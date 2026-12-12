@@ -49,6 +49,11 @@ Os clientes Demo Completo e Demo Financeiro já vêm com algumas pessoas, receit
 Os dados reais de clientes que existem nas migrations (Rodrigo, Eduardo, etc.) também aparecem,
 mas sem senha conhecida.
 
+**Um banco de dados por cliente.** Cada cliente tem o próprio banco (`go_<id do cliente>`), que
+aparece no DBeaver/pgAdmin ao lado do banco central `globaloffice`. Ao cadastrar um cliente novo
+pelo perfil master (Cadastro de Pessoas + Contrato), o banco dele é criado na hora; o usuário
+`gerente` (senha `123456`) fica dentro desse banco. Detalhes em `docs/BANCO-POR-CLIENTE.md`.
+
 ## 5. Atualizar para a versão mais nova
 
 ### Na hora, com dois cliques (Windows)

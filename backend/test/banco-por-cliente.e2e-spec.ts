@@ -1,0 +1,253 @@
+/*
+ * Testes de integração do banco de dados por cliente.
+ * Rodam contra um PostgreSQL real, com as migrations já aplicadas no banco central.
+ *
+ *   E2E_POSTGRES_DB=globaloffice \
+ *   POSTGRES_HOST=... POSTGRES_USER=<dono, com CREATEDB> POSTGRES_PASSWORD=... JWT_SECRET=qualquer \
+ *   npx jest --config ./test/jest-e2e.json --runInBand test/banco-por-cliente.e2e-spec.ts
+ *
+ * Sem E2E_POSTGRES_DB os testes são ignorados. Os bancos e dados criados são removidos no final.
+ */
+import { Test } from '@nestjs/testing';
+import { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import { Client } from 'pg';
+import * as bcrypt from 'bcrypt';
+import { randomInt } from 'crypto';
+import { join } from 'path';
+import { AppModule } from '../src/app.module';
+import { configureApp } from '../src/app.setup';
+import { TenantDatabaseProvisioner } from '../src/common/tenant/tenant-database.provisioner';
+import { TenantDatabaseService } from '../src/common/tenant/tenant-database.service';
+import { tenantDatabaseName } from '../src/common/tenant/tenant-databases';
+
+const DB = process.env.E2E_POSTGRES_DB;
+const d = DB ? describe : describe.skip;
+
+const SENHA = 'Senha-E2E-123';
+const randomDoc = () =>
+  Array.from({ length: 14 }, () => randomInt(10)).join('');
+
+const creds = () => ({
+  host: process.env.POSTGRES_HOST ?? 'localhost',
+  port: Number(process.env.POSTGRES_PORT ?? 5432),
+  user: process.env.POSTGRES_USER!,
+  password: process.env.POSTGRES_PASSWORD!,
+});
+
+d('Um banco de dados para cada cliente (e2e)', () => {
+  let app: INestApplication;
+  let central: Client;
+  const docA = randomDoc();
+  const docB = randomDoc();
+  const docNovo = randomDoc();
+  let tenantA: string;
+  let tenantB: string;
+  let tenantNovo: string;
+  let tokenA: string;
+  let tokenB: string;
+
+  const api = () => request(app.getHttpServer());
+  const login = async (cnpj: string) => {
+    const res = await api()
+      .post('/api/v1/auth/login')
+      .send({ cnpj, login: 'gerente', password: SENHA })
+      .expect(200);
+    return (res.body.data ?? res.body) as {
+      accessToken: string;
+      refreshToken: string;
+    };
+  };
+  const dbOf = async (tenantId: string) => {
+    const c = new Client({ ...creds(), database: tenantDatabaseName(tenantId) });
+    await c.connect();
+    return c;
+  };
+
+  beforeAll(async () => {
+    process.env.POSTGRES_DB = DB;
+    central = new Client({ ...creds(), database: DB });
+    await central.connect();
+
+    const hash = await bcrypt.hash(SENHA, 10);
+    const novoTenant = async (nome: string, doc: string, modulos: string[]) => {
+      const [t] = (
+        await central.query(
+          `INSERT INTO tenants (nome, cnpj, status) VALUES ($1, $2, 'ativo') RETURNING id`,
+          [nome, doc],
+        )
+      ).rows;
+      await central.query(
+        `INSERT INTO users (tenant_id, nome, login, senha_hash, tipo, is_active, is_controller) VALUES ($1, 'Gerente', 'gerente', $2, 'gerente', true, true)`,
+        [t.id, hash],
+      );
+      for (const m of modulos) {
+        await central.query(
+          `INSERT INTO tenant_modules (tenant_id, module_code, is_active) VALUES ($1, $2, true)`,
+          [t.id, m],
+        );
+      }
+      await central.query(
+        `INSERT INTO fin_receitas (tenant_id, data, total_liquido) VALUES ($1, '2026-01-01', 321)`,
+        [t.id],
+      );
+      return t.id as string;
+    };
+    tenantA = await novoTenant('E2E Banco A', docA, ['financeiro']);
+    tenantB = await novoTenant('E2E Banco B', docB, ['administrativo']);
+
+    // Clientes antigos: mesmo caminho do comando dist/scripts/bancos-clientes.js
+    const provisioner = new TenantDatabaseProvisioner({
+      admin: creds(),
+      centralDb: DB!,
+      appRole: null,
+      migrations: [join(__dirname, '..', 'src', 'database', 'migrations', '*.ts')],
+    });
+    await provisioner.migrateExisting(tenantA);
+    await provisioner.migrateExisting(tenantB);
+
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+    app = moduleRef.createNestApplication();
+    configureApp(app);
+    await app.init();
+
+    tokenA = (await login(docA)).accessToken;
+    tokenB = (await login(docB)).accessToken;
+  }, 300_000);
+
+  afterAll(async () => {
+    if (app) await app.close();
+    if (central) {
+      const ids = [tenantA, tenantB, tenantNovo].filter(Boolean);
+      for (const id of ids) {
+        await central.query(
+          `DROP DATABASE IF EXISTS "${tenantDatabaseName(id)}" WITH (FORCE)`,
+        );
+      }
+      for (const table of ['fin_receitas', 'tenant_modules', 'users']) {
+        await central.query(
+          `DELETE FROM ${table} WHERE tenant_id = ANY($1::uuid[])`,
+          [ids],
+        );
+      }
+      await central.query(`DELETE FROM tenants WHERE id = ANY($1::uuid[])`, [
+        ids,
+      ]);
+      await central.end();
+    }
+  });
+
+  it('os clientes antigos ganharam banco próprio com os dados copiados', async () => {
+    const rows = (
+      await central.query(
+        `SELECT id, db_name FROM tenants WHERE id = ANY($1::uuid[])`,
+        [[tenantA, tenantB]],
+      )
+    ).rows;
+    for (const r of rows) expect(r.db_name).toBe(tenantDatabaseName(r.id));
+
+    const a = await dbOf(tenantA);
+    try {
+      const receitas = await a.query(`SELECT tenant_id FROM fin_receitas`);
+      expect(receitas.rows).toEqual([{ tenant_id: tenantA }]);
+      const tenants = await a.query(`SELECT id FROM tenants`);
+      expect(tenants.rows).toEqual([{ id: tenantA }]);
+      const outros = await a.query(
+        `SELECT count(*)::int AS n FROM users WHERE tenant_id <> $1`,
+        [tenantA],
+      );
+      expect(outros.rows[0].n).toBe(0);
+    } finally {
+      await a.end();
+    }
+  });
+
+  it('o que o cliente grava vai para o banco dele, não para o central', async () => {
+    const nome = `Pessoa E2E ${randomDoc()}`;
+    await api()
+      .post('/api/v1/pessoas')
+      .set('Authorization', `Bearer ${tokenB}`)
+      .send({ tipo: 'pf', nome })
+      .expect(201);
+
+    const b = await dbOf(tenantB);
+    try {
+      const noCliente = await b.query(
+        `SELECT count(*)::int AS n FROM pessoas WHERE nome = $1`,
+        [nome],
+      );
+      expect(noCliente.rows[0].n).toBe(1);
+    } finally {
+      await b.end();
+    }
+    const noCentral = await central.query(
+      `SELECT count(*)::int AS n FROM pessoas WHERE nome = $1`,
+      [nome],
+    );
+    expect(noCentral.rows[0].n).toBe(0);
+  });
+
+  it('a checagem de módulos continua valendo (lida no banco central)', async () => {
+    await api()
+      .get('/api/v1/financeiro/receitas')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .expect(200);
+    await api()
+      .get('/api/v1/financeiro/receitas')
+      .set('Authorization', `Bearer ${tokenB}`)
+      .expect(403);
+    await api()
+      .get('/api/v1/administrativo/tarefas')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .expect(403);
+  });
+
+  it('a renovação de sessão encontra o token no banco do cliente', async () => {
+    const { refreshToken } = await login(docA);
+    expect(refreshToken.startsWith(`${tenantA}.`)).toBe(true);
+    await api()
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken })
+      .expect((res) => expect([200, 201]).toContain(res.status));
+    // O mesmo segredo com o prefixo de outro cliente não vale.
+    const trocado = refreshToken.replace(tenantA, tenantB);
+    await api()
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken: trocado })
+      .expect(401);
+  });
+
+  it('cadastro de cliente novo cria o banco dele, vazio e só com o próprio cadastro', async () => {
+    tenantNovo = (
+      await central.query(
+        `INSERT INTO tenants (nome, cnpj, status) VALUES ('E2E Banco Novo', $1, 'ativo') RETURNING id`,
+        [docNovo],
+      )
+    ).rows[0].id;
+    await central.query(
+      `INSERT INTO tenant_modules (tenant_id, module_code, is_active) VALUES ($1, 'juridico', true)`,
+      [tenantNovo],
+    );
+    await app.get(TenantDatabaseService).ensureDatabase(tenantNovo);
+
+    const n = await dbOf(tenantNovo);
+    try {
+      expect((await n.query(`SELECT id FROM tenants`)).rows).toEqual([
+        { id: tenantNovo },
+      ]);
+      expect(
+        (await n.query(`SELECT module_code FROM tenant_modules`)).rows,
+      ).toEqual([{ module_code: 'juridico' }]);
+      expect(
+        (await n.query(`SELECT count(*)::int AS n FROM users`)).rows[0].n,
+      ).toBe(0);
+      expect(
+        (await n.query(`SELECT count(*)::int AS n FROM pessoas`)).rows[0].n,
+      ).toBe(0);
+    } finally {
+      await n.end();
+    }
+  }, 300_000);
+});

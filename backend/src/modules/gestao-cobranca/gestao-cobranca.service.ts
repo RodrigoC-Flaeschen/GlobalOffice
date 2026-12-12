@@ -19,7 +19,7 @@ import { PessoaGrupoEntity } from '../pessoas/entities/pessoa-grupo.entity';
 import { TabelaItemEntity } from '../tabelas/entities/tabela-item.entity';
 import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
 import { UnidadeImportada } from './importacao-unidades.util';
-import { tenantIdOf, stripProtectedFields } from 'src/common/tenant';
+import { TenantContext, tenantIdOf, stripProtectedFields } from 'src/common/tenant';
 
 interface LinhaImportacao {
   unidade: string | null;
@@ -591,12 +591,15 @@ export class GestaoCobrancaService {
   private async carregarFatoresCorrecao(
     indice: string,
   ): Promise<{ mes: string; fatorAcumulado: number }[]> {
-    const linhas = await this.indiceRepo.find({
-      where: {
-        indice: indice.toUpperCase(),
-      } as FindOptionsWhere<IndiceCorrecaoEntity>,
-      order: { mes: 'ASC' },
-    });
+    // Índices de correção são globais e ficam no banco central.
+    const linhas = await TenantContext.runCentral(() =>
+      this.indiceRepo.find({
+        where: {
+          indice: indice.toUpperCase(),
+        } as FindOptionsWhere<IndiceCorrecaoEntity>,
+        order: { mes: 'ASC' },
+      }),
+    );
     return linhas.map((l) => ({
       mes: l.mes,
       fatorAcumulado: Number(l.fatorAcumulado),

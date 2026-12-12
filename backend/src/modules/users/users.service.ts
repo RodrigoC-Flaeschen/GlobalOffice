@@ -15,7 +15,7 @@ import { CreateProfileDto } from './dto/create-profile.dto';
 import { UpdatePermissionsDto } from './dto/update-permissions.dto';
 import { PaginationDto } from 'src/common/dto/pagination.dto';
 import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
-import { stripProtectedFields, tenantIdOf } from 'src/common/tenant';
+import { TenantContext, stripProtectedFields, tenantIdOf } from 'src/common/tenant';
 
 @Injectable()
 export class UsersService {
@@ -85,6 +85,21 @@ export class UsersService {
     // Apenas Qualidata pode conceder flag isController
     const isController = currentUser.isMasterTenant ? (dto.isController ?? false) : false;
 
+    // Usuário de outro cliente (Qualidata criando): grava no banco desse cliente.
+    if (tenantId !== tenantIdOf(currentUser)) {
+      return TenantContext.runInTenant(tenantId, () =>
+        this.saveNewUser(dto, tenantId, tipo, isController),
+      );
+    }
+    return this.saveNewUser(dto, tenantId, tipo, isController);
+  }
+
+  private async saveNewUser(
+    dto: CreateUserDto,
+    tenantId: string,
+    tipo: UserType,
+    isController: boolean,
+  ) {
     await this.assertProfileInTenant(dto.perfilId, tenantId);
     const existing = await this.userRepo.findOne({ where: { login: dto.login, tenantId } });
     if (existing) throw new ConflictException('Login já utilizado neste escritório');

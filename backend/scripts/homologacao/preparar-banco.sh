@@ -21,6 +21,10 @@ if [ "${SEED_HOMOLOGACAO:-1}" = "1" ] && \
    [ "$(psql -Atqc "SELECT to_regclass('public.migrations') IS NOT NULL AND EXISTS (SELECT 1 FROM migrations WHERE name = 'EnforceTenantIsolation1737000000077')")" = "t" ]; then
   echo ">> Banco de homologação antigo: recriando do zero (só dados de teste)"
   psql -q -v ON_ERROR_STOP=1 -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
+  # Bancos dos clientes de teste também recomeçam do zero.
+  for db in $(psql -Atqc "SELECT datname FROM pg_database WHERE datname ~ '^go_[0-9a-f]{32}$'"); do
+    psql -q -v ON_ERROR_STOP=1 -c "DROP DATABASE \"$db\" WITH (FORCE)"
+  done
 fi
 
 echo ">> Aplicando migrations"
@@ -35,5 +39,14 @@ psql -q -v ON_ERROR_STOP=1 -c "ALTER ROLE globaloffice_app PASSWORD '${APP_DB_PA
 if [ "${SEED_HOMOLOGACAO:-1}" = "1" ]; then
   echo ">> Carregando dados de teste"
   psql -q -v ON_ERROR_STOP=1 -f "$SCRIPT_DIR/seed-homologacao.sql"
+fi
+
+echo ">> Bancos dos clientes (um banco por cliente)"
+# Cria o banco de cada cliente que ainda está no banco central (copiando os dados) e
+# aplica as migrations novas nos bancos que já existem.
+if [ -f dist/scripts/bancos-clientes.js ]; then
+  node dist/scripts/bancos-clientes.js
+else
+  npx ts-node -r tsconfig-paths/register src/scripts/bancos-clientes.ts
 fi
 echo ">> Banco pronto."

@@ -4,7 +4,7 @@ import { Repository } from 'typeorm';
 import { TabelaItemEntity } from './entities/tabela-item.entity';
 import { TenantEntity } from '../tenants/entities/tenant.entity';
 import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
-import { tenantIdOf } from 'src/common/tenant';
+import { TenantContext, TenantDatabaseService, tenantIdOf } from 'src/common/tenant';
 
 // Tipos cujos registros com tenant_id IS NULL são códigos de sistema (tabelas fiscais do governo)
 // e devem ser visíveis para TODOS os tenants. Todo o resto é dado do usuário e deve ser isolado por tenant.
@@ -99,6 +99,7 @@ export class TabelasService {
     private readonly repo: Repository<TabelaItemEntity>,
     @InjectRepository(TenantEntity)
     private readonly tenantRepo: Repository<TenantEntity>,
+    private readonly tenantDatabases: TenantDatabaseService,
   ) {}
 
   async findAll(tipo: string, user: JwtPayload, parentId?: number) {
@@ -152,7 +153,9 @@ export class TabelasService {
     item.updatedAt = new Date();
     if (parentId !== undefined) item.parentId = parentId;
     if (codigo !== undefined) item.codigo = codigo ?? null;
-    return this.repo.save(item);
+    const saved = await this.repo.save(item);
+    if (item.tenantId === null) await this.tenantDatabases.syncCatalogsAll();
+    return saved;
   }
 
   async remove(tipo: string, id: number, user: JwtPayload) {
@@ -162,6 +165,8 @@ export class TabelasService {
     }
     item.deletedAt = new Date();
     await this.repo.save(item);
+    // Registros globais ficam no banco central e são copiados para o banco de cada cliente.
+    if (item.tenantId === null) await this.tenantDatabases.syncCatalogsAll();
   }
 
   isAllowed(tipo: string) {
@@ -170,15 +175,24 @@ export class TabelasService {
 
   async get2FAConfig(user: JwtPayload): Promise<{ habilitado: boolean }> {
     if (!user.tenantId) return { habilitado: false };
-    const tenant = await this.tenantRepo.findOne({ where: { id: tenantIdOf(user) } });
+    // O cadastro do cliente fica no banco central (é lá que o login confere o 2FA).
+    const tenant = await TenantContext.runCentral(() =>
+      this.tenantRepo.findOne({ where: { id: tenantIdOf(user) } }),
+    );
     return { habilitado: tenant?.autenticacao2FA ?? false };
   }
 
   async save2FAConfig(user: JwtPayload, habilitado: boolean): Promise<{ habilitado: boolean }> {
     if (!user.tenantId) return { habilitado: false };
-    const tenant = await this.tenantRepo.findOne({ where: { id: tenantIdOf(user) } });
+    const tenantId = tenantIdOf(user);
+    const tenant = await TenantContext.runCentral(() =>
+      this.tenantRepo.findOne({ where: { id: tenantId } }),
+    );
     if (!tenant) throw new NotFoundException('Tenant não encontrado');
-    await this.tenantRepo.update(tenant.id, { autenticacao2FA: habilitado });
+    await TenantContext.runCentral(() =>
+      this.tenantRepo.update(tenant.id, { autenticacao2FA: habilitado }),
+    );
+    await this.tenantDatabases.syncMirror(tenant.id);
     return { habilitado };
   }
 }

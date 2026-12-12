@@ -13,7 +13,7 @@ export class TwoFaOtpEntity {
   userId: string;
 
   /** Opaque token returned to frontend to identify the pending 2FA session */
-  @Column({ length: 64, unique: true })
+  @Column({ length: 255, unique: true })
   token: string;
 
   /** 6-digit numeric code sent via email */

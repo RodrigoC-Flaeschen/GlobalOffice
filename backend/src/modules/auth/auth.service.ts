@@ -28,7 +28,19 @@ import { TenantModuleEntity } from '../tenant-modules/entities/tenant-module.ent
 import { PessoaEntity } from '../pessoas/entities/pessoa.entity';
 import { ClienteContratoEntity } from '../pessoas/entities/cliente-contrato.entity';
 import { EmailService } from './email.service';
-import { MASTER_CNPJ } from 'src/common/tenant';
+import {
+  MASTER_CNPJ,
+  TenantContext,
+  runForToken,
+  withTenantPrefix,
+} from 'src/common/tenant';
+
+/*
+ * Banco por cliente: o cadastro do cliente (tenants) e os módulos contratados ficam no
+ * banco central; o usuário, os tokens de sessão e o 2FA ficam no banco do cliente.
+ * Os tokens opacos levam o cliente no começo (withTenantPrefix) para o sistema saber em
+ * qual banco procurá-los.
+ */
 
 
 @Injectable()
@@ -64,13 +76,26 @@ export class AuthService {
 
     // Todo usuário pertence a um tenant (inclusive a Qualidata). O CNPJ/CPF informado
     // identifica o tenant; o login é procurado somente dentro dele.
-    const tenant = await this.findTenantForLogin(cnpjDigits);
+    const tenant = await TenantContext.runCentral(() =>
+      this.findTenantForLogin(cnpjDigits),
+    );
     if (!tenant) {
       throw new UnauthorizedException(
         cnpjDigits === MASTER_CNPJ ? 'Configuração do sistema inválida' : 'CNPJ não localizado no sistema',
       );
     }
 
+    // A partir daqui, usuário e tokens ficam no banco do cliente.
+    return TenantContext.runInTenant(tenant.id, () =>
+      this.loginInTenant(dto, tenant, cnpjDigits),
+    );
+  }
+
+  private async loginInTenant(
+    dto: LoginDto,
+    tenant: TenantEntity,
+    cnpjDigits: string,
+  ) {
     const user: UserEntity | null = await this.userRepo
       .createQueryBuilder('u')
       .addSelect('u.senhaHash')
@@ -125,7 +150,10 @@ export class AuthService {
     if (!isMasterTenant) {
       // Clientes do Cadastro de Pessoas: o cadastro da pessoa precisa continuar ativo.
       if (tenant.pessoaId) {
-        const pessoa = await this.pessoaRepo.findOne({ where: { id: tenant.pessoaId } });
+        // A pessoa é do cadastro da Qualidata (banco central).
+        const pessoa = await TenantContext.runCentral(() =>
+          this.pessoaRepo.findOne({ where: { id: tenant.pessoaId! } }),
+        );
         if (!pessoa || !pessoa.ativo) {
           throw new ForbiddenException('Escritório suspenso ou inativo');
         }
@@ -137,10 +165,9 @@ export class AuthService {
 
     // 2FA check — only for non-master users that have a tenantId and an email
     if (!isMasterTenant && user.tenantId && user.email) {
-      const tenant = await this.tenantRepo.findOne({ where: { id: user.tenantId } });
-      if (tenant?.autenticacao2FA) {
+      if (tenant.autenticacao2FA) {
         const code = String(Math.floor(100000 + Math.random() * 900000));
-        const token = randomBytes(32).toString('hex');
+        const token = withTenantPrefix(tenant.id, randomBytes(32).toString('hex'));
         const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
         await this.twoFaOtpRepo.save(
@@ -176,10 +203,7 @@ export class AuthService {
     let modules: string[] = [];
     if (!isMasterTenant) {
       // Fonte única dos módulos contratados (a mesma usada pelo ModuleGuard).
-      const tenantModules = await this.tenantModuleRepo.find({
-        where: { tenantId: tenant.id, isActive: true },
-      });
-      modules = tenantModules.map((tm) => tm.moduleCode);
+      modules = await this.activeModules(tenant.id);
     }
 
     const payload: JwtPayload = {
@@ -196,7 +220,10 @@ export class AuthService {
     };
 
     const accessToken = this.jwtService.sign(payload);
-    const refreshToken = randomBytes(64).toString('hex');
+    const refreshToken = withTenantPrefix(
+      user.tenantId,
+      randomBytes(64).toString('hex'),
+    );
 
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + 30);
@@ -225,6 +252,12 @@ export class AuthService {
   }
 
   async verify2FA(twoFAToken: string, code: string) {
+    return runForToken(twoFAToken, () =>
+      this.verify2FAInTenant(twoFAToken, code),
+    );
+  }
+
+  private async verify2FAInTenant(twoFAToken: string, code: string) {
     const otpRecord = await this.twoFaOtpRepo.findOne({ where: { token: twoFAToken } });
 
     if (!otpRecord) {
@@ -251,10 +284,7 @@ export class AuthService {
     const isMasterTenant = await this.checkIsMasterTenant(user.tenantId);
     let modules: string[] = [];
     if (!isMasterTenant && user.tenantId) {
-      const tenantModules = await this.tenantModuleRepo.find({
-        where: { tenantId: user.tenantId, isActive: true },
-      });
-      modules = tenantModules.map((tm) => tm.moduleCode);
+      modules = await this.activeModules(user.tenantId);
     }
 
     const payload: JwtPayload = {
@@ -271,7 +301,10 @@ export class AuthService {
     };
 
     const accessToken = this.jwtService.sign(payload);
-    const refreshToken = randomBytes(64).toString('hex');
+    const refreshToken = withTenantPrefix(
+      user.tenantId,
+      randomBytes(64).toString('hex'),
+    );
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + 30);
 
@@ -304,26 +337,30 @@ export class AuthService {
       const cnpjDigits = dto.cnpj.replace(/\D/g, '');
 
       // Try raw digits first, then formatted
-      let tenant = await this.tenantRepo.findOne({ where: { cnpj: cnpjDigits } });
-      if (!tenant) {
-        tenant = await this.tenantRepo.findOne({ where: { cnpj: this.formatCnpj(cnpjDigits) } });
-      }
-      if (!tenant) return;
-
-      const user = await this.userRepo
-        .createQueryBuilder('u')
-        .where('LOWER(u.login) = LOWER(:login)', { login: dto.login })
-        .andWhere('u.tenantId = :tenantId', { tenantId: tenant.id })
-        .andWhere('u.deletedAt IS NULL')
-        .getOne();
-      if (!user || !user.email) return;
-
-      const token = randomBytes(32).toString('hex');
-      const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000);
-
-      await this.passwordResetTokenRepo.save(
-        this.passwordResetTokenRepo.create({ userId: user.id, token, expiresAt }),
+      const tenant = await TenantContext.runCentral(async () =>
+        (await this.tenantRepo.findOne({ where: { cnpj: cnpjDigits } })) ??
+        this.tenantRepo.findOne({ where: { cnpj: this.formatCnpj(cnpjDigits) } }),
       );
+      if (!tenant) return;
+      const tenantId = tenant.id;
+
+      // Usuário e token de troca de senha ficam no banco do cliente.
+      const token = withTenantPrefix(tenantId, randomBytes(32).toString('hex'));
+      const user = await TenantContext.runInTenant(tenantId, async () => {
+        const found = await this.userRepo
+          .createQueryBuilder('u')
+          .where('LOWER(u.login) = LOWER(:login)', { login: dto.login })
+          .andWhere('u.tenantId = :tenantId', { tenantId })
+          .andWhere('u.deletedAt IS NULL')
+          .getOne();
+        if (!found || !found.email) return null;
+        const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000);
+        await this.passwordResetTokenRepo.save(
+          this.passwordResetTokenRepo.create({ userId: found.id, token, expiresAt }),
+        );
+        return found;
+      });
+      if (!user || !user.email) return;
 
       const frontendUrl = this.configService.get<string>('FRONTEND_URL', 'http://localhost:5173');
       const resetUrl = `${frontendUrl}/reset-password?token=${token}`;
@@ -335,6 +372,12 @@ export class AuthService {
   }
 
   async resetPassword(dto: AuthResetPasswordDto): Promise<{ success: boolean; message: string }> {
+    return runForToken(dto.token, () => this.resetPasswordInTenant(dto));
+  }
+
+  private async resetPasswordInTenant(
+    dto: AuthResetPasswordDto,
+  ): Promise<{ success: boolean; message: string }> {
     const tokenRecord = await this.passwordResetTokenRepo.findOne({
       where: { token: dto.token },
     });
@@ -368,6 +411,10 @@ export class AuthService {
   }
 
   async refresh(refreshToken: string) {
+    return runForToken(refreshToken, () => this.refreshInTenant(refreshToken));
+  }
+
+  private async refreshInTenant(refreshToken: string) {
     const tokenRecord = await this.refreshTokenRepo.findOne({ where: { token: refreshToken } });
     if (!tokenRecord || tokenRecord.expiresAt < new Date()) {
       throw new UnauthorizedException('Refresh token inválido ou expirado');
@@ -379,10 +426,7 @@ export class AuthService {
     const isMasterTenant = await this.checkIsMasterTenant(user.tenantId);
     let modules: string[] = [];
     if (!isMasterTenant && user.tenantId) {
-      const tenantModules = await this.tenantModuleRepo.find({
-        where: { tenantId: user.tenantId, isActive: true },
-      });
-      modules = tenantModules.map((tm) => tm.moduleCode);
+      modules = await this.activeModules(user.tenantId);
     }
 
     const payload: JwtPayload = {
@@ -403,7 +447,9 @@ export class AuthService {
   }
 
   async logout(refreshToken: string) {
-    await this.refreshTokenRepo.delete({ token: refreshToken });
+    await runForToken(refreshToken, () =>
+      this.refreshTokenRepo.delete({ token: refreshToken }),
+    );
   }
 
   async getMe(userId: string) {
@@ -413,10 +459,7 @@ export class AuthService {
     const isMasterTenant = await this.checkIsMasterTenant(user.tenantId);
     let modules: string[] = [];
     if (!isMasterTenant && user.tenantId) {
-      const tenantModules = await this.tenantModuleRepo.find({
-        where: { tenantId: user.tenantId, isActive: true },
-      });
-      modules = tenantModules.map((tm) => tm.moduleCode);
+      modules = await this.activeModules(user.tenantId);
     }
 
     return {
@@ -456,9 +499,19 @@ export class AuthService {
 
   private async checkIsMasterTenant(tenantId: string | null): Promise<boolean> {
     if (!tenantId) return false;
-    const tenant = await this.tenantRepo.findOne({ where: { id: tenantId } });
+    const tenant = await TenantContext.runCentral(() =>
+      this.tenantRepo.findOne({ where: { id: tenantId } }),
+    );
     if (!tenant) return false;
     return tenant.cnpj.replace(/\D/g, '') === MASTER_CNPJ;
+  }
+
+  /** Módulos contratados ativos, lidos no banco central (a mesma fonte do ModuleGuard). */
+  private async activeModules(tenantId: string): Promise<string[]> {
+    const rows = await TenantContext.runCentral(() =>
+      this.tenantModuleRepo.find({ where: { tenantId, isActive: true } }),
+    );
+    return rows.map((tm) => tm.moduleCode);
   }
 
   /** Formats 14 raw CNPJ digits to XX.XXX.XXX/XXXX-XX */
