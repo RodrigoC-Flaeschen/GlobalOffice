@@ -66,7 +66,13 @@ Na homologação (Docker) isso já roda sozinho a cada `docker compose up`.
 
 ## Permissões no PostgreSQL
 
-Criar um banco exige um usuário com permissão `CREATEDB`. A API usa para isso as variáveis
-`TENANT_DB_ADMIN_USER` / `TENANT_DB_ADMIN_PASSWORD` (na falta delas, `POSTGRES_MIGRATION_USER`).
-O dia a dia da API continua com o usuário restrito (`globaloffice_app`), sem poder alterar
-estrutura nem ignorar o RLS.
+São três usuários no PostgreSQL, cada um com o mínimo que precisa:
+
+| Usuário | Para quê | O que pode |
+|---|---|---|
+| `globaloffice_app` | O dia a dia da API | Ler e gravar dados, sempre com o RLS valendo. Não altera estrutura. |
+| `globaloffice_provisionador` | Criar o banco de um cliente novo | Só `CREATEDB`: cria o banco, monta a estrutura nele e grava `db_name` no cadastro central. Não é superusuário. |
+| dono (`globaloffice_owner` na homologação) | Migrations e a rotina `bancos-clientes` | Tudo. Nunca é usado pela API. |
+
+A API recebe o provisionador em `TENANT_DB_ADMIN_USER` / `TENANT_DB_ADMIN_PASSWORD`
+(script de criação: `backend/scripts/rls/create-provisioner-role.sql`).

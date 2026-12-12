@@ -7,6 +7,8 @@ import { defineConfig, devices } from '@playwright/test';
  */
 export default defineConfig({
   testDir: './tests',
+  // Cria os clientes de demonstração pela API antes dos testes (a homologação nasce vazia).
+  globalSetup: './preparar-clientes.ts',
   timeout: 60_000,
   expect: { timeout: 10_000 },
   fullyParallel: false,

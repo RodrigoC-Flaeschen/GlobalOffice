@@ -58,7 +58,8 @@ cd globaloffice && npm ci && npm run build:app
 cd e2e && npm ci && npx playwright install chromium && npm test
 ```
 
-Logins de teste: `HOMOLOGACAO.md` (senha `Teste@123`).
+Logins de teste: `HOMOLOGACAO.md` (senha `Teste@123`). A homologação nasce só com a Qualidata;
+os clientes de demonstração são criados pela API em `e2e/preparar-clientes.ts`.
 
 ## Dívidas conhecidas (não piorar)
 
