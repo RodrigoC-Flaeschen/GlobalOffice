@@ -1,5 +1,7 @@
 import { SidebarProvider, useSidebar } from "../context/SidebarContext";
+import { Suspense } from "react";
 import { Outlet } from "react-router";
+import { CarregandoPagina } from "../components/common/CarregandoPagina";
 import AppHeader from "./AppHeader";
 import Backdrop from "./Backdrop";
 import AppSidebar from "./AppSidebar";
@@ -18,7 +20,9 @@ const LayoutContent: React.FC = () => {
       >
         <AppHeader />
         <div className="p-4 pb-20 mx-auto max-w-(--breakpoint-2xl) md:p-6 md:pb-24">
-          <Outlet />
+          <Suspense fallback={<CarregandoPagina />}>
+            <Outlet />
+          </Suspense>
         </div>
       </div>
     </div>

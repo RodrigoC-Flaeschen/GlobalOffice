@@ -37,6 +37,12 @@ export interface ProvisionerOptions {
   centralDb: string;
   /** Usuário restrito da aplicação (recebe GRANTs). null = mesmo usuário do admin. */
   appRole: string | null;
+  /**
+   * Usuário que a API usa para criar bancos de clientes (só CREATEDB). Quando o comando
+   * de atualização roda com o dono, este usuário recebe nos bancos já existentes só o
+   * necessário para manter o espelho do cadastro e os catálogos em dia.
+   */
+  provisionerRole?: string | null;
   /** Arquivos de migration (mesmos do banco central). */
   migrations: string[];
   log?: (msg: string) => void;
@@ -65,8 +71,18 @@ export class TenantDatabaseProvisioner {
 
   // ─── Conexões ─────────────────────────────────────────────────────────────
 
+  /**
+   * As conexões do provisionador valem para todos os clientes (app.rls_bypass): o usuário
+   * de provisionamento não é dono das tabelas do banco central, então o RLS se aplica a ele.
+   */
+  private static readonly RLS_BYPASS = '-c app.rls_bypass=on';
+
   private async connect(database: string): Promise<Client> {
-    const client = new Client({ ...this.opts.admin, database });
+    const client = new Client({
+      ...this.opts.admin,
+      database,
+      options: TenantDatabaseProvisioner.RLS_BYPASS,
+    });
     await client.connect();
     return client;
   }
@@ -211,6 +227,7 @@ export class TenantDatabaseProvisioner {
       // Igual ao banco central: a migration 021 falha dentro de transação num banco novo.
       migrationsTransactionMode: 'none',
       logging: false,
+      extra: { options: TenantDatabaseProvisioner.RLS_BYPASS },
     });
     await ds.initialize();
     try {
@@ -241,6 +258,26 @@ export class TenantDatabaseProvisioner {
         ALTER DEFAULT PRIVILEGES IN SCHEMA public
           GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO ${r};
         REVOKE INSERT, UPDATE, DELETE ON migrations FROM ${r};
+      `);
+    });
+    await this.grantProvisioner(db);
+  }
+
+  /** Permissões mínimas do usuário de provisionamento num banco de cliente que não é dele. */
+  private async grantProvisioner(db: string) {
+    const role = this.opts.provisionerRole;
+    if (!role || role === this.opts.admin.user) return;
+    const p = q(role);
+    await this.withClient(db, async (c) => {
+      const exists = await c.query(`SELECT 1 FROM pg_roles WHERE rolname = $1`, [role]);
+      if (!exists.rowCount) return;
+      const escrita = ['tenants', ...MIRROR_TABLES, ...CATALOG_TABLES].map(q).join(', ');
+      await c.query(`
+        GRANT CONNECT ON DATABASE ${q(db)} TO ${p};
+        GRANT USAGE ON SCHEMA public TO ${p};
+        GRANT SELECT ON ALL TABLES IN SCHEMA public TO ${p};
+        GRANT INSERT, UPDATE, DELETE ON ${escrita} TO ${p};
+        GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO ${p};
       `);
     });
   }

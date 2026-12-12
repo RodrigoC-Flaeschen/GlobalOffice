@@ -5,6 +5,7 @@
 #   3. carrega os clientes e usuários de teste (seed-homologacao.sql).
 # Variáveis: POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD
 #            APP_DB_PASSWORD (senha do globaloffice_app), SEED_HOMOLOGACAO (1 = carrega dados de teste)
+#            PROVISIONER_DB_PASSWORD (senha do globaloffice_provisionador, que cria bancos de clientes)
 set -eu
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 export PGHOST="${POSTGRES_HOST:-localhost}" PGPORT="${POSTGRES_PORT:-5432}" \
@@ -35,6 +36,13 @@ echo ">> Criando o usuário restrito da aplicação (RLS)"
 sed "s/TROQUE-ESTA-SENHA/${APP_DB_PASSWORD:?defina APP_DB_PASSWORD}/" \
   "$SCRIPT_DIR/../rls/create-app-role.sql" | psql -q -v ON_ERROR_STOP=1 > /dev/null
 psql -q -v ON_ERROR_STOP=1 -c "ALTER ROLE globaloffice_app PASSWORD '${APP_DB_PASSWORD}'"
+
+if [ -n "${PROVISIONER_DB_PASSWORD:-}" ]; then
+  echo ">> Criando o usuário que cria os bancos dos clientes (só CREATEDB)"
+  sed "s/TROQUE-ESTA-SENHA/${PROVISIONER_DB_PASSWORD}/" \
+    "$SCRIPT_DIR/../rls/create-provisioner-role.sql" | psql -q -v ON_ERROR_STOP=1 > /dev/null
+  psql -q -v ON_ERROR_STOP=1 -c "ALTER ROLE globaloffice_provisionador PASSWORD '${PROVISIONER_DB_PASSWORD}'"
+fi
 
 if [ "${SEED_HOMOLOGACAO:-1}" = "1" ]; then
   echo ">> Carregando dados de teste"

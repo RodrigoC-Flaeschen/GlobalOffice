@@ -45,6 +45,7 @@ services:
       POSTGRES_USER: globaloffice_owner
       POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:-owner-homologacao}
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:-app-homologacao}
+      PROVISIONER_DB_PASSWORD: ${PROVISIONER_DB_PASSWORD:-provisionador-homologacao}
       SEED_HOMOLOGACAO: "1"
     depends_on:
       db:
@@ -60,10 +61,14 @@ services:
       # A API conecta com o usuário restrito: o RLS do PostgreSQL fica ATIVO.
       POSTGRES_USER: globaloffice_app
       POSTGRES_PASSWORD: ${APP_DB_PASSWORD:-app-homologacao}
-      # Um banco por cliente: usuário com permissão de criar bancos, usado só quando o
-      # perfil master cadastra um cliente novo (ver docs/BANCO-POR-CLIENTE.md).
-      TENANT_DB_ADMIN_USER: globaloffice_owner
-      TENANT_DB_ADMIN_PASSWORD: ${DB_OWNER_PASSWORD:-owner-homologacao}
+      # Um banco por cliente: usuário que só pode CRIAR bancos (não é dono do banco
+      # central), usado quando o perfil master cadastra um cliente novo.
+      # Ver backend/scripts/rls/create-provisioner-role.sql e docs/BANCO-POR-CLIENTE.md.
+      TENANT_DB_ADMIN_USER: globaloffice_provisionador
+      TENANT_DB_ADMIN_PASSWORD: ${PROVISIONER_DB_PASSWORD:-provisionador-homologacao}
+      # Cookie da sessão só por HTTPS em produção. Em homologação por http (fora de
+      # localhost) use COOKIE_SECURE=false.
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
       JWT_SECRET: ${JWT_SECRET:-homologacao-troque-este-segredo-com-32-caracteres}
       JWT_EXPIRATION: 8h
       NODE_ENV: production

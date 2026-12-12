@@ -1,225 +1,232 @@
 /*
  * App.tsx — GlobalOffice root router
  * Defines public and protected routes with auth guard and layout nesting
+ *
+ * Carregamento sob demanda: cada tela é baixada só quando é aberta pela primeira vez
+ * (lazy). Assim a entrada no sistema não precisa baixar as 150+ telas de uma vez.
+ * Login, troca de senha e "não encontrado" continuam no pacote inicial.
  */
 
+import { lazy, Suspense } from "react";
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router";
 import { AuthProvider } from "./context/AuthContext";
 import { ProtectedRoute } from "./components/guards/ProtectedRoute";
 import AppLayout from "./layout/AppLayout";
 import { ScrollToTop } from "./components/common/ScrollToTop";
+import { CarregandoPagina } from "./components/common/CarregandoPagina";
 
 // GlobalOffice pages
 import LoginPage from "./pages/auth/LoginPage";
 import ResetPasswordPage from "./pages/auth/ResetPasswordPage";
 import TrocarSenhaPage from "./pages/auth/TrocarSenhaPage";
-import DashboardPage from "./pages/inicio/DashboardPage";
-import UsuariosPage from "./pages/usuarios/UsuariosPage";
-import PerfisPage from "./pages/usuarios/PerfisPage";
+const DashboardPage = lazy(() => import("./pages/inicio/DashboardPage"));
+const UsuariosPage = lazy(() => import("./pages/usuarios/UsuariosPage"));
+const PerfisPage = lazy(() => import("./pages/usuarios/PerfisPage"));
 
 // Cadastros
-import AdvogadosPage from "./pages/cadastros/AdvogadosPage";
-import AdvogadoContrarioPage from "./pages/cadastros/AdvogadoContrarioPage";
-import ImpostosPage from "./pages/cadastros/ImpostosPage";
-import ProdutosPage from "./pages/cadastros/ProdutosPage";
-import ServicosPage from "./pages/cadastros/ServicosPage";
-import TaxasPage from "./pages/cadastros/TaxasPage";
-import ContasFinanceirasPage from "./pages/cadastros/ContasFinanceirasPage";
-import FormasPagamentoPage from "./pages/cadastros/FormasPagamentoPage";
-import GruposEconomicosPage from "./pages/cadastros/GruposEconomicosPage";
-import PlanoContasPage from "./pages/cadastros/PlanoContasPage";
-import EstruturaDrePage from "./pages/cadastros/EstruturaDrePage";
+const AdvogadosPage = lazy(() => import("./pages/cadastros/AdvogadosPage"));
+const AdvogadoContrarioPage = lazy(() => import("./pages/cadastros/AdvogadoContrarioPage"));
+const ImpostosPage = lazy(() => import("./pages/cadastros/ImpostosPage"));
+const ProdutosPage = lazy(() => import("./pages/cadastros/ProdutosPage"));
+const ServicosPage = lazy(() => import("./pages/cadastros/ServicosPage"));
+const TaxasPage = lazy(() => import("./pages/cadastros/TaxasPage"));
+const ContasFinanceirasPage = lazy(() => import("./pages/cadastros/ContasFinanceirasPage"));
+const FormasPagamentoPage = lazy(() => import("./pages/cadastros/FormasPagamentoPage"));
+const GruposEconomicosPage = lazy(() => import("./pages/cadastros/GruposEconomicosPage"));
+const PlanoContasPage = lazy(() => import("./pages/cadastros/PlanoContasPage"));
+const EstruturaDrePage = lazy(() => import("./pages/cadastros/EstruturaDrePage"));
 
 // Master — Cadastros
-import CadastroPessoasPage from "./pages/master/cadastros/CadastroPessoasPage";
-import SmtpPage from "./pages/master/cadastros/SmtpPage";
-import ConsultaPessoasPage from "./pages/master/cadastros/ConsultaPessoasPage";
-import EmpresasPage from "./pages/master/cadastros/EmpresasPage";
-import EscritoriosPage from "./pages/master/cadastros/EscritoriosPage";
-import EstruturaOrgPage from "./pages/master/cadastros/EstruturaOrgPage";
+const CadastroPessoasPage = lazy(() => import("./pages/master/cadastros/CadastroPessoasPage"));
+const SmtpPage = lazy(() => import("./pages/master/cadastros/SmtpPage"));
+const ConsultaPessoasPage = lazy(() => import("./pages/master/cadastros/ConsultaPessoasPage"));
+const EmpresasPage = lazy(() => import("./pages/master/cadastros/EmpresasPage"));
+const EscritoriosPage = lazy(() => import("./pages/master/cadastros/EscritoriosPage"));
+const EstruturaOrgPage = lazy(() => import("./pages/master/cadastros/EstruturaOrgPage"));
 
 // Master — WhatsApp
-import ConfigurarWhatsappPage from "./pages/master/whatsapp/ConfigurarWhatsappPage";
-import ConfigurarChatbotPage from "./pages/master/whatsapp/ConfigurarChatbotPage";
-import HistoricoMensagensPage from "./pages/master/whatsapp/HistoricoMensagensPage";
+const ConfigurarWhatsappPage = lazy(() => import("./pages/master/whatsapp/ConfigurarWhatsappPage"));
+const ConfigurarChatbotPage = lazy(() => import("./pages/master/whatsapp/ConfigurarChatbotPage"));
+const HistoricoMensagensPage = lazy(() => import("./pages/master/whatsapp/HistoricoMensagensPage"));
 
 // Master — IA
-import ConfigurarChatGPTPage from "./pages/master/ia/ConfigurarChatGPTPage";
-import ConfigurarGeminiPage from "./pages/master/ia/ConfigurarGeminiPage";
-import ConfigurarClaudePage from "./pages/master/ia/ConfigurarClaudePage";
+const ConfigurarChatGPTPage = lazy(() => import("./pages/master/ia/ConfigurarChatGPTPage"));
+const ConfigurarGeminiPage = lazy(() => import("./pages/master/ia/ConfigurarGeminiPage"));
+const ConfigurarClaudePage = lazy(() => import("./pages/master/ia/ConfigurarClaudePage"));
 
 // Master — Tabelas
-import Autenticacao2FAPage from "./pages/master/tabelas/Autenticacao2FAPage";
-import ClassificacoesClientesPage from "./pages/master/tabelas/ClassificacoesClientesPage";
-import ConexoesAtivasPage from "./pages/master/tabelas/ConexoesAtivasPage";
-import GruposClientesPage from "./pages/master/tabelas/GruposClientesPage";
-import IndicesCorrecaoPage from "./pages/master/tabelas/IndicesCorrecaoPage";
-import MateriasPage from "./pages/master/tabelas/MateriasPage";
-import TabelasCorrecaoPage from "./pages/master/tabelas/TabelasCorrecaoPage";
-import TiposContatoPage from "./pages/master/tabelas/TiposContatoPage";
-import TiposDocumentoPage from "./pages/master/tabelas/TiposDocumentoPage";
-import TiposPerfilPage from "./pages/master/tabelas/TiposPerfilPage";
-import TratamentosPage from "./pages/master/tabelas/TratamentosPage";
-import ProfissoesPage from "./pages/master/tabelas/ProfissoesPage";
-import RamosAtividadePage from "./pages/master/tabelas/RamosAtividadePage";
-import MenuSistemaPage from "./pages/master/configuracoes/MenuSistemaPage";
+const Autenticacao2FAPage = lazy(() => import("./pages/master/tabelas/Autenticacao2FAPage"));
+const ClassificacoesClientesPage = lazy(() => import("./pages/master/tabelas/ClassificacoesClientesPage"));
+const ConexoesAtivasPage = lazy(() => import("./pages/master/tabelas/ConexoesAtivasPage"));
+const GruposClientesPage = lazy(() => import("./pages/master/tabelas/GruposClientesPage"));
+const IndicesCorrecaoPage = lazy(() => import("./pages/master/tabelas/IndicesCorrecaoPage"));
+const MateriasPage = lazy(() => import("./pages/master/tabelas/MateriasPage"));
+const TabelasCorrecaoPage = lazy(() => import("./pages/master/tabelas/TabelasCorrecaoPage"));
+const TiposContatoPage = lazy(() => import("./pages/master/tabelas/TiposContatoPage"));
+const TiposDocumentoPage = lazy(() => import("./pages/master/tabelas/TiposDocumentoPage"));
+const TiposPerfilPage = lazy(() => import("./pages/master/tabelas/TiposPerfilPage"));
+const TratamentosPage = lazy(() => import("./pages/master/tabelas/TratamentosPage"));
+const ProfissoesPage = lazy(() => import("./pages/master/tabelas/ProfissoesPage"));
+const RamosAtividadePage = lazy(() => import("./pages/master/tabelas/RamosAtividadePage"));
+const MenuSistemaPage = lazy(() => import("./pages/master/configuracoes/MenuSistemaPage"));
 
 // Tabelas genéricas
-import AreasPage from "./pages/tabelas/AreasPage";
-import AssuntosAtendimentoPage from "./pages/tabelas/AssuntosAtendimentoPage";
-import AssuntosTarefasPage from "./pages/tabelas/AssuntosTarefasPage";
-import CentrosCustosPage from "./pages/tabelas/CentrosCustosPage";
-import CfopPage from "./pages/tabelas/CfopPage";
-import ClasseProcessosPage from "./pages/tabelas/ClasseProcessosPage";
-import ClassAdvogadosPage from "./pages/tabelas/ClassAdvogadosPage";
-import ClassProcessosPage from "./pages/tabelas/ClassProcessosPage";
-import ClassTarefasPage from "./pages/tabelas/ClassTarefasPage";
-import ClassFinanceirasPage from "./pages/tabelas/ClassFinanceirasPage";
-import CompromissosPrazosPage from "./pages/tabelas/CompromissosPrazosPage";
-import CsosnPage from "./pages/tabelas/CsosnPage";
-import CstCofinsPage from "./pages/tabelas/CstCofinsPage";
-import CstIcmsPage from "./pages/tabelas/CstIcmsPage";
-import CstIpiPage from "./pages/tabelas/CstIpiPage";
-import CstPisPage from "./pages/tabelas/CstPisPage";
-import EspecialidadesAdvPage from "./pages/tabelas/EspecialidadesAdvPage";
-import FasesAcordoPage from "./pages/tabelas/FasesAcordoPage";
-import FasesProcessoPage from "./pages/tabelas/FasesProcessoPage";
-import HistoricoPadraoPage from "./pages/tabelas/HistoricoPadraoPage";
-import InstrucoesPadronizadasPage from "./pages/tabelas/InstrucoesPadronizadasPage";
-import ItensCobrancaPage from "./pages/tabelas/ItensCobrancaPage";
-import JustCancelamentoPage from "./pages/tabelas/JustCancelamentoPage";
-import JustInutilizacaoPage from "./pages/tabelas/JustInutilizacaoPage";
-import NaturezaOperacaoPage from "./pages/tabelas/NaturezaOperacaoPage";
-import ObjetoAcaoPage from "./pages/tabelas/ObjetoAcaoPage";
-import ObsPadronizadaPage from "./pages/tabelas/ObsPadronizadaPage";
-import OpcoesPagamentoPage from "./pages/tabelas/OpcoesPagamentoPage";
-import OrgaoJulgadorPage from "./pages/tabelas/OrgaoJulgadorPage";
-import OrigemMercadoriasPage from "./pages/tabelas/OrigemMercadoriasPage";
-import QualificacoesPage from "./pages/tabelas/QualificacoesPage";
-import RamosDireitoPage from "./pages/tabelas/RamosDireitoPage";
-import RelatoresPage from "./pages/tabelas/RelatoresPage";
-import SituacoesAcordoPage from "./pages/tabelas/SituacoesAcordoPage";
-import SituacoesProcessoPage from "./pages/tabelas/SituacoesProcessoPage";
-import TabelaHonorariosPage from "./pages/tabelas/TabelaHonorariosPage";
-import TarefasFinanceirasPage from "./pages/tabelas/TarefasFinanceirasPage";
-import TiposAcaoPage from "./pages/tabelas/TiposAcaoPage";
-import TiposAbonoPage from "./pages/tabelas/TiposAbonoPage";
-import TiposAtendimentoPage from "./pages/tabelas/TiposAtendimentoPage";
-import TiposAudienciaPage from "./pages/tabelas/TiposAudienciaPage";
-import TiposCobrancaPage from "./pages/tabelas/TiposCobrancaPage";
-import SeriesNfePage from "./pages/tabelas/SeriesNfePage";
-import TipoOperacaoPage from "./pages/tabelas/TipoOperacaoPage";
-import TiposCompromissoPage from "./pages/tabelas/TiposCompromissoPage";
-import TiposContratoPage from "./pages/tabelas/TiposContratoPage";
-import TiposExecucaoPage from "./pages/tabelas/TiposExecucaoPage";
-import TiposMovimentoPage from "./pages/tabelas/TiposMovimentoPage";
-import TiposTarefaPage from "./pages/tabelas/TiposTarefaPage";
-import TiposSentencaPage from "./pages/tabelas/TiposSentencaPage";
+const AreasPage = lazy(() => import("./pages/tabelas/AreasPage"));
+const AssuntosAtendimentoPage = lazy(() => import("./pages/tabelas/AssuntosAtendimentoPage"));
+const AssuntosTarefasPage = lazy(() => import("./pages/tabelas/AssuntosTarefasPage"));
+const CentrosCustosPage = lazy(() => import("./pages/tabelas/CentrosCustosPage"));
+const CfopPage = lazy(() => import("./pages/tabelas/CfopPage"));
+const ClasseProcessosPage = lazy(() => import("./pages/tabelas/ClasseProcessosPage"));
+const ClassAdvogadosPage = lazy(() => import("./pages/tabelas/ClassAdvogadosPage"));
+const ClassProcessosPage = lazy(() => import("./pages/tabelas/ClassProcessosPage"));
+const ClassTarefasPage = lazy(() => import("./pages/tabelas/ClassTarefasPage"));
+const ClassFinanceirasPage = lazy(() => import("./pages/tabelas/ClassFinanceirasPage"));
+const CompromissosPrazosPage = lazy(() => import("./pages/tabelas/CompromissosPrazosPage"));
+const CsosnPage = lazy(() => import("./pages/tabelas/CsosnPage"));
+const CstCofinsPage = lazy(() => import("./pages/tabelas/CstCofinsPage"));
+const CstIcmsPage = lazy(() => import("./pages/tabelas/CstIcmsPage"));
+const CstIpiPage = lazy(() => import("./pages/tabelas/CstIpiPage"));
+const CstPisPage = lazy(() => import("./pages/tabelas/CstPisPage"));
+const EspecialidadesAdvPage = lazy(() => import("./pages/tabelas/EspecialidadesAdvPage"));
+const FasesAcordoPage = lazy(() => import("./pages/tabelas/FasesAcordoPage"));
+const FasesProcessoPage = lazy(() => import("./pages/tabelas/FasesProcessoPage"));
+const HistoricoPadraoPage = lazy(() => import("./pages/tabelas/HistoricoPadraoPage"));
+const InstrucoesPadronizadasPage = lazy(() => import("./pages/tabelas/InstrucoesPadronizadasPage"));
+const ItensCobrancaPage = lazy(() => import("./pages/tabelas/ItensCobrancaPage"));
+const JustCancelamentoPage = lazy(() => import("./pages/tabelas/JustCancelamentoPage"));
+const JustInutilizacaoPage = lazy(() => import("./pages/tabelas/JustInutilizacaoPage"));
+const NaturezaOperacaoPage = lazy(() => import("./pages/tabelas/NaturezaOperacaoPage"));
+const ObjetoAcaoPage = lazy(() => import("./pages/tabelas/ObjetoAcaoPage"));
+const ObsPadronizadaPage = lazy(() => import("./pages/tabelas/ObsPadronizadaPage"));
+const OpcoesPagamentoPage = lazy(() => import("./pages/tabelas/OpcoesPagamentoPage"));
+const OrgaoJulgadorPage = lazy(() => import("./pages/tabelas/OrgaoJulgadorPage"));
+const OrigemMercadoriasPage = lazy(() => import("./pages/tabelas/OrigemMercadoriasPage"));
+const QualificacoesPage = lazy(() => import("./pages/tabelas/QualificacoesPage"));
+const RamosDireitoPage = lazy(() => import("./pages/tabelas/RamosDireitoPage"));
+const RelatoresPage = lazy(() => import("./pages/tabelas/RelatoresPage"));
+const SituacoesAcordoPage = lazy(() => import("./pages/tabelas/SituacoesAcordoPage"));
+const SituacoesProcessoPage = lazy(() => import("./pages/tabelas/SituacoesProcessoPage"));
+const TabelaHonorariosPage = lazy(() => import("./pages/tabelas/TabelaHonorariosPage"));
+const TarefasFinanceirasPage = lazy(() => import("./pages/tabelas/TarefasFinanceirasPage"));
+const TiposAcaoPage = lazy(() => import("./pages/tabelas/TiposAcaoPage"));
+const TiposAbonoPage = lazy(() => import("./pages/tabelas/TiposAbonoPage"));
+const TiposAtendimentoPage = lazy(() => import("./pages/tabelas/TiposAtendimentoPage"));
+const TiposAudienciaPage = lazy(() => import("./pages/tabelas/TiposAudienciaPage"));
+const TiposCobrancaPage = lazy(() => import("./pages/tabelas/TiposCobrancaPage"));
+const SeriesNfePage = lazy(() => import("./pages/tabelas/SeriesNfePage"));
+const TipoOperacaoPage = lazy(() => import("./pages/tabelas/TipoOperacaoPage"));
+const TiposCompromissoPage = lazy(() => import("./pages/tabelas/TiposCompromissoPage"));
+const TiposContratoPage = lazy(() => import("./pages/tabelas/TiposContratoPage"));
+const TiposExecucaoPage = lazy(() => import("./pages/tabelas/TiposExecucaoPage"));
+const TiposMovimentoPage = lazy(() => import("./pages/tabelas/TiposMovimentoPage"));
+const TiposTarefaPage = lazy(() => import("./pages/tabelas/TiposTarefaPage"));
+const TiposSentencaPage = lazy(() => import("./pages/tabelas/TiposSentencaPage"));
 
 // Administrativo
-import AgendaAtendimentoPage from "./pages/administrativo/AgendaAtendimentoPage";
-import AgendaGeralPage from "./pages/administrativo/AgendaGeralPage";
-import CalendarioPage from "./pages/administrativo/CalendarioPage";
-import ConsultaCalendarioPage from "./pages/administrativo/ConsultaCalendarioPage";
-import AgendaUnificadaPage from "./pages/administrativo/AgendaUnificadaPage";
-import RegistroEventosPage from "./pages/administrativo/RegistroEventosPage";
-import ConsultaAtendimentoPage from "./pages/administrativo/ConsultaAtendimentoPage";
-import RegistroAtendimentoPage from "./pages/administrativo/RegistroAtendimentoPage";
-import ConsultaBancoHorasPage from "./pages/administrativo/ConsultaBancoHorasPage";
-import CronometrosPage from "./pages/administrativo/CronometrosPage";
-import LancamentoAtividadesPage from "./pages/administrativo/LancamentoAtividadesPage";
-import ConsultaTarefasPage from "./pages/administrativo/ConsultaTarefasPage";
-import FluxoTarefasPage from "./pages/administrativo/FluxoTarefasPage";
-import QuadroAtividadesPage from "./pages/administrativo/QuadroAtividadesPage";
-import QuadroKanbanPage from "./pages/administrativo/QuadroKanbanPage";
-import RegistroTarefasPage from "./pages/administrativo/RegistroTarefasPage";
-import DocumentosDigitalizadosPage from "./pages/administrativo/DocumentosDigitalizadosPage";
-import DocumentosRegistradosPage from "./pages/administrativo/DocumentosRegistradosPage";
-import EditorDocumentosPage from "./pages/administrativo/EditorDocumentosPage";
-import GeracaoImpressaoPage from "./pages/administrativo/GeracaoImpressaoPage";
-import ConfiguracoesFolhaPage from "./pages/administrativo/ConfiguracoesFolhaPage";
+const AgendaAtendimentoPage = lazy(() => import("./pages/administrativo/AgendaAtendimentoPage"));
+const AgendaGeralPage = lazy(() => import("./pages/administrativo/AgendaGeralPage"));
+const CalendarioPage = lazy(() => import("./pages/administrativo/CalendarioPage"));
+const ConsultaCalendarioPage = lazy(() => import("./pages/administrativo/ConsultaCalendarioPage"));
+const AgendaUnificadaPage = lazy(() => import("./pages/administrativo/AgendaUnificadaPage"));
+const RegistroEventosPage = lazy(() => import("./pages/administrativo/RegistroEventosPage"));
+const ConsultaAtendimentoPage = lazy(() => import("./pages/administrativo/ConsultaAtendimentoPage"));
+const RegistroAtendimentoPage = lazy(() => import("./pages/administrativo/RegistroAtendimentoPage"));
+const ConsultaBancoHorasPage = lazy(() => import("./pages/administrativo/ConsultaBancoHorasPage"));
+const CronometrosPage = lazy(() => import("./pages/administrativo/CronometrosPage"));
+const LancamentoAtividadesPage = lazy(() => import("./pages/administrativo/LancamentoAtividadesPage"));
+const ConsultaTarefasPage = lazy(() => import("./pages/administrativo/ConsultaTarefasPage"));
+const FluxoTarefasPage = lazy(() => import("./pages/administrativo/FluxoTarefasPage"));
+const QuadroAtividadesPage = lazy(() => import("./pages/administrativo/QuadroAtividadesPage"));
+const QuadroKanbanPage = lazy(() => import("./pages/administrativo/QuadroKanbanPage"));
+const RegistroTarefasPage = lazy(() => import("./pages/administrativo/RegistroTarefasPage"));
+const DocumentosDigitalizadosPage = lazy(() => import("./pages/administrativo/DocumentosDigitalizadosPage"));
+const DocumentosRegistradosPage = lazy(() => import("./pages/administrativo/DocumentosRegistradosPage"));
+const EditorDocumentosPage = lazy(() => import("./pages/administrativo/EditorDocumentosPage"));
+const GeracaoImpressaoPage = lazy(() => import("./pages/administrativo/GeracaoImpressaoPage"));
+const ConfiguracoesFolhaPage = lazy(() => import("./pages/administrativo/ConfiguracoesFolhaPage"));
 
 // Financeiro — Receitas
-import ConsultaReceitasPage from "./pages/financeiro/receitas/ConsultaReceitasPage";
-import LancamentoReceitasPage from "./pages/financeiro/receitas/LancamentoReceitasPage";
-import QuitacaoReceitasPage from "./pages/financeiro/receitas/QuitacaoReceitasPage";
-import EstornosReceitasPage from "./pages/financeiro/receitas/EstornosReceitasPage";
+const ConsultaReceitasPage = lazy(() => import("./pages/financeiro/receitas/ConsultaReceitasPage"));
+const LancamentoReceitasPage = lazy(() => import("./pages/financeiro/receitas/LancamentoReceitasPage"));
+const QuitacaoReceitasPage = lazy(() => import("./pages/financeiro/receitas/QuitacaoReceitasPage"));
+const EstornosReceitasPage = lazy(() => import("./pages/financeiro/receitas/EstornosReceitasPage"));
 
 // Financeiro — Despesas
-import ConsultaDespesasPage from "./pages/financeiro/despesas/ConsultaDespesasPage";
-import LancamentoDespesasPage from "./pages/financeiro/despesas/LancamentoDespesasPage";
-import QuitacaoDespesasPage from "./pages/financeiro/despesas/QuitacaoDespesasPage";
-import EstornosDespesasPage from "./pages/financeiro/despesas/EstornosDespesasPage";
+const ConsultaDespesasPage = lazy(() => import("./pages/financeiro/despesas/ConsultaDespesasPage"));
+const LancamentoDespesasPage = lazy(() => import("./pages/financeiro/despesas/LancamentoDespesasPage"));
+const QuitacaoDespesasPage = lazy(() => import("./pages/financeiro/despesas/QuitacaoDespesasPage"));
+const EstornosDespesasPage = lazy(() => import("./pages/financeiro/despesas/EstornosDespesasPage"));
 
 // Financeiro — Contas
-import MovimentacaoContasPage from "./pages/financeiro/contas/MovimentacaoContasPage";
+const MovimentacaoContasPage = lazy(() => import("./pages/financeiro/contas/MovimentacaoContasPage"));
 
 // Financeiro — DRE e Fluxo de Caixa
-import DrePage from "./pages/financeiro/dre/DrePage";
-import FluxoCaixaPage from "./pages/financeiro/fluxo-caixa/FluxoCaixaPage";
+const DrePage = lazy(() => import("./pages/financeiro/dre/DrePage"));
+const FluxoCaixaPage = lazy(() => import("./pages/financeiro/fluxo-caixa/FluxoCaixaPage"));
 
 // Financeiro — Rascunhos
-import ConsultaRascunhosPage from "./pages/financeiro/rascunho/ConsultaRascunhosPage";
-import LancamentoRascunhosPage from "./pages/financeiro/rascunho/LancamentoRascunhosPage";
+const ConsultaRascunhosPage = lazy(() => import("./pages/financeiro/rascunho/ConsultaRascunhosPage"));
+const LancamentoRascunhosPage = lazy(() => import("./pages/financeiro/rascunho/LancamentoRascunhosPage"));
 
 // Financeiro — Contratos
-import ConsultaContratosPage from "./pages/financeiro/contratos/ConsultaContratosPage";
-import CadastroContratosPage from "./pages/financeiro/contratos/CadastroContratosPage";
+const ConsultaContratosPage = lazy(() => import("./pages/financeiro/contratos/ConsultaContratosPage"));
+const CadastroContratosPage = lazy(() => import("./pages/financeiro/contratos/CadastroContratosPage"));
 
 // Financeiro — Configurações
-import EmpresaAtivaPage from "./pages/financeiro/config/EmpresaAtivaPage";
-import PadraoReceitasPage from "./pages/financeiro/config/PadraoReceitasPage";
-import ConfigBoletosPage from "./pages/financeiro/config/ConfigBoletosPage";
-import ConfigComissoesPage from "./pages/financeiro/config/ConfigComissoesPage";
-import ConfigNfePage from "./pages/financeiro/config/ConfigNfePage";
-import ConfigNfsePage from "./pages/financeiro/config/ConfigNfsePage";
-import ConfigCobrancaPage from "./pages/financeiro/config/ConfigCobrancaPage";
-import ModelosNotasPage from "./pages/financeiro/config/ModelosNotasPage";
+const EmpresaAtivaPage = lazy(() => import("./pages/financeiro/config/EmpresaAtivaPage"));
+const PadraoReceitasPage = lazy(() => import("./pages/financeiro/config/PadraoReceitasPage"));
+const ConfigBoletosPage = lazy(() => import("./pages/financeiro/config/ConfigBoletosPage"));
+const ConfigComissoesPage = lazy(() => import("./pages/financeiro/config/ConfigComissoesPage"));
+const ConfigNfePage = lazy(() => import("./pages/financeiro/config/ConfigNfePage"));
+const ConfigNfsePage = lazy(() => import("./pages/financeiro/config/ConfigNfsePage"));
+const ConfigCobrancaPage = lazy(() => import("./pages/financeiro/config/ConfigCobrancaPage"));
+const ModelosNotasPage = lazy(() => import("./pages/financeiro/config/ModelosNotasPage"));
 
 // Financeiro — Boletos
-import ArquivoRemessaPage from "./pages/financeiro/boletos/ArquivoRemessaPage";
-import ArquivoRetornoPage from "./pages/financeiro/boletos/ArquivoRetornoPage";
-import CadastroBoletosPage from "./pages/financeiro/boletos/CadastroBoletosPage";
-import ConsultaBoletosPage from "./pages/financeiro/boletos/ConsultaBoletosPage";
+const ArquivoRemessaPage = lazy(() => import("./pages/financeiro/boletos/ArquivoRemessaPage"));
+const ArquivoRetornoPage = lazy(() => import("./pages/financeiro/boletos/ArquivoRetornoPage"));
+const CadastroBoletosPage = lazy(() => import("./pages/financeiro/boletos/CadastroBoletosPage"));
+const ConsultaBoletosPage = lazy(() => import("./pages/financeiro/boletos/ConsultaBoletosPage"));
 
 // Financeiro — Comissões
-import ConsultaComissoesPage from "./pages/financeiro/comissoes/ConsultaComissoesPage";
-import ControleComissoesPage from "./pages/financeiro/comissoes/ControleComissoesPage";
+const ConsultaComissoesPage = lazy(() => import("./pages/financeiro/comissoes/ConsultaComissoesPage"));
+const ControleComissoesPage = lazy(() => import("./pages/financeiro/comissoes/ControleComissoesPage"));
 
 // Financeiro — Conciliação Bancária
-import ConciliacaoBancariaPage from "./pages/financeiro/contas/ConciliacaoBancariaPage";
+const ConciliacaoBancariaPage = lazy(() => import("./pages/financeiro/contas/ConciliacaoBancariaPage"));
 
 // Financeiro — Títulos de Cobrança
-import TitulosCobrancaPage from "./pages/financeiro/contratos/TitulosCobrancaPage";
+const TitulosCobrancaPage = lazy(() => import("./pages/financeiro/contratos/TitulosCobrancaPage"));
 
 // Financeiro — Propostas
-import PropostasPage from "./pages/financeiro/propostas/PropostasPage";
+const PropostasPage = lazy(() => import("./pages/financeiro/propostas/PropostasPage"));
 
 // Financeiro — Estoque
-import ConsultaEstoquePage from "./pages/financeiro/estoque/ConsultaEstoquePage";
-import MovimentacaoEstoquePage from "./pages/financeiro/estoque/MovimentacaoEstoquePage";
+const ConsultaEstoquePage = lazy(() => import("./pages/financeiro/estoque/ConsultaEstoquePage"));
+const MovimentacaoEstoquePage = lazy(() => import("./pages/financeiro/estoque/MovimentacaoEstoquePage"));
 
 // Financeiro — Gestão de Cobrança
-import UnidadesCobrancaPage from "./pages/financeiro/gestao-cobranca/UnidadesCobrancaPage";
-import ImportacaoExcelPage from "./pages/financeiro/gestao-cobranca/ImportacaoExcelPage";
-import RegistrosCobrancaPage from "./pages/financeiro/gestao-cobranca/RegistrosCobrancaPage";
-import RelatoriosCobrancaPage from "./pages/financeiro/gestao-cobranca/RelatoriosCobrancaPage";
-import TextosNotificacaoPage from "./pages/financeiro/gestao-cobranca/TextosNotificacaoPage";
+const UnidadesCobrancaPage = lazy(() => import("./pages/financeiro/gestao-cobranca/UnidadesCobrancaPage"));
+const ImportacaoExcelPage = lazy(() => import("./pages/financeiro/gestao-cobranca/ImportacaoExcelPage"));
+const RegistrosCobrancaPage = lazy(() => import("./pages/financeiro/gestao-cobranca/RegistrosCobrancaPage"));
+const RelatoriosCobrancaPage = lazy(() => import("./pages/financeiro/gestao-cobranca/RelatoriosCobrancaPage"));
+const TextosNotificacaoPage = lazy(() => import("./pages/financeiro/gestao-cobranca/TextosNotificacaoPage"));
 
 // Financeiro — NFS-e
-import EnviarXmlContadorPage from "./pages/financeiro/nfse/EnviarXmlContadorPage";
-import ImportacaoXmlPage from "./pages/financeiro/nfse/ImportacaoXmlPage";
-import StatusServicoNfsePage from "./pages/financeiro/nfse/StatusServicoNfsePage";
+const EnviarXmlContadorPage = lazy(() => import("./pages/financeiro/nfse/EnviarXmlContadorPage"));
+const ImportacaoXmlPage = lazy(() => import("./pages/financeiro/nfse/ImportacaoXmlPage"));
+const StatusServicoNfsePage = lazy(() => import("./pages/financeiro/nfse/StatusServicoNfsePage"));
 
 // Fallback
 import NotFound from "./pages/OtherPage/NotFound";
-import EmDesenvolvimentoPage from "./pages/EmDesenvolvimentoPage";
+const EmDesenvolvimentoPage = lazy(() => import("./pages/EmDesenvolvimentoPage"));
 
 export default function App() {
   return (
     <AuthProvider>
       <Router>
         <ScrollToTop />
+        <Suspense fallback={<CarregandoPagina telaInteira />}>
         <Routes>
           {/* Public routes */}
           <Route path="/login" element={<LoginPage />} />
@@ -455,6 +462,7 @@ export default function App() {
           {/* Fallback para rotas fora do layout (login, reset-password não encontradas) */}
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </Suspense>
       </Router>
     </AuthProvider>
   );

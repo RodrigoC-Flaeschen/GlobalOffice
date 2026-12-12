@@ -11,10 +11,12 @@
  * 2. Aplica as migrations novas no banco de cada cliente.
  * 3. Copia os catálogos globais (feriados, tabelas fiscais) para todos os clientes.
  *
+ * Roda com o usuário DONO do banco (o mesmo das migrations).
+ *
  * Variáveis: POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB (banco central),
- *   TENANT_DB_ADMIN_USER / TENANT_DB_ADMIN_PASSWORD (usuário com CREATEDB; na falta,
- *   POSTGRES_MIGRATION_USER/POSTGRES_USER), APP_DB_USER (usuário restrito da API,
- *   padrão globaloffice_app).
+ *   POSTGRES_MIGRATION_USER/PASSWORD ou POSTGRES_USER/PASSWORD (dono),
+ *   APP_DB_USER (usuário restrito da API, padrão globaloffice_app),
+ *   PROVISIONER_DB_USER (usuário que cria bancos pela API, padrão globaloffice_provisionador).
  */
 import { config } from 'dotenv';
 import { join } from 'path';
@@ -30,19 +32,13 @@ async function main() {
     admin: {
       host: env.POSTGRES_HOST || 'localhost',
       port: Number(env.POSTGRES_PORT || 5432),
-      user:
-        env.TENANT_DB_ADMIN_USER ||
-        env.POSTGRES_MIGRATION_USER ||
-        env.POSTGRES_USER ||
-        'postgres',
-      password:
-        env.TENANT_DB_ADMIN_PASSWORD ||
-        env.POSTGRES_MIGRATION_PASSWORD ||
-        env.POSTGRES_PASSWORD ||
-        'postgres',
+      // Roda com o DONO do banco (o mesmo das migrations), nunca com a API.
+      user: env.POSTGRES_MIGRATION_USER || env.POSTGRES_USER || 'postgres',
+      password: env.POSTGRES_MIGRATION_PASSWORD || env.POSTGRES_PASSWORD || 'postgres',
     },
     centralDb: env.POSTGRES_DB || 'postgres',
     appRole: env.APP_DB_USER || 'globaloffice_app',
+    provisionerRole: env.PROVISIONER_DB_USER || 'globaloffice_provisionador',
     migrations: [join(__dirname, '..', 'database', 'migrations', '*{.ts,.js}')],
     log: (msg) => console.log(`   ${msg}`),
   });
