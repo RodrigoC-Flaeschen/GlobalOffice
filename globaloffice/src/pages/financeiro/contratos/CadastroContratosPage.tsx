@@ -406,7 +406,7 @@ export default function CadastroContratosPage() {
           className={searchInputCls}
         />
         {busca && (
-          <button
+          <button aria-label="Limpar"
             onClick={() => setBusca("")}
             className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
           >
@@ -483,7 +483,7 @@ export default function CadastroContratosPage() {
             {/* Header */}
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editing ? "Editar Contrato" : "Novo Contrato"}</h2>
-              <button
+              <button aria-label="Fechar"
                 onClick={() => setModalOpen(false)}
                 className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition"
               >
@@ -1017,7 +1017,7 @@ export default function CadastroContratosPage() {
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-lg shadow-xl">
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Detalhes do Contrato</h2>
-              <button
+              <button aria-label="Fechar"
                 onClick={() => setDetailOpen(false)}
                 className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition"
               >

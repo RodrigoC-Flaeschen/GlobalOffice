@@ -54,7 +54,7 @@ const TaskLane: React.FC<TaskLaneProps> = ({
         </h3>
 
         <div className="relative">
-          <button onClick={toggleDropdown} className="dropdown-toggle">
+          <button aria-label="Mais opções" onClick={toggleDropdown} className="dropdown-toggle">
             <HorizontaLDots className="text-gray-400 hover:text-gray-700 size-6 dark:hover:text-gray-300" />
           </button>
           <Dropdown

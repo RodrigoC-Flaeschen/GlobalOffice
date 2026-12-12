@@ -124,7 +124,7 @@ export default function PadraoReceitasPage() {
           className={searchInputCls}
         />
         {busca && (
-          <button
+          <button aria-label="Limpar"
             onClick={() => setBusca("")}
             className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
           >
@@ -190,7 +190,7 @@ export default function PadraoReceitasPage() {
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Novo Padrão de Receita</h2>
-              <button
+              <button aria-label="Fechar"
                 onClick={() => setModalOpen(false)}
                 className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition"
               >

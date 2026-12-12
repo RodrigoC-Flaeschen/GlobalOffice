@@ -141,7 +141,7 @@ export default function EmailHeader({
         </button>
 
         <div className="relative inline-block">
-          <button
+          <button aria-label="Mais opções"
             onClick={toggleDropdownTwo}
             className="dropdown-toggle flex items-center w-10 dropdown-toggle text-gray-500 justify-center  h-10 transition-colors border border-gray-200 rounded-lg max-w-10 dark:text-gray-400 hover:bg-gray-100 dark:border-white/[0.05] dark:hover:bg-gray-800"
           >

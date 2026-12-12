@@ -666,7 +666,7 @@ export default function ConsultaDespesasPage() {
           className={searchInputCls}
         />
         {busca && (
-          <button
+          <button aria-label="Limpar"
             onClick={() => setBusca("")}
             className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
           >
@@ -748,7 +748,7 @@ export default function ConsultaDespesasPage() {
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-4xl shadow-xl">
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Detalhes da Despesa</h2>
-              <button
+              <button aria-label="Fechar"
                 onClick={() => setDetailOpen(false)}
                 className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition"
               >
@@ -912,7 +912,7 @@ export default function ConsultaDespesasPage() {
                   </p>
                 </div>
               </div>
-              <button onClick={() => setPreviewModal({ open: false, html: "" })} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+              <button aria-label="Fechar" onClick={() => setPreviewModal({ open: false, html: "" })} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
                 <X size={20} />
               </button>
             </div>

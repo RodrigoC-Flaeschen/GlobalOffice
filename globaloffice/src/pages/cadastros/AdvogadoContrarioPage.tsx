@@ -269,7 +269,7 @@ export default function AdvogadoContrarioPage() {
       <div className="relative">
         <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
         <input type="text" placeholder="Pesquisar por nome, OAB, CPF, cidade..." value={busca} onChange={e => setBusca(e.target.value)} className={searchInputCls} />
-        {busca && <button onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X size={13} /></button>}
+        {busca && <button aria-label="Limpar" onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X size={13} /></button>}
       </div>
 
       <div className={tableCardCls}>
@@ -324,7 +324,7 @@ export default function AdvogadoContrarioPage() {
             {/* Header */}
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editing ? "Editar Advogado Contrário" : "Novo Advogado Contrário"}</h2>
-              <button onClick={closeModal} className={iconBtnCls}><X size={18} /></button>
+              <button aria-label="Fechar" onClick={closeModal} className={iconBtnCls}><X size={18} /></button>
             </div>
 
             {/* Abas */}
@@ -438,7 +438,7 @@ export default function AdvogadoContrarioPage() {
                       <label className={labelCls}>Data de Nascimento</label>
                       <DateInput
                         value={form.pessDataNascimento ?? ""}
-                        onChange={v => setForm(prev => ({ ...prev, pessDataNascimento: v }))}
+                        onChange={e => setForm(prev => ({ ...prev, pessDataNascimento: e.target.value }))}
                       />
                     </div>
 

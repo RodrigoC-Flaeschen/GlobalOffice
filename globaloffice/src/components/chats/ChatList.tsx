@@ -34,7 +34,7 @@ export default function ChatList({ isOpen, onToggle }: ChatListProps) {
         </div>
         <div className="flex items-center gap-1">
           <div className="relative inline-block">
-            <button onClick={toggleDropdownTwo}>
+            <button aria-label="Mais opções" onClick={toggleDropdownTwo}>
               <MoreDotIcon className="text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 size-6" />
             </button>
             <Dropdown

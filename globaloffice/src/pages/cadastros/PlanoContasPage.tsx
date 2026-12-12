@@ -158,7 +158,7 @@ export default function PlanoContasPage() {
       <div className="relative">
         <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
         <input type="text" placeholder="Pesquisar por nome, índice ou tipo..." value={busca} onChange={e => setBusca(e.target.value)} className={searchInputCls} />
-        {busca && <button onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X size={13} /></button>}
+        {busca && <button aria-label="Limpar" onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X size={13} /></button>}
       </div>
 
       <div className={tableCardCls}>
@@ -222,7 +222,7 @@ export default function PlanoContasPage() {
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editing ? "Editar Conta" : "Nova Conta no Plano"}</h2>
-              <button onClick={closeModal} className={iconBtnCls}><X size={18} /></button>
+              <button aria-label="Fechar" onClick={closeModal} className={iconBtnCls}><X size={18} /></button>
             </div>
             <form onSubmit={handleSave}>
               <div className="p-6 space-y-4">

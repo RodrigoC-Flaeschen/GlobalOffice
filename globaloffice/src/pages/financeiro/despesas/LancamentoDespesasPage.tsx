@@ -39,7 +39,6 @@ import {
   tabCls,
   tabBarCls,
   searchInputCls,
-  textareaCls,
   maskCurrency,
 } from "../../../styles/form";
 import { api } from "../../../services/api";
@@ -821,7 +820,6 @@ export default function LancamentoDespesasPage() {
   const [faturaForm, setFaturaForm] = useState(emptyFaturaForm());
   const [gravandoParcelas, setGravandoParcelas] = useState(false);
   const [quitacaoForm, setQuitacaoForm] = useState(emptyQuitacaoForm());
-  const [quitando, setQuitando] = useState(false);
   const [editarParcelaForm, setEditarParcelaForm] = useState(emptyEditarParcelaForm());
   const [salvandoEdicaoParcela, setSalvandoEdicaoParcela] = useState(false);
 
@@ -955,29 +953,6 @@ export default function LancamentoDespesasPage() {
     });
   };
 
-  const handleConfirmarQuitacao = async () => {
-    if (!editing || !quitacaoForm.parcelaId) return;
-    if (!quitacaoForm.dataPagamento || !quitacaoForm.valorPago) {
-      showToast("error", "Informe a data de pagamento e o valor pago.");
-      return;
-    }
-    setQuitando(true);
-    try {
-      await api.put(`/v1/financeiro/parcelas-despesa/${quitacaoForm.parcelaId}/quitar`, {
-        dataPagamento: quitacaoForm.dataPagamento,
-        valorPago: parseCurrencyBR(quitacaoForm.valorPago),
-        contaId: quitacaoForm.contaId ? Number(quitacaoForm.contaId) : null,
-        documento: quitacaoForm.documento || null,
-      });
-      setQuitacaoForm(emptyQuitacaoForm());
-      await loadParcelas(editing.id);
-      showToast("success", "Parcela quitada.");
-    } catch {
-      showToast("error", "Erro ao quitar parcela.");
-    } finally {
-      setQuitando(false);
-    }
-  };
 
   const handleEstornar = (p: DespesaParcela) => {
     if (!editing) return;
@@ -1141,7 +1116,7 @@ export default function LancamentoDespesasPage() {
           className={searchInputCls}
         />
         {busca && (
-          <button
+          <button aria-label="Limpar"
             onClick={() => setBusca("")}
             className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
           >
@@ -1270,7 +1245,7 @@ export default function LancamentoDespesasPage() {
                 {editing ? `Despesa #${editing.id}` : "Nova Despesa"}
                 {editing && <span className="ml-2 align-middle">{statusBadge(editing.status)}</span>}
               </h2>
-              <button
+              <button aria-label="Fechar"
                 onClick={fecharModal}
                 className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition"
               >
@@ -1817,7 +1792,7 @@ export default function LancamentoDespesasPage() {
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-4xl shadow-xl">
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Detalhes da Despesa</h2>
-              <button
+              <button aria-label="Fechar"
                 onClick={() => setDetailOpen(false)}
                 className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition"
               >

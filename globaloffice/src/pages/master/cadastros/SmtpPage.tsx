@@ -147,7 +147,7 @@ const SmtpPage: React.FC = () => {
                   Enviar e-mail de teste
                 </h2>
               </div>
-              <button
+              <button aria-label="Fechar"
                 onClick={() => !testing && setShowTestModal(false)}
                 className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition"
               >

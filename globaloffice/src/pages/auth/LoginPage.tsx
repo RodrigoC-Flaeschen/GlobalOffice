@@ -20,7 +20,7 @@ const IframeModal: React.FC<{ url: string; title: string; onClose: () => void }>
         <span className="text-xs font-semibold tracking-widest" style={{ color: "#60a5fa" }}>
           {title}
         </span>
-        <button onClick={onClose} className="text-blue-300 hover:text-white transition">
+        <button aria-label="Fechar" onClick={onClose} className="text-blue-300 hover:text-white transition">
           <X size={18} />
         </button>
       </div>

@@ -361,7 +361,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb;vertical-align:top}tr:nth-child(even
                 autoComplete="off"
               />
               {filters.clienteNome && (
-                <button
+                <button aria-label="Limpar"
                   className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                   onClick={() => { setFilter("clienteNome", ""); setClienteSugestoes([]); }}
                 >
@@ -505,7 +505,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb;vertical-align:top}tr:nth-child(even
           className="w-full pl-9 pr-8 py-2.5 text-sm border border-gray-200 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
         />
         {busca && (
-          <button onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+          <button aria-label="Limpar" onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
             <X size={13} />
           </button>
         )}
@@ -571,7 +571,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb;vertical-align:top}tr:nth-child(even
                   <p className="text-xs text-gray-500">{tipoRelatorio} · {filtered.length} registro(s)</p>
                 </div>
               </div>
-              <button onClick={() => setPreviewModal({open: false, html: ""})} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+              <button aria-label="Fechar" onClick={() => setPreviewModal({open: false, html: ""})} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
                 <X size={20} />
               </button>
             </div>

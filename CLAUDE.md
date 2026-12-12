@@ -62,6 +62,6 @@ Logins de teste: `HOMOLOGACAO.md` (senha `Teste@123`).
 
 ## Dívidas conhecidas (não piorar)
 
-- Frontend: ~41 erros de tipo (`npm run typecheck`) e lint com erros antigos — no CI são só
-  informativos. Não adicionar novos.
+- Frontend: erros de tipo zerados — `npm run typecheck` bloqueia no CI. Lint ainda tem erros
+  antigos (informativo). Não adicionar novos.
 - Backend: lint com muitos erros antigos (informativo no CI).

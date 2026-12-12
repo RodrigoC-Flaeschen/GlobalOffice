@@ -934,7 +934,6 @@ export default function LancamentoReceitasPage() {
   const [faturaForm, setFaturaForm] = useState(emptyFaturaForm());
   const [gravandoParcelas, setGravandoParcelas] = useState(false);
   const [quitacaoForm, setQuitacaoForm] = useState(emptyQuitacaoForm());
-  const [quitando, setQuitando] = useState(false);
   const [editarParcelaForm, setEditarParcelaForm] = useState(emptyEditarParcelaForm());
   const [salvandoEdicaoParcela, setSalvandoEdicaoParcela] = useState(false);
 
@@ -1068,29 +1067,6 @@ export default function LancamentoReceitasPage() {
     });
   };
 
-  const handleConfirmarQuitacao = async () => {
-    if (!editing || !quitacaoForm.parcelaId) return;
-    if (!quitacaoForm.dataRecebimento || !quitacaoForm.valorRecebido) {
-      showToast("error", "Informe a data de recebimento e o valor recebido.");
-      return;
-    }
-    setQuitando(true);
-    try {
-      await api.put(`/v1/financeiro/parcelas-receita/${quitacaoForm.parcelaId}/quitar`, {
-        dataRecebimento: quitacaoForm.dataRecebimento,
-        valorRecebido: parseCurrencyBR(quitacaoForm.valorRecebido),
-        contaId: quitacaoForm.contaId ? Number(quitacaoForm.contaId) : null,
-        documento: quitacaoForm.documento || null,
-      });
-      setQuitacaoForm(emptyQuitacaoForm());
-      await loadParcelas(editing.id);
-      showToast("success", "Parcela quitada.");
-    } catch {
-      showToast("error", "Erro ao quitar parcela.");
-    } finally {
-      setQuitando(false);
-    }
-  };
 
   const handleEstornar = (p: ReceitaParcela) => {
     if (!editing) return;
@@ -1300,7 +1276,7 @@ export default function LancamentoReceitasPage() {
           className={searchInputCls}
         />
         {busca && (
-          <button
+          <button aria-label="Limpar"
             onClick={() => setBusca("")}
             className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
           >
@@ -1456,7 +1432,7 @@ export default function LancamentoReceitasPage() {
                 {editing ? `Receita #${editing.id}` : "Nova Receita"}
                 {editing && <span className="ml-2 align-middle">{statusBadge(editing.status)}</span>}
               </h2>
-              <button
+              <button aria-label="Fechar"
                 onClick={fecharModal}
                 className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition"
               >
@@ -2108,7 +2084,7 @@ export default function LancamentoReceitasPage() {
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-4xl shadow-xl">
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Detalhes da Receita</h2>
-              <button
+              <button aria-label="Fechar"
                 onClick={() => setDetailOpen(false)}
                 className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition"
               >

@@ -11,6 +11,12 @@ const LayoutContent: React.FC = () => {
 
   return (
     <div className="min-h-screen xl:flex">
+      <a
+        href="#conteudo"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100000] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-white focus:text-brand-700 focus:shadow-lg"
+      >
+        Pular para o conteúdo
+      </a>
       <AppSidebar />
       <Backdrop />
       <div
@@ -19,11 +25,11 @@ const LayoutContent: React.FC = () => {
         } ${isMobileOpen ? "ml-0" : ""}`}
       >
         <AppHeader />
-        <div className="p-4 pb-20 mx-auto max-w-(--breakpoint-2xl) md:p-6 md:pb-24">
+        <main id="conteudo" tabIndex={-1} className="p-4 pb-20 mx-auto max-w-(--breakpoint-2xl) md:p-6 md:pb-24 focus:outline-none">
           <Suspense fallback={<CarregandoPagina />}>
             <Outlet />
           </Suspense>
-        </div>
+        </main>
       </div>
     </div>
   );

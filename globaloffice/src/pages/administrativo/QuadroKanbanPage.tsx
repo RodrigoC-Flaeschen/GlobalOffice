@@ -197,7 +197,7 @@ export default function QuadroKanbanPage() {
   const [documentoSearch, setDocumentoSearch] = useState('');
   const [tiposDocumentoOpts, setTiposDocumentoOpts] = useState<{ id: number; descricao: string }[]>([]);
   const documentoFileRef = useRef<HTMLInputElement>(null);
-  const [dragOver, setDragOver] = useState(false);
+  const [, setDragOver] = useState(false);
   const [documentoEditingId, setDocumentoEditingId] = useState<number | null>(null);
 
   const pick = (res: { data: unknown }, field: string): string[] => {
@@ -400,7 +400,7 @@ export default function QuadroKanbanPage() {
             <div className={`${modalBoxCls} max-w-5xl`}>
               <div className={modalHeaderCls}>
                 <h2 className={modalTitleCls}>{editing ? "Editar Tarefa" : "Nova Tarefa"}</h2>
-                <button onClick={() => { setModalOpen(false); resetModal(); }} className={iconBtnCls}><X size={18} /></button>
+                <button aria-label="Fechar" onClick={() => { setModalOpen(false); resetModal(); }} className={iconBtnCls}><X size={18} /></button>
               </div>
 
               {/* Abas */}
@@ -603,7 +603,7 @@ export default function QuadroKanbanPage() {
                     <div className="relative">
                       <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
                       <input className={inputCls + " w-full pl-8"} placeholder="Pesquisar ocorrências..." value={ocorrenciaSearch} onChange={(e) => setOcorrenciaSearch(e.target.value)} />
-                      {ocorrenciaSearch && <button onClick={() => setOcorrenciaSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X size={13} /></button>}
+                      {ocorrenciaSearch && <button aria-label="Limpar" onClick={() => setOcorrenciaSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X size={13} /></button>}
                     </div>
 
                     <div className={tableCardCls}>
@@ -713,7 +713,7 @@ export default function QuadroKanbanPage() {
                     <div className="relative">
                       <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
                       <input className={inputCls + " w-full pl-8"} placeholder="Pesquisar documentos..." value={documentoSearch} onChange={(e) => setDocumentoSearch(e.target.value)} />
-                      {documentoSearch && <button onClick={() => setDocumentoSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X size={13} /></button>}
+                      {documentoSearch && <button aria-label="Limpar" onClick={() => setDocumentoSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X size={13} /></button>}
                     </div>
 
                     <div className={tableCardCls}>

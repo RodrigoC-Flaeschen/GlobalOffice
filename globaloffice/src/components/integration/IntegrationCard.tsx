@@ -47,7 +47,7 @@ export default function IntegrationCard({
             {description}
           </p>
           <div className="absolute top-5 right-5 h-fit">
-            <button className="dropdown-toggle" onClick={toggleDropdown}>
+            <button aria-label="Mais opções" className="dropdown-toggle" onClick={toggleDropdown}>
               <HorizontaLDots className="text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 size-6" />
             </button>
             <Dropdown

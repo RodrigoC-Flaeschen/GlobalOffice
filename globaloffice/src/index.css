@@ -188,6 +188,26 @@ layer(base);
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
+  /*
+   * Foco sempre visível para quem navega pelo teclado. Várias telas tiram o contorno
+   * (outline-none); esta regra devolve um contorno só na navegação por teclado
+   * (:focus-visible), sem aparecer no clique do mouse em botões.
+   */
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500) !important;
+    outline-offset: 2px !important;
+  }
+  /* Quem pede menos movimento no sistema operacional não recebe animações. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
   body {
     @apply relative font-normal font-outfit z-1 bg-gray-100;
   }

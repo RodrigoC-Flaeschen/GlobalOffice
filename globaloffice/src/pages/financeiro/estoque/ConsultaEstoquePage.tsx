@@ -434,7 +434,7 @@ export default function ConsultaEstoquePage() {
           onChange={(e) => setBusca(e.target.value)}
         />
         {busca && (
-          <button
+          <button aria-label="Limpar"
             className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
             onClick={() => setBusca("")}
           >
@@ -507,7 +507,7 @@ export default function ConsultaEstoquePage() {
                   <p className="text-xs text-gray-500">{relatorioOpcao === "extrato" ? "Extrato de Movimentação" : "Relação para Inventário"}</p>
                 </div>
               </div>
-              <button onClick={() => setPreviewModal({ open: false, html: "" })} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+              <button aria-label="Fechar" onClick={() => setPreviewModal({ open: false, html: "" })} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
                 <X size={20} />
               </button>
             </div>

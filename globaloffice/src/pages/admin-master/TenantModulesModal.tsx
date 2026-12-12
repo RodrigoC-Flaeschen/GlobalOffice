@@ -76,7 +76,7 @@ export const TenantModulesModal: React.FC<Props> = ({ tenantId, tenantName, onCl
             </h2>
             <p className="text-sm text-gray-500 dark:text-gray-400">{tenantName}</p>
           </div>
-          <button
+          <button aria-label="Fechar"
             onClick={onClose}
             className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
           >

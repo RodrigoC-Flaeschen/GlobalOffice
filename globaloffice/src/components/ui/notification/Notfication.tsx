@@ -86,7 +86,7 @@ const Notification: React.FC<NotificationProps> = ({
       </div>
 
       {/* Close Button */}
-      <button
+      <button aria-label="Fechar"
         onClick={handleClose}
         className="text-gray-400 hover:text-gray-800 dark:hover:text-white/90"
       >

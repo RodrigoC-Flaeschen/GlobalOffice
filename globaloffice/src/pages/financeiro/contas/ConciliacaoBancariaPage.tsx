@@ -285,7 +285,7 @@ export default function ConciliacaoBancariaPage() {
               onChange={(e) => setSearchExtrato(e.target.value)}
             />
             {searchExtrato && (
-              <button
+              <button aria-label="Limpar"
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                 onClick={() => setSearchExtrato("")}
               >
@@ -356,7 +356,7 @@ export default function ConciliacaoBancariaPage() {
               onChange={(e) => setSearchSistema(e.target.value)}
             />
             {searchSistema && (
-              <button
+              <button aria-label="Limpar"
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                 onClick={() => setSearchSistema("")}
               >
@@ -457,7 +457,7 @@ export default function ConciliacaoBancariaPage() {
                   {pendentesModal.pendentes.length > 0 && ` · ${pendentesModal.pendentes.length} sem correspondência no sistema`}
                 </p>
               </div>
-              <button onClick={() => setPendentesModal({ open: false, conciliados: 0, pendentes: [] })} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+              <button aria-label="Fechar" onClick={() => setPendentesModal({ open: false, conciliados: 0, pendentes: [] })} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
                 <X size={20} />
               </button>
             </div>

@@ -238,7 +238,7 @@ export default function FluxoTarefasPage() {
           className="w-full pl-9 pr-8 py-2.5 text-sm border border-gray-200 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
         />
         {search && (
-          <button onClick={() => setSearch("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+          <button aria-label="Limpar" onClick={() => setSearch("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
             <X size={13} />
           </button>
         )}
@@ -302,7 +302,7 @@ export default function FluxoTarefasPage() {
           <div className={`${modalBoxCls} max-w-5xl`}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editing ? "Editar Fluxo de Tarefas" : "Novo Fluxo de Tarefas"}</h2>
-              <button onClick={closeModal} className={iconBtnCls}><X size={18} /></button>
+              <button aria-label="Fechar" onClick={closeModal} className={iconBtnCls}><X size={18} /></button>
             </div>
 
             <div className={tabBarCls}>

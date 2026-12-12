@@ -64,14 +64,14 @@ function SizeControl({ value, onChange, min = 30, max = 300, step = 10 }: {
 }) {
   return (
     <div className="flex items-center gap-2 mt-1">
-      <button type="button" onClick={() => onChange(Math.max(min, value - step))}
+      <button aria-label="Diminuir" type="button" onClick={() => onChange(Math.max(min, value - step))}
         className="w-6 h-6 rounded-full border border-gray-200 dark:border-gray-600 flex items-center justify-center text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700">
         <Minus size={10} />
       </button>
       <input type="range" min={min} max={max} step={step} value={value}
         onChange={(e) => onChange(Number(e.target.value))}
         className="flex-1 h-1 accent-brand-600 cursor-pointer" />
-      <button type="button" onClick={() => onChange(Math.min(max, value + step))}
+      <button aria-label="Adicionar" type="button" onClick={() => onChange(Math.min(max, value + step))}
         className="w-6 h-6 rounded-full border border-gray-200 dark:border-gray-600 flex items-center justify-center text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700">
         <Plus size={10} />
       </button>
@@ -336,7 +336,7 @@ export default function ConfiguracoesFolhaPage() {
         <input className={`${inputCls} pl-9 pr-8`} placeholder="Buscar por nome..."
           value={search} onChange={(e) => setSearch(e.target.value)} />
         {search && (
-          <button onClick={() => setSearch("")} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+          <button aria-label="Limpar" onClick={() => setSearch("")} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
             <X size={13} />
           </button>
         )}
@@ -413,7 +413,7 @@ export default function ConfiguracoesFolhaPage() {
 
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{form.id ? "Editar Configuração" : "Nova Configuração de Folha"}</h2>
-              <button onClick={closeModal} className={iconBtnCls}><X size={18} /></button>
+              <button aria-label="Fechar" onClick={closeModal} className={iconBtnCls}><X size={18} /></button>
             </div>
 
             {/* Corpo dois painéis */}
@@ -444,7 +444,7 @@ export default function ConfiguracoesFolhaPage() {
                     {form.cabecalhoImg && (
                       <>
                         <img src={form.cabecalhoImg} alt="" className="h-7 rounded border border-gray-200 object-contain" />
-                        <button type="button" onClick={() => setF("cabecalhoImg", "")}
+                        <button aria-label="Fechar" type="button" onClick={() => setF("cabecalhoImg", "")}
                           className="text-gray-400 hover:text-brand-600"><X size={12} /></button>
                       </>
                     )}
@@ -477,7 +477,7 @@ export default function ConfiguracoesFolhaPage() {
                     {form.rodapeImg && (
                       <>
                         <img src={form.rodapeImg} alt="" className="h-7 rounded border border-gray-200 object-contain" />
-                        <button type="button" onClick={() => setF("rodapeImg", "")}
+                        <button aria-label="Fechar" type="button" onClick={() => setF("rodapeImg", "")}
                           className="text-gray-400 hover:text-brand-600"><X size={12} /></button>
                       </>
                     )}
@@ -510,7 +510,7 @@ export default function ConfiguracoesFolhaPage() {
                     {form.marcaDaguaImg && (
                       <>
                         <img src={form.marcaDaguaImg} alt="" className="h-7 rounded border border-gray-200 object-contain" />
-                        <button type="button" onClick={() => setF("marcaDaguaImg", "")}
+                        <button aria-label="Fechar" type="button" onClick={() => setF("marcaDaguaImg", "")}
                           className="text-gray-400 hover:text-brand-600"><X size={12} /></button>
                       </>
                     )}

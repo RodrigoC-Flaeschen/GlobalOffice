@@ -1,11 +1,11 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
-import { Plus, Pencil, Trash2, Loader2, Search, X, Users, CalendarClock, FileSearch, UserPlus } from "lucide-react";
+import { Plus, Pencil, Trash2, Loader2, Search, X, Users, CalendarClock, FileSearch } from "lucide-react";
 import {
   inputCls, labelCls, btnPrimaryCls, btnSecondaryCls, iconBtnCls,
   modalOverlayCls, modalHeaderCls, modalTitleCls, modalFooterCls,
   thCls, tdCls, trRowCls, tableCardCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
   searchInputCls,
-  maskCpf, maskCnpj, maskPhone, maskCep, maskCurrency,
+  maskCpf, maskCnpj, maskPhone, maskCep, 
 } from "../../styles/form";
 import { api } from "../../services/api";
 import { useToast } from "../../hooks/useToast";
@@ -310,7 +310,7 @@ export default function AdvogadosPage() {
       <div className="relative">
         <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
         <input type="text" placeholder="Pesquisar por nome, OAB, email, celular..." value={busca} onChange={e => setBusca(e.target.value)} className={searchInputCls} />
-        {busca && <button onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X size={13} /></button>}
+        {busca && <button aria-label="Limpar" onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X size={13} /></button>}
       </div>
 
       <div className={tableCardCls}>
@@ -368,7 +368,7 @@ export default function AdvogadosPage() {
             {/* Header */}
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editing ? "Editar Advogado" : "Novo Advogado"}</h2>
-              <button onClick={closeModal} className={iconBtnCls}><X size={18} /></button>
+              <button aria-label="Fechar" onClick={closeModal} className={iconBtnCls}><X size={18} /></button>
             </div>
 
             {/* Abas */}
@@ -523,7 +523,7 @@ export default function AdvogadosPage() {
                             especialidadesSel.map(esp => (
                               <span key={esp} className="inline-flex items-center gap-1 pl-2.5 pr-1.5 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">
                                 {esp}
-                                <button type="button" onClick={() => setEspecialidadesSel(prev => prev.filter(e => e !== esp))} className="hover:text-blue-900 dark:hover:text-blue-100">
+                                <button aria-label="Fechar" type="button" onClick={() => setEspecialidadesSel(prev => prev.filter(e => e !== esp))} className="hover:text-blue-900 dark:hover:text-blue-100">
                                   <X size={11} />
                                 </button>
                               </span>
@@ -597,7 +597,7 @@ export default function AdvogadosPage() {
                       <label className={labelCls}>Data de Nascimento</label>
                       <DateInput
                         value={form.pessDataNascimento ?? ""}
-                        onChange={v => setForm(prev => ({ ...prev, pessDataNascimento: v }))}
+                        onChange={e => setForm(prev => ({ ...prev, pessDataNascimento: e.target.value }))}
                       />
                     </div>
                     <div className="col-span-2 flex gap-3">

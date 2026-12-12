@@ -15,7 +15,7 @@ export default function TopPages() {
     setIsOpen(false);
   }
   <div className="relative inline-block">
-    <button onClick={toggleDropdown}>
+    <button aria-label="Mais opções" onClick={toggleDropdown}>
       <MoreDotIcon className="text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 size-6" />
     </button>
     <Dropdown isOpen={isOpen} onClose={closeDropdown} className="w-40 p-2">
@@ -40,7 +40,7 @@ export default function TopPages() {
           Top Pages
         </h3>
         <div className="relative inline-block">
-          <button className="dropdown-toggle" onClick={toggleDropdown}>
+          <button aria-label="Mais opções" className="dropdown-toggle" onClick={toggleDropdown}>
             <MoreDotIcon className="text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 size-6" />
           </button>
           <Dropdown

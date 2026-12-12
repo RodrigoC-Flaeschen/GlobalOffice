@@ -254,7 +254,7 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
           {/* Cabeçalho */}
           <div className={modalHeaderCls}>
             <h2 className={modalTitleCls}>{tarefa ? "Editar Tarefa" : "Nova Tarefa"}</h2>
-            <button onClick={handleClose} className={iconBtnCls}><X size={18} /></button>
+            <button aria-label="Fechar" onClick={handleClose} className={iconBtnCls}><X size={18} /></button>
           </div>
 
           {/* Abas */}
@@ -544,7 +544,7 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
                     onChange={(e) => setOcorrenciaSearch(e.target.value)}
                   />
                   {ocorrenciaSearch && (
-                    <button onClick={() => setOcorrenciaSearch("")} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                    <button aria-label="Limpar" onClick={() => setOcorrenciaSearch("")} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                       <X size={13} />
                     </button>
                   )}
@@ -722,7 +722,7 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
                     onChange={(e) => setDocumentoSearch(e.target.value)}
                   />
                   {documentoSearch && (
-                    <button onClick={() => setDocumentoSearch("")} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                    <button aria-label="Limpar" onClick={() => setDocumentoSearch("")} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                       <X size={13} />
                     </button>
                   )}

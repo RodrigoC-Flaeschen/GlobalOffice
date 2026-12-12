@@ -68,10 +68,10 @@ const UserForm: React.FC<UserFormProps> = ({
   isEditing,
   isOperadorSelf = false,
   profiles,
-  lotacoes,
+  lotacoes: _lotacoes,
   gradesHorario: _gradesHorario,
   gruposClientes: _gruposClientes,
-  coresDestaque,
+  coresDestaque: _coresDestaque,
   empresas,
   sindicatos: _sindicatos,
 }) => {
@@ -1037,7 +1037,7 @@ export const UsuariosPage: React.FC = () => {
           className="w-full pl-9 pr-8 py-2.5 text-sm border border-gray-200 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
         />
         {busca && (
-          <button onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+          <button aria-label="Limpar" onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
             <XIcon size={13} />
           </button>
         )}
@@ -1205,7 +1205,7 @@ export const UsuariosPage: React.FC = () => {
                 <h2 className="text-base font-semibold text-gray-800 dark:text-white">Definir módulos com acesso</h2>
                 <p className="text-xs text-gray-500 mt-0.5">{modulosModalUser.nome}</p>
               </div>
-              <button onClick={() => setModulosModalUser(null)} className="text-gray-400 hover:text-gray-600"><X size={18} /></button>
+              <button aria-label="Fechar" onClick={() => setModulosModalUser(null)} className="text-gray-400 hover:text-gray-600"><X size={18} /></button>
             </div>
             <div className="p-5 overflow-y-auto space-y-4">
               {/* Linha de inclusão */}
@@ -1302,7 +1302,7 @@ export const UsuariosPage: React.FC = () => {
                 <h2 className="text-base font-semibold text-gray-800 dark:text-white">Integração com Google Calendar</h2>
                 <p className="text-xs text-gray-500 mt-0.5">{calendarModalUser.nome}</p>
               </div>
-              <button onClick={() => setCalendarModalUser(null)} className="text-gray-400 hover:text-gray-600"><X size={18} /></button>
+              <button aria-label="Fechar" onClick={() => setCalendarModalUser(null)} className="text-gray-400 hover:text-gray-600"><X size={18} /></button>
             </div>
             <div className="p-5 space-y-4 overflow-y-auto">
               <p className="text-xs text-gray-500 dark:text-gray-400">Informe o ID do calendário Google para sincronizar os compromissos deste usuário. O ID pode ser encontrado nas configurações do Google Calendar.</p>
@@ -1342,7 +1342,7 @@ export const UsuariosPage: React.FC = () => {
                 <h2 className="text-base font-semibold text-gray-800 dark:text-white">Atalhos na tela principal</h2>
                 <p className="text-xs text-gray-500 mt-0.5">{atalhoModalUser.nome}</p>
               </div>
-              <button onClick={() => setAtalhoModalUser(null)} className="text-gray-400 hover:text-gray-600"><X size={18} /></button>
+              <button aria-label="Fechar" onClick={() => setAtalhoModalUser(null)} className="text-gray-400 hover:text-gray-600"><X size={18} /></button>
             </div>
             <div className="p-5 overflow-y-auto space-y-4">
               {/* Linha de inclusão */}
@@ -1445,7 +1445,7 @@ export const UsuariosPage: React.FC = () => {
                   ? "Novo Usuário"
                   : `Editar: ${selectedUser?.nome}`}
               </h2>
-              <button
+              <button aria-label="Fechar"
                 onClick={closeModal}
                 className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
               >

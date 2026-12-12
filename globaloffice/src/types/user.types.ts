@@ -55,10 +55,12 @@ export interface SystemUser {
   sessaoMin?: number;
   acessoTarefas?: string;
   editarAtendimento?: boolean;
+  editarAtendimentoFinanceiro?: boolean;
   pessoaId?: number;
   pessoaNome?: string;
   horarioAcesso?: HorarioAcesso;
-  modulosAcesso?: string[] | null;
+  /** Formato antigo: lista de módulos; formato atual: módulo + função. */
+  modulosAcesso?: string[] | { modulo: string; funcao: string }[] | null;
   googleCalendarId?: string | null;
   atalhos?: string[] | null;
 }

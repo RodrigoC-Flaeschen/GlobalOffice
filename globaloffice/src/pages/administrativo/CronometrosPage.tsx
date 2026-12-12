@@ -20,7 +20,6 @@ import {
   textareaCls,
   btnPrimaryCls,
   iconBtnCls,
-  iconBtnDangerCls,
   thCls,
   tdCls,
   trRowCls,
@@ -149,7 +148,7 @@ export default function CronometrosPage() {
       try {
         const res = await api.get(`/v1/pessoas?nome=${encodeURIComponent(valor)}&limit=10&tipoCliente=true`);
         const inner = (res.data as { data?: unknown })?.data ?? res.data;
-        const list: { nome: string }[] = Array.isArray(inner) ? inner : ((inner as { data?: unknown })?.data ?? []);
+        const list: { nome: string }[] = Array.isArray(inner) ? inner : ((inner as { data?: { nome: string }[] })?.data ?? []);
         setClienteSugestoes(list.map(d => d.nome).filter(Boolean));
         setClienteSugestoesOpen(true);
       } catch { setClienteSugestoes([]); }
@@ -347,7 +346,7 @@ export default function CronometrosPage() {
 
   const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(itensFiltrados);
 
-  const setField = (key: keyof ReturnType<typeof emptyForm>, value: string | number) =>
+  const setField = (key: keyof ReturnType<typeof emptyForm>, value: string | number | boolean) =>
     setForm((prev) => ({ ...prev, [key]: value }));
 
   return (
@@ -392,7 +391,7 @@ export default function CronometrosPage() {
           className="w-full pl-9 pr-8 py-2.5 text-sm border border-gray-200 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
         />
         {busca && (
-          <button onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+          <button aria-label="Limpar" onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
             <X size={13} />
           </button>
         )}
@@ -491,7 +490,7 @@ export default function CronometrosPage() {
           <div className={modalBoxCls} onClick={(e) => e.stopPropagation()}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editingId ? "Editar Cronômetro" : "Iniciar Cronômetro"}</h2>
-              <button className="text-gray-400 hover:text-gray-600 transition" onClick={() => { setShowModal(false); setEditingId(null); setForm(emptyForm()); setValorDisplay(""); }}>
+              <button aria-label="Fechar" className="text-gray-400 hover:text-gray-600 transition" onClick={() => { setShowModal(false); setEditingId(null); setForm(emptyForm()); setValorDisplay(""); }}>
                 <X size={20} />
               </button>
             </div>
@@ -511,7 +510,7 @@ export default function CronometrosPage() {
                       autoComplete="off"
                     />
                     {form.processo && (
-                      <button type="button" onClick={() => setField("processo", "")}
+                      <button aria-label="Fechar" type="button" onClick={() => setField("processo", "")}
                         className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
                         <X size={13} />
                       </button>
@@ -534,7 +533,7 @@ export default function CronometrosPage() {
                     autoComplete="off"
                   />
                   {form.clienteNome && (
-                    <button type="button" onClick={() => { setField("clienteNome", ""); setClienteSugestoes([]); setClienteSugestoesOpen(false); }}
+                    <button aria-label="Fechar" type="button" onClick={() => { setField("clienteNome", ""); setClienteSugestoes([]); setClienteSugestoesOpen(false); }}
                       className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
                       <X size={13} />
                     </button>
@@ -618,7 +617,7 @@ export default function CronometrosPage() {
                       }}
                     />
                     {valorDisplay && (
-                      <button type="button" onClick={() => { setValorDisplay(""); setField("valorDiferenciado", 0); }}
+                      <button aria-label="Limpar" type="button" onClick={() => { setValorDisplay(""); setField("valorDiferenciado", 0); }}
                         className="absolute right-1.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
                         <X size={11} />
                       </button>

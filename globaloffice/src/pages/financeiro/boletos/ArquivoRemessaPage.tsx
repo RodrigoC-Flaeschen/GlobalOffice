@@ -117,7 +117,7 @@ export default function ArquivoRemessaPage() {
           className={searchInputCls}
         />
         {busca && (
-          <button
+          <button aria-label="Limpar"
             onClick={() => setBusca("")}
             className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
           >
@@ -180,7 +180,7 @@ export default function ArquivoRemessaPage() {
           <div className={`${modalBoxCls} !max-w-md`}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Gerar Remessa</h2>
-              <button
+              <button aria-label="Fechar"
                 onClick={handleCancelar}
                 className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition"
               >

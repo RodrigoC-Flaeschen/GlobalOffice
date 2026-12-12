@@ -157,7 +157,7 @@ export default function QuitacaoReceitasPage() {
           className="w-full pl-9 pr-8 py-2.5 text-sm border border-gray-200 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
         />
         {busca && (
-          <button
+          <button aria-label="Limpar"
             onClick={() => setBusca("")}
             className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
           >
@@ -228,7 +228,7 @@ export default function QuitacaoReceitasPage() {
           <div className={`${modalBoxCls} max-w-md`}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Quitar Receita</h2>
-              <button
+              <button aria-label="Fechar"
                 onClick={() => setQuitarOpen(false)}
                 className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition"
               >

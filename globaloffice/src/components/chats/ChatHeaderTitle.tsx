@@ -21,7 +21,7 @@ export default function ChatHeaderTitle() {
         </h3>
       </div>
       <div className="relative inline-block">
-        <button onClick={toggleDropdown}>
+        <button aria-label="Mais opções" onClick={toggleDropdown}>
           <MoreDotIcon className="text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 size-6" />
         </button>
         <Dropdown isOpen={isOpen} onClose={closeDropdown} className="w-40 p-2">

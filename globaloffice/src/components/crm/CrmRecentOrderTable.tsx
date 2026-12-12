@@ -310,7 +310,7 @@ export default function CrmRecentOrderTable() {
                 </TableCell>
                 <TableCell className="px-4 sm:px-6 py-3.5">
                   {row.actions.delete && (
-                    <button>
+                    <button aria-label="Excluir">
                       <TrashBinIcon className="text-gray-700 cursor-pointer hover:text-error-500 dark:text-gray-400 dark:hover:text-error-500" />
                     </button>
                   )}

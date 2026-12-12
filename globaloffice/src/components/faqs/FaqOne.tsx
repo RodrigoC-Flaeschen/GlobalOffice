@@ -25,7 +25,7 @@ const FaqOne: React.FC<FaqOneProps> = ({
         <h4 className="text-lg font-medium text-gray-800 dark:text-white/90">
           {title}
         </h4>
-        <button
+        <button aria-label="Abrir"
           className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gray-100 duration-200 transition-transform ease-linear dark:bg-white/[0.03] ${
             isOpen
               ? "text-gray-800 dark:text-white/90 rotate-180"
