@@ -13,6 +13,7 @@ import {
   modalHeaderCls, modalTitleCls, modalFooterCls,
 } from "../../styles/form";
 import { X, Loader2, Printer, Save, Eraser } from "lucide-react";
+import { htmlSeguro } from "../../utils/htmlSeguro";
 
 interface FolhaConfig {
   marcaDagua?: string | null;
@@ -426,7 +427,7 @@ export default function GeracaoImpressaoPage() {
             <div className="flex-1 min-h-0 bg-gray-300 dark:bg-gray-900 p-6">
               <iframe
                 ref={iframeRef}
-                srcDoc={preview.html}
+                srcDoc={htmlSeguro(preview.html)}
                 title="Pré-visualização do documento"
                 className="bg-white w-full h-full block shadow-lg"
                 sandbox="allow-same-origin allow-modals"

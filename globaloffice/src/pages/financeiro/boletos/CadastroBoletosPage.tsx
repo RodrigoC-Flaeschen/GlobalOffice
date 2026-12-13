@@ -38,6 +38,7 @@ import { ConfirmDialog } from "../../../components/common/ConfirmDialog";
 import { Pagination } from "../../../components/common/Pagination";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { DateInput } from "../../../components/ui/DateInput";
+import { htmlSeguro } from "../../../utils/htmlSeguro";
 
 interface Boleto {
   id: string;
@@ -1323,7 +1324,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
             <div className="flex-1 overflow-hidden bg-gray-100 dark:bg-gray-900">
               <iframe
                 ref={previewIframeRef}
-                srcDoc={previewModal.html}
+                srcDoc={htmlSeguro(previewModal.html)}
                 className="w-full h-full border-0"
                 title="Prévia do relatório"
               />

@@ -10,6 +10,7 @@ import { IdBadge } from "../../components/common/IdBadge";
 import { ConfirmDialog } from "../../components/common/ConfirmDialog";
 import { useConfirmDialog } from "../../hooks/useConfirmDialog";
 import { api } from "../../services/api";
+import { abrirDocumentoTarefa } from "../../utils/arquivoProtegido";
 import { useAuthContext } from "../../context/AuthContext";
 import { useToast } from "../../hooks/useToast";
 import { Toast } from "../../components/common/Toast";
@@ -2063,7 +2064,7 @@ const AgendaUnificadaPage: React.FC = () => {
                             <td className={tdCls}>{d.descricaoDocumento}</td>
                             <td className={tdCls}>
                               {(d.arquivo || d.arquivoPath) ? (
-                                <a href={d.arquivo ? URL.createObjectURL(d.arquivo) : `${import.meta.env.VITE_API_URL}${d.arquivoPath}`} download={d.arquivoNome} className="text-blue-600 dark:text-blue-400 hover:underline text-xs" onClick={e => e.stopPropagation()}>{d.arquivoNome}</a>
+                                <a href="#" onClickCapture={(e) => { e.preventDefault(); void abrirDocumentoTarefa(d, "baixar"); }} className="text-blue-600 dark:text-blue-400 hover:underline text-xs" onClick={e => e.stopPropagation()}>{d.arquivoNome}</a>
                               ) : d.arquivoNome}
                             </td>
                             <td className={tdIdCls}><IdBadge id={idx + 1} /></td>

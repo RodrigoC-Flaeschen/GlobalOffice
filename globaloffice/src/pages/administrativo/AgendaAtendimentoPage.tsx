@@ -27,6 +27,7 @@ import {
   thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
   fmtDate,
 } from "../../styles/form";
+import { htmlSeguro } from "../../utils/htmlSeguro";
 
 interface AgendaAtendimento {
   id: number;
@@ -1188,7 +1189,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
             <div className="flex-1 overflow-hidden bg-gray-100 dark:bg-gray-900">
               <iframe
                 ref={previewIframeRef}
-                srcDoc={previewModal.html}
+                srcDoc={htmlSeguro(previewModal.html)}
                 className="w-full h-full border-0"
                 title="Prévia do relatório"
               />

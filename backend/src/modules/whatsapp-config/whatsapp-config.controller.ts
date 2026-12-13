@@ -1,3 +1,4 @@
+import { memoryUploadOptions, DOCUMENT_EXTENSIONS } from 'src/common/upload';
 import {
   Controller, Get, Put, Post, Body,
   UploadedFile, UseInterceptors,
@@ -52,7 +53,7 @@ export class WhatsappConfigController {
   }
 
   @Post('test-file')
-  @UseInterceptors(FileInterceptor('arquivo'))
+  @UseInterceptors(FileInterceptor('arquivo', memoryUploadOptions({ allowed: DOCUMENT_EXTENSIONS, maxBytes: 16 * 1024 * 1024 })))
   @ApiOperation({ summary: 'Testar integração Whaticket — enviar arquivo' })
   testFile(
     @CurrentUser() user: JwtPayload,

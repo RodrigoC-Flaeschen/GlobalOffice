@@ -1,0 +1,282 @@
+/*
+ * Testes de integração das correções da varredura de segurança (PR 20):
+ * quem pode mexer em usuários e perfis, configurações sensíveis (SMTP e 2FA),
+ * uploads e mensagens de login. Rodam contra um PostgreSQL real (ver docs/TESTES.md).
+ */
+import { Test } from '@nestjs/testing';
+import { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import { Client } from 'pg';
+import * as bcrypt from 'bcrypt';
+import { randomInt } from 'crypto';
+import { existsSync, readdirSync } from 'fs';
+import { join } from 'path';
+import { AppModule } from '../src/app.module';
+import { configureApp } from '../src/app.setup';
+
+const DB = process.env.E2E_POSTGRES_DB;
+const d = DB ? describe : describe.skip;
+
+const SENHA = 'Senha-E2E-123';
+const randomDoc = () => Array.from({ length: 14 }, () => randomInt(10)).join('');
+const PNG_1PX = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+d('Segurança: permissões, configurações e uploads (e2e)', () => {
+  let app: INestApplication;
+  let owner: Client;
+  const doc = randomDoc();
+  let tenant: string;
+  let perfilRestrito: number;
+  const ids: Record<string, string> = {};
+  const tokens: Record<string, string> = {};
+
+  const api = () => request(app.getHttpServer());
+  const auth = (quem: string) => ({ Authorization: `Bearer ${tokens[quem]}` });
+  const login = async (usuario: string) => {
+    const res = await api()
+      .post('/api/v1/auth/login')
+      .send({ cnpj: doc, login: usuario, password: SENHA })
+      .expect(200);
+    return (res.body.data ?? res.body).accessToken as string;
+  };
+
+  beforeAll(async () => {
+    process.env.POSTGRES_DB = DB;
+    owner = new Client({
+      host: process.env.POSTGRES_HOST ?? 'localhost',
+      port: Number(process.env.POSTGRES_PORT ?? 5432),
+      user: process.env.POSTGRES_USER,
+      password: process.env.POSTGRES_PASSWORD,
+      database: DB,
+    });
+    await owner.connect();
+
+    const hash = await bcrypt.hash(SENHA, 10);
+    tenant = (
+      await owner.query(
+        `INSERT INTO tenants (nome, cnpj, status) VALUES ('E2E Segurança', $1, 'ativo') RETURNING id`,
+        [doc],
+      )
+    ).rows[0].id;
+    perfilRestrito = (
+      await owner.query(
+        `INSERT INTO profiles (tenant_id, nome) VALUES ($1, 'Restrito') RETURNING id`,
+        [tenant],
+      )
+    ).rows[0].id;
+    const novoUsuario = async (login: string, tipo: string, perfilId: number | null) =>
+      (
+        await owner.query(
+          `INSERT INTO users (tenant_id, nome, login, senha_hash, tipo, perfil_id, is_active, is_controller)
+           VALUES ($1, $2, $2, $3, $4, $5, true, false) RETURNING id`,
+          [tenant, login, hash, tipo, perfilId],
+        )
+      ).rows[0].id as string;
+    ids.admin = await novoUsuario('admin', 'gerente', null); // gerente sem perfil = acesso total
+    ids.gerenteRestrito = await novoUsuario('gerente2', 'gerente', perfilRestrito);
+    ids.operador = await novoUsuario('operador', 'operador', perfilRestrito);
+    ids.operador2 = await novoUsuario('operador2', 'operador', perfilRestrito);
+
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = moduleRef.createNestApplication();
+    configureApp(app);
+    await app.init();
+
+    tokens.admin = await login('admin');
+    tokens.gerenteRestrito = await login('gerente2');
+    tokens.operador = await login('operador');
+  });
+
+  afterAll(async () => {
+    if (owner) {
+      await owner.query(
+        `DELETE FROM refresh_tokens WHERE user_id IN (SELECT id FROM users WHERE tenant_id = $1)`,
+        [tenant],
+      );
+      await owner.query(`DELETE FROM smtp_configs WHERE tenant_id = $1`, [tenant]);
+      await owner.query(`DELETE FROM users WHERE tenant_id = $1`, [tenant]);
+      await owner.query(`DELETE FROM permissions WHERE profile_id IN (SELECT id FROM profiles WHERE tenant_id = $1)`, [tenant]);
+      await owner.query(`DELETE FROM profiles WHERE tenant_id = $1`, [tenant]);
+      await owner.query(`DELETE FROM tenants WHERE id = $1`, [tenant]);
+      await owner.end();
+    }
+    if (app) await app.close();
+  });
+
+  describe('usuários', () => {
+    it('operador NÃO troca a senha do administrador', async () => {
+      await api()
+        .post(`/api/v1/users/${ids.admin}/reset-password`)
+        .set(auth('operador'))
+        .send({ password: 'Invasao123' })
+        .expect(403);
+      await api()
+        .patch(`/api/v1/users/${ids.admin}`)
+        .set(auth('operador'))
+        .send({ senha: 'Invasao123' })
+        .expect(403);
+    });
+
+    it('operador NÃO exclui nem desativa outro usuário', async () => {
+      await api().delete(`/api/v1/users/${ids.operador2}`).set(auth('operador')).expect(403);
+      await api()
+        .patch(`/api/v1/users/${ids.operador2}`)
+        .set(auth('operador'))
+        .send({ isActive: false })
+        .expect(403);
+    });
+
+    it('ninguém aumenta o próprio acesso (perfil nulo = acesso total)', async () => {
+      await api()
+        .patch(`/api/v1/users/${ids.gerenteRestrito}`)
+        .set(auth('gerenteRestrito'))
+        .send({ perfilId: null })
+        .expect(403);
+      await api()
+        .patch(`/api/v1/users/${ids.operador}`)
+        .set(auth('operador'))
+        .send({ modulosAcesso: ['financeiro'] })
+        .expect(403);
+    });
+
+    it('cada um ainda altera os próprios dados pessoais', async () => {
+      await api()
+        .patch(`/api/v1/users/${ids.operador}`)
+        .set(auth('operador'))
+        .send({ celular: '11999990000' })
+        .expect(200);
+    });
+
+    it('gerente com perfil restrito NÃO mexe no administrador nem concede acesso total', async () => {
+      await api()
+        .post(`/api/v1/users/${ids.admin}/reset-password`)
+        .set(auth('gerenteRestrito'))
+        .send({ password: 'Invasao123' })
+        .expect(403);
+      await api()
+        .patch(`/api/v1/users/${ids.operador2}`)
+        .set(auth('gerenteRestrito'))
+        .send({ perfilId: null })
+        .expect(200); // operador sem perfil não tem acesso total
+      await api()
+        .post('/api/v1/users')
+        .set(auth('gerenteRestrito'))
+        .send({ nome: 'Novo Admin', login: 'novoadmin', senha: 'Senha1234', tipo: 'gerente' })
+        .expect(403);
+    });
+
+    it('reset feito pela gerência obriga a trocar a senha e derruba as sessões', async () => {
+      await login('operador2');
+      await api()
+        .post(`/api/v1/users/${ids.operador2}/reset-password`)
+        .set(auth('admin'))
+        .send({ password: 'Provisoria123' })
+        .expect(204);
+      const u = await owner.query(`SELECT trocar_senha FROM users WHERE id = $1`, [ids.operador2]);
+      expect(u.rows[0].trocar_senha).toBe(true);
+      const t = await owner.query(`SELECT count(*)::int AS n FROM refresh_tokens WHERE user_id = $1`, [ids.operador2]);
+      expect(t.rows[0].n).toBe(0);
+    });
+  });
+
+  describe('perfis de acesso', () => {
+    it('operador e gerente restrito NÃO alteram permissões de perfil', async () => {
+      const body = { permissions: [{ moduleCode: 'financeiro', canView: true, canCreate: true, canEdit: true, canDelete: true }] };
+      await api().put(`/api/v1/profiles/${perfilRestrito}/permissions`).set(auth('operador')).send(body).expect(403);
+      await api().put(`/api/v1/profiles/${perfilRestrito}/permissions`).set(auth('gerenteRestrito')).send(body).expect(403);
+      await api().put(`/api/v1/profiles/${perfilRestrito}/permissions`).set(auth('admin')).send(body).expect(200);
+    });
+  });
+
+  describe('configurações sensíveis', () => {
+    it('só o administrador altera o SMTP, e a senha nunca volta para a tela', async () => {
+      const cfg = { host: 'smtp.exemplo.com.br', porta: 587, usuario: 'u', senha: 'senha-smtp-secreta', remetente: 'a@exemplo.com.br' };
+      await api().put('/api/v1/smtp').set(auth('operador')).send(cfg).expect(403);
+      await api().put('/api/v1/smtp').set(auth('admin')).send(cfg).expect(200);
+      const res = await api().get('/api/v1/smtp').set(auth('operador')).expect(200);
+      const senha = (res.body.data ?? res.body).senha as string;
+      expect(senha).not.toContain('senha-smtp-secreta');
+      // guardada criptografada no banco
+      const row = await owner.query(`SELECT senha FROM smtp_configs WHERE tenant_id = $1`, [tenant]);
+      expect(row.rows[0].senha.startsWith('enc:v1:')).toBe(true);
+      // salvar de novo com a máscara mantém a senha
+      await api().put('/api/v1/smtp').set(auth('admin')).send({ ...cfg, senha }).expect(200);
+      const row2 = await owner.query(`SELECT senha FROM smtp_configs WHERE tenant_id = $1`, [tenant]);
+      expect(row2.rows[0].senha.startsWith('enc:v1:')).toBe(true);
+    });
+
+    it('teste de SMTP não sonda a rede interna', async () => {
+      await api()
+        .post('/api/v1/smtp/test')
+        .set(auth('admin'))
+        .send({ host: '127.0.0.1', porta: 5432, destinatario: 'x@exemplo.com.br' })
+        .expect(400);
+      await api()
+        .post('/api/v1/smtp/test')
+        .set(auth('operador'))
+        .send({ host: 'smtp.exemplo.com.br', porta: 587, destinatario: 'x@exemplo.com.br' })
+        .expect(403);
+    });
+
+    it('só o administrador liga/desliga o 2FA', async () => {
+      await api().post('/api/v1/tabelas/autenticacao-2fa').set(auth('operador')).send({ habilitado: false }).expect(403);
+    });
+  });
+
+  describe('uploads', () => {
+    it('foto falsa (HTML com nome .png) é recusada', async () => {
+      await api()
+        .patch(`/api/v1/users/${ids.operador}/photo`)
+        .set(auth('operador'))
+        .attach('photo', Buffer.from('<script>alert(1)</script>'), { filename: 'x.png', contentType: 'image/png' })
+        .expect(400);
+    });
+
+    it('extensão perigosa é recusada mesmo dizendo ser imagem', async () => {
+      await api()
+        .patch(`/api/v1/users/${ids.operador}/photo`)
+        .set(auth('operador'))
+        .attach('photo', PNG_1PX, { filename: 'x.html', contentType: 'image/png' })
+        .expect(400);
+    });
+
+    it('id com "../" na URL não grava arquivo fora da pasta', async () => {
+      const antes = existsSync(join(process.cwd(), 'x-traversal')) ;
+      await api()
+        .patch(`/api/v1/users/..%2F..%2Fx-traversal/photo`)
+        .set(auth('operador'))
+        .attach('photo', PNG_1PX, { filename: 'a.png', contentType: 'image/png' })
+        .expect((r) => expect([400, 404]).toContain(r.status));
+      expect(antes).toBe(false);
+      const soltos = readdirSync(process.cwd()).filter((f) => f.startsWith('x-traversal'));
+      expect(soltos).toEqual([]);
+    });
+
+    it('foto verdadeira é aceita, com nome gerado pelo servidor', async () => {
+      const res = await api()
+        .patch(`/api/v1/users/${ids.operador}/photo`)
+        .set(auth('operador'))
+        .attach('photo', PNG_1PX, { filename: 'minha foto.png', contentType: 'image/png' })
+        .expect(200);
+      const url = (res.body.data ?? res.body).photoUrl as string;
+      expect(url).toMatch(/^\/uploads\/fotos\/usuario-[0-9a-f-]{36}\.png$/);
+    });
+  });
+
+  describe('login', () => {
+    it('não revela se o usuário existe', async () => {
+      const semUsuario = await api()
+        .post('/api/v1/auth/login')
+        .send({ cnpj: doc, login: 'naoexiste', password: 'x' })
+        .expect(401);
+      const senhaErrada = await api()
+        .post('/api/v1/auth/login')
+        .send({ cnpj: doc, login: 'admin', password: 'errada' })
+        .expect(401);
+      expect(semUsuario.body.message).toBe(senhaErrada.body.message);
+    });
+  });
+});

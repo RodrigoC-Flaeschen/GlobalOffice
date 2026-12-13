@@ -9,6 +9,7 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import { DndProvider, useDrag, useDrop } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
 import { api } from "../../services/api";
+import { abrirDocumentoTarefa } from "../../utils/arquivoProtegido";
 import { useToast } from "../../hooks/useToast";
 import { Toast } from "../../components/common/Toast";
 import { IdBadge } from "../../components/common/IdBadge";
@@ -739,7 +740,7 @@ export default function QuadroKanbanPage() {
                               <td className={tdCls}>{d.descricaoDocumento}</td>
                               <td className={tdCls}>
                                 {(d.arquivo || d.arquivoPath) ? (
-                                  <a href={d.arquivo ? URL.createObjectURL(d.arquivo) : `${import.meta.env.VITE_API_URL}${d.arquivoPath}`} download={d.arquivoNome} className="text-blue-600 dark:text-blue-400 hover:underline text-xs" onClick={(e) => e.stopPropagation()}>{d.arquivoNome}</a>
+                                  <a href="#" onClickCapture={(e) => { e.preventDefault(); void abrirDocumentoTarefa(d, "baixar"); }} className="text-blue-600 dark:text-blue-400 hover:underline text-xs" onClick={(e) => e.stopPropagation()}>{d.arquivoNome}</a>
                                 ) : d.arquivoNome}
                               </td>
                               <td className={tdIdCls}><IdBadge id={idx + 1} /></td>
@@ -748,10 +749,7 @@ export default function QuadroKanbanPage() {
                                   {(d.arquivo || d.arquivoPath) && (
                                     <button type="button" className={iconBtnCls} title="Abrir documento"
                                       onClick={() => {
-                                        const url = d.arquivo
-                                          ? URL.createObjectURL(d.arquivo)
-                                          : `${import.meta.env.VITE_API_URL}${d.arquivoPath}`;
-                                        window.open(url, '_blank');
+                                        void abrirDocumentoTarefa(d, "abrir");
                                       }}>
                                       <Eye size={14} />
                                     </button>

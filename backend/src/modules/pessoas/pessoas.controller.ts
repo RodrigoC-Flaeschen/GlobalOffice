@@ -1,12 +1,10 @@
+import { documentUploadOptions, resolveUploadedPath, sendUploadedFile } from 'src/common/upload';
 import {
   Controller, Get, Post, Put, Patch, Delete,
   Body, Param, Query, Res, UseInterceptors, UploadedFile,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiConsumes } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { diskStorage } from 'multer';
-import { mkdirSync } from 'fs';
-import { createReadStream } from 'fs';
 import type { Response } from 'express';
 import { PessoasService } from './pessoas.service';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -107,20 +105,7 @@ export class PessoasController {
   @Post(':id/documentos')
   @ApiOperation({ summary: 'Adicionar documento à pessoa' })
   @ApiConsumes('multipart/form-data')
-  @UseInterceptors(FileInterceptor('arquivo', {
-    storage: diskStorage({
-      destination: (req, file, cb) => {
-        const dir = './uploads/documentos';
-        mkdirSync(dir, { recursive: true });
-        cb(null, dir);
-      },
-      filename: (req, file, cb) => {
-        const safe = file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_');
-        cb(null, `${Date.now()}-${safe}`);
-      },
-    }),
-    limits: { fileSize: 20 * 1024 * 1024 },
-  }))
+  @UseInterceptors(FileInterceptor('arquivo', documentUploadOptions('documentos')))
   addDocumento(
     @Param('id') id: string,
     @CurrentUser() user: JwtPayload,
@@ -133,20 +118,7 @@ export class PessoasController {
   @Patch(':id/documentos/:docId')
   @ApiOperation({ summary: 'Editar documento da pessoa' })
   @ApiConsumes('multipart/form-data')
-  @UseInterceptors(FileInterceptor('arquivo', {
-    storage: diskStorage({
-      destination: (req, file, cb) => {
-        const dir = './uploads/documentos';
-        mkdirSync(dir, { recursive: true });
-        cb(null, dir);
-      },
-      filename: (req, file, cb) => {
-        const safe = file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_');
-        cb(null, `${Date.now()}-${safe}`);
-      },
-    }),
-    limits: { fileSize: 20 * 1024 * 1024 },
-  }))
+  @UseInterceptors(FileInterceptor('arquivo', documentUploadOptions('documentos')))
   updateDocumento(
     @Param('id') id: string,
     @Param('docId') docId: string,
@@ -176,9 +148,7 @@ export class PessoasController {
     @Res() res: Response,
   ) {
     const { path, mime, nome } = await this.service.getArquivoDocumento(+id, +docId, user);
-    res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(nome || 'arquivo')}"`);
-    res.setHeader('Content-Type', mime || 'application/octet-stream');
-    createReadStream(path).pipe(res);
+    sendUploadedFile(res, resolveUploadedPath('documentos', path), { nome, mime });
   }
 
   // ─── Contatos ─────────────────────────────────────────────────────────────

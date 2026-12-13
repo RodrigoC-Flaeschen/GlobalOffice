@@ -4,6 +4,7 @@
  * Todos os endpoints exigem autenticação JWT (guard global).
  * Isolamento multi-tenant aplicado pelo service.
  */
+import { documentUploadOptions, resolveUploadedPath, sendUploadedFile, memoryUploadOptions } from 'src/common/upload';
 import {
   Controller,
   Get,
@@ -23,8 +24,6 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation, ApiConsumes } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { diskStorage } from 'multer';
-import { mkdirSync, createReadStream } from 'fs';
 import type { Response } from 'express';
 import { FinanceiroService } from './financeiro.service';
 import { decodeOfxBuffer } from './ofx-parser.util';
@@ -250,20 +249,7 @@ export class FinanceiroController {
   @Post('receitas/:id/anexo')
   @ApiConsumes('multipart/form-data')
   @ApiOperation({ summary: 'Anexar documento a uma receita' })
-  @UseInterceptors(FileInterceptor('arquivo', {
-    storage: diskStorage({
-      destination: (req, file, cb) => {
-        const dir = './uploads/receitas';
-        mkdirSync(dir, { recursive: true });
-        cb(null, dir);
-      },
-      filename: (req, file, cb) => {
-        const safe = file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_');
-        cb(null, `${Date.now()}-${safe}`);
-      },
-    }),
-    limits: { fileSize: 20 * 1024 * 1024 },
-  }))
+  @UseInterceptors(FileInterceptor('arquivo', documentUploadOptions('receitas')))
   uploadAnexoReceita(
     @Param('id', ParseIntPipe) id: number,
     @CurrentUser() user: JwtPayload,
@@ -281,9 +267,7 @@ export class FinanceiroController {
     @Res() res: Response,
   ) {
     const { path, mime, nome } = await this.service.getAnexoReceita(id, user);
-    res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(nome || 'arquivo')}"`);
-    res.setHeader('Content-Type', mime || 'application/octet-stream');
-    createReadStream(path).pipe(res);
+    sendUploadedFile(res, resolveUploadedPath('receitas', path), { nome, mime, inline: true });
   }
 
   @Delete('receitas/:id/anexo')
@@ -464,20 +448,7 @@ export class FinanceiroController {
   @Post('despesas/:id/anexo')
   @ApiConsumes('multipart/form-data')
   @ApiOperation({ summary: 'Anexar documento a uma despesa' })
-  @UseInterceptors(FileInterceptor('arquivo', {
-    storage: diskStorage({
-      destination: (req, file, cb) => {
-        const dir = './uploads/despesas';
-        mkdirSync(dir, { recursive: true });
-        cb(null, dir);
-      },
-      filename: (req, file, cb) => {
-        const safe = file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_');
-        cb(null, `${Date.now()}-${safe}`);
-      },
-    }),
-    limits: { fileSize: 20 * 1024 * 1024 },
-  }))
+  @UseInterceptors(FileInterceptor('arquivo', documentUploadOptions('despesas')))
   uploadAnexoDespesa(
     @Param('id', ParseIntPipe) id: number,
     @CurrentUser() user: JwtPayload,
@@ -495,9 +466,7 @@ export class FinanceiroController {
     @Res() res: Response,
   ) {
     const { path, mime, nome } = await this.service.getAnexoDespesa(id, user);
-    res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(nome || 'arquivo')}"`);
-    res.setHeader('Content-Type', mime || 'application/octet-stream');
-    createReadStream(path).pipe(res);
+    sendUploadedFile(res, resolveUploadedPath('despesas', path), { nome, mime, inline: true });
   }
 
   @Delete('despesas/:id/anexo')
@@ -874,7 +843,7 @@ export class FinanceiroController {
   @Post('conciliacao/importar-ofx')
   @ApiConsumes('multipart/form-data')
   @ApiOperation({ summary: 'Importar extrato bancário a partir de um arquivo OFX' })
-  @UseInterceptors(FileInterceptor('arquivo'))
+  @UseInterceptors(FileInterceptor('arquivo', memoryUploadOptions({ allowed: ['ofx', 'txt'], maxBytes: 10 * 1024 * 1024 })))
   importarExtratoOfx(
     @CurrentUser() user: JwtPayload,
     @Body('contaId') contaId: string,

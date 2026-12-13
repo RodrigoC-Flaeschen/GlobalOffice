@@ -4,6 +4,7 @@
  * Filtro de tenant aplicado automaticamente pelo service.
  * Prefixo base: /v1/administrativo
  */
+import { documentUploadOptions, resolveUploadedPath, sendUploadedFile } from 'src/common/upload';
 import {
   Controller,
   Get,
@@ -18,18 +19,17 @@ import {
   HttpStatus,
   UseInterceptors,
   UploadedFile,
+  Res,
+  BadRequestException,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { ApiTags, ApiBearerAuth, ApiOperation, ApiConsumes } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { diskStorage } from 'multer';
-import { extname, join } from 'path';
-import { existsSync, mkdirSync } from 'fs';
 import { AdministrativoService } from './administrativo.service';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
 import { RequireModule } from '../auth/decorators/require-module.decorator';
 
-const UPLOADS_DIR = join(__dirname, '..', '..', 'assets', 'uploads');
 
 @ApiTags('Administrativo')
 @ApiBearerAuth()
@@ -363,19 +363,7 @@ export class AdministrativoController {
   @ApiOperation({ summary: 'Criar documento para uma tarefa (multipart)' })
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(
-    FileInterceptor('arquivo', {
-      storage: diskStorage({
-        destination: (_req, _file, cb) => {
-          const dir = join(process.cwd(), 'uploads', 'tarefas');
-          if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
-          cb(null, dir);
-        },
-        filename: (_req, file, cb) => {
-          const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
-          cb(null, `${unique}${extname(file.originalname)}`);
-        },
-      }),
-    }),
+    FileInterceptor('arquivo', documentUploadOptions('tarefas')),
   )
   createDocumento(
     @Param('id', ParseIntPipe) id: number,
@@ -390,19 +378,7 @@ export class AdministrativoController {
   @ApiOperation({ summary: 'Atualizar documento de tarefa (multipart)' })
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(
-    FileInterceptor('arquivo', {
-      storage: diskStorage({
-        destination: (_req, _file, cb) => {
-          const dir = join(process.cwd(), 'uploads', 'tarefas');
-          if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
-          cb(null, dir);
-        },
-        filename: (_req, file, cb) => {
-          const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
-          cb(null, `${unique}${extname(file.originalname)}`);
-        },
-      }),
-    }),
+    FileInterceptor('arquivo', documentUploadOptions('tarefas')),
   )
   updateDocumento(
     @Param('id', ParseIntPipe) id: number,
@@ -411,6 +387,17 @@ export class AdministrativoController {
     @UploadedFile() file: Express.Multer.File,
   ) {
     return this.service.updateDocumentoTarefa(id, body, file, user);
+  }
+
+  @Get('tarefas-documentos/:id/arquivo')
+  @ApiOperation({ summary: 'Baixar o arquivo de um documento de tarefa' })
+  async downloadDocumentoTarefa(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: JwtPayload,
+    @Res() res: Response,
+  ) {
+    const doc = await this.service.findOneDocumentoTarefa(id, user);
+    sendUploadedFile(res, resolveUploadedPath('tarefas', doc.arquivoPath), { nome: doc.arquivoNome, inline: true });
   }
 
   @Delete('tarefas-documentos/:id')
@@ -619,26 +606,28 @@ export class AdministrativoController {
   @ApiOperation({ summary: 'Upload de arquivo para documentos digitalizados' })
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(
-    FileInterceptor('file', {
-      storage: diskStorage({
-        destination: (_req, _file, cb) => {
-          if (!existsSync(UPLOADS_DIR)) {
-            mkdirSync(UPLOADS_DIR, { recursive: true });
-          }
-          cb(null, UPLOADS_DIR);
-        },
-        filename: (_req, file, cb) => {
-          const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
-          const ext = extname(file.originalname);
-          cb(null, `${uniqueSuffix}${ext}`);
-        },
-      }),
-    }),
+    FileInterceptor('file', documentUploadOptions('digitalizados')),
   )
   uploadFile(@UploadedFile() file: Express.Multer.File) {
+    if (!file) throw new BadRequestException('Selecione um arquivo');
+    // Devolve só o nome gerado pelo servidor (nunca o caminho no disco).
     return {
-      path: file.path,
+      path: file.filename,
       originalName: file.originalname,
     };
+  }
+
+  @Get('documentos/digitalizados/:id/arquivo')
+  @ApiOperation({ summary: 'Baixar o arquivo de um documento digitalizado' })
+  async downloadDocDigitalizado(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: JwtPayload,
+    @Res() res: Response,
+  ) {
+    const doc = await this.service.findOneDocDigitalizado(id, user);
+    sendUploadedFile(res, resolveUploadedPath('digitalizados', (doc as any).arquivoPath), {
+      nome: (doc as any).arquivoNome,
+      inline: true,
+    });
   }
 }

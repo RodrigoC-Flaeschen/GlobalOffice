@@ -25,6 +25,7 @@ import { useToast } from "../../../hooks/useToast";
 import { Toast } from "../../../components/common/Toast";
 import { DateInput } from "../../../components/ui/DateInput";
 import { IdBadge } from "../../../components/common/IdBadge";
+import { htmlSeguro } from "../../../utils/htmlSeguro";
 
 const fmtMoney = (v: number | null | undefined) =>
   v != null ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "—";
@@ -566,7 +567,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
             <div className="flex-1 overflow-hidden bg-gray-100 dark:bg-gray-900">
               <iframe
                 ref={previewIframeRef}
-                srcDoc={previewModal.html}
+                srcDoc={htmlSeguro(previewModal.html)}
                 className="w-full h-full border-0"
                 title="Prévia do relatório"
               />

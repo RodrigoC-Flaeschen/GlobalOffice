@@ -19,6 +19,7 @@ import {
   fmtDate,
 } from "../../styles/form";
 import { Eye, Printer, Loader2, Search, X } from "lucide-react";
+import { htmlSeguroTrecho } from "../../utils/htmlSeguro";
 
 interface DocumentoRegistrado {
   id: number;
@@ -160,7 +161,7 @@ export default function DocumentosRegistradosPage() {
               </div>
               <div
                 className="prose prose-sm max-w-none text-gray-700 dark:text-gray-300"
-                dangerouslySetInnerHTML={{ __html: viewing.conteudo }}
+                dangerouslySetInnerHTML={{ __html: htmlSeguroTrecho(viewing.conteudo) }}
               />
             </div>
           </div>

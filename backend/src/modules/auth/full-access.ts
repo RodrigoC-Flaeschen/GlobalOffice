@@ -13,6 +13,8 @@
  * Isto não libera módulos não contratados: o ModuleGuard e o menu continuam filtrando
  * pelos módulos do tenant.
  */
+import { ForbiddenException } from '@nestjs/common';
+
 export interface FullAccessSubject {
   isMasterTenant?: boolean | null;
   isController?: boolean | null;
@@ -26,4 +28,14 @@ export function hasFullAccess(
   if (!user) return false;
   if (user.isMasterTenant || user.isController) return true;
   return user.userType === 'gerente' && !user.perfilId;
+}
+
+/**
+ * Configurações sensíveis do cliente (SMTP, 2FA, chaves de IA e WhatsApp, perfis):
+ * só o administrador do cliente (acesso total) altera.
+ */
+export function assertAdministrador(user: FullAccessSubject | null | undefined, oQue = 'esta configuração'): void {
+  if (!hasFullAccess(user)) {
+    throw new ForbiddenException(`Somente o administrador do cliente pode alterar ${oQue}`);
+  }
 }

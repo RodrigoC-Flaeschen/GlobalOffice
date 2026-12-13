@@ -19,6 +19,7 @@ import { useAuth } from '../../../hooks/useAuth';
 import { IdBadge } from '../../../components/common/IdBadge';
 import { DateInput } from '../../../components/ui/DateInput';
 import { FileDropZone } from '../../../components/ui/FileDropZone';
+import { htmlSeguro } from "../../../utils/htmlSeguro";
 
 interface Pessoa {
   id: number | string;
@@ -993,7 +994,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
     document.body.appendChild(iframe);
     const iDoc = iframe.contentWindow!.document;
     iDoc.open();
-    iDoc.write(html);
+    iDoc.write(htmlSeguro(html));
     iDoc.close();
     setTimeout(() => {
       iframe.contentWindow!.focus();

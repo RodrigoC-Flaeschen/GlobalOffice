@@ -14,7 +14,7 @@ import { Repository } from 'typeorm';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcrypt';
-import { randomBytes } from 'crypto';
+import { randomBytes, randomInt, timingSafeEqual } from 'crypto';
 import { RefreshTokenEntity } from './entities/refresh-token.entity';
 import { PasswordResetTokenEntity } from './entities/password-reset-token.entity';
 import { TwoFaOtpEntity } from './entities/two-fa-otp.entity';
@@ -22,7 +22,7 @@ import { LoginDto } from './dto/login.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { AuthResetPasswordDto } from './dto/reset-password.dto';
 import { TrocarSenhaDto } from './dto/trocar-senha.dto';
-import { SENHA_INICIAL, problemaNaSenha } from './dto/senha.rules';
+import { SENHAS_CONHECIDAS, problemaNaSenha } from './dto/senha.rules';
 import { REFRESH_DIAS } from './session-cookie';
 import { JwtPayload } from './interfaces/jwt-payload.interface';
 import { UserEntity } from '../users/entities/user.entity';
@@ -31,6 +31,7 @@ import { TenantModuleEntity } from '../tenant-modules/entities/tenant-module.ent
 import { PessoaEntity } from '../pessoas/entities/pessoa.entity';
 import { ClienteContratoEntity } from '../pessoas/entities/cliente-contrato.entity';
 import { EmailService } from './email.service';
+import { LoginAttempts } from './login-attempts';
 import {
   MASTER_CNPJ,
   TenantContext,
@@ -51,8 +52,30 @@ import {
  */
 
 
+/** Mensagem única de login recusado: não revela se o CNPJ ou o usuário existem. */
+export const LOGIN_INVALIDO = 'CNPJ, usuário ou senha inválidos';
+
+/** Hash bcrypt de uma senha qualquer, para gastar o mesmo tempo quando o usuário não existe. */
+const HASH_FICTICIO = bcrypt.hashSync('senha-que-nao-existe-' + randomBytes(8).toString('hex'), 10);
+
+/** Impressão digital do código 2FA (o código não fica guardado como foi enviado). */
+export function hashCodigo2FA(token: string, code: string): string {
+  return hashToken(`${token}:${code}`);
+}
+
+function iguais(a: string, b: string): boolean {
+  const ba = Buffer.from(a);
+  const bb = Buffer.from(b);
+  return ba.length === bb.length && timingSafeEqual(ba, bb);
+}
+
+function escapeHtml(v: unknown): string {
+  return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+}
+
 @Injectable()
 export class AuthService {
+  private readonly tentativas = new LoginAttempts();
   constructor(
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
@@ -88,9 +111,8 @@ export class AuthService {
       this.findTenantForLogin(cnpjDigits),
     );
     if (!tenant) {
-      throw new UnauthorizedException(
-        cnpjDigits === MASTER_CNPJ ? 'Configuração do sistema inválida' : 'CNPJ não localizado no sistema',
-      );
+      await bcrypt.compare(dto.password ?? '', HASH_FICTICIO);
+      throw new UnauthorizedException(LOGIN_INVALIDO);
     }
 
     // A partir daqui, usuário e tokens ficam no banco do cliente.
@@ -104,6 +126,8 @@ export class AuthService {
     tenant: TenantEntity,
     cnpjDigits: string,
   ) {
+    const chaveTentativas = LoginAttempts.chave(tenant.id, dto.login);
+    this.tentativas.assertLiberado(chaveTentativas);
     const user: UserEntity | null = await this.userRepo
       .createQueryBuilder('u')
       .addSelect('u.senhaHash')
@@ -112,67 +136,24 @@ export class AuthService {
       .andWhere('u.deletedAt IS NULL')
       .getOne();
     if (!user) {
-      throw new UnauthorizedException('Usuário não encontrado para este CNPJ');
+      await bcrypt.compare(dto.password ?? '', HASH_FICTICIO);
+      this.tentativas.registrarFalha(chaveTentativas);
+      throw new UnauthorizedException(LOGIN_INVALIDO);
     }
 
     // Validate password
     if (!(await bcrypt.compare(dto.password, user.senhaHash))) {
-      throw new UnauthorizedException('Senha incorreta');
+      this.tentativas.registrarFalha(chaveTentativas);
+      throw new UnauthorizedException(LOGIN_INVALIDO);
     }
-
-    // Check active
-    if (!user.isActive) {
-      throw new ForbiddenException('Seu acesso ao sistema foi encerrado. Procure seu supervisor.');
-    }
-
-    // Check expiration
-    if (user.dataExpiracao && new Date(user.dataExpiracao) <= new Date()) {
-      throw new ForbiddenException('Seu acesso ao sistema foi encerrado. Procure seu supervisor.');
-    }
-
-    // Access time/day restrictions apply only to operador users
-    if (user.tipo === 'operador' && user.horarioAcesso) {
-      const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }));
-      const dayOfWeek = now.getDay();
-      const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-      const { diasSemana, intervalos } = user.horarioAcesso;
-
-      if (diasSemana?.length && !diasSemana.includes(dayOfWeek)) {
-        throw new ForbiddenException('Você não tem permissão para acessar o sistema hoje.');
-      }
-
-      const intervalosAtivos = (intervalos ?? []).filter((i) => i.inicio && i.fim);
-      if (intervalosAtivos.length > 0) {
-        const dentroDoHorario = intervalosAtivos.some(
-          (i) => currentTime >= i.inicio && currentTime <= i.fim,
-        );
-        if (!dentroDoHorario) {
-          throw new ForbiddenException('Você está fora do horário permitido para acessar o sistema.');
-        }
-      }
-    }
+    this.tentativas.registrarSucesso(chaveTentativas);
 
     // Check tenant status (Qualidata users bypass — they have access to all tenants)
     const isMasterTenant = cnpjDigits === MASTER_CNPJ;
+    await this.assertPodeAcessar(user, tenant, isMasterTenant);
 
-    if (!isMasterTenant) {
-      // Clientes do Cadastro de Pessoas: o cadastro da pessoa precisa continuar ativo.
-      if (tenant.pessoaId) {
-        // A pessoa é do cadastro da Qualidata (banco central).
-        const pessoa = await TenantContext.runCentral(() =>
-          this.pessoaRepo.findOne({ where: { id: tenant.pessoaId! } }),
-        );
-        if (!pessoa || !pessoa.ativo) {
-          throw new ForbiddenException('Escritório suspenso ou inativo');
-        }
-      }
-      if (tenant.status !== TenantStatus.ATIVO && tenant.status !== TenantStatus.TRIAL) {
-        throw new ForbiddenException('Escritório suspenso ou inativo');
-      }
-    }
-
-    // Senha inicial: obriga a troca no primeiro acesso.
-    if (!user.trocarSenha && dto.password === SENHA_INICIAL) {
+    // Senha inicial (ou a senha de fábrica do master): obriga a troca no primeiro acesso.
+    if (!user.trocarSenha && SENHAS_CONHECIDAS.includes(dto.password)) {
       await this.userRepo.update(user.id, { trocarSenha: true } as any);
       user.trocarSenha = true;
     }
@@ -180,12 +161,17 @@ export class AuthService {
     // 2FA check — only for non-master users that have a tenantId and an email
     if (!isMasterTenant && user.tenantId && user.email) {
       if (tenant.autenticacao2FA) {
-        const code = String(Math.floor(100000 + Math.random() * 900000));
+        const code = String(randomInt(100000, 1000000));
         const token = withTenantPrefix(tenant.id, randomBytes(32).toString('hex'));
         const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
         await this.twoFaOtpRepo.save(
-          this.twoFaOtpRepo.create({ userId: user.id, token: hashToken(token), code, expiresAt }),
+          this.twoFaOtpRepo.create({
+            userId: user.id,
+            token: hashToken(token),
+            code: hashCodigo2FA(token, code),
+            expiresAt,
+          }),
         );
 
         await this.emailService.send({
@@ -198,7 +184,7 @@ export class AuthService {
                 <h1 style="color: white; margin: 0;">Global Office</h1>
               </div>
               <div style="padding: 30px; background: #f9fafb;">
-                <p>Olá, <strong>${user.nome}</strong></p>
+                <p>Olá, <strong>${escapeHtml(user.nome)}</strong></p>
                 <p>Seu código de verificação para acesso ao sistema é:</p>
                 <div style="text-align: center; margin: 30px 0;">
                   <span style="font-size: 42px; font-weight: bold; letter-spacing: 16px; color: #1e54b7;">${code}</span>
@@ -273,6 +259,70 @@ export class AuthService {
     };
   }
 
+  /**
+   * Regras para entrar e para continuar logado (login, 2FA e renovação da sessão):
+   * usuário ativo e dentro da validade e do horário, e cliente ativo.
+   */
+  private async assertPodeAcessar(user: UserEntity, tenant: TenantEntity | null, isMasterTenant: boolean) {
+    // Check active
+    if (!user.isActive) {
+      throw new ForbiddenException('Seu acesso ao sistema foi encerrado. Procure seu supervisor.');
+    }
+
+    // Check expiration
+    if (user.dataExpiracao && new Date(user.dataExpiracao) <= new Date()) {
+      throw new ForbiddenException('Seu acesso ao sistema foi encerrado. Procure seu supervisor.');
+    }
+
+    // Access time/day restrictions apply only to operador users
+    if (user.tipo === 'operador' && user.horarioAcesso) {
+      const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }));
+      const dayOfWeek = now.getDay();
+      const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const { diasSemana, intervalos } = user.horarioAcesso;
+
+      if (diasSemana?.length && !diasSemana.includes(dayOfWeek)) {
+        throw new ForbiddenException('Você não tem permissão para acessar o sistema hoje.');
+      }
+
+      const intervalosAtivos = (intervalos ?? []).filter((i) => i.inicio && i.fim);
+      if (intervalosAtivos.length > 0) {
+        const dentroDoHorario = intervalosAtivos.some(
+          (i) => currentTime >= i.inicio && currentTime <= i.fim,
+        );
+        if (!dentroDoHorario) {
+          throw new ForbiddenException('Você está fora do horário permitido para acessar o sistema.');
+        }
+      }
+    }
+
+    if (!isMasterTenant && tenant) {
+      // Clientes do Cadastro de Pessoas: o cadastro da pessoa precisa continuar ativo.
+      if (tenant.pessoaId) {
+        // A pessoa é do cadastro da Qualidata (banco central).
+        const pessoa = await TenantContext.runCentral(() =>
+          this.pessoaRepo.findOne({ where: { id: tenant.pessoaId! } }),
+        );
+        if (!pessoa || !pessoa.ativo) {
+          throw new ForbiddenException('Escritório suspenso ou inativo');
+        }
+      }
+      if (tenant.status !== TenantStatus.ATIVO && tenant.status !== TenantStatus.TRIAL) {
+        throw new ForbiddenException('Escritório suspenso ou inativo');
+      }
+    }
+
+    if (!isMasterTenant && !tenant) {
+      throw new ForbiddenException('Escritório suspenso ou inativo');
+    }
+  }
+
+  /** Cadastro do cliente (banco central). Cliente excluído volta null. */
+  private async tenantDoUsuario(user: UserEntity): Promise<TenantEntity | null> {
+    if (!user.tenantId) return null;
+    return TenantContext.runCentral(() => this.tenantRepo.findOne({ where: { id: user.tenantId! } }));
+  }
+
   async verify2FA(twoFAToken: string, code: string) {
     return runForToken(twoFAToken, () =>
       this.verify2FAInTenant(twoFAToken, code),
@@ -291,19 +341,28 @@ export class AuthService {
     if (otpRecord.expiresAt < new Date()) {
       throw new UnauthorizedException('Código expirado. Faça login novamente.');
     }
-    if (otpRecord.code !== code) {
-      throw new UnauthorizedException('Código incorreto');
+    // Um código errado invalida a tentativa: é preciso entrar de novo e receber outro
+    // código. Assim não dá para testar os 900 mil códigos possíveis.
+    const marcou = await this.twoFaOtpRepo
+      .createQueryBuilder()
+      .update()
+      .set({ used: true } as any)
+      .where('id = :id AND used = false', { id: otpRecord.id })
+      .execute();
+    if (!marcou.affected) {
+      throw new UnauthorizedException('Código já utilizado');
+    }
+    if (typeof code !== 'string' || !iguais(otpRecord.code, hashCodigo2FA(twoFAToken, code))) {
+      throw new UnauthorizedException('Código incorreto. Faça login novamente para receber outro código.');
     }
 
-    // Mark OTP as used
-    await this.twoFaOtpRepo.update(otpRecord.id, { used: true });
-
     const user = await this.userRepo.findOne({ where: { id: otpRecord.userId } });
-    if (!user || !user.isActive) {
+    if (!user) {
       throw new UnauthorizedException('Usuário não encontrado ou inativo');
     }
 
     const isMasterTenant = await this.checkIsMasterTenant(user.tenantId);
+    await this.assertPodeAcessar(user, await this.tenantDoUsuario(user), isMasterTenant);
     let modules: string[] = [];
     if (!isMasterTenant && user.tenantId) {
       modules = await this.activeModules(user.tenantId);
@@ -410,6 +469,14 @@ export class AuthService {
     if (!user || !user.isActive) throw new UnauthorizedException('Usuário inativo');
 
     const isMasterTenant = await this.checkIsMasterTenant(user.tenantId);
+    // As mesmas regras do login: usuário bloqueado, vencido, fora do horário ou cliente
+    // suspenso/excluído não renova a sessão (antes valia por até 30 dias).
+    try {
+      await this.assertPodeAcessar(user, await this.tenantDoUsuario(user), isMasterTenant);
+    } catch (e) {
+      await this.refreshTokenRepo.delete({ id: tokenRecord.id } as any);
+      throw new UnauthorizedException((e as Error).message);
+    }
     let modules: string[] = [];
     if (!isMasterTenant && user.tenantId) {
       modules = await this.activeModules(user.tenantId);

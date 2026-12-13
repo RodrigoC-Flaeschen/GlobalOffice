@@ -1,4 +1,5 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { assertAdministrador } from '../auth/full-access';
+import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { TabelaItemEntity } from './entities/tabela-item.entity';
@@ -94,6 +95,7 @@ const ALLOWED_TYPES = new Set([
 
 @Injectable()
 export class TabelasService {
+  private readonly logger = new Logger(TabelasService.name);
   constructor(
     @InjectRepository(TabelaItemEntity)
     private readonly repo: Repository<TabelaItemEntity>,
@@ -183,6 +185,8 @@ export class TabelasService {
   }
 
   async save2FAConfig(user: JwtPayload, habilitado: boolean): Promise<{ habilitado: boolean }> {
+    assertAdministrador(user, 'a verificação em duas etapas (2FA)');
+    if (typeof habilitado !== 'boolean') throw new BadRequestException('Informe habilitado: true ou false');
     if (!user.tenantId) return { habilitado: false };
     const tenantId = tenantIdOf(user);
     const tenant = await TenantContext.runCentral(() =>
@@ -193,6 +197,7 @@ export class TabelasService {
       this.tenantRepo.update(tenant.id, { autenticacao2FA: habilitado }),
     );
     await this.tenantDatabases.syncMirror(tenant.id);
+    this.logger.log(`2FA ${habilitado ? 'ligado' : 'desligado'} no cliente ${tenant.id} por ${user.sub}`);
     return { habilitado };
   }
 }

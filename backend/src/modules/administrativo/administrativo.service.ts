@@ -210,6 +210,8 @@ export class AdministrativoService {
       secure: Number(smtp.porta) === 465,
       auth: smtp.usuario ? { user: smtp.usuario, pass: smtp.senha } : undefined,
       tls: smtpTls(smtp),
+      // Sem criptografia o envio é recusado (impede que alguém no caminho tire o STARTTLS).
+      requireTLS: Number(smtp.porta || 587) !== 465,
       connectionTimeout: 15000,
       greetingTimeout: 10000,
     });
@@ -682,6 +684,8 @@ export class AdministrativoService {
       secure: Number(smtp.porta) === 465,
       auth: smtp.usuario ? { user: smtp.usuario, pass: smtp.senha } : undefined,
       tls: smtpTls(smtp),
+      // Sem criptografia o envio é recusado (impede que alguém no caminho tire o STARTTLS).
+      requireTLS: Number(smtp.porta || 587) !== 465,
       connectionTimeout: 15000,
       greetingTimeout: 10000,
     });
@@ -762,6 +766,12 @@ export class AdministrativoService {
       tenantId: this.tenantId(user),
     } as TarefasDocumentosEntity);
     return this.tarefasDocumentosRepo.save(record);
+  }
+
+  async findOneDocumentoTarefa(id: number, user: JwtPayload): Promise<TarefasDocumentosEntity> {
+    const record = await this.tarefasDocumentosRepo.findOne({ where: { id, ...this.tenantWhere(user) } as any });
+    if (!record) throw new NotFoundException('Documento não encontrado');
+    return record;
   }
 
   async updateDocumentoTarefa(id: number, body: any, file: Express.Multer.File | undefined, user: JwtPayload): Promise<TarefasDocumentosEntity> {

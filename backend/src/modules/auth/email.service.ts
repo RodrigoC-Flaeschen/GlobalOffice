@@ -57,6 +57,8 @@ export class EmailService {
       secure: config.porta === 465,
       auth: config.usuario ? { user: config.usuario, pass: config.senha } : undefined,
       tls: smtpTls(config),
+      // Sem criptografia o envio é recusado (impede que alguém no caminho tire o STARTTLS).
+      requireTLS: Number(config.porta || 587) !== 465,
     });
 
     const to = Array.isArray(opts.to) ? opts.to : [opts.to];

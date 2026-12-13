@@ -28,7 +28,15 @@ A primeira vez leva de 5 a 10 minutos. Depois abra:
 |---|---|
 | **Sistema** | http://localhost:8080 |
 | Documentação da API (Swagger) | http://localhost:3000/api/docs |
-| Banco (DBeaver, pgAdmin…) | `localhost:5433`, banco `globaloffice`, usuário `globaloffice_owner`, senha `owner-homologacao` |
+| Banco (DBeaver, pgAdmin…) | `localhost:5433` (só neste computador), banco `globaloffice`, usuário `globaloffice_owner`, senha `owner-homologacao` |
+
+**Segurança da homologação** (ver `docs/SEGURANCA.md`):
+
+- O banco só aceita conexões deste computador. Para liberar na rede, crie um arquivo `.env`
+  ao lado do `docker-compose.yml` com `DB_BIND=0.0.0.0` (não recomendado).
+- O segredo do login e a chave que protege as senhas de SMTP/IA/WhatsApp são gerados
+  sozinhos no primeiro uso e ficam no volume `segredos`. **Não apague esse volume**: sem ele
+  todos precisam entrar de novo e as senhas de SMTP/IA/WhatsApp precisam ser digitadas de novo.
 
 Na tela de login, marque **"Não sou um robô"** antes de clicar em Entrar. Na homologação ele usa a chave de
 teste do Google: sempre aprova na hora e mostra um aviso vermelho "somente para testes" — isso é esperado.

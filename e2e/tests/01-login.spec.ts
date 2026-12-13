@@ -13,7 +13,8 @@ test.describe('Login', () => {
 
   test('senha errada mostra mensagem e não entra', async ({ page }) => {
     await loginPelaTela(page, 'completo', 'senha-errada');
-    await expect(page.getByText(/senha incorreta/i)).toBeVisible();
+    // Mensagem única: não revela se o erro foi no CNPJ, no usuário ou na senha.
+    await expect(page.getByText(/CNPJ, usuário ou senha inválidos/i)).toBeVisible();
     await expect(page).toHaveURL(/\/login/);
   });
 
