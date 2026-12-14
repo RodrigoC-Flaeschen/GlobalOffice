@@ -28,6 +28,7 @@ import { Pagination } from "../../../components/common/Pagination";
 import { DateInput } from "../../../components/ui/DateInput";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { DetalheCobrancaModal } from "./DetalheCobrancaModal";
+import { htmlSeguro } from "../../../utils/htmlSeguro";
 
 interface Cliente {
   id: number;
@@ -613,7 +614,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
             </div>
 
             <div className="flex-1 overflow-hidden bg-gray-100 dark:bg-gray-900">
-              <iframe ref={previewIframeRef} srcDoc={previewModal.html} className="w-full h-full border-0" title="Prévia do relatório" />
+              <iframe ref={previewIframeRef} srcDoc={htmlSeguro(previewModal.html)} className="w-full h-full border-0" title="Prévia do relatório" />
             </div>
 
             <div className="flex items-center justify-between px-6 py-4 border-t border-gray-100 dark:border-gray-700 shrink-0">

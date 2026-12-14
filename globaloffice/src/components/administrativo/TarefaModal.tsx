@@ -12,6 +12,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { api } from "../../services/api";
+import { abrirDocumentoTarefa } from "../../utils/arquivoProtegido";
 import { useToast } from "../../hooks/useToast";
 import { Toast } from "../common/Toast";
 import { IdBadge } from "../common/IdBadge";
@@ -755,8 +756,8 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
                             <td className={tdCls}>
                               {(d.arquivo || d.arquivoPath) ? (
                                 <a
-                                  href={d.arquivo ? URL.createObjectURL(d.arquivo) : `${import.meta.env.VITE_API_URL}${d.arquivoPath}`}
-                                  download={d.arquivoNome}
+                                  href="#"
+                                  onClickCapture={(e) => { e.preventDefault(); void abrirDocumentoTarefa(d, "baixar"); }}
                                   className="text-blue-600 dark:text-blue-400 hover:underline text-xs"
                                   onClick={(e) => e.stopPropagation()}
                                 >
@@ -773,10 +774,7 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
                                     className={iconBtnCls}
                                     title="Abrir documento"
                                     onClick={() => {
-                                      const url = d.arquivo
-                                        ? URL.createObjectURL(d.arquivo)
-                                        : `${import.meta.env.VITE_API_URL}${d.arquivoPath}`;
-                                      window.open(url, "_blank");
+                                      void abrirDocumentoTarefa(d, "abrir");
                                     }}
                                   >
                                     <Eye size={14} />

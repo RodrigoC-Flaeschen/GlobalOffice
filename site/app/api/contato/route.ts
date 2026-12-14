@@ -15,8 +15,20 @@ const RATE_WINDOW_MS = 60 * 60 * 1000; // 1 hora
 
 export async function POST(request: Request) {
   // Rate limiting por IP — proteção contra inundação do canal comercial
-  const forwardedFor = request.headers.get("x-forwarded-for");
-  const ip = forwardedFor?.split(",")[0]?.trim() ?? "unknown";
+  // O último endereço do X-Forwarded-For é o que o proxy (nginx) viu de verdade; os
+  // anteriores podem ser inventados por quem envia. TRUSTED_PROXY_HOPS ajusta se houver
+  // mais de um proxy na frente (padrão 1). Além do endereço, há um limite geral.
+  const forwardedFor = request.headers.get("x-forwarded-for") ?? "";
+  const hops = Math.max(1, Number(process.env.TRUSTED_PROXY_HOPS) || 1);
+  const partes = forwardedFor.split(",").map((p) => p.trim()).filter(Boolean);
+  const ip = partes[partes.length - hops] ?? request.headers.get("x-real-ip") ?? "unknown";
+
+  if (!rateLimit("__geral__", RATE_LIMIT * 40, RATE_WINDOW_MS)) {
+    return NextResponse.json(
+      { ok: false, errors: { general: "Muitas tentativas. Aguarde um momento antes de tentar novamente." } },
+      { status: 429 }
+    );
+  }
 
   if (!rateLimit(ip, RATE_LIMIT, RATE_WINDOW_MS)) {
     return NextResponse.json(

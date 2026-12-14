@@ -4,6 +4,7 @@
  * Todos os endpoints exigem autenticação JWT (guard global).
  * Isolamento multi-tenant aplicado pelo service.
  */
+import { imageUploadOptions, assertUploadedImage } from 'src/common/upload';
 import {
   Controller,
   Get,
@@ -20,8 +21,6 @@ import {
   UploadedFile,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { diskStorage } from 'multer';
-import { mkdirSync } from 'fs';
 import { ApiConsumes } from '@nestjs/swagger';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { CadastrosService } from './cadastros.service';
@@ -226,30 +225,13 @@ export class CadastrosController {
   @MenuItemKeys('produtos')
   @ApiOperation({ summary: 'Upload de foto do produto' })
   @ApiConsumes('multipart/form-data')
-  @UseInterceptors(FileInterceptor('photo', {
-    storage: diskStorage({
-      destination: (req, file, cb) => {
-        const dir = './uploads/fotos';
-        mkdirSync(dir, { recursive: true });
-        cb(null, dir);
-      },
-      filename: (req, file, cb) => {
-        const ext = file.originalname.split('.').pop();
-        cb(null, `produto-${req.params.id}-${Date.now()}.${ext}`);
-      },
-    }),
-    limits: { fileSize: 10 * 1024 * 1024 },
-    fileFilter: (req, file, cb) => {
-      if (!file.mimetype.startsWith('image/')) return cb(new Error('Apenas imagens são permitidas'), false);
-      cb(null, true);
-    },
-  }))
+  @UseInterceptors(FileInterceptor('photo', imageUploadOptions('produto')))
   updateProdutoPhoto(
     @Param('id', ParseIntPipe) id: number,
     @UploadedFile() file: Express.Multer.File,
     @CurrentUser() user: JwtPayload,
   ) {
-    return this.service.updateProdutoPhoto(id, file, user);
+    return this.service.updateProdutoPhoto(id, assertUploadedImage(file), user);
   }
 
   // ─── Serviços ───────────────────────────────────────────────────────────────

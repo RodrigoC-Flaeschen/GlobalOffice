@@ -33,11 +33,17 @@ describe('TrocaSenhaGuard — troca de senha obrigatória', () => {
 });
 
 describe('Regra da senha nova', () => {
-  it('exige 8+ caracteres com letras e números', () => {
-    expect(problemaNaSenha('abc12')).toMatch(/8 caracteres/);
-    expect(problemaNaSenha('somenteletras')).toMatch(/letras e números/);
-    expect(problemaNaSenha('12345678')).toMatch(/letras e números/);
+  it('aceita qualquer senha não vazia, sem regra de tamanho ou de letras/números', () => {
+    expect(problemaNaSenha('abc12')).toBeNull();
+    expect(problemaNaSenha('somenteletras')).toBeNull();
+    expect(problemaNaSenha('12345678')).toBeNull();
+    expect(problemaNaSenha('1')).toBeNull();
     expect(problemaNaSenha('NovaSenha2026')).toBeNull();
+  });
+
+  it('não aceita senha vazia', () => {
+    expect(problemaNaSenha('')).not.toBeNull();
+    expect(problemaNaSenha(undefined)).not.toBeNull();
   });
 
   it('não aceita a senha inicial', () => {

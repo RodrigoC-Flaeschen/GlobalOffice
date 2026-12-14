@@ -1,3 +1,4 @@
+import { secretColumn } from 'src/common/security/secret-box';
 import { Column, Entity, CreateDateColumn, UpdateDateColumn, PrimaryGeneratedColumn, Index } from 'typeorm';
 
 @Entity('ia_configs')
@@ -15,7 +16,8 @@ export class IaConfigEntity {
   @Column({ length: 255, default: '' })
   email: string;
 
-  @Column({ type: 'text', default: '' })
+  /** Guardado criptografado (ver secret-box.ts). */
+  @Column({ type: 'text', default: '', transformer: secretColumn })
   token: string;
 
   @CreateDateColumn({ name: 'created_at' })

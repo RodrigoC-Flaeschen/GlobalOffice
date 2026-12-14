@@ -481,6 +481,8 @@ export class PessoasService {
       secure: smtpConfig.porta === 465,
       auth: smtpConfig.usuario ? { user: smtpConfig.usuario, pass: smtpConfig.senha } : undefined,
       tls: smtpTls(smtpConfig),
+      // Sem criptografia o envio é recusado (impede que alguém no caminho tire o STARTTLS).
+      requireTLS: Number(smtpConfig.porta || 587) !== 465,
     });
 
     const from = smtpConfig.remetente

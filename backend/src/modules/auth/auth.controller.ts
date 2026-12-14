@@ -14,6 +14,7 @@ import {
   Req,
   Res,
   UnauthorizedException,
+  UseGuards,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
@@ -31,9 +32,16 @@ import { PermitirSemTrocarSenha } from './decorators/permitir-sem-trocar-senha.d
 import { JwtPayload } from './interfaces/jwt-payload.interface';
 import { NoModuleRequired } from './decorators/require-module.decorator';
 import { clearRefreshCookie, readRefreshCookie, setRefreshCookie } from './session-cookie';
+import { Verify2FADto } from './dto/verify-2fa.dto';
+import { SkipThrottle, Throttle, ThrottlerGuard } from '@nestjs/throttler';
+
+/** Tentativas por minuto, por endereço, nas rotas de login e senha (LOGIN_RATE_LIMIT, padrão 10). */
+const limiteLogin = () => Number(process.env.LOGIN_RATE_LIMIT) || 10;
 
 @ApiTags('Auth')
 @NoModuleRequired()
+// Limite de tentativas por endereço nas rotas de login/senha (ver também login-attempts.ts).
+@UseGuards(ThrottlerGuard)
 @Controller({ path: 'auth', version: '1' })
 export class AuthController {
   constructor(
@@ -51,6 +59,7 @@ export class AuthController {
     return resto as T;
   }
 
+  @Throttle({ default: { limit: limiteLogin, ttl: 60_000 } })
   @Public()
   @Post('login')
   @HttpCode(HttpStatus.OK)
@@ -61,6 +70,7 @@ export class AuthController {
     return this.entregarSessao(res, await this.authService.login(dto));
   }
 
+  @Throttle({ default: { limit: 120, ttl: 60_000 } })
   @Public()
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
@@ -71,6 +81,7 @@ export class AuthController {
     return this.authService.refresh(token);
   }
 
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
   @Public()
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -85,6 +96,7 @@ export class AuthController {
     clearRefreshCookie(res, this.config);
   }
 
+  @SkipThrottle()
   @Get('me')
   @ApiBearerAuth()
   @PermitirSemTrocarSenha()
@@ -93,6 +105,7 @@ export class AuthController {
     return this.authService.getMe(user.sub);
   }
 
+  @Throttle({ default: { limit: limiteLogin, ttl: 60_000 } })
   @Post('trocar-senha')
   @ApiBearerAuth()
   @PermitirSemTrocarSenha()
@@ -106,17 +119,19 @@ export class AuthController {
     return this.entregarSessao(res, await this.authService.trocarSenha(user, dto));
   }
 
+  @Throttle({ default: { limit: limiteLogin, ttl: 60_000 } })
   @Public()
   @Post('verify-2fa')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Verifica o código OTP de autenticação em 2 fatores' })
   async verify2FA(
-    @Body() dto: { twoFAToken: string; code: string },
+    @Body() dto: Verify2FADto,
     @Res({ passthrough: true }) res: Response,
   ) {
     return this.entregarSessao(res, await this.authService.verify2FA(dto.twoFAToken, dto.code));
   }
 
+  @Throttle({ default: { limit: () => Math.max(5, Math.ceil(limiteLogin() / 2)), ttl: 60_000 } })
   @Public()
   @Post('forgot-password')
   @HttpCode(HttpStatus.OK)
@@ -126,6 +141,7 @@ export class AuthController {
     return { message: 'Se o usuário existir, um e-mail de recuperação será enviado.' };
   }
 
+  @Throttle({ default: { limit: limiteLogin, ttl: 60_000 } })
   @Public()
   @Post('reset-password')
   @HttpCode(HttpStatus.OK)

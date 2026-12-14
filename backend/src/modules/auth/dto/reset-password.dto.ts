@@ -7,7 +7,7 @@ export class AuthResetPasswordDto {
   @IsNotEmpty({ message: 'O token não pode estar vazio.' })
   token: string;
 
-  @ApiProperty({ example: 'NovaSenha2026', description: 'Nova senha (8+ caracteres, letras e números)' })
+  @ApiProperty({ example: 'NovaSenha2026', description: 'Nova senha (qualquer senha, só não pode ficar vazia)' })
   @IsString({ message: 'A senha deve ser um texto.' })
   @IsNotEmpty({ message: 'A senha é obrigatória.' })
   newPassword: string;

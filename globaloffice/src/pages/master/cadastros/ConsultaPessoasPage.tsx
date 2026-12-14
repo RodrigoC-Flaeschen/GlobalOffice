@@ -14,6 +14,7 @@ import { usePagination } from '../../../hooks/usePagination';
 import { api } from '../../../services/api';
 import { useToast } from '../../../hooks/useToast';
 import { Toast } from '../../../components/common/Toast';
+import { htmlSeguro } from "../../../utils/htmlSeguro";
 
 interface Pessoa {
   id: number | string;
@@ -910,7 +911,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
             <div className="flex-1 overflow-hidden bg-gray-100 dark:bg-gray-900">
               <iframe
                 ref={previewIframeRef}
-                srcDoc={previewModal.html}
+                srcDoc={htmlSeguro(previewModal.html)}
                 className="w-full h-full border-0"
                 title="Prévia do relatório"
               />

@@ -15,7 +15,8 @@ ENV VITE_API_URL=${VITE_API_URL} VITE_RECAPTCHA_DISABLED=${VITE_RECAPTCHA_DISABL
 # "build:app" = vite build. A checagem de tipos roda separada no CI ("npm run typecheck").
 RUN npm run build:app
 
-FROM nginx:1.27-alpine AS runner
+# nginx sem privilégios de administrador (escuta na porta 8080 dentro do contêiner).
+FROM nginxinc/nginx-unprivileged:1.27-alpine AS runner
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=builder /app/dist /usr/share/nginx/html
-EXPOSE 80
+EXPOSE 8080

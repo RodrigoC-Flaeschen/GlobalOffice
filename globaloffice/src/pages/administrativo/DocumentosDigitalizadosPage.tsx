@@ -6,6 +6,7 @@
 
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { api } from "../../services/api";
+import { abrirArquivoDaApi } from "../../utils/arquivoProtegido";
 import { useToast } from "../../hooks/useToast";
 import { usePagination } from "../../hooks/usePagination";
 import { ConfirmDialog } from "../../components/common/ConfirmDialog";
@@ -396,16 +397,16 @@ export default function DocumentosDigitalizadosPage() {
                       <td className={tdAcoesCls}>
                         <div className="flex items-center gap-1">
                           {downloadUrl ? (
-                            <a href={downloadUrl} target="_blank" rel="noreferrer" className={iconBtnCls} title="Visualizar documento">
+                            <button type="button" onClick={() => void abrirArquivoDaApi(`/v1/administrativo/documentos/digitalizados/${item.id}/arquivo`, item.arquivoNome, "abrir")} className={iconBtnCls} title="Visualizar documento">
                               <Eye size={14} />
-                            </a>
+                            </button>
                           ) : (
                             <span className="p-1.5 text-gray-300 cursor-not-allowed"><Eye size={14} /></span>
                           )}
                           {downloadUrl ? (
-                            <a href={downloadUrl} download={item.arquivoNome} className={iconBtnCls} title="Baixar documento">
+                            <button type="button" onClick={() => void abrirArquivoDaApi(`/v1/administrativo/documentos/digitalizados/${item.id}/arquivo`, item.arquivoNome, "baixar")} className={iconBtnCls} title="Baixar documento">
                               <Download size={14} />
-                            </a>
+                            </button>
                           ) : (
                             <span className="p-1.5 text-gray-300 cursor-not-allowed"><Download size={14} /></span>
                           )}

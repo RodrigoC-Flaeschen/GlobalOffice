@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 // ImageIcon mantido para o botão de inserção de imagem no editor
 import { IdBadge } from "../../components/common/IdBadge";
+import { htmlSeguroTrecho } from "../../utils/htmlSeguro";
 
 interface Template {
   id: number;
@@ -194,7 +195,7 @@ export default function EditorDocumentosPage() {
     setConfiguracaoFolhaId(t.configuracaoFolhaId ? String(t.configuracaoFolhaId) : "");
     setModalOpen(true);
     setTimeout(() => {
-      if (editorRef.current) editorRef.current.innerHTML = t.conteudo;
+      if (editorRef.current) editorRef.current.innerHTML = htmlSeguroTrecho(t.conteudo);
     }, 50);
   };
 

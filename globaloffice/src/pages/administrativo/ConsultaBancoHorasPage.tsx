@@ -25,6 +25,7 @@ import {
 import { Eraser, FileText, Printer, Search, X } from "lucide-react";
 import { DateInput } from "../../components/ui/DateInput";
 import { useAuthContext } from "../../context/AuthContext";
+import { htmlSeguro } from "../../utils/htmlSeguro";
 
 interface BancoHoras {
   id: number;
@@ -868,7 +869,7 @@ td.num{text-align:right}
             <div className="flex-1 overflow-hidden bg-gray-100 dark:bg-gray-900">
               <iframe
                 ref={previewIframeRef}
-                srcDoc={previewModal.html}
+                srcDoc={htmlSeguro(previewModal.html)}
                 className="w-full h-full border-0"
                 title="Prévia do relatório"
               />

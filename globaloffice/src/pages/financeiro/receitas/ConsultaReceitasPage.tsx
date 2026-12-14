@@ -34,6 +34,7 @@ import { Pagination } from "../../../components/common/Pagination";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { DateInput } from "../../../components/ui/DateInput";
 import { Loader2, Search, X, Eye, FileText, Printer, Eraser } from "lucide-react";
+import { htmlSeguro } from "../../../utils/htmlSeguro";
 
 interface Receita {
   id: number;
@@ -1188,7 +1189,7 @@ export default function ConsultaReceitasPage() {
             <div className="flex-1 overflow-hidden bg-gray-100 dark:bg-gray-900">
               <iframe
                 ref={previewIframeRef}
-                srcDoc={previewModal.html}
+                srcDoc={htmlSeguro(previewModal.html)}
                 className="w-full h-full border-0"
                 title="Prévia do relatório"
               />
