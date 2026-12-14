@@ -24,7 +24,9 @@ function cnpjAleatorio(): string {
   return s.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5');
 }
 
-const SENHA_NOVA = 'Gerente2026';
+// Senha livre: curta e só com letras, para provar que a regra antiga (8+ com
+// letras e números) não volta.
+const SENHA_NOVA = 'abc';
 
 async function preencherLogin(page: import('@playwright/test').Page, cnpj: string, login: string, senha: string) {
   await page.goto('/login');
@@ -80,7 +82,17 @@ test.describe('Cliente novo cadastrado pela Qualidata', () => {
     const barrado = await request.get('/api/v1/financeiro/receitas', { headers: auth(provisorio) });
     expect(barrado.status(), 'senha inicial não abre os módulos').toBe(403);
 
+    await expect(page.getByText('Escolha a senha que quiser, só não pode ser a senha inicial.')).toBeVisible();
+    await expect(page.getByText(/8 caracteres/)).toHaveCount(0);
+
+    // Repetir a senha inicial continua recusado.
     await page.getByLabel('Senha atual', { exact: true }).fill('123456');
+    await page.getByLabel('Nova senha', { exact: true }).fill('123456');
+    await page.getByLabel('Confirme a nova senha', { exact: true }).fill('123456');
+    await page.getByRole('button', { name: 'Salvar nova senha' }).click();
+    await expect(page.getByText(/diferente da (senha inicial|atual)/)).toBeVisible();
+    await expect(page).toHaveURL(/\/trocar-senha/);
+
     await page.getByLabel('Nova senha', { exact: true }).fill(SENHA_NOVA);
     await page.getByLabel('Confirme a nova senha', { exact: true }).fill(SENHA_NOVA);
     await page.getByRole('button', { name: 'Salvar nova senha' }).click();
