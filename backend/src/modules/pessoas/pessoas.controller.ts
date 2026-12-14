@@ -44,6 +44,17 @@ export class PessoasController {
     return this.service.modulosStats();
   }
 
+  @Get('verificar-documento')
+  @ApiOperation({ summary: 'Verifica se o CPF/CNPJ já está cadastrado para outra pessoa do cliente' })
+  verificarDocumento(
+    @CurrentUser() user: JwtPayload,
+    @Query('cpfCnpj') cpfCnpj: string,
+    @Query('ignorarId') ignorarId?: string,
+  ) {
+    const id = ignorarId ? parseInt(ignorarId, 10) : undefined;
+    return this.service.verificarDocumento(user, cpfCnpj ?? '', Number.isFinite(id) ? id : undefined);
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Detalhe da pessoa' })
   findOne(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
