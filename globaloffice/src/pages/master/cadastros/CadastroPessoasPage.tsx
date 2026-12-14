@@ -20,6 +20,7 @@ import { IdBadge } from '../../../components/common/IdBadge';
 import { DateInput } from '../../../components/ui/DateInput';
 import { FileDropZone } from '../../../components/ui/FileDropZone';
 import { htmlSeguro } from "../../../utils/htmlSeguro";
+import { verificarDocumentoRepetido } from "../../../utils/documentoPessoa";
 
 interface Pessoa {
   id: number | string;
@@ -257,6 +258,7 @@ const CadastroPessoasPage: React.FC = () => {
   const [pj, setPj] = useState<PjForm>(emptyPj);
   const [editing, setEditing] = useState<Pessoa | null>(null);
   const [saving, setSaving] = useState(false);
+  const salvandoRef = useRef(false);
   const [formError, setFormError] = useState("");
   const [cepLoadingPf, setCepLoadingPf] = useState(false);
   const [cepLoadingPj, setCepLoadingPj] = useState(false);
@@ -571,8 +573,17 @@ const CadastroPessoasPage: React.FC = () => {
     setFormError("");
   };
 
+  const checarDocumentoRepetido = async (documento: string, setErro: (m: string) => void) => {
+    const repetido = await verificarDocumentoRepetido(documento, editing?.id);
+    if (repetido) { setErro(repetido.curto); setFormError(repetido.mensagem); }
+    else setFormError((atual) => (/^Este (CPF|CNPJ) já está cadastrado/.test(atual) ? "" : atual));
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    // Evita gravar duas vezes com clique duplo em Salvar.
+    if (salvandoRef.current) return;
+    salvandoRef.current = true;
     setSaving(true);
     setFormError("");
     try {
@@ -603,6 +614,7 @@ const CadastroPessoasPage: React.FC = () => {
     } catch (err: any) {
       setFormError(err?.response?.data?.message || "Erro ao salvar. Tente novamente.");
     } finally {
+      salvandoRef.current = false;
       setSaving(false);
     }
   };
@@ -1713,7 +1725,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                       <input
                         value={pf.cpf}
                         onChange={(e) => { setCpfError(""); setPf((p) => ({ ...p, cpf: maskCpf(e.target.value) })); }}
-                        onBlur={() => { if (pf.cpf.replace(/\D/g,"").length === 11 && !validarCpf(pf.cpf)) setCpfError("CPF inválido"); }}
+                        onBlur={() => { if (pf.cpf.replace(/\D/g,"").length === 11 && !validarCpf(pf.cpf)) setCpfError("CPF inválido"); else void checarDocumentoRepetido(pf.cpf, setCpfError); }}
                         placeholder="000.000.000-00"
                         className={inputCls + (cpfError ? " border-red-500 focus:ring-red-400" : "")}
                       />
@@ -1979,7 +1991,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                       <input
                         value={pj.cnpj}
                         onChange={(e) => { setCnpjError(""); setPj((p) => ({ ...p, cnpj: maskCnpj(e.target.value) })); }}
-                        onBlur={() => { if (pj.cnpj.replace(/\D/g,"").length === 14 && !validarCnpj(pj.cnpj)) setCnpjError("CNPJ inválido"); }}
+                        onBlur={() => { if (pj.cnpj.replace(/\D/g,"").length === 14 && !validarCnpj(pj.cnpj)) setCnpjError("CNPJ inválido"); else void checarDocumentoRepetido(pj.cnpj, setCnpjError); }}
                         placeholder="00.000.000/0000-00"
                         className={inputCls + (cnpjError ? " border-red-500 focus:ring-red-400" : "")}
                       />

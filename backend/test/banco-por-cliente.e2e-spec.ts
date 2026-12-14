@@ -196,6 +196,55 @@ d('Um banco de dados para cada cliente (e2e)', () => {
     expect(noCentral.rows[0].n).toBe(0);
   });
 
+  it('não deixa repetir CPF/CNPJ no mesmo cliente, mas outro cliente pode usar o mesmo', async () => {
+    const cpf = randomDoc().slice(0, 11);
+    const comMascara = cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+    await api()
+      .post('/api/v1/pessoas')
+      .set('Authorization', `Bearer ${tokenB}`)
+      .send({ tipo: 'pf', nome: 'Primeira E2E', cpf })
+      .expect(201);
+    const repetido = await api()
+      .post('/api/v1/pessoas')
+      .set('Authorization', `Bearer ${tokenB}`)
+      .send({ tipo: 'pf', nome: 'Segunda E2E', cpf: comMascara })
+      .expect(409);
+    expect(JSON.stringify(repetido.body)).toContain('Primeira E2E');
+
+    // Duas gravações ao mesmo tempo (clique duplo): só uma passa.
+    const outro = randomDoc().slice(0, 11);
+    const juntas = await Promise.all(
+      [1, 2].map((i) =>
+        api()
+          .post('/api/v1/pessoas')
+          .set('Authorization', `Bearer ${tokenB}`)
+          .send({ tipo: 'pf', nome: `Clique ${i}`, cpf: outro }),
+      ),
+    );
+    expect(juntas.map((r) => r.status).sort()).toEqual([201, 409]);
+
+    // A tela consegue perguntar antes de salvar.
+    const verif = await api()
+      .get('/api/v1/pessoas/verificar-documento')
+      .query({ cpfCnpj: comMascara })
+      .set('Authorization', `Bearer ${tokenB}`)
+      .expect(200);
+    expect(JSON.stringify(verif.body)).toContain('"existe":true');
+
+    // Outro cliente não enxerga nem é bloqueado pelo cadastro do cliente B.
+    const verifA = await api()
+      .get('/api/v1/pessoas/verificar-documento')
+      .query({ cpfCnpj: cpf })
+      .set('Authorization', `Bearer ${tokenA}`)
+      .expect(200);
+    expect(JSON.stringify(verifA.body)).toContain('"existe":false');
+    await api()
+      .post('/api/v1/pessoas')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ tipo: 'pf', nome: 'Mesmo CPF em outro cliente', cpf })
+      .expect(201);
+  });
+
   it('a checagem de módulos continua valendo (lida no banco central)', async () => {
     await api()
       .get('/api/v1/financeiro/receitas')

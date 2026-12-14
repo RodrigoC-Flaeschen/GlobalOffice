@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
 import { unlinkSync, readFileSync } from 'fs';
@@ -17,6 +17,13 @@ import { SmtpConfigEntity } from '../smtp/entities/smtp-config.entity';
 import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
 import { TenantProvisioningService } from '../tenants/tenant-provisioning.service';
 import { MasterTenantService, stripProtectedFields, tenantIdOf } from 'src/common/tenant';
+import { onlyDigits } from '../tenants/tenant-provisioning.service';
+import {
+  PessoaComMesmoDocumento,
+  isErroDocumentoDuplicado,
+  lerDocumento,
+  mensagemDocumentoDuplicado,
+} from './documento-unico';
 
 @Injectable()
 export class PessoasService {
@@ -157,21 +164,73 @@ export class PessoasService {
     return pessoa;
   }
 
-  private resolveCpfCnpj(body: any): string | undefined {
-    if (body.cpfCnpj) return body.cpfCnpj;
-    return body.tipo === 'pj' ? body.cnpj : body.cpf;
+  /**
+   * Procura, no cliente do usuário, outra pessoa com o mesmo CPF/CNPJ (comparando só os
+   * números). Pessoas desativadas também contam: o certo é reativar, não duplicar.
+   */
+  async buscarPorDocumento(
+    user: JwtPayload,
+    cpfCnpj: string | null | undefined,
+    ignorarId?: number,
+  ): Promise<PessoaComMesmoDocumento | null> {
+    const digitos = onlyDigits(cpfCnpj);
+    if (!digitos) return null;
+    const qb = this.repo.createQueryBuilder('p')
+      .select(['p.id', 'p.nome', 'p.ativo', 'p.cpfCnpj'])
+      .where('p.tenant_id = :tenantId', { tenantId: tenantIdOf(user) })
+      .andWhere('p.deleted_at IS NULL')
+      .andWhere("regexp_replace(p.cpf_cnpj, '[^0-9]', '', 'g') = :digitos", { digitos })
+      .orderBy('p.id', 'ASC');
+    if (ignorarId) qb.andWhere('p.id <> :ignorarId', { ignorarId });
+    return qb.getOne();
+  }
+
+  /** Usado pela tela para avisar, ao sair do campo, que o CPF/CNPJ já está cadastrado. */
+  async verificarDocumento(user: JwtPayload, cpfCnpj: string, ignorarId?: number) {
+    const pessoa = await this.buscarPorDocumento(user, cpfCnpj, ignorarId);
+    if (!pessoa) return { existe: false };
+    return {
+      existe: true,
+      pessoa: { id: pessoa.id, nome: pessoa.nome, ativo: pessoa.ativo },
+      mensagem: mensagemDocumentoDuplicado(pessoa),
+    };
+  }
+
+  private async garantirDocumentoUnico(user: JwtPayload, cpfCnpj: string | null | undefined, ignorarId?: number) {
+    const existente = await this.buscarPorDocumento(user, cpfCnpj, ignorarId);
+    if (existente) throw new ConflictException(mensagemDocumentoDuplicado(existente));
+  }
+
+  /**
+   * Grava a pessoa. Se duas gravações com o mesmo CPF/CNPJ chegarem juntas (ex.: clique
+   * duplo em Salvar), o índice único do banco segura a segunda e a resposta é a mesma
+   * mensagem clara da checagem acima.
+   */
+  private async salvar(pessoa: PessoaEntity, user: JwtPayload): Promise<PessoaEntity> {
+    try {
+      return await this.repo.save(pessoa);
+    } catch (err) {
+      if (isErroDocumentoDuplicado(err)) {
+        const existente = await this.buscarPorDocumento(user, pessoa.cpfCnpj, pessoa.id);
+        throw new ConflictException(
+          existente ? mensagemDocumentoDuplicado(existente) : 'Este CPF/CNPJ já está cadastrado para outra pessoa.',
+        );
+      }
+      throw err;
+    }
   }
 
   async create(user: JwtPayload, body: any) {
     const tenantId = tenantIdOf(user);
-    const cpfCnpj = this.resolveCpfCnpj(body);
+    const cpfCnpj = lerDocumento(body ?? {});
+    await this.garantirDocumentoUnico(user, cpfCnpj);
     const entity = this.repo.create({
       ...stripProtectedFields(body),
       tenantId,
-      cpfCnpj,
+      cpfCnpj: cpfCnpj ?? null,
       nome: body.tipo === 'pj' ? (body.razaoSocial || body.nome) : body.nome,
-    });
-    const result = await this.repo.save(entity) as unknown as PessoaEntity;
+    } as Partial<PessoaEntity>);
+    const result = await this.salvar(entity as PessoaEntity, user);
     // Pessoas cadastradas pela Qualidata são os clientes do Global Office: com CPF/CNPJ
     // preenchido, já ganham tenant e usuário gerente (mesmo comportamento de antes).
     if (user.isMasterTenant && result?.id && result.cpfCnpj) {
@@ -182,11 +241,28 @@ export class PessoasService {
 
   async update(id: number, user: JwtPayload, body: any) {
     const pessoa = await this.findOne(id, user);
-    Object.assign(pessoa, { ...stripProtectedFields(body), cpfCnpj: this.resolveCpfCnpj(body) });
+    const cpfCnpj = lerDocumento(body ?? {});
+    // Só confere quando o documento muda: assim um cadastro repetido antigo (marcado
+    // pela migration 139) ainda pode ser editado para corrigir os outros campos.
+    const mudouDocumento = cpfCnpj !== undefined && onlyDigits(cpfCnpj) !== onlyDigits(pessoa.cpfCnpj);
+    if (mudouDocumento) await this.garantirDocumentoUnico(user, cpfCnpj, pessoa.id);
+    Object.assign(pessoa, stripProtectedFields(body));
+    if (cpfCnpj !== undefined) pessoa.cpfCnpj = cpfCnpj as string;
     if (body.tipo === 'pj' && body.razaoSocial) {
       pessoa.nome = body.razaoSocial;
     }
-    return this.repo.save(pessoa);
+    const salvo = await this.salvar(pessoa, user);
+    if (mudouDocumento) {
+      // Documento corrigido e conferido: o cadastro volta a ser protegido pelo índice único.
+      await this.repo.query(
+        'UPDATE pessoas SET documento_duplicado = false WHERE id = $1 AND tenant_id = $2 AND documento_duplicado',
+        [pessoa.id, tenantIdOf(user)],
+      ).catch((err: unknown) => {
+        // Outra gravação levou o mesmo documento no meio tempo: o cadastro continua marcado.
+        if (!isErroDocumentoDuplicado(err)) throw err;
+      });
+    }
+    return salvo;
   }
 
   async remove(id: number, user: JwtPayload) {

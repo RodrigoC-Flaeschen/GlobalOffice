@@ -1,10 +1,11 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   inputCls, selectCls, labelCls, textareaCls,
 } from "../../styles/form";
 import { Loader2, X } from "lucide-react";
 import { api } from "../../services/api";
 import { useAuth } from "../../hooks/useAuth";
+import { verificarDocumentoRepetido } from "../../utils/documentoPessoa";
 
 interface PfForm {
   tipoCliente: boolean; tipoFornecedor: boolean; tipoVendedor: boolean;
@@ -76,6 +77,7 @@ export function NovaPessoaModal({ open, onClose, onSaved, pessoaId }: NovaPessoa
   const [pf, setPf] = useState<PfForm>(emptyPf);
   const [pj, setPj] = useState<PjForm>(emptyPj);
   const [saving, setSaving] = useState(false);
+  const salvandoRef = useRef(false);
   const [loadingData, setLoadingData] = useState(false);
   const [formError, setFormError] = useState("");
   const [cepLoadingPf, setCepLoadingPf] = useState(false);
@@ -234,8 +236,17 @@ export function NovaPessoaModal({ open, onClose, onSaved, pessoaId }: NovaPessoa
     } catch { /* silent */ } finally { setLoading(false); }
   };
 
+  const checarDocumentoRepetido = async (documento: string, setErro: (m: string) => void) => {
+    const repetido = await verificarDocumentoRepetido(documento, pessoaId);
+    if (repetido) { setErro(repetido.curto); setFormError(repetido.mensagem); }
+    else setFormError((atual) => (/^Este (CPF|CNPJ) já está cadastrado/.test(atual) ? "" : atual));
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    // Evita gravar duas vezes com clique duplo em Salvar.
+    if (salvandoRef.current) return;
+    salvandoRef.current = true;
     setSaving(true);
     setFormError("");
     try {
@@ -257,6 +268,7 @@ export function NovaPessoaModal({ open, onClose, onSaved, pessoaId }: NovaPessoa
     } catch (err: any) {
       setFormError(err?.response?.data?.message || "Erro ao salvar. Tente novamente.");
     } finally {
+      salvandoRef.current = false;
       setSaving(false);
     }
   };
@@ -315,7 +327,7 @@ export function NovaPessoaModal({ open, onClose, onSaved, pessoaId }: NovaPessoa
               <div className="flex flex-wrap items-end gap-3">
                 <div className="w-32">
                   <label className={labelCls}>CPF</label>
-                  <input value={pf.cpf} onChange={(e) => { setCpfError(""); setPf((p) => ({ ...p, cpf: maskCpf(e.target.value) })); }} onBlur={() => { if (pf.cpf.replace(/\D/g,"").length === 11 && !validarCpf(pf.cpf)) setCpfError("CPF inválido"); }} placeholder="000.000.000-00" className={inputCls + (cpfError ? " border-red-500 focus:ring-red-400" : "")} />
+                  <input value={pf.cpf} onChange={(e) => { setCpfError(""); setPf((p) => ({ ...p, cpf: maskCpf(e.target.value) })); }} onBlur={() => { if (pf.cpf.replace(/\D/g,"").length === 11 && !validarCpf(pf.cpf)) setCpfError("CPF inválido"); else void checarDocumentoRepetido(pf.cpf, setCpfError); }} placeholder="000.000.000-00" className={inputCls + (cpfError ? " border-red-500 focus:ring-red-400" : "")} />
                   {cpfError && <span className="text-[10px] text-red-500 mt-0.5 block">{cpfError}</span>}
                 </div>
                 <div className="w-52">
@@ -455,7 +467,7 @@ export function NovaPessoaModal({ open, onClose, onSaved, pessoaId }: NovaPessoa
               <div className="flex flex-wrap items-end gap-3">
                 <div className="w-52">
                   <label className={labelCls}>CNPJ</label>
-                  <input value={pj.cnpj} onChange={(e) => { setCnpjError(""); setPj((p) => ({ ...p, cnpj: maskCnpj(e.target.value) })); }} onBlur={() => { if (pj.cnpj.replace(/\D/g,"").length === 14 && !validarCnpj(pj.cnpj)) setCnpjError("CNPJ inválido"); }} placeholder="00.000.000/0000-00" className={inputCls + (cnpjError ? " border-red-500 focus:ring-red-400" : "")} />
+                  <input value={pj.cnpj} onChange={(e) => { setCnpjError(""); setPj((p) => ({ ...p, cnpj: maskCnpj(e.target.value) })); }} onBlur={() => { if (pj.cnpj.replace(/\D/g,"").length === 14 && !validarCnpj(pj.cnpj)) setCnpjError("CNPJ inválido"); else void checarDocumentoRepetido(pj.cnpj, setCnpjError); }} placeholder="00.000.000/0000-00" className={inputCls + (cnpjError ? " border-red-500 focus:ring-red-400" : "")} />
                   {cnpjError && <span className="text-[10px] text-red-500 mt-0.5 block">{cnpjError}</span>}
                 </div>
                 <div className="ml-auto flex items-center gap-4 pb-1">
