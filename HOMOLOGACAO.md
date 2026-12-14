@@ -51,7 +51,7 @@ O ambiente nasce só com a Qualidata:
 
 Com ele você cadastra clientes e libera módulos. Cada cliente novo ganha o usuário `gerente`
 com a senha inicial **`123456`**; no primeiro acesso o sistema pede para trocar por uma senha
-nova (mínimo 8 caracteres, com letras e números).
+nova, que pode ser qualquer uma (só não pode repetir a senha inicial).
 
 ### Clientes de demonstração
 
