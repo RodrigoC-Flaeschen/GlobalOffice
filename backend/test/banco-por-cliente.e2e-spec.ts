@@ -255,14 +255,17 @@ d('Um banco de dados para cada cliente (e2e)', () => {
     await api().get('/api/v1/financeiro/receitas').set(auth).expect(403);
     await api().get('/api/v1/auth/me').set(auth).expect(200);
 
-    // Senha fraca ou senha atual errada: recusa.
+    // Repetir a senha inicial, deixar em branco ou errar a senha atual: recusa.
+    // (Não há exigência de tamanho nem de letras/números: senha livre.)
     await api().post('/api/v1/auth/trocar-senha').set(auth)
-      .send({ senhaAtual: '123456', novaSenha: 'curta1' }).expect(400);
+      .send({ senhaAtual: '123456', novaSenha: '123456' }).expect(400);
+    await api().post('/api/v1/auth/trocar-senha').set(auth)
+      .send({ senhaAtual: '123456', novaSenha: '' }).expect(400);
     await api().post('/api/v1/auth/trocar-senha').set(auth)
       .send({ senhaAtual: 'errada', novaSenha: 'NovaSenha2026' }).expect(400);
 
     const troca = await api().post('/api/v1/auth/trocar-senha').set(auth)
-      .send({ senhaAtual: '123456', novaSenha: 'NovaSenha2026' }).expect(200);
+      .send({ senhaAtual: '123456', novaSenha: 'abc' }).expect(200);
     const nova = troca.body.data ?? troca.body;
     expect(nova.user.trocarSenha).toBe(false);
     expect(nova).not.toHaveProperty('refreshToken');
@@ -271,7 +274,7 @@ d('Um banco de dados para cada cliente (e2e)', () => {
       .expect((res) => expect(res.status).not.toBe(403));
 
     // Entrar de novo com a senha nova não pede troca.
-    const depois = await login(docA, 'novato', 'NovaSenha2026');
+    const depois = await login(docA, 'novato', 'abc');
     expect(depois.body.user.trocarSenha).toBe(false);
   });
 

@@ -124,7 +124,7 @@ jobs:
       - run: npm run build:app
         env:
           VITE_API_URL: /api
-      - name: Checagem de tipos (zerada: erro novo bloqueia)
+      - name: "Checagem de tipos (zerada: erro novo bloqueia)"
         run: npm run typecheck
       - name: Lint (informativo)
         continue-on-error: true
