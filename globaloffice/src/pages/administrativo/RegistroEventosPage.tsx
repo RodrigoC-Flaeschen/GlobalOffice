@@ -137,7 +137,7 @@ const RegistroEventosPage: React.FC = () => {
           className="w-full pl-9 pr-8 py-2.5 text-sm border border-gray-200 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
         />
         {busca && (
-          <button onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+          <button aria-label="Limpar" onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
             <X size={13} />
           </button>
         )}
@@ -222,7 +222,7 @@ const RegistroEventosPage: React.FC = () => {
           <div className={modalBoxCls} style={{ maxWidth: 480 }}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Inclusão de eventos</h2>
-              <button onClick={() => setModalOpen(false)} className={iconBtnCls}>
+              <button aria-label="Fechar" onClick={() => setModalOpen(false)} className={iconBtnCls}>
                 <X size={18} />
               </button>
             </div>

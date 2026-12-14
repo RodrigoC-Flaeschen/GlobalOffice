@@ -24,7 +24,11 @@ import {
   ModuleCode,
 } from '../tenant-modules/entities/tenant-module.entity';
 import { UserEntity, UserType } from '../users/entities/user.entity';
-import { MASTER_CNPJ } from 'src/common/tenant';
+import {
+  MASTER_CNPJ,
+  TenantContext,
+  TenantDatabaseService,
+} from 'src/common/tenant';
 
 export interface PessoaLike {
   id: number;
@@ -65,6 +69,7 @@ export class TenantProvisioningService {
     private readonly moduleRepo: Repository<TenantModuleEntity>,
     @InjectRepository(UserEntity)
     private readonly userRepo: Repository<UserEntity>,
+    private readonly tenantDatabases: TenantDatabaseService,
   ) {}
 
   /** Busca o tenant de um CPF/CNPJ (aceita com ou sem máscara). */
@@ -122,6 +127,14 @@ export class TenantProvisioningService {
 
   /** Cria o usuário "gerente" do cliente (senha inicial 123456) se ainda não existir. */
   async ensureGerenteUser(tenantId: string): Promise<void> {
+    // Cada cliente tem o próprio banco: cria (se ainda não existir) e grava o gerente lá.
+    await this.tenantDatabases.ensureDatabase(tenantId);
+    await TenantContext.runInTenant(tenantId, () =>
+      this.ensureGerenteUserInTenant(tenantId),
+    );
+  }
+
+  private async ensureGerenteUserInTenant(tenantId: string): Promise<void> {
     const existing = await this.userRepo.findOne({
       where: { tenantId, login: 'gerente' },
       withDeleted: false,
@@ -137,6 +150,7 @@ export class TenantProvisioningService {
         tipo: UserType.GERENTE,
         isController: true,
         isActive: true,
+        trocarSenha: true,
       }),
     );
   }
@@ -162,5 +176,7 @@ export class TenantProvisioningService {
     if (status && (Object.values(TenantStatus) as string[]).includes(status)) {
       await this.tenantRepo.update({ id: tenantId }, { status });
     }
+    // Atualiza a cópia do cadastro e dos módulos que fica no banco do cliente.
+    await this.tenantDatabases.syncMirror(tenantId);
   }
 }

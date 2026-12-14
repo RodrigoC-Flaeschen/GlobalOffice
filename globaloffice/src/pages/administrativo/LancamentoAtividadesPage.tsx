@@ -20,7 +20,6 @@ import {
   btnPrimaryCls,
   btnSecondaryCls,
   iconBtnCls,
-  iconBtnDangerCls,
   thCls,
   tdCls,
   trRowCls,
@@ -256,18 +255,13 @@ export default function LancamentoAtividadesPage() {
       try {
         const res = await api.get(`/v1/pessoas?nome=${encodeURIComponent(texto)}&limit=10&tipoCliente=true`);
         const inner = (res.data as { data?: unknown })?.data ?? res.data;
-        const data: { nome: string }[] = Array.isArray(inner) ? inner : ((inner as { data?: unknown })?.data ?? []);
+        const data: { nome: string }[] = Array.isArray(inner) ? inner : ((inner as { data?: { nome: string }[] })?.data ?? []);
         setClienteSugestoes(data.map(d => d.nome).filter(Boolean));
         setClienteSugestoesOpen(true);
       } catch { setClienteSugestoes([]); }
     }, 300);
   }, []);
 
-  const clearFilters = () => {
-    const d = getLast5Days();
-    setPeriodoDE(d.de);
-    setPeriodoATE(d.ate);
-  };
 
   return (
     <div className="space-y-4">
@@ -313,7 +307,7 @@ export default function LancamentoAtividadesPage() {
           className="w-full pl-9 pr-8 py-2.5 text-sm border border-gray-200 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
         />
         {busca && (
-          <button onClick={() => setBusca("")} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+          <button aria-label="Limpar" onClick={() => setBusca("")} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
             <X size={14} />
           </button>
         )}
@@ -393,7 +387,7 @@ export default function LancamentoAtividadesPage() {
           <div className={`${modalBoxCls} !max-w-5xl`} onClick={(e) => e.stopPropagation()}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Registro de banco de horas</h2>
-              <button className="text-gray-400 hover:text-gray-600 transition" onClick={() => setShowModal(false)}>
+              <button aria-label="Fechar" className="text-gray-400 hover:text-gray-600 transition" onClick={() => setShowModal(false)}>
                 <X size={20} />
               </button>
             </div>
@@ -428,7 +422,7 @@ export default function LancamentoAtividadesPage() {
                     autoComplete="off"
                   />
                   {form.clienteNome && (
-                    <button type="button" onClick={() => { setField("clienteNome", ""); setClienteSugestoes([]); setClienteSugestoesOpen(false); }}
+                    <button aria-label="Fechar" type="button" onClick={() => { setField("clienteNome", ""); setClienteSugestoes([]); setClienteSugestoesOpen(false); }}
                       className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
                       <X size={13} />
                     </button>
@@ -458,7 +452,7 @@ export default function LancamentoAtividadesPage() {
                       autoComplete="off"
                     />
                     {form.processo && (
-                      <button type="button" onClick={() => setField("processo", "")}
+                      <button aria-label="Fechar" type="button" onClick={() => setField("processo", "")}
                         className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
                         <X size={13} />
                       </button>
@@ -526,7 +520,7 @@ export default function LancamentoAtividadesPage() {
                 <div className="relative">
                   <textarea className={`${textareaCls} pr-7`} value={form.detalhamento ?? ""} onChange={e => setField("detalhamento", e.target.value)} />
                   {form.detalhamento && (
-                    <button type="button" onClick={() => setField("detalhamento", "")}
+                    <button aria-label="Fechar" type="button" onClick={() => setField("detalhamento", "")}
                       className="absolute right-2 top-3 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
                       <X size={13} />
                     </button>
@@ -548,7 +542,7 @@ export default function LancamentoAtividadesPage() {
                           className={inputCls}
                         />
                         {form.inicio?.slice(0, 10) && (
-                          <button type="button" onClick={() => setField("inicio", "")}
+                          <button aria-label="Fechar" type="button" onClick={() => setField("inicio", "")}
                             className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
                             <X size={13} />
                           </button>
@@ -563,7 +557,7 @@ export default function LancamentoAtividadesPage() {
                           onChange={e => setField("inicio", `${form.inicio?.slice(0, 10) || new Date().toISOString().slice(0, 10)}T${e.target.value}`)}
                         />
                         {form.inicio?.slice(11, 19) && (
-                          <button type="button" onClick={() => setField("inicio", form.inicio?.slice(0, 10) ? `${form.inicio.slice(0, 10)}T` : "")}
+                          <button aria-label="Fechar" type="button" onClick={() => setField("inicio", form.inicio?.slice(0, 10) ? `${form.inicio.slice(0, 10)}T` : "")}
                             className="absolute right-1 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
                             <X size={11} />
                           </button>
@@ -583,7 +577,7 @@ export default function LancamentoAtividadesPage() {
                           className={inputCls}
                         />
                         {form.fim?.slice(0, 10) && (
-                          <button type="button" onClick={() => setField("fim", "")}
+                          <button aria-label="Fechar" type="button" onClick={() => setField("fim", "")}
                             className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
                             <X size={13} />
                           </button>
@@ -598,7 +592,7 @@ export default function LancamentoAtividadesPage() {
                           onChange={e => setField("fim", `${form.fim?.slice(0, 10) || new Date().toISOString().slice(0, 10)}T${e.target.value}`)}
                         />
                         {form.fim?.slice(11, 19) && (
-                          <button type="button" onClick={() => setField("fim", form.fim?.slice(0, 10) ? `${form.fim.slice(0, 10)}T` : "")}
+                          <button aria-label="Fechar" type="button" onClick={() => setField("fim", form.fim?.slice(0, 10) ? `${form.fim.slice(0, 10)}T` : "")}
                             className="absolute right-1 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
                             <X size={11} />
                           </button>
@@ -629,7 +623,7 @@ export default function LancamentoAtividadesPage() {
                         }}
                       />
                       {valorDisplay && (
-                        <button type="button" onClick={() => { setValorDisplay(""); setField("valorDiferenciado", 0); }}
+                        <button aria-label="Limpar" type="button" onClick={() => { setValorDisplay(""); setField("valorDiferenciado", 0); }}
                           className="absolute right-1.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
                           <X size={11} />
                         </button>

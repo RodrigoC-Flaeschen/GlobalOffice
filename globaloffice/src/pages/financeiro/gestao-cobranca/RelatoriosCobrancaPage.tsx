@@ -28,6 +28,7 @@ import { Pagination } from "../../../components/common/Pagination";
 import { DateInput } from "../../../components/ui/DateInput";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { DetalheCobrancaModal } from "./DetalheCobrancaModal";
+import { htmlSeguro } from "../../../utils/htmlSeguro";
 
 interface Cliente {
   id: number;
@@ -373,7 +374,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                 autoComplete="off"
               />
               {clienteNomeBusca && (
-                <button
+                <button aria-label="Limpar"
                   className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                   onClick={() => setClienteNomeBusca("")}
                 >
@@ -399,7 +400,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                 {clienteIds.map((id) => (
                   <span key={id} className="inline-flex items-center gap-1 pl-2.5 pr-1.5 py-1 rounded-full text-xs font-medium bg-brand-100 text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">
                     {clientesMap.get(id) ?? id}
-                    <button type="button" onClick={() => removerCliente(id)} className="hover:text-brand-900 dark:hover:text-brand-100">
+                    <button aria-label="Remover" type="button" onClick={() => removerCliente(id)} className="hover:text-brand-900 dark:hover:text-brand-100">
                       <X size={11} />
                     </button>
                   </span>
@@ -419,7 +420,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                 onChange={(e) => setUnidadeBusca(e.target.value)}
               />
               {unidadeBusca && (
-                <button
+                <button aria-label="Limpar"
                   className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                   onClick={() => setUnidadeBusca("")}
                 >
@@ -526,7 +527,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
           className={searchInputCls}
         />
         {busca && (
-          <button onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+          <button aria-label="Limpar" onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
             <X size={13} />
           </button>
         )}
@@ -607,13 +608,13 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                   <p className="text-xs text-gray-500">{cobrancasFiltradas.length} registro(s)</p>
                 </div>
               </div>
-              <button onClick={() => setPreviewModal({ open: false, html: "" })} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+              <button aria-label="Fechar" onClick={() => setPreviewModal({ open: false, html: "" })} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
                 <X size={20} />
               </button>
             </div>
 
             <div className="flex-1 overflow-hidden bg-gray-100 dark:bg-gray-900">
-              <iframe ref={previewIframeRef} srcDoc={previewModal.html} className="w-full h-full border-0" title="Prévia do relatório" />
+              <iframe ref={previewIframeRef} srcDoc={htmlSeguro(previewModal.html)} className="w-full h-full border-0" title="Prévia do relatório" />
             </div>
 
             <div className="flex items-center justify-between px-6 py-4 border-t border-gray-100 dark:border-gray-700 shrink-0">

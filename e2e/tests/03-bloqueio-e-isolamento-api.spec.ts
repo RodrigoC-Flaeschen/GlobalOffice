@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, APIRequestContext } from '@playwright/test';
 import { auth, tokenDaApi } from './helpers';
 
 /**
@@ -24,34 +24,49 @@ test.describe('Módulos não contratados são bloqueados (403)', () => {
 });
 
 test.describe('Cada cliente só vê os próprios dados', () => {
-  test('receitas do Demo Financeiro não aparecem para o Demo Completo e vice-versa', async ({ request }) => {
-    const tCompleto = await tokenDaApi(request, 'completo');
-    const tFinanceiro = await tokenDaApi(request, 'financeiro');
-
-    const lista = async (token: string) => {
-      const res = await request.get('/api/v1/financeiro/receitas', { headers: auth(token) });
-      expect(res.status()).toBe(200);
-      const body = await res.json();
-      const data = body.data ?? body;
-      return (Array.isArray(data) ? data : data.items ?? data.data ?? []) as Array<{ id: number }>;
-    };
-
-    const idsCompleto = new Set((await lista(tCompleto)).map((r) => r.id));
-    const idsFinanceiro = (await lista(tFinanceiro)).map((r) => r.id);
-    expect(idsCompleto.size).toBeGreaterThan(0);
-    expect(idsFinanceiro.length).toBeGreaterThan(0);
-    for (const id of idsFinanceiro) expect(idsCompleto.has(id)).toBe(false);
-  });
-
-  test('cliente não abre receita de outro cliente pelo id (404)', async ({ request }) => {
-    const tCompleto = await tokenDaApi(request, 'completo');
-    const tFinanceiro = await tokenDaApi(request, 'financeiro');
-    const res = await request.get('/api/v1/financeiro/receitas', { headers: auth(tFinanceiro) });
+  // Cada cliente tem o próprio banco, então o número interno (id) de uma receita pode se
+  // repetir entre clientes. Por isso a comparação é pelo documento, que é único por teste.
+  type Receita = { id: number; numeroDocumento?: string };
+  const listar = async (request: APIRequestContext, token: string) => {
+    const res = await request.get('/api/v1/financeiro/receitas', { headers: auth(token) });
+    expect(res.status()).toBe(200);
     const body = await res.json();
     const data = body.data ?? body;
-    const itens = (Array.isArray(data) ? data : data.items ?? data.data ?? []) as Array<{ id: number }>;
-    const idAlheio = itens[0].id;
-    const r = await request.get(`/api/v1/financeiro/receitas/${idAlheio}`, { headers: auth(tCompleto) });
-    expect([403, 404]).toContain(r.status());
+    return (Array.isArray(data) ? data : data.items ?? data.data ?? []) as Receita[];
+  };
+  const criarReceita = async (request: APIRequestContext, token: string, documento: string) => {
+    const res = await request.post('/api/v1/financeiro/receitas', {
+      headers: auth(token),
+      data: { data: '2026-01-10', numeroDocumento: documento, totalLiquido: 123.45, status: 'aberto' },
+    });
+    expect(res.status()).toBe(201);
+    const body = await res.json();
+    return (body.data ?? body) as Receita;
+  };
+
+  test('receita de um cliente não aparece na lista do outro', async ({ request }) => {
+    const tCompleto = await tokenDaApi(request, 'completo');
+    const tFinanceiro = await tokenDaApi(request, 'financeiro');
+    const documento = `ISOL-${Date.now()}`;
+    await criarReceita(request, tFinanceiro, documento);
+
+    expect((await listar(request, tFinanceiro)).some((r) => r.numeroDocumento === documento)).toBe(true);
+    expect((await listar(request, tCompleto)).some((r) => r.numeroDocumento === documento)).toBe(false);
+  });
+
+  test('cliente não abre receita de outro cliente pelo id', async ({ request }) => {
+    const tCompleto = await tokenDaApi(request, 'completo');
+    const tFinanceiro = await tokenDaApi(request, 'financeiro');
+    const documento = `ISOL-ID-${Date.now()}`;
+    const alheia = await criarReceita(request, tFinanceiro, documento);
+
+    const r = await request.get(`/api/v1/financeiro/receitas/${alheia.id}`, { headers: auth(tCompleto) });
+    if (r.status() === 200) {
+      // Mesmo id no banco do outro cliente: tem que ser outra receita, nunca a alheia.
+      const body = await r.json();
+      expect((body.data ?? body).numeroDocumento).not.toBe(documento);
+    } else {
+      expect([403, 404]).toContain(r.status());
+    }
   });
 });

@@ -34,6 +34,7 @@ import { Pagination } from "../../../components/common/Pagination";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { DateInput } from "../../../components/ui/DateInput";
 import { Loader2, Search, X, Eye, FileText, Printer, Eraser } from "lucide-react";
+import { htmlSeguro } from "../../../utils/htmlSeguro";
 
 interface Receita {
   id: number;
@@ -904,7 +905,7 @@ export default function ConsultaReceitasPage() {
           className={searchInputCls}
         />
         {busca && (
-          <button
+          <button aria-label="Limpar"
             onClick={() => setBusca("")}
             className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
           >
@@ -992,7 +993,7 @@ export default function ConsultaReceitasPage() {
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-4xl shadow-xl">
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Detalhes da Receita</h2>
-              <button
+              <button aria-label="Fechar"
                 onClick={() => setDetailOpen(false)}
                 className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition"
               >
@@ -1180,7 +1181,7 @@ export default function ConsultaReceitasPage() {
                   </p>
                 </div>
               </div>
-              <button onClick={() => setPreviewModal({ open: false, html: "" })} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+              <button aria-label="Fechar" onClick={() => setPreviewModal({ open: false, html: "" })} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
                 <X size={20} />
               </button>
             </div>
@@ -1188,7 +1189,7 @@ export default function ConsultaReceitasPage() {
             <div className="flex-1 overflow-hidden bg-gray-100 dark:bg-gray-900">
               <iframe
                 ref={previewIframeRef}
-                srcDoc={previewModal.html}
+                srcDoc={htmlSeguro(previewModal.html)}
                 className="w-full h-full border-0"
                 title="Prévia do relatório"
               />

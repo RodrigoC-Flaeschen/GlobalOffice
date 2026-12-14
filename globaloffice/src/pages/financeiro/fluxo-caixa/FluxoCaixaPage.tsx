@@ -208,7 +208,7 @@ export default function FluxoCaixaPage() {
           onChange={(e) => setBusca(e.target.value)}
         />
         {busca && (
-          <button
+          <button aria-label="Limpar"
             className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
             onClick={() => setBusca("")}
           >

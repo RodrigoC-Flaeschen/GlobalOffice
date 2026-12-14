@@ -1,3 +1,4 @@
+import { secretColumn } from 'src/common/security/secret-box';
 import { Column, Entity, CreateDateColumn, UpdateDateColumn, PrimaryGeneratedColumn } from 'typeorm';
 
 @Entity('whatsapp_configs')
@@ -14,7 +15,8 @@ export class WhatsappConfigEntity {
   @Column({ length: 50, default: '' })
   telefone: string;
 
-  @Column({ type: 'text', default: '' })
+  /** Guardado criptografado (ver secret-box.ts). */
+  @Column({ type: 'text', default: '', transformer: secretColumn })
   token: string;
 
   @CreateDateColumn({ name: 'created_at' })

@@ -1,16 +1,16 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import { useNavigate } from "react-router";
 import FullCalendar from "@fullcalendar/react";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import listPlugin from "@fullcalendar/list";
 import interactionPlugin from "@fullcalendar/interaction";
 import ptBr from "@fullcalendar/core/locales/pt-br";
-import { Calendar, CalendarPlus, Columns3, Loader2, Plus, X, RefreshCw, Eraser, Scale, AlarmClock, ClipboardList, ExternalLink, Search, Pencil, Trash2, Check } from "lucide-react";
+import { Calendar, CalendarPlus, Columns3, Loader2, Plus, X, Eraser, Scale, AlarmClock, ClipboardList, ExternalLink, Search, Pencil, Trash2, Check } from "lucide-react";
 import { IdBadge } from "../../components/common/IdBadge";
 import { ConfirmDialog } from "../../components/common/ConfirmDialog";
 import { useConfirmDialog } from "../../hooks/useConfirmDialog";
 import { api } from "../../services/api";
+import { abrirDocumentoTarefa } from "../../utils/arquivoProtegido";
 import { useAuthContext } from "../../context/AuthContext";
 import { useToast } from "../../hooks/useToast";
 import { Toast } from "../../components/common/Toast";
@@ -329,7 +329,7 @@ const AtendimentoModal: React.FC<{
       <div className={modalBoxCls} style={{ maxWidth: 560 }}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>Detalhes do Atendimento</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600"><X size={20} /></button>
+          <button aria-label="Fechar" onClick={onClose} className="text-gray-400 hover:text-gray-600"><X size={20} /></button>
         </div>
         <div className="p-5 space-y-4 overflow-y-auto max-h-[70vh]">
           <div className="grid grid-cols-3 gap-4">
@@ -424,7 +424,7 @@ const NovoAtendimentoModal: React.FC<{
       <div className={modalBoxCls} style={{ maxWidth: 920 }}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>{editing ? "Editar Atendimento" : "Novo Atendimento"}</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-400"><X size={20} /></button>
+          <button aria-label="Fechar" onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-400"><X size={20} /></button>
         </div>
         <div className="px-6 py-4 space-y-4 overflow-y-auto max-h-[75vh]">
 
@@ -498,7 +498,7 @@ const NovoAtendimentoModal: React.FC<{
                   style={{ width: "95px" }}
                 />
                 {(form.horaInicio || horaInicioFocused) && (
-                  <button
+                  <button aria-label="Fechar"
                     type="button"
                     onMouseDown={e => { e.preventDefault(); if (horaInicioRef.current) horaInicioRef.current.value = ""; setField("horaInicio", ""); setHoraInicioFocused(false); }}
                     className="absolute right-1 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
@@ -522,7 +522,7 @@ const NovoAtendimentoModal: React.FC<{
                   style={{ width: "95px" }}
                 />
                 {(form.horaFim || horaFimFocused) && (
-                  <button
+                  <button aria-label="Fechar"
                     type="button"
                     onMouseDown={e => { e.preventDefault(); if (horaFimRef.current) horaFimRef.current.value = ""; setField("horaFim", ""); setHoraFimFocused(false); }}
                     className="absolute right-1 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
@@ -645,7 +645,7 @@ const NovoAtendimentoModal: React.FC<{
           <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-sm mx-4 overflow-hidden">
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Datas adicionais</h2>
-              <button onClick={() => setDatasOpen(false)} className="text-gray-400 hover:text-gray-600"><X size={18} /></button>
+              <button aria-label="Fechar" onClick={() => setDatasOpen(false)} className="text-gray-400 hover:text-gray-600"><X size={18} /></button>
             </div>
             <div className="px-6 py-4 space-y-3">
               <p className="text-sm text-gray-500 dark:text-gray-400">O registro será repetido nas datas selecionadas abaixo.</p>
@@ -669,7 +669,7 @@ const NovoAtendimentoModal: React.FC<{
                   {datasAdicionais.map(d => (
                     <li key={d} className="flex items-center justify-between px-3 py-1.5 bg-gray-50 dark:bg-gray-800 rounded-lg text-sm">
                       <span className="text-gray-800 dark:text-white">{fmtDate(d)}</span>
-                      <button onClick={() => setDatasAdicionais(prev => prev.filter(x => x !== d))} className="text-gray-400 hover:text-brand-600">
+                      <button aria-label="Fechar" onClick={() => setDatasAdicionais(prev => prev.filter(x => x !== d))} className="text-gray-400 hover:text-brand-600">
                         <X size={14} />
                       </button>
                     </li>
@@ -712,7 +712,7 @@ const DetalheGenericoModal: React.FC<{
             <span className="inline-block w-3 h-3 rounded-full" style={{ backgroundColor: cfg.color }} />
             <h2 className={modalTitleCls}>Detalhes — {cfg.singular}</h2>
           </div>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600"><X size={20} /></button>
+          <button aria-label="Fechar" onClick={onClose} className="text-gray-400 hover:text-gray-600"><X size={20} /></button>
         </div>
         <div className="p-5 space-y-4 overflow-y-auto max-h-[70vh]">
           {row("Título / Assunto", a.titulo)}
@@ -771,7 +771,7 @@ const CompromissoModal: React.FC<{
       <div className={modalBoxCls} style={{ maxWidth: 600 }}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>{editing ? "Editar Compromisso" : "Novo Compromisso"}</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600"><X size={20} /></button>
+          <button aria-label="Fechar" onClick={onClose} className="text-gray-400 hover:text-gray-600"><X size={20} /></button>
         </div>
         <div className="p-5 space-y-4 overflow-y-auto max-h-[70vh]">
           <div className="w-1/2">
@@ -845,7 +845,6 @@ const CompromissoModal: React.FC<{
 const AgendaUnificadaPage: React.FC = () => {
   const { user } = useAuthContext();
   const { toast, showToast } = useToast();
-  const navigate = useNavigate();
   const hasJuridico = user?.modules?.includes("juridico");
   const hasAdministrativo = user?.modules?.includes("administrativo");
 
@@ -926,7 +925,7 @@ const AgendaUnificadaPage: React.FC = () => {
   const [tarefaDocumentoSearch, setTarefaDocumentoSearch] = useState('');
   const [tarefaDocumentoEditingId, setTarefaDocumentoEditingId] = useState<number | null>(null);
   const [tarefaTiposDocumento, setTarefaTiposDocumento] = useState<{ id: number; descricao: string }[]>([]);
-  const [tarefaDragOver, setTarefaDragOver] = useState(false);
+  const [, setTarefaDragOver] = useState(false);
   const tarefaDocumentoFileRef = useRef<HTMLInputElement>(null);
 
   // Compromisso modal
@@ -967,6 +966,7 @@ const AgendaUnificadaPage: React.FC = () => {
       const tarefas = normalize(tarefasRes) as {
         id: number; assunto: string; objetoDemanda: string; clienteNome: string;
         executor: string; prazo: string; dataSolicitacao: string; situacao: string;
+        statusKanban?: string;
       }[];
 
       const unified: AtividadeUnificada[] = [
@@ -1652,7 +1652,7 @@ const AgendaUnificadaPage: React.FC = () => {
                 autoComplete="off"
               />
               {clienteInputValue && (
-                <button onClick={() => { setClienteInputValue(""); setFiltroCliente(""); setClienteSugestoes([]); setClienteSugestoesOpen(false); }} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                <button aria-label="Fechar" onClick={() => { setClienteInputValue(""); setFiltroCliente(""); setClienteSugestoes([]); setClienteSugestoesOpen(false); }} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                   <X size={14} />
                 </button>
               )}
@@ -1769,7 +1769,7 @@ const AgendaUnificadaPage: React.FC = () => {
           <div className={`${modalBoxCls} max-w-4xl`}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editingTarefaId !== null ? "Editar Tarefa" : "Nova Tarefa"}</h2>
-              <button onClick={() => { setNovaTarefaOpen(false); setEditingTarefaId(null); resetTarefaModal(); }} className={iconBtnCls}><X size={18} /></button>
+              <button aria-label="Fechar" onClick={() => { setNovaTarefaOpen(false); setEditingTarefaId(null); resetTarefaModal(); }} className={iconBtnCls}><X size={18} /></button>
             </div>
 
             {/* Abas */}
@@ -1933,7 +1933,7 @@ const AgendaUnificadaPage: React.FC = () => {
                   <div className="relative">
                     <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
                     <input className={inputCls + " w-full pl-8"} placeholder="Pesquisar ocorrências..." value={tarefaOcorrenciaSearch} onChange={e => setTarefaOcorrenciaSearch(e.target.value)} />
-                    {tarefaOcorrenciaSearch && <button onClick={() => setTarefaOcorrenciaSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X size={13} /></button>}
+                    {tarefaOcorrenciaSearch && <button aria-label="Limpar" onClick={() => setTarefaOcorrenciaSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X size={13} /></button>}
                   </div>
                   <div className={tableCardCls}>
                     <table className="w-full">
@@ -2039,7 +2039,7 @@ const AgendaUnificadaPage: React.FC = () => {
                   <div className="relative">
                     <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
                     <input className={inputCls + " w-full pl-8"} placeholder="Pesquisar documentos..." value={tarefaDocumentoSearch} onChange={e => setTarefaDocumentoSearch(e.target.value)} />
-                    {tarefaDocumentoSearch && <button onClick={() => setTarefaDocumentoSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X size={13} /></button>}
+                    {tarefaDocumentoSearch && <button aria-label="Limpar" onClick={() => setTarefaDocumentoSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X size={13} /></button>}
                   </div>
                   <div className={tableCardCls}>
                     <table className="w-full">
@@ -2064,7 +2064,7 @@ const AgendaUnificadaPage: React.FC = () => {
                             <td className={tdCls}>{d.descricaoDocumento}</td>
                             <td className={tdCls}>
                               {(d.arquivo || d.arquivoPath) ? (
-                                <a href={d.arquivo ? URL.createObjectURL(d.arquivo) : `${import.meta.env.VITE_API_URL}${d.arquivoPath}`} download={d.arquivoNome} className="text-blue-600 dark:text-blue-400 hover:underline text-xs" onClick={e => e.stopPropagation()}>{d.arquivoNome}</a>
+                                <a href="#" onClickCapture={(e) => { e.preventDefault(); void abrirDocumentoTarefa(d, "baixar"); }} className="text-blue-600 dark:text-blue-400 hover:underline text-xs" onClick={e => e.stopPropagation()}>{d.arquivoNome}</a>
                               ) : d.arquivoNome}
                             </td>
                             <td className={tdIdCls}><IdBadge id={idx + 1} /></td>

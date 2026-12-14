@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { TenantContext } from 'src/common/tenant';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { IndiceCorrecaoEntity } from './entities/indice-correcao.entity';
 
@@ -45,6 +46,10 @@ export class IndicesCorrecaoService {
   }
 
   async listarTipos(): Promise<string[]> {
+    return TenantContext.runCentral(() => this.listarTiposCentral());
+  }
+
+  private async listarTiposCentral(): Promise<string[]> {
     const linhas = await this.repo
       .createQueryBuilder('i')
       .select('DISTINCT i.indice', 'indice')
@@ -54,6 +59,10 @@ export class IndicesCorrecaoService {
   }
 
   async findAll(indice: string, periodo?: string, variacao?: string): Promise<IndiceCorrecaoEntity[]> {
+    return TenantContext.runCentral(() => this.findAllCentral(indice, periodo, variacao));
+  }
+
+  private async findAllCentral(indice: string, periodo?: string, variacao?: string): Promise<IndiceCorrecaoEntity[]> {
     const qb = this.repo.createQueryBuilder('i')
       .where('i.indice = :indice', { indice: indice.toUpperCase() })
       .orderBy('i.mes', 'DESC')
@@ -74,6 +83,10 @@ export class IndicesCorrecaoService {
   }
 
   async atualizarTodos(): Promise<{ indice: string; inseridos: number; atualizados: number; erro?: string }[]> {
+    return TenantContext.runCentral(() => this.atualizarTodosCentral());
+  }
+
+  private async atualizarTodosCentral(): Promise<{ indice: string; inseridos: number; atualizados: number; erro?: string }[]> {
     const resultados: { indice: string; inseridos: number; atualizados: number; erro?: string }[] = [];
 
     for (const [nome, codigo] of Object.entries(BCB_CODIGOS)) {

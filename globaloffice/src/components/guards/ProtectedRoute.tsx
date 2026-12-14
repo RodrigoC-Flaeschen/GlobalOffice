@@ -28,6 +28,11 @@ export const ProtectedRoute: React.FC<Props> = ({ children, requireMaster }) => 
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
+  // Primeiro acesso com a senha inicial: só entra no sistema depois de trocar.
+  if (user?.trocarSenha) {
+    return <Navigate to="/trocar-senha" replace />;
+  }
+
   if (requireMaster && !user?.isMasterTenant) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">

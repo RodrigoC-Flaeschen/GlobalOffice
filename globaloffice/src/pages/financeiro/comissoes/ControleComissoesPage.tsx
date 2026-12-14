@@ -194,7 +194,7 @@ export default function ControleComissoesPage() {
           className={searchInputCls}
         />
         {busca && (
-          <button
+          <button aria-label="Limpar"
             onClick={() => setBusca("")}
             className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
           >

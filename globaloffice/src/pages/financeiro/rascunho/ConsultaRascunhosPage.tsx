@@ -36,6 +36,7 @@ import { Pagination } from "../../../components/common/Pagination";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { DateInput } from "../../../components/ui/DateInput";
 import { Eye, Loader2, Search, X, Eraser, Printer, FileText, SlidersHorizontal } from "lucide-react";
+import { htmlSeguro } from "../../../utils/htmlSeguro";
 
 interface Rascunho {
   id: number;
@@ -278,7 +279,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                 autoComplete="off"
               />
               {clienteNomeBusca && (
-                <button
+                <button aria-label="Limpar"
                   className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                   onClick={() => { setClienteNomeBusca(""); setClienteId(null); }}
                 >
@@ -364,7 +365,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
           className={searchInputCls}
         />
         {busca && (
-          <button onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+          <button aria-label="Limpar" onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
             <X size={13} />
           </button>
         )}
@@ -431,7 +432,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Detalhes do Rascunho</h2>
-              <button onClick={closeDetail} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition">
+              <button aria-label="Fechar" onClick={closeDetail} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition">
                 <X size={20} />
               </button>
             </div>
@@ -476,12 +477,12 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                   <p className="text-xs text-gray-500">{filtered.length} registro(s)</p>
                 </div>
               </div>
-              <button onClick={() => setPreviewModal({ open: false, html: "" })} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+              <button aria-label="Fechar" onClick={() => setPreviewModal({ open: false, html: "" })} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
                 <X size={20} />
               </button>
             </div>
             <div className="flex-1 overflow-hidden bg-gray-100 dark:bg-gray-900">
-              <iframe ref={previewIframeRef} srcDoc={previewModal.html} className="w-full h-full border-0" title="Prévia do relatório" />
+              <iframe ref={previewIframeRef} srcDoc={htmlSeguro(previewModal.html)} className="w-full h-full border-0" title="Prévia do relatório" />
             </div>
             <div className="flex items-center justify-between px-6 py-4 border-t border-gray-100 dark:border-gray-700 shrink-0">
               <p className="text-xs text-gray-400">Clique em "Imprimir" para imprimir ou salvar como PDF</p>

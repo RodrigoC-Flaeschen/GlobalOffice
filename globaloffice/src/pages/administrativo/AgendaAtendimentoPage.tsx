@@ -27,6 +27,7 @@ import {
   thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
   fmtDate,
 } from "../../styles/form";
+import { htmlSeguro } from "../../utils/htmlSeguro";
 
 interface AgendaAtendimento {
   id: number;
@@ -537,13 +538,6 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
     });
   };
 
-  const toggleSelectAll = () => {
-    if (selectedIds.size === paginatedItems.length && paginatedItems.length > 0) {
-      setSelectedIds(new Set());
-    } else {
-      setSelectedIds(new Set(paginatedItems.map(i => i.id)));
-    }
-  };
 
   const handleConfirmarMassa = () => {
     // Verificação 1: ao menos um selecionado
@@ -726,7 +720,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                 autoComplete="off"
               />
               {filterCliente && (
-                <button onClick={() => { setFilterCliente(""); setClienteSugestoes([]); setClienteSugestoesOpen(false); }} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                <button aria-label="Fechar" onClick={() => { setFilterCliente(""); setClienteSugestoes([]); setClienteSugestoesOpen(false); }} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                   <X size={14} />
                 </button>
               )}
@@ -860,7 +854,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
           <div className={modalBoxCls + " !max-w-4xl"}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Inclusão de Atendimentos</h2>
-              <button onClick={() => setModalOpen(false)} className={iconBtnCls}><X size={18} /></button>
+              <button aria-label="Fechar" onClick={() => setModalOpen(false)} className={iconBtnCls}><X size={18} /></button>
             </div>
             <div className="px-6 py-4 space-y-4">
 
@@ -914,7 +908,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                   <div className="relative" style={{ width: "130px" }}>
                     <DateInput value={form.data} onChange={e => setField("data", e.target.value)} className={inputCls} style={{ width: "130px" }} />
                     {form.data && (
-                      <button type="button" onClick={() => setField("data", "")} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                      <button aria-label="Fechar" type="button" onClick={() => setField("data", "")} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                         <X size={14} />
                       </button>
                     )}
@@ -940,7 +934,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                   <div className="relative" style={{ width: "95px" }}>
                     <input ref={horaInicioRef} type="time" value={form.horaInicio} onChange={e => setField("horaInicio", e.target.value)} onFocus={() => setHoraInicioFocused(true)} onBlur={() => setHoraInicioFocused(false)} className={inputCls} style={{ width: "95px" }} />
                     {(form.horaInicio || horaInicioFocused) && (
-                      <button type="button" onMouseDown={e => { e.preventDefault(); if (horaInicioRef.current) horaInicioRef.current.value = ""; setField("horaInicio", ""); setHoraInicioFocused(false); }} className="absolute right-1 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                      <button aria-label="Fechar" type="button" onMouseDown={e => { e.preventDefault(); if (horaInicioRef.current) horaInicioRef.current.value = ""; setField("horaInicio", ""); setHoraInicioFocused(false); }} className="absolute right-1 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                         <X size={12} />
                       </button>
                     )}
@@ -951,7 +945,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                   <div className="relative" style={{ width: "95px" }}>
                     <input ref={horaFimRef} type="time" value={form.horaFim} onChange={e => setField("horaFim", e.target.value)} onFocus={() => setHoraFimFocused(true)} onBlur={() => setHoraFimFocused(false)} className={inputCls} style={{ width: "95px" }} />
                     {(form.horaFim || horaFimFocused) && (
-                      <button type="button" onMouseDown={e => { e.preventDefault(); if (horaFimRef.current) horaFimRef.current.value = ""; setField("horaFim", ""); setHoraFimFocused(false); }} className="absolute right-1 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                      <button aria-label="Fechar" type="button" onMouseDown={e => { e.preventDefault(); if (horaFimRef.current) horaFimRef.current.value = ""; setField("horaFim", ""); setHoraFimFocused(false); }} className="absolute right-1 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                         <X size={12} />
                       </button>
                     )}
@@ -1078,7 +1072,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                       <div className="relative">
                         <DateInput value={form.confirmadoEm ?? ""} onChange={e => setField("confirmadoEm", e.target.value || null)} className={inputCls + " !w-36"} />
                         {form.confirmadoEm && (
-                          <button type="button" onClick={() => setField("confirmadoEm", null)} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                          <button aria-label="Fechar" type="button" onClick={() => setField("confirmadoEm", null)} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                             <X size={14} />
                           </button>
                         )}
@@ -1126,7 +1120,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
           <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-sm mx-4 overflow-hidden">
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Datas adicionais</h2>
-              <button onClick={() => setModalDatasOpen(false)} className={iconBtnCls}><X size={18} /></button>
+              <button aria-label="Fechar" onClick={() => setModalDatasOpen(false)} className={iconBtnCls}><X size={18} /></button>
             </div>
             <div className="px-6 py-4 space-y-3">
               <p className="text-sm text-gray-500 dark:text-gray-400">O registro será repetido nas datas selecionadas abaixo.</p>
@@ -1154,7 +1148,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                   {datasAdicionais.map(d => (
                     <li key={d} className="flex items-center justify-between px-3 py-1.5 bg-gray-50 dark:bg-gray-800 rounded-lg text-sm">
                       <span className="text-gray-800 dark:text-white">{d.split('-').reverse().join('/')}</span>
-                      <button onClick={() => setDatasAdicionais(prev => prev.filter(x => x !== d))} className="text-gray-400 hover:text-brand-600">
+                      <button aria-label="Fechar" onClick={() => setDatasAdicionais(prev => prev.filter(x => x !== d))} className="text-gray-400 hover:text-brand-600">
                         <X size={14} />
                       </button>
                     </li>
@@ -1186,7 +1180,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                   <p className="text-xs text-gray-500">{filterOpcaoImpressao} · {filtered.length} registro(s)</p>
                 </div>
               </div>
-              <button onClick={() => setPreviewModal({open: false, html: ""})} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+              <button aria-label="Fechar" onClick={() => setPreviewModal({open: false, html: ""})} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
                 <X size={20} />
               </button>
             </div>
@@ -1195,7 +1189,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
             <div className="flex-1 overflow-hidden bg-gray-100 dark:bg-gray-900">
               <iframe
                 ref={previewIframeRef}
-                srcDoc={previewModal.html}
+                srcDoc={htmlSeguro(previewModal.html)}
                 className="w-full h-full border-0"
                 title="Prévia do relatório"
               />

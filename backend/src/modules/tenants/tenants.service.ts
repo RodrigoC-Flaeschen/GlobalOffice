@@ -12,6 +12,7 @@ import { CreateTenantDto } from './dto/create-tenant.dto';
 import { UpdateTenantDto } from './dto/update-tenant.dto';
 import { PaginationDto } from 'src/common/dto/pagination.dto';
 import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
+import { TenantContext, TenantDatabaseService } from 'src/common/tenant';
 
 @Injectable()
 export class TenantsService {
@@ -22,6 +23,7 @@ export class TenantsService {
     private readonly moduleRepo: Repository<TenantModuleEntity>,
     @InjectRepository(UserEntity)
     private readonly userRepo: Repository<UserEntity>,
+    private readonly tenantDatabases: TenantDatabaseService,
   ) {}
 
   async create(dto: CreateTenantDto) {
@@ -44,7 +46,11 @@ export class TenantsService {
       );
     }
 
-    // Cria usuário padrão Gerente para o primeiro acesso do cliente
+    // Cada cliente tem o próprio banco de dados: cria o banco com a estrutura completa e
+    // copia o cadastro e os módulos contratados.
+    await this.tenantDatabases.ensureDatabase(saved.id);
+
+    // Cria usuário padrão Gerente para o primeiro acesso do cliente (no banco do cliente)
     const senhaHash = await bcrypt.hash('123456', 10);
     const gerenteUser = this.userRepo.create({
       tenantId: saved.id,
@@ -54,8 +60,9 @@ export class TenantsService {
       tipo: UserType.GERENTE,
       isController: true,
       isActive: true,
+      trocarSenha: true,
     });
-    await this.userRepo.save(gerenteUser);
+    await TenantContext.runInTenant(saved.id, () => this.userRepo.save(gerenteUser));
 
     return saved;
   }
@@ -114,6 +121,7 @@ export class TenantsService {
       }
     }
 
+    await this.tenantDatabases.syncMirror(saved.id);
     return this.findOne(saved.id);
   }
 

@@ -103,8 +103,6 @@ export default function RegistroAtendimentoPage() {
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
   const [gruposModal, setGruposModal] = useState<{open: boolean; pessoa: Pessoa | null; grupos: {id: number; descricao: string}[]}>({open: false, pessoa: null, grupos: []});
 
-  const today = new Date().toISOString().split("T")[0];
-  const nowTime = new Date().toTimeString().slice(0, 5);
   const [atendForm, setAtendForm] = useState({
     data: "", hora: "", tipoAtendimento: "", assunto: "",
     formaAtendimento: "presencial", detalhamento: "",
@@ -294,7 +292,6 @@ export default function RegistroAtendimentoPage() {
   const [docForm, setDocForm] = useState({ nome: "", tipoDocumento: "", dataRegistro: "", arquivo: null as File | null });
   const [docSaving, setDocSaving] = useState(false);
   const [editingDocumento, setEditingDocumento] = useState<DocumentoRow | null>(null);
-  const [isDragging, setIsDragging] = useState(false);
   const [docCategoria, setDocCategoria] = useState("geral");
   const [tiposDocumento, setTiposDocumento] = useState<{ id: number; descricao: string }[]>([]);
   const docFileRef = useRef<HTMLInputElement>(null);
@@ -792,7 +789,7 @@ export default function RegistroAtendimentoPage() {
                   className="w-full pl-9 pr-8 py-2.5 text-sm border border-gray-200 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
                 />
                 {search && (
-                  <button
+                  <button aria-label="Limpar"
                     onClick={() => setSearch("")}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                   >
@@ -1010,7 +1007,7 @@ export default function RegistroAtendimentoPage() {
                   className="w-full pl-9 pr-8 py-2.5 text-sm border border-gray-200 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
                 />
                 {searchAtend && (
-                  <button onClick={() => setSearchAtend("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                  <button aria-label="Limpar" onClick={() => setSearchAtend("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                     <XIcon size={13} />
                   </button>
                 )}
@@ -1131,7 +1128,7 @@ export default function RegistroAtendimentoPage() {
                   className="w-full pl-9 pr-8 py-2.5 text-sm border border-gray-200 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
                 />
                 {searchProcessos && (
-                  <button
+                  <button aria-label="Limpar"
                     onClick={() => setSearchProcessos("")}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                   >
@@ -1232,7 +1229,7 @@ export default function RegistroAtendimentoPage() {
                   className="w-full pl-9 pr-8 py-2.5 text-sm border border-gray-200 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
                 />
                 {searchProcessosColetivos && (
-                  <button
+                  <button aria-label="Limpar"
                     onClick={() => setSearchProcessosColetivos("")}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                   >
@@ -1340,7 +1337,7 @@ export default function RegistroAtendimentoPage() {
                   className="w-full pl-9 pr-8 py-2.5 text-sm border border-gray-200 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
                 />
                 {searchDocumentos && (
-                  <button
+                  <button aria-label="Limpar"
                     onClick={() => setSearchDocumentos("")}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                   >
@@ -1447,7 +1444,7 @@ export default function RegistroAtendimentoPage() {
                   className="w-full pl-9 pr-8 py-2.5 text-sm border border-gray-200 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
                 />
                 {searchDocFinanceiros && (
-                  <button
+                  <button aria-label="Limpar"
                     onClick={() => setSearchDocFinanceiros("")}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                   >
@@ -1623,7 +1620,7 @@ export default function RegistroAtendimentoPage() {
                   className="w-full pl-9 pr-8 py-2.5 text-sm border border-gray-200 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
                 />
                 {searchAtendFinan && (
-                  <button onClick={() => setSearchAtendFinan("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                  <button aria-label="Limpar" onClick={() => setSearchAtendFinan("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                     <XIcon size={13} />
                   </button>
                 )}
@@ -1692,7 +1689,7 @@ export default function RegistroAtendimentoPage() {
           <div className={modalBoxCls + " !max-w-4xl"}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Inclusão de Atendimentos — Agenda</h2>
-              <button onClick={() => setAgendaModalOpen(false)} className={iconBtnCls}><XIcon size={18} /></button>
+              <button aria-label="Fechar" onClick={() => setAgendaModalOpen(false)} className={iconBtnCls}><XIcon size={18} /></button>
             </div>
             <div className="px-6 py-4 space-y-4">
 
@@ -1739,7 +1736,7 @@ export default function RegistroAtendimentoPage() {
                   <div className="relative" style={{ width: "130px" }}>
                     <DateInput value={agendaForm.data} onChange={e => setAgendaField("data", (e as React.ChangeEvent<HTMLInputElement>).target.value)} className={inputCls} style={{ width: "130px" }} />
                     {agendaForm.data && (
-                      <button type="button" onClick={() => setAgendaField("data", "")} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                      <button aria-label="Fechar" type="button" onClick={() => setAgendaField("data", "")} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                         <XIcon size={14} />
                       </button>
                     )}
@@ -1750,7 +1747,7 @@ export default function RegistroAtendimentoPage() {
                   <div className="relative" style={{ width: "95px" }}>
                     <input ref={agendaHoraInicioRef} type="time" value={agendaForm.horaInicio} onChange={e => setAgendaField("horaInicio", e.target.value)} onFocus={() => setAgendaHoraInicioFocused(true)} onBlur={() => setAgendaHoraInicioFocused(false)} className={inputCls} style={{ width: "95px" }} />
                     {(agendaForm.horaInicio || agendaHoraInicioFocused) && (
-                      <button type="button" onMouseDown={e => { e.preventDefault(); if (agendaHoraInicioRef.current) agendaHoraInicioRef.current.value = ""; setAgendaField("horaInicio", ""); setAgendaHoraInicioFocused(false); }} className="absolute right-1 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                      <button aria-label="Fechar" type="button" onMouseDown={e => { e.preventDefault(); if (agendaHoraInicioRef.current) agendaHoraInicioRef.current.value = ""; setAgendaField("horaInicio", ""); setAgendaHoraInicioFocused(false); }} className="absolute right-1 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                         <XIcon size={12} />
                       </button>
                     )}
@@ -1761,7 +1758,7 @@ export default function RegistroAtendimentoPage() {
                   <div className="relative" style={{ width: "95px" }}>
                     <input ref={agendaHoraFimRef} type="time" value={agendaForm.horaFim} onChange={e => setAgendaField("horaFim", e.target.value)} onFocus={() => setAgendaHoraFimFocused(true)} onBlur={() => setAgendaHoraFimFocused(false)} className={inputCls} style={{ width: "95px" }} />
                     {(agendaForm.horaFim || agendaHoraFimFocused) && (
-                      <button type="button" onMouseDown={e => { e.preventDefault(); if (agendaHoraFimRef.current) agendaHoraFimRef.current.value = ""; setAgendaField("horaFim", ""); setAgendaHoraFimFocused(false); }} className="absolute right-1 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                      <button aria-label="Fechar" type="button" onMouseDown={e => { e.preventDefault(); if (agendaHoraFimRef.current) agendaHoraFimRef.current.value = ""; setAgendaField("horaFim", ""); setAgendaHoraFimFocused(false); }} className="absolute right-1 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                         <XIcon size={12} />
                       </button>
                     )}
@@ -1889,7 +1886,7 @@ export default function RegistroAtendimentoPage() {
               <h2 className="text-base font-semibold text-gray-800 dark:text-white">
                 Grupos — {gruposModal.pessoa?.nome}
               </h2>
-              <button onClick={() => setGruposModal({ open: false, pessoa: null, grupos: [] })} className="text-gray-400 hover:text-gray-600">
+              <button aria-label="Fechar" onClick={() => setGruposModal({ open: false, pessoa: null, grupos: [] })} className="text-gray-400 hover:text-gray-600">
                 <XIcon size={18} />
               </button>
             </div>
@@ -1932,7 +1929,7 @@ export default function RegistroAtendimentoPage() {
           <div className={modalBoxCls + " !max-w-2xl"}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editingDocumento ? "Editar Documento" : "Novo Documento"}</h2>
-              <button onClick={() => setDocModalOpen(false)} className="text-gray-400 hover:text-gray-600"><XIcon size={18} /></button>
+              <button aria-label="Fechar" onClick={() => setDocModalOpen(false)} className="text-gray-400 hover:text-gray-600"><XIcon size={18} /></button>
             </div>
             <form onSubmit={handleSaveDocumento} className="px-6 py-5 space-y-4">
               <div className="grid grid-cols-[10fr_9fr_6fr] gap-3">

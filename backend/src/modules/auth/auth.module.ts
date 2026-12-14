@@ -11,6 +11,7 @@ import { RecaptchaService } from './recaptcha.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { RequireMasterGuard } from './guards/require-master.guard';
+import { TrocaSenhaGuard } from './guards/troca-senha.guard';
 import { ModuleGuard } from './guards/module.guard';
 import { PermissionGuard } from './guards/permission.guard';
 import { TenantGuard } from './guards/tenant.guard';
@@ -67,6 +68,10 @@ import { SmtpConfigEntity } from '../smtp/entities/smtp-config.entity';
     {
       provide: APP_GUARD,
       useClass: JwtAuthGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: TrocaSenhaGuard,
     },
     {
       provide: APP_GUARD,

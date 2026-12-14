@@ -4,6 +4,7 @@ import { IsNull, Repository } from 'typeorm';
 import { unlinkSync, readFileSync } from 'fs';
 import { join } from 'path';
 import * as nodemailer from 'nodemailer';
+import { smtpTls } from 'src/modules/smtp/smtp-tls';
 import { PessoaEntity } from './entities/pessoa.entity';
 import { PessoaGrupoEntity } from './entities/pessoa-grupo.entity';
 import { PessoaDocumentoEntity } from './entities/pessoa-documento.entity';
@@ -479,7 +480,9 @@ export class PessoasService {
       port: smtpConfig.porta,
       secure: smtpConfig.porta === 465,
       auth: smtpConfig.usuario ? { user: smtpConfig.usuario, pass: smtpConfig.senha } : undefined,
-      tls: { rejectUnauthorized: false },
+      tls: smtpTls(smtpConfig),
+      // Sem criptografia o envio é recusado (impede que alguém no caminho tire o STARTTLS).
+      requireTLS: Number(smtpConfig.porta || 587) !== 465,
     });
 
     const from = smtpConfig.remetente

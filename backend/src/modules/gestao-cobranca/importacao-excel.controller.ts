@@ -1,3 +1,4 @@
+import { memoryUploadOptions, SPREADSHEET_EXTENSIONS, MAX_SPREADSHEET_BYTES } from 'src/common/upload';
 import {
   BadRequestException,
   Body,
@@ -13,11 +14,8 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
-import { parseImportacaoExcel } from './importacao-excel.util';
-import {
-  parseImportacaoUnidades,
-  UnidadeImportada,
-} from './importacao-unidades.util';
+import { lerPlanilhaInadimplencia, lerPlanilhaUnidades } from './planilha-isolada';
+import { UnidadeImportada } from './importacao-unidades.util';
 import { GestaoCobrancaService } from './gestao-cobranca.service';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
@@ -36,10 +34,10 @@ export class ImportacaoExcelController {
     summary:
       'Ler uma planilha de inadimplência e devolver os dados encontrados (Unidade, Proprietário, Vencimento, Valor)',
   })
-  @UseInterceptors(FileInterceptor('arquivo'))
+  @UseInterceptors(FileInterceptor('arquivo', memoryUploadOptions({ allowed: SPREADSHEET_EXTENSIONS, maxBytes: MAX_SPREADSHEET_BYTES })))
   preview(@UploadedFile() file: Express.Multer.File) {
     if (!file) throw new BadRequestException('Selecione o arquivo Excel');
-    return parseImportacaoExcel(file.buffer);
+    return lerPlanilhaInadimplencia(file.buffer);
   }
 
   @Post('importar')
@@ -79,10 +77,10 @@ export class ImportacaoExcelController {
     summary:
       'Ler uma planilha de unidades (imóvel + pessoa que ocupa) e devolver os dados encontrados',
   })
-  @UseInterceptors(FileInterceptor('arquivo'))
+  @UseInterceptors(FileInterceptor('arquivo', memoryUploadOptions({ allowed: SPREADSHEET_EXTENSIONS, maxBytes: MAX_SPREADSHEET_BYTES })))
   previewUnidades(@UploadedFile() file: Express.Multer.File) {
     if (!file) throw new BadRequestException('Selecione o arquivo Excel');
-    return parseImportacaoUnidades(file.buffer);
+    return lerPlanilhaUnidades(file.buffer);
   }
 
   @Post('unidades/importar')

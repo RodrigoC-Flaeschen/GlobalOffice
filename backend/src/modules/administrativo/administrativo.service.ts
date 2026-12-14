@@ -14,13 +14,14 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, IsNull, ILike } from 'typeorm';
 import { Cron } from '@nestjs/schedule';
 import * as nodemailer from 'nodemailer';
+import { smtpTls } from 'src/modules/smtp/smtp-tls';
 import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
 import { SmtpConfigEntity } from '../smtp/entities/smtp-config.entity';
 import { PessoaEntity } from '../pessoas/entities/pessoa.entity';
 import { PessoaDocumentoEntity } from '../pessoas/entities/pessoa-documento.entity';
 import { UserEntity } from '../users/entities/user.entity';
 import { WhatsappConfigService } from '../whatsapp-config/whatsapp-config.service';
-import { MasterTenantService, stripProtectedFields, tenantIdOf } from 'src/common/tenant';
+import { MasterTenantService, TenantContext, TenantDatabaseService, stripProtectedFields, tenantIdOf } from 'src/common/tenant';
 
 import { AgendasAtendimentoEntity } from './entities/agendas-atendimento.entity';
 import { AgendaGeralEntity } from './entities/agenda-geral.entity';
@@ -97,6 +98,7 @@ export class AdministrativoService {
     private readonly whatsappService: WhatsappConfigService,
 
     private readonly masterTenant: MasterTenantService,
+    private readonly tenantDatabases: TenantDatabaseService,
   ) {}
 
   // Sempre um uuid válido (403 se o usuário não tiver tenant). Nunca null: o TypeORM
@@ -115,7 +117,8 @@ export class AdministrativoService {
     if (own?.host) return own;
     const masterId = await this.masterTenant.getId();
     if (!masterId) return own;
-    return (await this.smtpRepo.findOne({ where: { tenantId: masterId } })) ?? own;
+    // O SMTP da Qualidata fica no banco central.
+    return (await TenantContext.runCentral(() => this.smtpRepo.findOne({ where: { tenantId: masterId } }))) ?? own;
   }
 
   /** Eventos: Qualidata administra o catálogo global (tenant_id NULL) de feriados. */
@@ -206,7 +209,9 @@ export class AdministrativoService {
       port: Number(smtp.porta) || 587,
       secure: Number(smtp.porta) === 465,
       auth: smtp.usuario ? { user: smtp.usuario, pass: smtp.senha } : undefined,
-      tls: { rejectUnauthorized: false },
+      tls: smtpTls(smtp),
+      // Sem criptografia o envio é recusado (impede que alguém no caminho tire o STARTTLS).
+      requireTLS: Number(smtp.porta || 587) !== 465,
       connectionTimeout: 15000,
       greetingTimeout: 10000,
     });
@@ -386,18 +391,28 @@ export class AdministrativoService {
     // Qualidata cria feriados no catálogo global; clientes criam eventos próprios.
     const tenantId = user.isMasterTenant ? null : this.tenantId(user);
     const record = this.eventosRepo.create({ ...stripProtectedFields(body), tenantId } as EventosEntity);
-    return this.eventosRepo.save(record);
+    const saved = await this.eventosRepo.save(record);
+    await this.repassarFeriadosGlobais(user);
+    return saved;
   }
 
   async updateEvento(id: number, body: any, user: JwtPayload): Promise<EventosEntity> {
     const record = await this.findOneEvento(id, user);
     Object.assign(record, stripProtectedFields(body));
-    return this.eventosRepo.save(record);
+    const saved = await this.eventosRepo.save(record);
+    await this.repassarFeriadosGlobais(user);
+    return saved;
   }
 
   async removeEvento(id: number, user: JwtPayload): Promise<void> {
     const record = await this.findOneEvento(id, user);
     await this.eventosRepo.delete({ id: record.id, ...this.eventoWhere(user) });
+    await this.repassarFeriadosGlobais(user);
+  }
+
+  /** Feriados globais ficam no banco central e são copiados para o banco de cada cliente. */
+  private async repassarFeriadosGlobais(user: JwtPayload): Promise<void> {
+    if (user.isMasterTenant) await this.tenantDatabases.syncCatalogsAll();
   }
 
   // ─── Feriados móveis — atualização automática em 01/jan ───────────────────
@@ -452,6 +467,8 @@ export class AdministrativoService {
         .where('tenant_id IS NULL AND evento = :evento', { evento: f.evento })
         .execute();
     }
+    // Feriados globais: banco central → banco de cada cliente.
+    await this.tenantDatabases.syncCatalogsAll();
   }
 
   // ─── Atendimentos ──────────────────────────────────────────────────────────
@@ -666,7 +683,9 @@ export class AdministrativoService {
       port: Number(smtp.porta) || 587,
       secure: Number(smtp.porta) === 465,
       auth: smtp.usuario ? { user: smtp.usuario, pass: smtp.senha } : undefined,
-      tls: { rejectUnauthorized: false },
+      tls: smtpTls(smtp),
+      // Sem criptografia o envio é recusado (impede que alguém no caminho tire o STARTTLS).
+      requireTLS: Number(smtp.porta || 587) !== 465,
       connectionTimeout: 15000,
       greetingTimeout: 10000,
     });
@@ -747,6 +766,12 @@ export class AdministrativoService {
       tenantId: this.tenantId(user),
     } as TarefasDocumentosEntity);
     return this.tarefasDocumentosRepo.save(record);
+  }
+
+  async findOneDocumentoTarefa(id: number, user: JwtPayload): Promise<TarefasDocumentosEntity> {
+    const record = await this.tarefasDocumentosRepo.findOne({ where: { id, ...this.tenantWhere(user) } as any });
+    if (!record) throw new NotFoundException('Documento não encontrado');
+    return record;
   }
 
   async updateDocumentoTarefa(id: number, body: any, file: Express.Multer.File | undefined, user: JwtPayload): Promise<TarefasDocumentosEntity> {

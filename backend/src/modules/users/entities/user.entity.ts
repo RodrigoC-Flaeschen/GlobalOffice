@@ -122,5 +122,9 @@ export class UserEntity extends SuperUuidWithSoftDeleteEntity {
   @Column({ type: 'jsonb', nullable: true })
   atalhos: string[] | null;
 
+  /** Precisa trocar a senha no próximo acesso (senha inicial ou redefinida pela gestão). */
+  @Column({ name: 'trocar_senha', default: false })
+  trocarSenha: boolean;
+
   perfil?: any;
 }

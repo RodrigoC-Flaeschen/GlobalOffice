@@ -40,7 +40,7 @@ export function DateInput({ className, onClick, value, onChange, disabled, readO
         {...props}
       />
       {value && !disabled && !readOnly && onChange && (
-        <button
+        <button aria-label="Remover"
           type="button"
           tabIndex={-1}
           onClick={handleClear}

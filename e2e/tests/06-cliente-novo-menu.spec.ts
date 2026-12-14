@@ -24,7 +24,9 @@ function cnpjAleatorio(): string {
   return s.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5');
 }
 
-async function loginComo(page: import('@playwright/test').Page, cnpj: string, login: string, senha: string) {
+const SENHA_NOVA = 'Gerente2026';
+
+async function preencherLogin(page: import('@playwright/test').Page, cnpj: string, login: string, senha: string) {
   await page.goto('/login');
   const form = page.locator('form', { has: page.getByPlaceholder('CNPJ da Empresa') });
   await form.getByPlaceholder('CNPJ da Empresa').fill(cnpj);
@@ -32,6 +34,10 @@ async function loginComo(page: import('@playwright/test').Page, cnpj: string, lo
   await form.getByPlaceholder('Senha').fill(senha);
   await marcarNaoSouRobo(page);
   await form.locator('button[type="submit"]').click();
+}
+
+async function loginComo(page: import('@playwright/test').Page, cnpj: string, login: string, senha: string) {
+  await preencherLogin(page, cnpj, login, senha);
   await expect(page).toHaveURL(/\/dashboard/);
 }
 
@@ -65,8 +71,21 @@ test.describe('Cliente novo cadastrado pela Qualidata', () => {
     expect(contrato.ok(), 'configuração dos módulos do contrato').toBeTruthy();
   });
 
-  test('gerente do cliente vê os módulos contratados no menu', async ({ page }) => {
-    await loginComo(page, cnpj, 'gerente', '123456');
+  test('gerente troca a senha inicial no primeiro acesso e vê os módulos contratados', async ({ page, request }) => {
+    await preencherLogin(page, cnpj, 'gerente', '123456');
+    await expect(page).toHaveURL(/\/trocar-senha/);
+
+    // Enquanto não troca a senha, a API não libera nada além da própria troca.
+    const provisorio = await tokenDoCliente(request, cnpj, 'gerente', '123456');
+    const barrado = await request.get('/api/v1/financeiro/receitas', { headers: auth(provisorio) });
+    expect(barrado.status(), 'senha inicial não abre os módulos').toBe(403);
+
+    await page.getByLabel('Senha atual', { exact: true }).fill('123456');
+    await page.getByLabel('Nova senha', { exact: true }).fill(SENHA_NOVA);
+    await page.getByLabel('Confirme a nova senha', { exact: true }).fill(SENHA_NOVA);
+    await page.getByRole('button', { name: 'Salvar nova senha' }).click();
+    await expect(page).toHaveURL(/\/dashboard/);
+
     const menu = page.locator('aside');
     await expect(menu.getByText('Financeiro', { exact: true }).first()).toBeVisible();
     await expect(menu.getByText('Jurídico', { exact: true }).first()).toBeVisible();
@@ -74,7 +93,7 @@ test.describe('Cliente novo cadastrado pela Qualidata', () => {
   });
 
   test('outro gerente criado pelo cliente (sem perfil) também vê os módulos', async ({ page, request }) => {
-    const gerente = await tokenDoCliente(request, cnpj, 'gerente', '123456');
+    const gerente = await tokenDoCliente(request, cnpj, 'gerente', SENHA_NOVA);
     const novo = await request.post('/api/v1/users', {
       headers: auth(gerente),
       data: { nome: 'Gerente 2', login: 'gerente2', senha: 'Teste@123', tipo: 'gerente' },

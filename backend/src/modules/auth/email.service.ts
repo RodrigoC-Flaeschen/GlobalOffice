@@ -7,8 +7,9 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import * as nodemailer from 'nodemailer';
+import { smtpTls } from 'src/modules/smtp/smtp-tls';
 import { SmtpConfigEntity } from '../smtp/entities/smtp-config.entity';
-import { MasterTenantService } from 'src/common/tenant';
+import { MasterTenantService, TenantContext } from 'src/common/tenant';
 
 export interface SendMailOptions {
   to: string | string[];
@@ -35,7 +36,10 @@ export class EmailService {
     // Fallback: SMTP da Qualidata (antes gravado com tenant_id NULL).
     const masterId = await this.masterTenant.getId();
     if (!masterId) return null;
-    const masterConfig = await this.smtpRepo.findOne({ where: { tenantId: masterId } });
+    // O SMTP da Qualidata fica no banco central.
+    const masterConfig = await TenantContext.runCentral(() =>
+      this.smtpRepo.findOne({ where: { tenantId: masterId } }),
+    );
     return masterConfig?.host ? masterConfig : null;
   }
 
@@ -52,7 +56,9 @@ export class EmailService {
       port: config.porta,
       secure: config.porta === 465,
       auth: config.usuario ? { user: config.usuario, pass: config.senha } : undefined,
-      tls: { rejectUnauthorized: false },
+      tls: smtpTls(config),
+      // Sem criptografia o envio é recusado (impede que alguém no caminho tire o STARTTLS).
+      requireTLS: Number(config.porta || 587) !== 465,
     });
 
     const to = Array.isArray(opts.to) ? opts.to : [opts.to];

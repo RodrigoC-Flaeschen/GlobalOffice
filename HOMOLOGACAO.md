@@ -1,6 +1,7 @@
 # Homologação local do Global Office
 
-Ambiente completo no seu computador: banco PostgreSQL, API, sistema e clientes de teste.
+Ambiente completo no seu computador: banco PostgreSQL, API e sistema. Ele começa vazio, só com a
+Qualidata; os clientes de demonstração são criados pelos testes automáticos (seção 7).
 
 ## 1. Instalar (uma vez)
 
@@ -27,14 +28,35 @@ A primeira vez leva de 5 a 10 minutos. Depois abra:
 |---|---|
 | **Sistema** | http://localhost:8080 |
 | Documentação da API (Swagger) | http://localhost:3000/api/docs |
-| Banco (DBeaver, pgAdmin…) | `localhost:5433`, banco `globaloffice`, usuário `globaloffice_owner`, senha `owner-homologacao` |
+| Banco (DBeaver, pgAdmin…) | `localhost:5433` (só neste computador), banco `globaloffice`, usuário `globaloffice_owner`, senha `owner-homologacao` |
+
+**Segurança da homologação** (ver `docs/SEGURANCA.md`):
+
+- O banco só aceita conexões deste computador. Para liberar na rede, crie um arquivo `.env`
+  ao lado do `docker-compose.yml` com `DB_BIND=0.0.0.0` (não recomendado).
+- O segredo do login e a chave que protege as senhas de SMTP/IA/WhatsApp são gerados
+  sozinhos no primeiro uso e ficam no volume `segredos`. **Não apague esse volume**: sem ele
+  todos precisam entrar de novo e as senhas de SMTP/IA/WhatsApp precisam ser digitadas de novo.
 
 Na tela de login, marque **"Não sou um robô"** antes de clicar em Entrar. Na homologação ele usa a chave de
 teste do Google: sempre aprova na hora e mostra um aviso vermelho "somente para testes" — isso é esperado.
 
 ## 4. Logins de teste
 
-Senha de todos: **`Teste@123`**
+O ambiente nasce só com a Qualidata:
+
+| Cliente (CNPJ no login) | Usuário | Senha |
+|---|---|---|
+| Qualidata Informática — `26.481.887/0001-70` | `homologacao` | `Teste@123` |
+
+Com ele você cadastra clientes e libera módulos. Cada cliente novo ganha o usuário `gerente`
+com a senha inicial **`123456`**; no primeiro acesso o sistema pede para trocar por uma senha
+nova, que pode ser qualquer uma (só não pode repetir a senha inicial).
+
+### Clientes de demonstração
+
+Rodar os testes automáticos (seção 7) cria, pela própria API, os clientes abaixo. Depois disso
+a senha de todos é **`Teste@123`**:
 
 | Cliente (CNPJ no login) | Usuário | Módulos contratados | Para testar |
 |---|---|---|---|
@@ -45,9 +67,22 @@ Senha de todos: **`Teste@123`**
 | Advocacia Demo Jurídico — `33.444.555/0001-09` | `gerente` | Administrativo + Jurídico | Não pode ver Financeiro |
 | Cliente Demo Suspenso — `44.555.666/0001-27` | `gerente` | — | O login deve ser recusado |
 
-Os clientes Demo Completo e Demo Financeiro já vêm com algumas pessoas, receitas e despesas de exemplo.
-Os dados reais de clientes que existem nas migrations (Rodrigo, Eduardo, etc.) também aparecem,
-mas sem senha conhecida.
+Os clientes Demo Completo e Demo Financeiro ganham algumas receitas de exemplo.
+
+**Apagar todos os clientes e começar de novo** (fica só a Qualidata; os bancos dos clientes também
+são apagados):
+
+```bash
+docker compose exec -T -e SEED_HOMOLOGACAO=1 db sh -s < backend/scripts/homologacao/zerar-clientes.sh
+```
+
+Num banco recém-criado aparecem também alguns clientes reais antigos que vêm nas migrations
+(Rodrigo, Eduardo etc.), sem senha conhecida; o comando acima também os remove.
+
+**Um banco de dados por cliente.** Cada cliente tem o próprio banco (`go_<id do cliente>`), que
+aparece no DBeaver/pgAdmin ao lado do banco central `globaloffice`. Ao cadastrar um cliente novo
+pelo perfil master (Cadastro de Pessoas + Contrato), o banco dele é criado na hora; o usuário
+`gerente` (senha inicial `123456`, trocada no primeiro acesso) fica dentro desse banco. Detalhes em `docs/BANCO-POR-CLIENTE.md`.
 
 ## 5. Atualizar para a versão mais nova
 
@@ -109,7 +144,7 @@ Com o ambiente no ar e o Node.js 22 instalado (https://nodejs.org):
 cd e2e
 npm ci
 npx playwright install chromium
-npm test              # roda tudo, sem abrir janela
+npm test              # cria os clientes de demonstração (se faltarem) e roda tudo, sem abrir janela
 npm run test:headed   # abre o navegador e você assiste
 npm run report        # abre o relatório com prints de cada falha
 ```

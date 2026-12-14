@@ -14,6 +14,7 @@ import { usePagination } from '../../../hooks/usePagination';
 import { api } from '../../../services/api';
 import { useToast } from '../../../hooks/useToast';
 import { Toast } from '../../../components/common/Toast';
+import { htmlSeguro } from "../../../utils/htmlSeguro";
 
 interface Pessoa {
   id: number | string;
@@ -629,7 +630,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                   autoComplete="off"
                 />
                 {filtros.vendedorNome && (
-                  <button
+                  <button aria-label="Fechar"
                     type="button"
                     onClick={() => setFiltros((prev) => ({ ...prev, vendedorNome: "" }))}
                     className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
@@ -765,7 +766,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
           className="w-full pl-9 pr-8 py-2.5 text-sm border border-gray-200 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
         />
         {busca && (
-          <button onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+          <button aria-label="Limpar" onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
             <X size={13} />
           </button>
         )}
@@ -845,7 +846,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               <h2 className="text-lg font-semibold text-gray-800 dark:text-white">
                 {detalheLoading ? "Carregando..." : (detalhe.nome as string) || "Detalhes"}
               </h2>
-              <button onClick={() => setDetalhe(null)} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition">
+              <button aria-label="Fechar" onClick={() => setDetalhe(null)} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition">
                 <X size={20} />
               </button>
             </div>
@@ -902,7 +903,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                   <p className="text-xs text-gray-500">{items.length} registro(s)</p>
                 </div>
               </div>
-              <button onClick={() => setPreviewModal({ open: false, html: "" })} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+              <button aria-label="Fechar" onClick={() => setPreviewModal({ open: false, html: "" })} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
                 <X size={20} />
               </button>
             </div>
@@ -910,7 +911,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
             <div className="flex-1 overflow-hidden bg-gray-100 dark:bg-gray-900">
               <iframe
                 ref={previewIframeRef}
-                srcDoc={previewModal.html}
+                srcDoc={htmlSeguro(previewModal.html)}
                 className="w-full h-full border-0"
                 title="Prévia do relatório"
               />

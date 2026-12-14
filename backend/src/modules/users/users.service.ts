@@ -15,7 +15,13 @@ import { CreateProfileDto } from './dto/create-profile.dto';
 import { UpdatePermissionsDto } from './dto/update-permissions.dto';
 import { PaginationDto } from 'src/common/dto/pagination.dto';
 import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
-import { stripProtectedFields, tenantIdOf } from 'src/common/tenant';
+import { TenantContext, stripProtectedFields, tenantIdOf } from 'src/common/tenant';
+import {
+  assertCanGrant,
+  assertCanManageProfiles,
+  assertCanManageTarget,
+  assertCanUpdateUser,
+} from './user-access';
 
 @Injectable()
 export class UsersService {
@@ -55,9 +61,10 @@ export class UsersService {
   }
 
   async findOneUser(id: string, currentUser: JwtPayload) {
-    // A Qualidata (master) administra usuários de qualquer cliente; os demais só os do próprio tenant.
-    const where: any = { id };
-    if (!currentUser.isMasterTenant) where.tenantId = tenantIdOf(currentUser);
+    // Sempre no cliente de quem pede. Com um banco por cliente, procurar sem esse filtro
+    // levaria a Qualidata a alterar a cópia antiga do usuário no banco central, e não o
+    // usuário real no banco do cliente (para criar em outro cliente há o targetTenantId).
+    const where: any = { id, tenantId: tenantIdOf(currentUser) };
     const user = await this.userRepo.findOne({ where });
     if (!user) throw new NotFoundException('Usuário não encontrado');
     return user;
@@ -85,11 +92,29 @@ export class UsersService {
     // Apenas Qualidata pode conceder flag isController
     const isController = currentUser.isMasterTenant ? (dto.isController ?? false) : false;
 
+    // Gerente com perfil restrito não cria alguém com acesso total.
+    assertCanGrant(currentUser, { userType: tipo, perfilId: dto.perfilId ?? null, isController });
+
+    // Usuário de outro cliente (Qualidata criando): grava no banco desse cliente.
+    if (tenantId !== tenantIdOf(currentUser)) {
+      return TenantContext.runInTenant(tenantId, () =>
+        this.saveNewUser(dto, tenantId, tipo, isController),
+      );
+    }
+    return this.saveNewUser(dto, tenantId, tipo, isController);
+  }
+
+  private async saveNewUser(
+    dto: CreateUserDto,
+    tenantId: string,
+    tipo: UserType,
+    isController: boolean,
+  ) {
     await this.assertProfileInTenant(dto.perfilId, tenantId);
     const existing = await this.userRepo.findOne({ where: { login: dto.login, tenantId } });
     if (existing) throw new ConflictException('Login já utilizado neste escritório');
 
-    const senhaHash = await bcrypt.hash(dto.senha, 10);
+    const senhaHash = await bcrypt.hash(dto.senha, 12);
     const { senha, targetTenantId, tipo: _tipo, isController: _ic, ...rest } = dto;
     const user = this.userRepo.create({
       ...rest,
@@ -107,24 +132,40 @@ export class UsersService {
   async updateUser(id: string, dto: UpdateUserDto, currentUser: JwtPayload) {
     const user = await this.findOneUser(id, currentUser);
     const { isController: _ic, senha, ...safeDto } = dto as any;
+    const resulting = {
+      userType: user.tipo,
+      isController: user.isController,
+      perfilId: 'perfilId' in safeDto && safeDto.perfilId !== undefined ? safeDto.perfilId : user.perfilId,
+    };
+    assertCanUpdateUser(currentUser, { id: user.id, userType: user.tipo, isController: user.isController, perfilId: user.perfilId }, { ...safeDto, senha }, resulting, user as unknown as Record<string, unknown>);
     await this.assertProfileInTenant(safeDto.perfilId, user.tenantId);
     Object.assign(user, stripProtectedFields(safeDto));
     if (dto.dataExpiracao) user.dataExpiracao = new Date(dto.dataExpiracao);
-    if (senha && senha.trim()) {
-      (user as any).senhaHash = await bcrypt.hash(senha.trim(), 10);
+    const novaSenha = typeof senha === 'string' && senha.trim() ? senha.trim() : null;
+    if (novaSenha) {
+      (user as any).senhaHash = await bcrypt.hash(novaSenha, 12);
+      // Senha definida pela gerência é provisória: a pessoa troca no próximo acesso.
+      user.trocarSenha = true;
     }
     const saved = await this.userRepo.save(user);
+    if (novaSenha || user.isActive === false) await this.revokeSessions(user.id);
     const { senhaHash: _hash, ...safeUser } = saved as any;
     return safeUser;
   }
 
   async removeUser(id: string, currentUser: JwtPayload) {
     const user = await this.findOneUser(id, currentUser);
+    if (user.id === currentUser.sub) throw new ForbiddenException('Não é possível excluir o próprio usuário');
+    assertCanManageTarget(currentUser, { id: user.id, userType: user.tipo, isController: user.isController, perfilId: user.perfilId });
     await this.userRepo.softDelete({ id: user.id, tenantId: user.tenantId });
+    await this.revokeSessions(user.id);
   }
 
   async updatePhoto(id: string, file: Express.Multer.File, currentUser: JwtPayload) {
     const user = await this.findOneUser(id, currentUser);
+    if (user.id !== currentUser.sub) {
+      assertCanManageTarget(currentUser, { id: user.id, userType: user.tipo, isController: user.isController, perfilId: user.perfilId });
+    }
     const photoUrl = `/uploads/fotos/${file.filename}`;
     await this.userRepo.update(user.id, { photoUrl });
     return { photoUrl };
@@ -132,13 +173,23 @@ export class UsersService {
 
   async resetPassword(id: string, newPassword: string, currentUser: JwtPayload) {
     const user = await this.findOneUser(id, currentUser);
-    const senhaHash = await bcrypt.hash(newPassword, 10);
+    if (user.id === currentUser.sub) {
+      throw new ForbiddenException('Para a própria senha use "Trocar senha"');
+    }
+    assertCanManageTarget(currentUser, { id: user.id, userType: user.tipo, isController: user.isController, perfilId: user.perfilId });
+    const senhaHash = await bcrypt.hash(newPassword, 12);
     await this.userRepo
       .createQueryBuilder()
       .update()
-      .set({ senhaHash } as any)
-      .where('id = :id', { id: user.id })
+      .set({ senhaHash, trocarSenha: true } as any)
+      .where('id = :id AND tenant_id = :tenantId', { id: user.id, tenantId: user.tenantId })
       .execute();
+    await this.revokeSessions(user.id);
+  }
+
+  /** Derruba as sessões abertas (renovações) do usuário. */
+  private async revokeSessions(userId: string) {
+    await this.dataSource.query('DELETE FROM refresh_tokens WHERE user_id = $1', [userId]);
   }
 
   // ---- PROFILES ----
@@ -147,30 +198,33 @@ export class UsersService {
   }
 
   async findOneProfile(id: number, currentUser: JwtPayload) {
-    const where: any = { id };
-    if (!currentUser.isMasterTenant) where.tenantId = tenantIdOf(currentUser);
+    const where: any = { id, tenantId: tenantIdOf(currentUser) };
     const profile = await this.profileRepo.findOne({ where, relations: ['permissions'] });
     if (!profile) throw new NotFoundException('Perfil não encontrado');
     return profile;
   }
 
   async createProfile(dto: CreateProfileDto, currentUser: JwtPayload) {
+    assertCanManageProfiles(currentUser);
     const profile = this.profileRepo.create({ ...stripProtectedFields(dto), tenantId: tenantIdOf(currentUser) });
     return this.profileRepo.save(profile);
   }
 
   async updateProfile(id: number, dto: CreateProfileDto, currentUser: JwtPayload) {
+    assertCanManageProfiles(currentUser);
     const profile = await this.findOneProfile(id, currentUser);
     Object.assign(profile, stripProtectedFields(dto));
     return this.profileRepo.save(profile);
   }
 
   async removeProfile(id: number, currentUser: JwtPayload) {
+    assertCanManageProfiles(currentUser);
     const profile = await this.findOneProfile(id, currentUser);
     await this.profileRepo.softDelete({ id: profile.id, tenantId: profile.tenantId });
   }
 
   async updatePermissions(profileId: number, dto: UpdatePermissionsDto, currentUser: JwtPayload) {
+    assertCanManageProfiles(currentUser);
     await this.findOneProfile(profileId, currentUser);
     const perms = dto.permissions.map((p) =>
       this.permissionRepo.create({ ...p, profileId }),

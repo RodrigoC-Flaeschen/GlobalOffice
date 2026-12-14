@@ -27,7 +27,7 @@ export class SmtpController {
 
   @Post('test')
   @ApiOperation({ summary: 'Enviar e-mail de teste SMTP' })
-  test(@Body() dto: SmtpTestDto) {
-    return this.service.test(dto);
+  test(@CurrentUser() user: JwtPayload, @Body() dto: SmtpTestDto) {
+    return this.service.test(user, dto);
   }
 }

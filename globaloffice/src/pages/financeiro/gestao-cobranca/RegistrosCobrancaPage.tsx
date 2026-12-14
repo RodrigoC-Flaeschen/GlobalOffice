@@ -914,7 +914,7 @@ export default function RegistrosCobrancaPage() {
               className={searchInputCls}
             />
             {buscaCliente && (
-              <button onClick={() => setBuscaCliente("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+              <button aria-label="Limpar" onClick={() => setBuscaCliente("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                 <X className="w-4 h-4" />
               </button>
             )}
@@ -1081,7 +1081,7 @@ export default function RegistrosCobrancaPage() {
                 className={searchInputCls}
               />
               {buscaCobranca && (
-                <button onClick={() => setBuscaCobranca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                <button aria-label="Limpar" onClick={() => setBuscaCobranca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                   <X className="w-4 h-4" />
                 </button>
               )}
@@ -1341,7 +1341,7 @@ export default function RegistrosCobrancaPage() {
                   className={searchInputCls}
                 />
                 {buscaTarefas && (
-                  <button onClick={() => setBuscaTarefas("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                  <button aria-label="Limpar" onClick={() => setBuscaTarefas("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                     <X className="w-4 h-4" />
                   </button>
                 )}
@@ -1435,7 +1435,7 @@ export default function RegistrosCobrancaPage() {
           <div className={modalBoxCls} style={{ width: "min(96vw, 900px)", maxWidth: "900px" }}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Distribuir Tarefas — {distribuirCliente.nome}</h2>
-              <button onClick={fecharDistribuirModal} className={iconBtnCls}>
+              <button aria-label="Fechar" onClick={fecharDistribuirModal} className={iconBtnCls}>
                 <X size={18} />
               </button>
             </div>
@@ -1523,7 +1523,7 @@ export default function RegistrosCobrancaPage() {
           <div className={modalBoxCls} style={{ width: "min(96vw, 640px)", maxWidth: "640px" }}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Nova Cobrança</h2>
-              <button onClick={fecharCobrancaModal} className={iconBtnCls}>
+              <button aria-label="Fechar" onClick={fecharCobrancaModal} className={iconBtnCls}>
                 <X size={18} />
               </button>
             </div>
@@ -1611,7 +1611,7 @@ export default function RegistrosCobrancaPage() {
           <div className={modalBoxCls} style={{ width: "min(96vw, 420px)", maxWidth: "420px" }}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Mudar Tipo de Cobrança — {tipoCobrancaModalCobranca.unidade}</h2>
-              <button onClick={() => setTipoCobrancaModalCobranca(null)} className={iconBtnCls}>
+              <button aria-label="Fechar" onClick={() => setTipoCobrancaModalCobranca(null)} className={iconBtnCls}>
                 <X size={18} />
               </button>
             </div>
@@ -1655,7 +1655,7 @@ export default function RegistrosCobrancaPage() {
           <div className={modalBoxCls} style={{ width: "min(96vw, 1000px)", maxWidth: "1000px" }}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Lista de Contatos - {contatosModal.unidadeNome}</h2>
-              <button onClick={closeContatosModal} className={iconBtnCls}>
+              <button aria-label="Fechar" onClick={closeContatosModal} className={iconBtnCls}>
                 <X size={18} />
               </button>
             </div>
@@ -1737,7 +1737,7 @@ export default function RegistrosCobrancaPage() {
           <div className={modalBoxCls} style={{ width: "min(96vw, 820px)", maxWidth: "820px" }}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editingContatoId == null ? "Novo Contato" : `Editando: ${contatoForm.nomeContato}`}</h2>
-              <button onClick={handleCancelEditContato} className={iconBtnCls}>
+              <button aria-label="Fechar" onClick={handleCancelEditContato} className={iconBtnCls}>
                 <X size={18} />
               </button>
             </div>

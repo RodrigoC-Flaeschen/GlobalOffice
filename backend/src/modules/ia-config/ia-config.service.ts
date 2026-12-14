@@ -5,6 +5,8 @@ import { IsString, IsOptional } from 'class-validator';
 import { IaConfigEntity } from './entities/ia-config.entity';
 import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
 import { tenantIdOf } from 'src/common/tenant';
+import { maskSecret, nextSecretValue } from 'src/common/security/secret-box';
+import { assertAdministrador } from '../auth/full-access';
 
 export class IaConfigDto {
   @IsString()
@@ -31,21 +33,28 @@ export class IaConfigService {
     return { tenantId: tenantIdOf(user), provider };
   }
 
+  /** Para a tela: a chave nunca volta inteira. */
   async findOne(user: JwtPayload, provider: string): Promise<IaConfigDto> {
+    const cfg = await this.loadConfig(user, provider);
+    return { email: cfg.email, token: maskSecret(cfg.token) };
+  }
+
+  private async loadConfig(user: JwtPayload, provider: string): Promise<IaConfigDto> {
     const record = await this.repo.findOne({ where: this.tenantWhere(user, provider) });
     return { email: record?.email ?? '', token: record?.token ?? '' };
   }
 
   async save(user: JwtPayload, provider: string, dto: IaConfigDto): Promise<IaConfigDto> {
+    assertAdministrador(user, 'a integração de IA');
     const tenantId = tenantIdOf(user);
     let record = await this.repo.findOne({ where: this.tenantWhere(user, provider) });
     if (!record) {
       record = this.repo.create({ tenantId, provider });
     }
     record.email = dto.email ?? '';
-    record.token = dto.token ?? '';
+    record.token = nextSecretValue(dto.token, record.token);
     await this.repo.save(record);
-    return { email: record.email, token: record.token };
+    return { email: record.email, token: maskSecret(record.token) };
   }
 
   async testChatgpt(token: string, mensagem: string): Promise<string> {
@@ -63,23 +72,23 @@ export class IaConfigService {
     });
     if (!resp.ok) {
       const err = await resp.text().catch(() => '');
-      throw new BadRequestException(`OpenAI retornou erro ${resp.status}: ${err || resp.statusText}`);
+      throw new BadRequestException(`OpenAI retornou erro ${resp.status}: ${(err || resp.statusText).slice(0, 300)}`);
     }
     const json = await resp.json();
     return json.choices?.[0]?.message?.content ?? 'Sem resposta.';
   }
 
   async testGemini(token: string, mensagem: string): Promise<string> {
-    const url = `${GEMINI_BASE_URL}?key=${token}`;
-    const resp = await fetch(url, {
+    // A chave vai no cabeçalho (na URL ela aparece em logs de proxies e servidores).
+    const resp = await fetch(GEMINI_BASE_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': token },
       body: JSON.stringify({ contents: [{ parts: [{ text: mensagem }] }] }),
       signal: AbortSignal.timeout(30000),
     });
     if (!resp.ok) {
       const err = await resp.text().catch(() => '');
-      throw new BadRequestException(`Gemini retornou erro ${resp.status}: ${err || resp.statusText}`);
+      throw new BadRequestException(`Gemini retornou erro ${resp.status}: ${(err || resp.statusText).slice(0, 300)}`);
     }
     const json = await resp.json();
     return json.candidates?.[0]?.content?.parts?.[0]?.text ?? 'Sem resposta.';
@@ -102,7 +111,7 @@ export class IaConfigService {
     });
     if (!resp.ok) {
       const err = await resp.text().catch(() => '');
-      throw new BadRequestException(`Claude retornou erro ${resp.status}: ${err || resp.statusText}`);
+      throw new BadRequestException(`Claude retornou erro ${resp.status}: ${(err || resp.statusText).slice(0, 300)}`);
     }
     const json = await resp.json();
     return json.content?.[0]?.text ?? 'Sem resposta.';
@@ -113,7 +122,7 @@ export class IaConfigService {
     provider: string,
     mensagem: string,
   ): Promise<{ resposta: string }> {
-    const cfg = await this.findOne(user, provider);
+    const cfg = await this.loadConfig(user, provider);
     if (!cfg.token) throw new BadRequestException('Token não informado. Salve a configuração antes de testar.');
 
     const corpo = mensagem?.trim() || 'Olá! Este é um teste de integração do Global Office.';

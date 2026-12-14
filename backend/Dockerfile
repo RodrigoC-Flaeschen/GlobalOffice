@@ -39,9 +39,13 @@ RUN apk add --no-cache dumb-init \
     && addgroup -S nodejs \
     && adduser -S nestjs -G nodejs
 
-COPY --chown=nestjs:nodejs package.json package-lock.json ./
-COPY --from=prod-deps --chown=nestjs:nodejs /app/node_modules ./node_modules
-COPY --from=builder --chown=nestjs:nodejs /app/dist ./dist
+# O código fica com dono root (só leitura para a aplicação): mesmo que alguém consiga
+# gravar um arquivo pela API, não consegue alterar o código que roda.
+COPY package.json package-lock.json ./
+COPY --from=prod-deps /app/node_modules ./node_modules
+COPY --from=builder /app/dist ./dist
+# Pastas onde a aplicação pode gravar: arquivos enviados e o segredo gerado no 1º uso.
+RUN mkdir -p /app/uploads /app/segredos && chown nestjs:nodejs /app/uploads /app/segredos
 
 USER nestjs
 

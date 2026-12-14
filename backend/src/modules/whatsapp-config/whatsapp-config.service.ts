@@ -6,6 +6,8 @@ import { WhatsappConfigEntity } from './entities/whatsapp-config.entity';
 import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
 import { WhatsappLogsService } from '../whatsapp-logs/whatsapp-logs.service';
 import { tenantIdOf } from 'src/common/tenant';
+import { maskSecret, nextSecretValue } from 'src/common/security/secret-box';
+import { assertAdministrador } from '../auth/full-access';
 
 const WHATICKET_ENDPOINT = 'https://api.siwhaticket.com.br/api/messages/send';
 
@@ -31,24 +33,33 @@ export class WhatsappConfigService {
     return { tenantId: tenantIdOf(user) };
   }
 
+  /** Para a tela: o token nunca volta inteiro. */
   async findOne(user: JwtPayload): Promise<WhatsappConfigDto> {
+    const cfg = await this.loadConfig(user);
+    return { telefone: cfg.telefone, token: maskSecret(cfg.token) };
+  }
+
+  /** Uso interno (envio de mensagens): token real. */
+  private async loadConfig(user: JwtPayload): Promise<WhatsappConfigDto> {
     const record = await this.repo.findOne({ where: this.tenantWhere(user) });
     return { telefone: record?.telefone ?? '', token: record?.token ?? '' };
   }
 
   async save(user: JwtPayload, dto: WhatsappConfigDto): Promise<WhatsappConfigDto> {
+    assertAdministrador(user, 'a integração do WhatsApp');
     const tenantId = tenantIdOf(user);
     let record = await this.repo.findOne({ where: this.tenantWhere(user) });
     if (!record) {
       record = this.repo.create({ tenantId });
     }
     record.telefone = dto.telefone ?? '';
-    record.token = dto.token ?? '';
+    record.token = nextSecretValue(dto.token, record.token);
     await this.repo.save(record);
-    return { telefone: record.telefone, token: record.token };
+    return { telefone: record.telefone, token: maskSecret(record.token) };
   }
 
   async clear(user: JwtPayload): Promise<WhatsappConfigDto> {
+    assertAdministrador(user, 'a integração do WhatsApp');
     const record = await this.repo.findOne({ where: this.tenantWhere(user) });
     if (record) {
       record.telefone = '';
@@ -63,7 +74,7 @@ export class WhatsappConfigService {
     destinatario?: string,
     mensagem?: string,
   ): Promise<{ success: boolean; message: string }> {
-    const cfg = await this.findOne(user);
+    const cfg = await this.loadConfig(user);
 
     if (!cfg.token) throw new BadRequestException('Token não informado. Salve a configuração antes de testar.');
 
@@ -106,7 +117,7 @@ export class WhatsappConfigService {
     arquivo: Express.Multer.File,
     mensagem?: string,
   ): Promise<{ success: boolean; message: string }> {
-    const cfg = await this.findOne(user);
+    const cfg = await this.loadConfig(user);
 
     if (!cfg.token) throw new BadRequestException('Token não informado.');
     if (!destinatario?.trim()) throw new BadRequestException('Informe o número do destinatário.');
@@ -169,7 +180,7 @@ export class WhatsappConfigService {
 
   /** Envia mensagem WhatsApp via Whaticket (uso interno por outros módulos). */
   async sendMessage(user: JwtPayload, to: string, body: string): Promise<void> {
-    const cfg = await this.findOne(user);
+    const cfg = await this.loadConfig(user);
     if (!cfg.token) return;
 
     await fetch(WHATICKET_ENDPOINT, {

@@ -6,7 +6,7 @@
  */
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { Pencil, Loader2, Search, X, Filter, Printer, Eraser } from "lucide-react";
+import { Pencil, Loader2, Search, Filter, Printer, Eraser } from "lucide-react";
 import { api } from "../../services/api";
 import { useToast } from "../../hooks/useToast";
 import { usePagination } from "../../hooks/usePagination";

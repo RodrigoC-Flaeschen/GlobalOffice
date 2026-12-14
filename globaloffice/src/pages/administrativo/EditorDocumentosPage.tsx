@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 // ImageIcon mantido para o botão de inserção de imagem no editor
 import { IdBadge } from "../../components/common/IdBadge";
+import { htmlSeguroTrecho } from "../../utils/htmlSeguro";
 
 interface Template {
   id: number;
@@ -194,7 +195,7 @@ export default function EditorDocumentosPage() {
     setConfiguracaoFolhaId(t.configuracaoFolhaId ? String(t.configuracaoFolhaId) : "");
     setModalOpen(true);
     setTimeout(() => {
-      if (editorRef.current) editorRef.current.innerHTML = t.conteudo;
+      if (editorRef.current) editorRef.current.innerHTML = htmlSeguroTrecho(t.conteudo);
     }, 50);
   };
 
@@ -204,7 +205,6 @@ export default function EditorDocumentosPage() {
     if (!editorRef.current) return;
     editorRef.current.focus();
     document.execCommand("insertText", false, variable);
-    setOpenDropdown(null);
   };
 
   const execFormat = (cmd: string) => {
@@ -277,7 +277,7 @@ export default function EditorDocumentosPage() {
           onChange={(e) => setSearch(e.target.value)}
         />
         {search && (
-          <button onClick={() => setSearch("")} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+          <button aria-label="Limpar" onClick={() => setSearch("")} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
             <X size={13} />
           </button>
         )}
@@ -335,7 +335,7 @@ export default function EditorDocumentosPage() {
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-[98vw] max-w-[1400px] shadow-xl flex flex-col max-h-[96vh]">
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editing ? "Editar Documento" : "Editor de Documentos"}</h2>
-              <button onClick={closeModal} className={iconBtnCls}><X size={18} /></button>
+              <button aria-label="Fechar" onClick={closeModal} className={iconBtnCls}><X size={18} /></button>
             </div>
 
             <div className="p-6 space-y-4 overflow-y-auto flex-1">

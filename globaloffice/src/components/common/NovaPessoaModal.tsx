@@ -266,7 +266,7 @@ export function NovaPessoaModal({ open, onClose, onSaved, pessoaId }: NovaPessoa
       <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-3xl shadow-xl">
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700">
           <h2 className="text-lg font-semibold text-gray-800 dark:text-white">{pessoaId ? "Dados do Cliente" : "Nova Pessoa"}</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"><X size={20} /></button>
+          <button aria-label="Fechar" onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"><X size={20} /></button>
         </div>
 
         {loadingData && (

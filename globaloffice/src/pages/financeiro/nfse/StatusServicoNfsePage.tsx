@@ -32,7 +32,7 @@ const emptyStatus = (): StatusServico => ({
 
 export default function StatusServicoNfsePage() {
   const { toast, showToast } = useToast();
-  const [status, setStatus] = useState<StatusServico>(emptyStatus());
+  const [status] = useState<StatusServico>(emptyStatus());
   const [consultando, setConsultando] = useState(false);
 
   const handleConsultarStatus = () => {

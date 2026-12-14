@@ -3,7 +3,7 @@
 #   1. Backend: build + testes unitários (bloqueia se falhar)
 #   2. Backend: testes de integração contra PostgreSQL real (isolamento por
 #      cliente, módulos contratados e RLS) (bloqueia se falhar)
-#   3. Frontend: build (bloqueia) + checagem de tipos e lint (só informativo,
+#   3. Frontend: build e checagem de tipos (bloqueiam) + lint (só informativo,
 #      até zerar os erros antigos)
 #   4. E2E: sobe o ambiente de homologação completo (docker compose) e roda os
 #      testes de navegador com Playwright (bloqueia se falhar)
@@ -93,7 +93,7 @@ jobs:
       - name: Migrations + usuário do RLS (sem dados de teste)
         run: SEED_HOMOLOGACAO=0 sh scripts/homologacao/preparar-banco.sh
       - name: Testes de integração
-        run: mkdir -p ../resultados && npx jest --config ./test/jest-e2e.json --runInBand --ci --json --outputFile=../resultados/backend-integracao.json test/tenant-isolation.e2e-spec.ts
+        run: mkdir -p ../resultados && npx jest --config ./test/jest-e2e.json --runInBand --ci --json --outputFile=../resultados/backend-integracao.json test/tenant-isolation.e2e-spec.ts test/banco-por-cliente.e2e-spec.ts test/seguranca-acesso.e2e-spec.ts
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -124,8 +124,7 @@ jobs:
       - run: npm run build:app
         env:
           VITE_API_URL: /api
-      - name: Checagem de tipos (informativo)
-        continue-on-error: true
+      - name: "Checagem de tipos (zerada: erro novo bloqueia)"
         run: npm run typecheck
       - name: Lint (informativo)
         continue-on-error: true
@@ -138,10 +137,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Sobe o ambiente (docker compose)
+        env:
+          # Os testes de navegador entram muitas vezes seguidas pelo mesmo endereço.
+          LOGIN_RATE_LIMIT: "1000"
         run: |
           docker compose up -d --build
           for i in $(seq 1 90); do
-            curl -sf http://localhost:8080/api/docs > /dev/null && curl -sf http://localhost:8080/ > /dev/null && exit 0
+            curl -sf http://localhost:8080/api/health > /dev/null && curl -sf http://localhost:8080/ > /dev/null && exit 0
             sleep 2
           done
           docker compose ps; docker compose logs --tail=100; exit 1

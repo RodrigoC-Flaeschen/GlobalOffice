@@ -21,7 +21,7 @@ export class LoginDto {
   @MaxLength(150)
   login: string;
 
-  @ApiProperty({ example: 'Master@2025', description: 'Senha do usuário' })
+  @ApiProperty({ description: 'Senha do usuário' })
   @IsString()
   @IsNotEmpty()
   password: string;

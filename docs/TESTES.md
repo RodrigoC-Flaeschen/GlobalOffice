@@ -16,8 +16,11 @@ faltam para a mudança e um veredito (✅ / ⚠️ / ❌). Para pedir que ele co
 
 ## Dados de teste
 
-`backend/scripts/homologacao/seed-homologacao.sql` (carregado pelo `docker compose`).
-Os testes E2E dependem deles: se mudar o seed, atualize `e2e/tests/dados-teste.ts`.
+A homologação nasce só com a Qualidata e o usuário master `homologacao`
+(`backend/scripts/homologacao/seed-homologacao.sql`). Os clientes de demonstração ficam em
+`e2e/tests/dados-teste.ts` e são criados pela API antes dos testes de navegador
+(`e2e/preparar-clientes.ts`): cada um ganha o próprio banco, como em produção. Para mudar um
+cliente de teste, mude só o `dados-teste.ts`.
 
 ## Rodar localmente
 

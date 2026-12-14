@@ -20,16 +20,13 @@ export interface User {
   photoUrl?: string | null;
   horarioAcesso?: HorarioAcesso | null;
   atalhos?: string[] | null;
+  /** Precisa trocar a senha antes de usar o sistema (primeiro acesso). */
+  trocarSenha?: boolean;
 }
 
-export interface AuthTokens {
-  accessToken: string;
-  refreshToken: string;
-}
-
+/** O token de renovação vem num cookie protegido, não no corpo. */
 export interface LoginResponse {
   accessToken: string;
-  refreshToken: string;
   user: User;
 }
 

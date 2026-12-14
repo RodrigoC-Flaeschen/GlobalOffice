@@ -42,7 +42,7 @@ export function FileDropZone({ file, onChange, maxSizeMB = 20, accept, className
         {file ? (
           <div className="flex items-center gap-2 max-w-full">
             <span className="text-sm text-brand-600 dark:text-brand-400 font-medium truncate">{file.name}</span>
-            <button
+            <button aria-label="Fechar"
               type="button"
               onClick={e => { e.stopPropagation(); onChange(null); if (inputRef.current) inputRef.current.value = ""; }}
               className="text-gray-400 hover:text-brand-600 shrink-0"

@@ -414,7 +414,7 @@ export default function MovimentacaoEstoquePage() {
           onChange={(e) => setSearch(e.target.value)}
         />
         {search && (
-          <button
+          <button aria-label="Limpar"
             className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
             onClick={() => setSearch("")}
           >
@@ -494,7 +494,7 @@ export default function MovimentacaoEstoquePage() {
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editingId != null ? "Editar Movimentação" : "Nova Movimentação"}</h2>
-              <button
+              <button aria-label="Fechar"
                 className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
                 onClick={closeModal}
               >

@@ -23,8 +23,10 @@ services:
       POSTGRES_DB: globaloffice
       POSTGRES_USER: globaloffice_owner
       POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:-owner-homologacao}
+    # Banco acessível só neste computador (127.0.0.1). Para liberar na rede, defina
+    # DB_BIND=0.0.0.0 no arquivo .env (não recomendado).
     ports:
-      - "${DB_PORT:-5433}:5432"
+      - "${DB_BIND:-127.0.0.1}:${DB_PORT:-5433}:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
@@ -45,6 +47,7 @@ services:
       POSTGRES_USER: globaloffice_owner
       POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:-owner-homologacao}
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:-app-homologacao}
+      PROVISIONER_DB_PASSWORD: ${PROVISIONER_DB_PASSWORD:-provisionador-homologacao}
       SEED_HOMOLOGACAO: "1"
     depends_on:
       db:
@@ -60,7 +63,29 @@ services:
       # A API conecta com o usuário restrito: o RLS do PostgreSQL fica ATIVO.
       POSTGRES_USER: globaloffice_app
       POSTGRES_PASSWORD: ${APP_DB_PASSWORD:-app-homologacao}
-      JWT_SECRET: ${JWT_SECRET:-homologacao-troque-este-segredo-com-32-caracteres}
+      # Um banco por cliente: usuário que só pode CRIAR bancos (não é dono do banco
+      # central), usado quando o perfil master cadastra um cliente novo.
+      # Ver backend/scripts/rls/create-provisioner-role.sql e docs/BANCO-POR-CLIENTE.md.
+      TENANT_DB_ADMIN_USER: globaloffice_provisionador
+      TENANT_DB_ADMIN_PASSWORD: ${PROVISIONER_DB_PASSWORD:-provisionador-homologacao}
+      # Cookie da sessão só por HTTPS em produção. Em homologação por http (fora de
+      # localhost) use COOKIE_SECURE=false.
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      # Segredo que assina o login. Se não for definido aqui (ou no arquivo .env), a API
+      # gera um aleatório no primeiro uso e guarda no volume "segredos". Nunca use um
+      # valor fixo escrito no código: quem souber o segredo entra como qualquer usuário.
+      JWT_SECRET: ${JWT_SECRET:-}
+      JWT_SECRET_FILE: /app/segredos/jwt-secret
+      # Chave que criptografa as senhas de SMTP e as chaves de IA/WhatsApp no banco.
+      # Gerada no primeiro uso e guardada no volume "segredos" (não apague esse volume).
+      DATA_SECRET_KEY: ${DATA_SECRET_KEY:-}
+      DATA_SECRET_FILE: /app/segredos/dados-key
+      # Documentação da API (/api/docs): ligada na homologação. Em produção use false.
+      ENABLE_SWAGGER: ${ENABLE_SWAGGER:-true}
+      # Outros endereços do sistema que podem chamar a API (separados por vírgula).
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      # Tentativas de login por minuto, por endereço (o CI aumenta para os testes).
+      LOGIN_RATE_LIMIT: ${LOGIN_RATE_LIMIT:-10}
       JWT_EXPIRATION: 8h
       NODE_ENV: production
       PORT: 3000
@@ -72,11 +97,12 @@ services:
       - "${API_PORT:-3000}:3000"
     volumes:
       - uploads:/app/uploads
+      - segredos:/app/segredos
     depends_on:
       migrate:
         condition: service_completed_successfully
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/docs > /dev/null || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health > /dev/null || exit 1"]
       interval: 5s
       timeout: 3s
       retries: 30
@@ -92,7 +118,7 @@ services:
         VITE_RECAPTCHA_DISABLED: ${RECAPTCHA_DISABLED:-false}
         VITE_RECAPTCHA_SITE_KEY: ${RECAPTCHA_SITE_KEY:-}
     ports:
-      - "${WEB_PORT:-8080}:80"
+      - "${WEB_PORT:-8080}:8080"
     depends_on:
       api:
         condition: service_healthy
@@ -101,3 +127,4 @@ services:
 volumes:
   db-data:
   uploads:
+  segredos:

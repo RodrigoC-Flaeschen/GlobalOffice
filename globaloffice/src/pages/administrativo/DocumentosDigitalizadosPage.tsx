@@ -4,8 +4,9 @@
  * Permite adicionar novos documentos vinculados a clientes (Pessoas).
  */
 
-import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { api } from "../../services/api";
+import { abrirArquivoDaApi } from "../../utils/arquivoProtegido";
 import { useToast } from "../../hooks/useToast";
 import { usePagination } from "../../hooks/usePagination";
 import { ConfirmDialog } from "../../components/common/ConfirmDialog";
@@ -100,7 +101,7 @@ export default function DocumentosDigitalizadosPage() {
   const [filtroOrigem, setFiltroOrigem] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [docForm, setDocForm] = useState<DocForm>(emptyDocForm);
-  const [isDragging, setIsDragging] = useState(false);
+  const [, setIsDragging] = useState(false);
   const [tiposDocumento, setTiposDocumento] = useState<TipoDocumento[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -304,7 +305,7 @@ export default function DocumentosDigitalizadosPage() {
               />
               {buscandoCliente && <Loader2 size={13} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 animate-spin" />}
               {clienteNome && !buscandoCliente && (
-                <button className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                <button aria-label="Limpar" className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                   onClick={() => { setClienteNome(""); setFiltroCliente(""); setSugestoes([]); }}>
                   <X size={13} />
                 </button>
@@ -345,7 +346,7 @@ export default function DocumentosDigitalizadosPage() {
           className="w-full pl-9 pr-8 py-2.5 text-sm border border-gray-200 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
         />
         {busca && (
-          <button onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+          <button aria-label="Limpar" onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
             <X size={13} />
           </button>
         )}
@@ -396,16 +397,16 @@ export default function DocumentosDigitalizadosPage() {
                       <td className={tdAcoesCls}>
                         <div className="flex items-center gap-1">
                           {downloadUrl ? (
-                            <a href={downloadUrl} target="_blank" rel="noreferrer" className={iconBtnCls} title="Visualizar documento">
+                            <button type="button" onClick={() => void abrirArquivoDaApi(`/v1/administrativo/documentos/digitalizados/${item.id}/arquivo`, item.arquivoNome, "abrir")} className={iconBtnCls} title="Visualizar documento">
                               <Eye size={14} />
-                            </a>
+                            </button>
                           ) : (
                             <span className="p-1.5 text-gray-300 cursor-not-allowed"><Eye size={14} /></span>
                           )}
                           {downloadUrl ? (
-                            <a href={downloadUrl} download={item.arquivoNome} className={iconBtnCls} title="Baixar documento">
+                            <button type="button" onClick={() => void abrirArquivoDaApi(`/v1/administrativo/documentos/digitalizados/${item.id}/arquivo`, item.arquivoNome, "baixar")} className={iconBtnCls} title="Baixar documento">
                               <Download size={14} />
-                            </a>
+                            </button>
                           ) : (
                             <span className="p-1.5 text-gray-300 cursor-not-allowed"><Download size={14} /></span>
                           )}
@@ -434,7 +435,7 @@ export default function DocumentosDigitalizadosPage() {
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Novo Documento</h2>
-              <button onClick={closeModal} className={iconBtnCls}><X size={18} /></button>
+              <button aria-label="Fechar" onClick={closeModal} className={iconBtnCls}><X size={18} /></button>
             </div>
             <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
 
@@ -458,7 +459,7 @@ export default function DocumentosDigitalizadosPage() {
                   />
                   {modalBuscando && <Loader2 size={13} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 animate-spin" />}
                   {modalClienteInput && !modalBuscando && (
-                    <button className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                    <button aria-label="Fechar" className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                       onClick={() => { setModalClienteInput(""); setDocForm(f => ({ ...f, pessoaId: null, pessoaNome: "" })); setModalSugestoes([]); }}>
                       <X size={13} />
                     </button>

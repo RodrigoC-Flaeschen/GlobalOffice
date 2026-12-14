@@ -12,13 +12,14 @@ import {
   Plus, Pencil, Trash2, Loader2, Users, X,
   FileText, Phone, BarChart2, Mail, Database,
   Settings, ClipboardList, Search, CheckCircle, AlertCircle, RefreshCw,
-  Download, Paperclip, Save, Printer, Eye, Eraser,
+  Download, Save, Printer, Eye, Eraser,
 } from "lucide-react";
 import { api } from '../../../services/api';
 import { useAuth } from '../../../hooks/useAuth';
 import { IdBadge } from '../../../components/common/IdBadge';
 import { DateInput } from '../../../components/ui/DateInput';
 import { FileDropZone } from '../../../components/ui/FileDropZone';
+import { htmlSeguro } from "../../../utils/htmlSeguro";
 
 interface Pessoa {
   id: number | string;
@@ -279,7 +280,6 @@ const CadastroPessoasPage: React.FC = () => {
   const [docSaving, setDocSaving] = useState(false);
   const [tiposDocumento, setTiposDocumento] = useState<{id: number; descricao: string}[]>([]);
   const [vendedores, setVendedores] = useState<{id: number; nome: string}[]>([]);
-  const [isDragging, setIsDragging] = useState(false);
   const [editingDoc, setEditingDoc] = useState<Documento | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -994,7 +994,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
     document.body.appendChild(iframe);
     const iDoc = iframe.contentWindow!.document;
     iDoc.open();
-    iDoc.write(html);
+    iDoc.write(htmlSeguro(html));
     iDoc.close();
     setTimeout(() => {
       iframe.contentWindow!.focus();
@@ -1146,7 +1146,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
           className="w-full pl-9 pr-8 py-2.5 text-sm border border-gray-200 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
         />
         {busca && (
-          <button onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+          <button aria-label="Limpar" onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
             <X size={13} />
           </button>
         )}
@@ -1229,7 +1229,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                 <FileText size={17} className="text-brand-500" />
                 Documentos — {documentosModal.pessoa.nome}
               </h2>
-              <button onClick={() => setDocumentosModal(null)} className="text-gray-400 hover:text-gray-600"><X size={18} /></button>
+              <button aria-label="Fechar" onClick={() => setDocumentosModal(null)} className="text-gray-400 hover:text-gray-600"><X size={18} /></button>
             </div>
 
             {/* Formulário de inclusão */}
@@ -1377,7 +1377,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                 <Phone size={17} className="text-brand-500" />
                 Contatos — {contatosModal.pessoa.nome}
               </h2>
-              <button onClick={() => { setContatosModal({open: false, pessoa: null}); setEditingContato(null); setContatoForm(defaultContatoForm); }} className="text-gray-400 hover:text-gray-600"><X size={18} /></button>
+              <button aria-label="Fechar" onClick={() => { setContatosModal({open: false, pessoa: null}); setEditingContato(null); setContatoForm(defaultContatoForm); }} className="text-gray-400 hover:text-gray-600"><X size={18} /></button>
             </div>
 
             {/* Formulário */}
@@ -1600,7 +1600,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
               <h2 className="text-base font-semibold text-gray-800 dark:text-white">
                 Grupos — {gruposModal.pessoa.nome}
               </h2>
-              <button onClick={() => setGruposModal(null)} className="text-gray-400 hover:text-gray-600"><X size={18} /></button>
+              <button aria-label="Fechar" onClick={() => setGruposModal(null)} className="text-gray-400 hover:text-gray-600"><X size={18} /></button>
             </div>
             {gruposModalLoading ? (
               <div className="flex justify-center py-6"><Loader2 className="animate-spin text-gray-400" size={28} /></div>
@@ -1650,7 +1650,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
               <h2 className="text-lg font-semibold text-gray-800 dark:text-white">
                 {editing ? "Editar Pessoa" : "Nova Pessoa"}
               </h2>
-              <button onClick={closeModal} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"><X size={20} /></button>
+              <button aria-label="Fechar" onClick={closeModal} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"><X size={20} /></button>
             </div>
 
             {/* Loading */}
@@ -2230,7 +2230,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                   {printModal.pessoa && <p className="text-xs text-gray-500">{printModal.pessoa.nome || printModal.pessoa.razaoSocial}</p>}
                 </div>
               </div>
-              <button onClick={() => setPrintModal({ open: false, loading: false, pessoa: null, contatos: [] })} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"><X size={20} /></button>
+              <button aria-label="Fechar" onClick={() => setPrintModal({ open: false, loading: false, pessoa: null, contatos: [] })} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"><X size={20} /></button>
             </div>
 
             {/* Conteúdo */}
@@ -2380,7 +2380,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                   {contratoModal.pessoa && <p className="text-xs text-gray-500">{contratoModal.pessoa.nome}</p>}
                 </div>
               </div>
-              <button onClick={() => setContratoModal(m => ({ ...m, open: false }))} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"><X size={20} /></button>
+              <button aria-label="Fechar" onClick={() => setContratoModal(m => ({ ...m, open: false }))} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"><X size={20} /></button>
             </div>
 
             {/* Conteúdo */}

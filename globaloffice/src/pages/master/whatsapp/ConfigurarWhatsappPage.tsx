@@ -253,7 +253,7 @@ const ConfigurarWhatsappPage: React.FC = () => {
                 <span className="text-xs text-brand-700 dark:text-brand-400 truncate flex-1">
                   {arquivo.name}
                 </span>
-                <button
+                <button aria-label="Remover"
                   onClick={handleRemoveFile}
                   className="text-brand-500 hover:text-brand-700 shrink-0"
                 >

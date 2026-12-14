@@ -8,7 +8,9 @@ import {
 } from '@nestjs/common';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
+import { ConfigService } from '@nestjs/config';
 import { stripTenantKeysDeep } from './common/tenant/tenant-scope';
+import { tenantContextMiddleware } from './common/tenant/tenant-context.middleware';
 
 export function configureApp(app: INestApplication): void {
   // O tenant vem sempre do token: qualquer tenantId/tenant_id enviado no corpo é descartado.
@@ -16,6 +18,14 @@ export function configureApp(app: INestApplication): void {
     stripTenantKeysDeep(req.body);
     next();
   });
+
+  // Abre o contexto do cliente antes dos guards: cada cliente tem o próprio banco e os
+  // guards já consultam o banco (perfis, permissões).
+  app.use(
+    tenantContextMiddleware(
+      app.get(ConfigService).getOrThrow<string>('JWT_SECRET'),
+    ),
+  );
 
   app.setGlobalPrefix('api');
   app.enableVersioning({ type: VersioningType.URI });

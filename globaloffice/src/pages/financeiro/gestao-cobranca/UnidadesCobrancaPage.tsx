@@ -539,7 +539,7 @@ export default function UnidadesCobrancaPage() {
           className={searchInputCls}
         />
         {search && (
-          <button
+          <button aria-label="Limpar"
             onClick={() => setSearch("")}
             className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
           >
@@ -829,7 +829,7 @@ export default function UnidadesCobrancaPage() {
           <div className={modalBoxCls} style={{ width: "min(96vw, 1000px)", maxWidth: "1000px" }}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Lista de Contatos - {contatosModal.unidade.identificacaoUnidade}</h2>
-              <button onClick={closeContatosModal} className={iconBtnCls}>
+              <button aria-label="Fechar" onClick={closeContatosModal} className={iconBtnCls}>
                 <X size={18} />
               </button>
             </div>
@@ -912,7 +912,7 @@ export default function UnidadesCobrancaPage() {
           <div className={modalBoxCls} style={{ width: "min(96vw, 820px)", maxWidth: "820px" }}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editingContatoId == null ? "Novo Contato" : `Editando: ${contatoForm.nomeContato}`}</h2>
-              <button onClick={handleCancelEditContato} className={iconBtnCls}>
+              <button aria-label="Fechar" onClick={handleCancelEditContato} className={iconBtnCls}>
                 <X size={18} />
               </button>
             </div>

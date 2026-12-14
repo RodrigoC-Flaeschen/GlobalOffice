@@ -10,9 +10,10 @@ import { Toast } from "../../components/common/Toast";
 import {
   inputCls, labelCls, selectCls,
   btnPrimaryCls, btnSecondaryCls, iconBtnCls,
-  modalOverlayCls, modalHeaderCls, modalTitleCls, modalFooterCls,
+  modalHeaderCls, modalTitleCls, modalFooterCls,
 } from "../../styles/form";
 import { X, Loader2, Printer, Save, Eraser } from "lucide-react";
+import { htmlSeguro } from "../../utils/htmlSeguro";
 
 interface FolhaConfig {
   marcaDagua?: string | null;
@@ -59,7 +60,7 @@ const emptyForm: FormState = {
   templateId: "",
 };
 
-function montarHtml(titulo: string, conteudo: string, campos: FormState, template?: Template, folha?: FolhaConfig | null): string {
+function montarHtml(_titulo: string, conteudo: string, campos: FormState, template?: Template, folha?: FolhaConfig | null): string {
   const cfg = folha ?? template;
   const marcaDagua = cfg?.marcaDagua ?? "";
   const marcaDaguaImg = cfg?.marcaDaguaImg ?? "";
@@ -417,7 +418,7 @@ export default function GeracaoImpressaoPage() {
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-[1400px] shadow-xl flex flex-col" style={{ height: "calc(100vh - 32px)" }}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Pré-visualização — {preview.titulo}</h2>
-              <button onClick={() => setPreview((p) => ({ ...p, open: false }))} className={iconBtnCls}>
+              <button aria-label="Fechar" onClick={() => setPreview((p) => ({ ...p, open: false }))} className={iconBtnCls}>
                 <X size={18} />
               </button>
             </div>
@@ -426,7 +427,7 @@ export default function GeracaoImpressaoPage() {
             <div className="flex-1 min-h-0 bg-gray-300 dark:bg-gray-900 p-6">
               <iframe
                 ref={iframeRef}
-                srcDoc={preview.html}
+                srcDoc={htmlSeguro(preview.html)}
                 title="Pré-visualização do documento"
                 className="bg-white w-full h-full block shadow-lg"
                 sandbox="allow-same-origin allow-modals"

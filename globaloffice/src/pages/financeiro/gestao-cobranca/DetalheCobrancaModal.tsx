@@ -730,7 +730,7 @@ export function DetalheCobrancaModal({
               Unidade de Cobrança: {cobranca.unidade ?? "—"} {cobranca.proprietario ?? ""}
             </span>
           </h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition">
+          <button aria-label="Fechar" onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition">
             <X size={18} />
           </button>
         </div>
@@ -848,7 +848,7 @@ export function DetalheCobrancaModal({
                   className={searchInputCls}
                 />
                 {buscaItens && (
-                  <button onClick={() => setBuscaItens("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                  <button aria-label="Limpar" onClick={() => setBuscaItens("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                     <X className="w-4 h-4" />
                   </button>
                 )}
@@ -1353,7 +1353,7 @@ export function DetalheCobrancaModal({
                   className={searchInputCls}
                 />
                 {buscaTarefas && (
-                  <button onClick={() => setBuscaTarefas("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                  <button aria-label="Limpar" onClick={() => setBuscaTarefas("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                     <X className="w-4 h-4" />
                   </button>
                 )}
@@ -1431,7 +1431,7 @@ export function DetalheCobrancaModal({
         <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-lg shadow-xl">
           <div className={modalHeaderCls}>
             <h2 className={modalTitleCls}>Resumo para Negociação</h2>
-            <button onClick={() => setNegociarModalOpen(false)} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition">
+            <button aria-label="Fechar" onClick={() => setNegociarModalOpen(false)} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition">
               <X size={18} />
             </button>
           </div>

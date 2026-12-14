@@ -19,6 +19,7 @@ import {
   fmtDate,
 } from "../../styles/form";
 import { Eye, Printer, Loader2, Search, X } from "lucide-react";
+import { htmlSeguroTrecho } from "../../utils/htmlSeguro";
 
 interface DocumentoRegistrado {
   id: number;
@@ -79,7 +80,7 @@ export default function DocumentosRegistradosPage() {
           className="w-full pl-9 pr-8 py-2.5 text-sm border border-gray-200 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
         />
         {search && (
-          <button onClick={() => setSearch("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+          <button aria-label="Limpar" onClick={() => setSearch("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
             <X size={13} />
           </button>
         )}
@@ -149,7 +150,7 @@ export default function DocumentosRegistradosPage() {
                 <button onClick={() => window.print()} className={btnSecondaryCls} title="Imprimir">
                   <Printer size={15} /> Imprimir
                 </button>
-                <button onClick={() => setViewing(null)} className={iconBtnCls}>
+                <button aria-label="Fechar" onClick={() => setViewing(null)} className={iconBtnCls}>
                   <X size={18} />
                 </button>
               </div>
@@ -160,7 +161,7 @@ export default function DocumentosRegistradosPage() {
               </div>
               <div
                 className="prose prose-sm max-w-none text-gray-700 dark:text-gray-300"
-                dangerouslySetInnerHTML={{ __html: viewing.conteudo }}
+                dangerouslySetInnerHTML={{ __html: htmlSeguroTrecho(viewing.conteudo) }}
               />
             </div>
           </div>

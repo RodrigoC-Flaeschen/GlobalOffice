@@ -1,12 +1,19 @@
 import { NestFactory } from '@nestjs/core';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
-import { ConfigService } from '@nestjs/config';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { join } from 'path';
 import { AppModule } from './app.module';
 import { configureApp } from './app.setup';
+import { ensureJwtSecret } from './common/security/jwt-secret';
+import { ensureDataSecretKey } from './common/security/secret-box';
+import helmet from 'helmet';
+import { allowedCorsOrigins } from './common/security/cors';
+
 
 async function bootstrap() {
+  // Segredo do login: recusa valores conhecidos e gera um próprio quando não informado.
+  ensureJwtSecret();
+  ensureDataSecretKey();
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     bodyParser: false,
   });
@@ -14,25 +21,45 @@ async function bootstrap() {
   const express = await import('express');
   app.use(express.json({ limit: '20mb' }));
   app.use(express.urlencoded({ extended: true, limit: '20mb' }));
-  app.useStaticAssets(join(process.cwd(), 'uploads'), { prefix: '/uploads' });
-  const configService = app.get(ConfigService);
+  // A API fica atrás do nginx (rede interna do Docker): o endereço real de quem acessa
+  // vem no X-Forwarded-For. Necessário para o limite de tentativas de login por endereço.
+  app.set('trust proxy', 'loopback, linklocal, uniquelocal');
+  // Cabeçalhos de segurança (nosniff, anti-clickjacking, HSTS etc.).
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: 'same-site' },
+      // A homologação roda em http: não forçar https nas chamadas da documentação.
+      contentSecurityPolicy: { directives: { upgradeInsecureRequests: null } },
+    }),
+  );
+  // Só as fotos (usuários e produtos) ficam públicas. Os nomes são aleatórios e o
+  // conteúdo é conferido no envio. Documentos e anexos saem apenas pelas rotas com
+  // login de cada módulo (que conferem o cliente).
+  app.useStaticAssets(join(process.cwd(), 'uploads', 'fotos'), {
+    prefix: '/uploads/fotos',
+    dotfiles: 'deny',
+    index: false,
+    setHeaders: (res, filePath) => {
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+      if (!/\.(png|jpe?g|gif|webp)$/i.test(filePath)) {
+        res.setHeader('Content-Type', 'application/octet-stream');
+        res.setHeader('Content-Disposition', 'attachment');
+      }
+    },
+  });
 
   // Prefixo /api, versionamento, validação, interceptors, filtros e o descarte de
   // tenantId vindo do corpo da requisição (ver app.setup.ts).
   configureApp(app);
 
-  // CORS — allow frontend origins (localhost dev + devmania.ai ingress)
-  const allowedOrigins = [
-    'http://localhost:5173',
-    'http://localhost:5174',
-    configService.get<string>('FRONTEND_URL'),
-  ].filter(Boolean) as string[];
+  // CORS: só endereços exatos (FRONTEND_URL e CORS_ORIGINS, separados por vírgula).
+  const allowedOrigins = allowedCorsOrigins(process.env);
 
   app.enableCors({
     origin: (origin, callback) => {
       if (!origin) return callback(null, true);
       if (allowedOrigins.includes(origin)) return callback(null, true);
-      if (/\.devmania\.ai$/.test(origin)) return callback(null, true);
       callback(new Error(`CORS: origin not allowed — ${origin}`));
     },
     credentials: true,
@@ -52,11 +79,17 @@ async function bootstrap() {
     .addTag('Menu', 'Menu dinâmico do usuário')
     .addTag('Hello World', 'Hello World CRUD example')
     .build();
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api/docs', app, document);
+  // Documentação da API: ligada fora de produção, ou com ENABLE_SWAGGER=true.
+  const swaggerOn =
+    process.env.ENABLE_SWAGGER === 'true' ||
+    (process.env.ENABLE_SWAGGER !== 'false' && process.env.NODE_ENV !== 'production');
+  if (swaggerOn) {
+    const document = SwaggerModule.createDocument(app, config);
+    SwaggerModule.setup('api/docs', app, document);
+  }
 
   await app.listen(process.env.PORT ?? 3000);
   console.log(`Application is running on: ${await app.getUrl()}`);
-  console.log(`Swagger documentation: ${await app.getUrl()}/api/docs`);
+  if (swaggerOn) console.log(`Swagger documentation: ${await app.getUrl()}/api/docs`);
 }
-bootstrap();
+void bootstrap();

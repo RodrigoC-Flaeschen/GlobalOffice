@@ -25,6 +25,7 @@ import {
 import { Eraser, FileText, Printer, Search, X } from "lucide-react";
 import { DateInput } from "../../components/ui/DateInput";
 import { useAuthContext } from "../../context/AuthContext";
+import { htmlSeguro } from "../../utils/htmlSeguro";
 
 interface BancoHoras {
   id: number;
@@ -266,17 +267,6 @@ td.num{text-align:right}
 .footer{margin-top:24px;font-size:10px;color:#bbb;text-align:right;border-top:1px solid #eee;padding-top:8px}
 @media print{body{padding:0}.group,.cliente-section{page-break-inside:avoid}}`;
 
-    const thBase = `<th>Data</th><th>Executor</th><th>Tarefa</th><th>Tempo</th><th>Cobrar</th>`;
-    const tdRow = (b: BancoHoras) => `<tr>
-      <td>${(b.inicio ?? b.data) ? fmtDate(b.inicio ?? b.data) : "—"}</td>
-      <td>${b.executor || "—"}</td><td>${b.tarefa || "—"}</td>
-      <td>${b.tempoTotal || "—"}</td><td style="text-align:center">${b.cobrar ? "Sim" : "Não"}</td>
-    </tr>`;
-    const totalRow = (itens: BancoHoras[]) => {
-      const total = fmtTempo(itens.reduce((acc, b) => acc + parseTempo(b.tempoTotal), 0));
-      return `<tr class="total-row"><td colspan="3" style="text-align:right">Total</td><td>${total}</td><td></td></tr>`;
-    };
-
     // ── Extrato do cliente: agrupado por cliente, com sub-resumo por advogado ─
     const fmtValor = (v: number) => v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const calcValor = (b: BancoHoras) => {
@@ -475,27 +465,6 @@ td.num{text-align:right}
     };
 
     // ── Relatório por clientes: agrupado por clienteNome ──────────────────────
-    const bodyPorCliente = () => {
-      const map = new Map<string, BancoHoras[]>();
-      [...filtered].sort((a, b) => (a.clienteNome || "").localeCompare(b.clienteNome || "", "pt-BR"))
-        .forEach(b => {
-          const k = b.clienteNome || "Sem cliente";
-          if (!map.has(k)) map.set(k, []);
-          map.get(k)!.push(b);
-        });
-      return Array.from(map.entries()).map(([nome, itens]) => {
-        const sorted = [...itens].sort((a, b) => ((a.inicio ?? a.data) || "").localeCompare((b.inicio ?? b.data) || ""));
-        return `<div class="group">
-          <div class="group-header">
-            <span class="group-title">${nome}</span>
-            <span class="group-meta">${sorted.length} registro${sorted.length !== 1 ? "s" : ""}</span>
-          </div>
-          <table><thead><tr>${thBase}</tr></thead><tbody>
-            ${sorted.map(tdRow).join("")}${totalRow(sorted)}
-          </tbody></table>
-        </div>`;
-      }).join("");
-    };
 
     // ── Relatório por grupo de clientes: busca grupo de cada cliente na API ────
     const bodyPorGrupo = async () => {
@@ -829,7 +798,7 @@ td.num{text-align:right}
           className="w-full pl-9 pr-8 py-2.5 text-sm border border-gray-200 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
         />
         {busca && (
-          <button
+          <button aria-label="Limpar"
             onClick={() => setBusca("")}
             className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
           >
@@ -893,14 +862,14 @@ td.num{text-align:right}
                   <p className="text-xs text-gray-500">{tipoRelatorio} · {filtered.length} registro(s)</p>
                 </div>
               </div>
-              <button onClick={() => setPreviewModal({ open: false, html: "" })} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+              <button aria-label="Fechar" onClick={() => setPreviewModal({ open: false, html: "" })} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
                 <X size={20} />
               </button>
             </div>
             <div className="flex-1 overflow-hidden bg-gray-100 dark:bg-gray-900">
               <iframe
                 ref={previewIframeRef}
-                srcDoc={previewModal.html}
+                srcDoc={htmlSeguro(previewModal.html)}
                 className="w-full h-full border-0"
                 title="Prévia do relatório"
               />

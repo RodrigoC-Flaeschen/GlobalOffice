@@ -615,7 +615,7 @@ export default function LancamentoRascunhosPage() {
           className={searchInputCls}
         />
         {busca && (
-          <button
+          <button aria-label="Limpar"
             onClick={() => setBusca("")}
             className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
           >
@@ -696,7 +696,7 @@ export default function LancamentoRascunhosPage() {
                 <h2 className="text-lg font-semibold text-gray-800 dark:text-white">Rascunho de Vendas</h2>
                 <p className="text-xs text-gray-500 dark:text-gray-400">Lançamentos</p>
               </div>
-              <button onClick={() => setModalOpen(false)} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition">
+              <button aria-label="Fechar" onClick={() => setModalOpen(false)} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition">
                 <X size={20} />
               </button>
             </div>
@@ -743,7 +743,7 @@ export default function LancamentoRascunhosPage() {
                         autoComplete="off"
                       />
                       {form.clienteNome && (
-                        <button
+                        <button aria-label="Fechar"
                           className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                           onClick={() => { set("clienteNome", ""); set("clienteId", null); }}
                         >
@@ -777,7 +777,7 @@ export default function LancamentoRascunhosPage() {
                         autoComplete="off"
                       />
                       {form.favorecidoNome && (
-                        <button
+                        <button aria-label="Fechar"
                           className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                           onClick={() => { set("favorecidoNome", ""); set("favorecidoId", null); }}
                         >

@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useMemo, useEffect, useCallback, useRef } from "react";
-import { Search, X, Plus, FileText, RefreshCw, ListChecks, Download, Copy, Eraser, Printer, UserPlus, Trash2, Loader2, Pencil, Ban, Check, Mail, MessageCircle, MessagesSquare, Receipt, FileCheck2 } from "lucide-react";
+import { Search, X, Plus, FileText, RefreshCw, ListChecks, Download, Copy, Eraser, Printer, Trash2, Loader2, Pencil, Ban, Check, Mail, MessageCircle, MessagesSquare, Receipt, FileCheck2 } from "lucide-react";
 import { api } from "../../../services/api";
 import {
   inputCls,
@@ -38,6 +38,7 @@ import { ConfirmDialog } from "../../../components/common/ConfirmDialog";
 import { Pagination } from "../../../components/common/Pagination";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { DateInput } from "../../../components/ui/DateInput";
+import { htmlSeguro } from "../../../utils/htmlSeguro";
 
 interface Boleto {
   id: string;
@@ -757,7 +758,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
           className={searchInputCls}
         />
         {busca && (
-          <button
+          <button aria-label="Limpar"
             onClick={() => setBusca("")}
             className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
           >
@@ -849,7 +850,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editingId ? "Editar Boleto" : "Novo Boleto"}</h2>
-              <button
+              <button aria-label="Fechar"
                 onClick={handleCancel}
                 className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition"
               >
@@ -1030,7 +1031,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
           <div className={`${modalBoxCls} !max-w-lg`}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Ações em Massa</h2>
-              <button onClick={() => setAcoesMassaOpen(false)} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition">
+              <button aria-label="Fechar" onClick={() => setAcoesMassaOpen(false)} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition">
                 <X size={18} />
               </button>
             </div>
@@ -1115,7 +1116,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
           <div className={`${modalBoxCls} !max-w-md`}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Download de Boletos</h2>
-              <button onClick={() => setDownloadOpen(false)} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition">
+              <button aria-label="Fechar" onClick={() => setDownloadOpen(false)} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition">
                 <X size={18} />
               </button>
             </div>
@@ -1154,7 +1155,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
           <div className={`${modalBoxCls} !max-w-md`}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Replicar Boletos</h2>
-              <button onClick={() => setReplicarOpen(false)} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition">
+              <button aria-label="Fechar" onClick={() => setReplicarOpen(false)} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition">
                 <X size={18} />
               </button>
             </div>
@@ -1257,7 +1258,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
           <div className={`${modalBoxCls} !max-w-lg`}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Instruções Padronizadas</h2>
-              <button onClick={() => setInstrucaoPickerOpen(false)} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition">
+              <button aria-label="Fechar" onClick={() => setInstrucaoPickerOpen(false)} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition">
                 <X size={18} />
               </button>
             </div>
@@ -1273,7 +1274,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                   className={`${searchInputCls}`}
                 />
                 {instrucaoBusca && (
-                  <button onClick={() => setInstrucaoBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                  <button aria-label="Limpar" onClick={() => setInstrucaoBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                     <X size={13} />
                   </button>
                 )}
@@ -1315,7 +1316,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                   <p className="text-xs text-gray-500">{relatorio} · {filtered.length} registro(s)</p>
                 </div>
               </div>
-              <button onClick={() => setPreviewModal({ open: false, html: "" })} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+              <button aria-label="Fechar" onClick={() => setPreviewModal({ open: false, html: "" })} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
                 <X size={20} />
               </button>
             </div>
@@ -1323,7 +1324,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
             <div className="flex-1 overflow-hidden bg-gray-100 dark:bg-gray-900">
               <iframe
                 ref={previewIframeRef}
-                srcDoc={previewModal.html}
+                srcDoc={htmlSeguro(previewModal.html)}
                 className="w-full h-full border-0"
                 title="Prévia do relatório"
               />

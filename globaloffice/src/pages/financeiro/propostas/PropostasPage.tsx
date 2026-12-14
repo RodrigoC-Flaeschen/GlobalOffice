@@ -30,6 +30,7 @@ import { useConfirmDialog } from "../../../hooks/useConfirmDialog";
 import { ConfirmDialog } from "../../../components/common/ConfirmDialog";
 import { DateInput } from "../../../components/ui/DateInput";
 import { IdBadge } from "../../../components/common/IdBadge";
+import { htmlSeguro } from "../../../utils/htmlSeguro";
 
 const fmtMoney = (v: number | null | undefined) =>
   v != null ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "—";
@@ -643,7 +644,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
           onChange={(e) => setSearch(e.target.value)}
         />
         {search && (
-          <button
+          <button aria-label="Limpar"
             className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
             onClick={() => setSearch("")}
           >
@@ -724,7 +725,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Numeração Atual</h2>
-              <button
+              <button aria-label="Fechar"
                 className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
                 onClick={() => setShowNumeracaoModal(false)}
               >
@@ -778,7 +779,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editingId ? "Editar Proposta" : "Nova Proposta"}</h2>
-              <button
+              <button aria-label="Fechar"
                 className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
                 onClick={() => setShowModal(false)}
               >
@@ -1153,7 +1154,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Marcar como Rejeitada</h2>
-              <button
+              <button aria-label="Fechar"
                 className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
                 onClick={() => setRejeitarModal(null)}
               >
@@ -1196,14 +1197,14 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                   <h2 className="text-base font-semibold text-gray-800 dark:text-white">Prévia da Proposta</h2>
                 </div>
               </div>
-              <button onClick={() => setPreviewModal({ open: false, html: "" })} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+              <button aria-label="Fechar" onClick={() => setPreviewModal({ open: false, html: "" })} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
                 <X size={20} />
               </button>
             </div>
             <div className="flex-1 overflow-hidden bg-gray-100 dark:bg-gray-900">
               <iframe
                 ref={previewIframeRef}
-                srcDoc={previewModal.html}
+                srcDoc={htmlSeguro(previewModal.html)}
                 className="w-full h-full border-0"
                 title="Prévia da proposta"
               />

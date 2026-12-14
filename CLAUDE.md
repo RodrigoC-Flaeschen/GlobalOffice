@@ -24,6 +24,12 @@ Cadastros/Tabelas comuns, WhatsApp, IA e robôs de captura.
    com `tenantIdOf(user)` (`backend/src/common/tenant`). Nunca aceitar `tenantId`/`id` vindos
    do corpo da requisição (`stripProtectedFields`). O RLS do PostgreSQL é a segunda camada,
    não a única.
+   **Cada cliente tem o próprio banco** (`go_<id>`, ver `docs/BANCO-POR-CLIENTE.md`): a conexão
+   vai sozinha para o banco do cliente da requisição. Dados centrais (clientes, módulos
+   contratados, `sistema_configs`, índices de correção, dados da Qualidata) são lidos com
+   `TenantContext.runCentral(...)`; a Qualidata agindo no banco de um cliente usa
+   `TenantContext.runInTenant(...)`. Toda migration roda também nos bancos dos clientes
+   (`node dist/scripts/bancos-clientes.js`).
 2. **Módulos contratados.** Todo controller declara `@RequireModule(...)` (ou é explicitamente
    comum a todos). O teste `module-coverage.spec.ts` falha se uma rota nascer sem proteção.
    O menu (`me/menu`) precisa refletir os mesmos módulos que a API libera.
@@ -52,10 +58,11 @@ cd globaloffice && npm ci && npm run build:app
 cd e2e && npm ci && npx playwright install chromium && npm test
 ```
 
-Logins de teste: `HOMOLOGACAO.md` (senha `Teste@123`).
+Logins de teste: `HOMOLOGACAO.md` (senha `Teste@123`). A homologação nasce só com a Qualidata;
+os clientes de demonstração são criados pela API em `e2e/preparar-clientes.ts`.
 
 ## Dívidas conhecidas (não piorar)
 
-- Frontend: ~41 erros de tipo (`npm run typecheck`) e lint com erros antigos — no CI são só
-  informativos. Não adicionar novos.
+- Frontend: erros de tipo zerados — `npm run typecheck` bloqueia no CI. Lint ainda tem erros
+  antigos (informativo). Não adicionar novos.
 - Backend: lint com muitos erros antigos (informativo no CI).

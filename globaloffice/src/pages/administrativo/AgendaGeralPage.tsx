@@ -371,7 +371,7 @@ const AgendaGeralPage: React.FC = () => {
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editing ? "Editar" : "Nova"} Agenda Geral</h2>
-              <button onClick={() => setModalOpen(false)} className={iconBtnCls}><X size={18} /></button>
+              <button aria-label="Fechar" onClick={() => setModalOpen(false)} className={iconBtnCls}><X size={18} /></button>
             </div>
             <div className="px-6 py-4 space-y-4">
               <div>

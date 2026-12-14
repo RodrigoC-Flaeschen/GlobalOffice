@@ -25,6 +25,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       perfilId: payload.perfilId ?? null,
       modules: payload.modules || [],
       isController: payload.isController || false,
+      trocarSenha: payload.trocarSenha === true,
     };
   }
 }

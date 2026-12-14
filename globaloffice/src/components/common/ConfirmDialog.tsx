@@ -44,7 +44,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
               {title}
             </h3>
           </div>
-          <button
+          <button aria-label="Fechar"
             onClick={onCancel}
             className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition"
           >
