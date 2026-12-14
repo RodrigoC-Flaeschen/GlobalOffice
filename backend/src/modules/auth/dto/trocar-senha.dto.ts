@@ -7,7 +7,7 @@ export class TrocarSenhaDto {
   @IsNotEmpty({ message: 'Informe a senha atual.' })
   senhaAtual: string;
 
-  @ApiProperty({ example: 'NovaSenha2026', description: 'Nova senha (8+ caracteres, letras e números)' })
+  @ApiProperty({ example: 'NovaSenha2026', description: 'Nova senha (qualquer senha, só não pode ficar vazia)' })
   @IsString({ message: 'Informe a nova senha.' })
   @IsNotEmpty({ message: 'Informe a nova senha.' })
   novaSenha: string;

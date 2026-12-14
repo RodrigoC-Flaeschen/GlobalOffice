@@ -10,12 +10,10 @@ import { Eye, EyeOff } from "lucide-react";
 import { useAuth } from "../../hooks/useAuth";
 import { getErrorMessage } from "../../services/api";
 
-const REGRA = "Pelo menos 8 caracteres, com letras e números.";
+const REGRA = "Escolha a senha que quiser, só não pode ser a senha inicial.";
 
 function problemaNaSenha(senha: string): string | null {
-  if (senha.length < 8 || !/[A-Za-z]/.test(senha) || !/\d/.test(senha)) {
-    return "A senha precisa ter pelo menos 8 caracteres, com letras e números.";
-  }
+  if (senha.length === 0) return "Informe a nova senha.";
   if (senha === "123456") return "Escolha uma senha diferente da senha inicial.";
   return null;
 }

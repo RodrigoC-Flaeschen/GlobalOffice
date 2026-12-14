@@ -8,14 +8,17 @@ export const SENHA_INICIAL = '123456';
  * trocar, e nenhuma delas pode ser escolhida como senha nova.
  */
 export const SENHAS_CONHECIDAS = [SENHA_INICIAL, 'Master@2025'];
-export const SENHA_MIN = 8;
-export const SENHA_REGRA_MSG =
-  'A senha precisa ter pelo menos 8 caracteres, com letras e números.';
+export const SENHA_REGRA_MSG = 'Informe a nova senha.';
 
-/** Devolve a mensagem do problema, ou null se a senha serve. */
+/**
+ * Devolve a mensagem do problema, ou null se a senha serve.
+ * Não há exigência de tamanho nem de letras/números: o usuário escolhe a senha que
+ * quiser. Só não pode ficar vazia nem repetir uma das senhas iniciais (senão o
+ * sistema pediria a troca de novo no próximo login).
+ */
 export function problemaNaSenha(senha: string | null | undefined): string | null {
   const s = senha ?? '';
-  if (s.length < SENHA_MIN || !/[A-Za-z]/.test(s) || !/\d/.test(s)) return SENHA_REGRA_MSG;
+  if (s.length === 0) return SENHA_REGRA_MSG;
   if (SENHAS_CONHECIDAS.includes(s)) return 'Escolha uma senha diferente da senha inicial.';
   return null;
 }

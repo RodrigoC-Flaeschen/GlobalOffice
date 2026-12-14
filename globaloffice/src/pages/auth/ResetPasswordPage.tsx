@@ -26,8 +26,8 @@ export const ResetPasswordPage: React.FC = () => {
     e.preventDefault();
     setError("");
 
-    if (newPassword.length < 8) {
-      setError("A senha deve ter pelo menos 8 caracteres.");
+    if (newPassword.length === 0) {
+      setError("Informe a nova senha.");
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -74,7 +74,7 @@ export const ResetPasswordPage: React.FC = () => {
         <div className="bg-white rounded-2xl shadow-2xl p-8">
           <h2 className="text-xl font-bold text-gray-800 text-center mb-1">Redefinir Senha</h2>
           <p className="text-gray-500 text-center text-sm mb-6">
-            Crie uma nova senha para sua conta. Mínimo de 8 caracteres.
+            Crie uma nova senha para sua conta.
           </p>
 
           {!token && (
@@ -98,9 +98,8 @@ export const ResetPasswordPage: React.FC = () => {
                   type={showNew ? "text" : "password"}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Mínimo 8 caracteres"
+                  placeholder="Nova senha"
                   required
-                  minLength={8}
                   disabled={isLoading || !token}
                   className="w-full px-4 py-3 pr-12 rounded-xl border text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 transition"
                   style={{ borderColor: "#D1D5DB", "--tw-ring-color": "#1D4ED8" } as React.CSSProperties}
