@@ -6,7 +6,9 @@
  *   - a tecla Esc fecha a janela (chama `aoFechar`);
  *   - o Tab fica dentro da janela enquanto ela está aberta;
  *   - ao abrir, o cursor vai para o primeiro campo; ao fechar, volta para onde estava;
- *   - leitores de tela anunciam "janela" com o título (primeiro h2/h3 de dentro).
+ *   - leitores de tela anunciam "janela" com o título (primeiro h2/h3 de dentro);
+ *   - a camada é automática: uma janela aberta por cima de outra fica sempre na frente
+ *     (escala --z-index-janela em index.css), sem z-index escrito à mão.
  *
  * Uso:
  *   {aberto && (
@@ -15,7 +17,7 @@
  *     </Janela>
  *   )}
  */
-import React, { useEffect, useId, useRef } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { modalOverlayCls } from "../../styles/form";
 
 const FOCAVEIS =
@@ -39,8 +41,13 @@ export interface JanelaProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 
   children: React.ReactNode;
 }
 
-export function Janela({ aoFechar, rotulo, className, children, ...resto }: JanelaProps) {
+/** Camada da primeira janela; cada janela aberta por cima soma 10. */
+const CAMADA_JANELA = 100;
+
+export function Janela({ aoFechar, rotulo, className, children, style, ...resto }: JanelaProps) {
   const ref = useRef<HTMLDivElement>(null);
+  // Quantas janelas já estavam abertas quando esta abriu: ela fica na frente de todas.
+  const [nivel] = useState(() => pilha.length);
   const idTitulo = useId();
   const aoFecharRef = useRef(aoFechar);
   aoFecharRef.current = aoFechar;
@@ -109,6 +116,7 @@ export function Janela({ aoFechar, rotulo, className, children, ...resto }: Jane
       aria-label={rotulo}
       tabIndex={-1}
       className={className ?? modalOverlayCls}
+      style={{ ...style, zIndex: CAMADA_JANELA + nivel * 10 }}
       {...resto}
     >
       {children}

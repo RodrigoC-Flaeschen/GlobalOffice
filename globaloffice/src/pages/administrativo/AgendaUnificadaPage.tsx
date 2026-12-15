@@ -330,7 +330,7 @@ const AtendimentoModal: React.FC<{
     ) : null;
 
   return (
-    <Janela aoFechar={onClose} className={modalOverlayCls} style={{ zIndex: 99999 }}>
+    <Janela aoFechar={onClose} className={modalOverlayCls}>
       <div className={modalBoxCls} style={{ maxWidth: 560 }}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>Detalhes do Atendimento</h2>
@@ -425,7 +425,7 @@ const NovoAtendimentoModal: React.FC<{
   }, [atividades, form.executor, form.data]);
 
   return (
-    <Janela aoFechar={onClose} className={modalOverlayCls} style={{ zIndex: 99999 }}>
+    <Janela aoFechar={onClose} className={modalOverlayCls}>
       <div className={modalBoxCls} style={{ maxWidth: 920 }}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>{editing ? "Editar Atendimento" : "Novo Atendimento"}</h2>
@@ -447,7 +447,7 @@ const NovoAtendimentoModal: React.FC<{
                 autoComplete="off"
               />
               {clienteSugOpen && clienteSug.length > 0 && (
-                <ul className="absolute z-[100001] left-0 right-0 top-full mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg max-h-48 overflow-y-auto text-sm">
+                <ul className="absolute z-suspenso left-0 right-0 top-full mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg max-h-48 overflow-y-auto text-sm">
                   {clienteSug.map(s => (
                     <li key={s} className="px-3 py-2 hover:bg-brand-50 dark:hover:bg-brand-900/20 cursor-pointer text-gray-800 dark:text-gray-200" onMouseDown={() => onClienteSelect(s)}>{s}</li>
                   ))}
@@ -646,7 +646,7 @@ const NovoAtendimentoModal: React.FC<{
 
       {/* Mini-modal: Datas adicionais */}
       {datasOpen && (
-        <Janela aoFechar={() => setDatasOpen(false)} className={modalOverlayCls} style={{ zIndex: 100000 }} onClick={e => { if (e.target === e.currentTarget) setDatasOpen(false); }}>
+        <Janela aoFechar={() => setDatasOpen(false)} className={modalOverlayCls} onClick={e => { if (e.target === e.currentTarget) setDatasOpen(false); }}>
           <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-sm mx-4 overflow-hidden">
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Datas adicionais</h2>
@@ -710,7 +710,7 @@ const DetalheGenericoModal: React.FC<{
     ) : null;
 
   return (
-    <Janela aoFechar={onClose} className={modalOverlayCls} style={{ zIndex: 99999 }}>
+    <Janela aoFechar={onClose} className={modalOverlayCls}>
       <div className={modalBoxCls} style={{ maxWidth: 520 }}>
         <div className={modalHeaderCls}>
           <div className="flex items-center gap-2">
@@ -772,7 +772,7 @@ const CompromissoModal: React.FC<{
     setForm(p => ({ ...p, [k]: v }));
 
   return (
-    <Janela aoFechar={onClose} className={modalOverlayCls} style={{ zIndex: 99999 }}>
+    <Janela aoFechar={onClose} className={modalOverlayCls}>
       <div className={modalBoxCls} style={{ maxWidth: 600 }}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>{editing ? "Editar Compromisso" : "Novo Compromisso"}</h2>

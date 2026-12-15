@@ -1199,7 +1199,7 @@ export const UsuariosPage: React.FC = () => {
 
       {/* Modal — Definir Módulos com Acesso */}
       {modulosModalUser && (
-        <Janela aoFechar={() => setModulosModalUser(null)} className="fixed inset-0 bg-black/50 z-[999999] flex items-center justify-center px-4">
+        <Janela aoFechar={() => setModulosModalUser(null)} className="fixed inset-0 bg-black/50 z-janela flex items-center justify-center px-4">
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-2xl shadow-xl flex flex-col max-h-[85vh]">
             <div className="flex items-center justify-between p-5 border-b border-gray-100 dark:border-gray-700 shrink-0">
               <div>
@@ -1292,7 +1292,7 @@ export const UsuariosPage: React.FC = () => {
 
       {/* Modal — Integração com Google Calendar */}
       {calendarModalUser && (
-        <Janela aoFechar={() => setCalendarModalUser(null)} className="fixed inset-0 bg-black/50 z-[999999] flex items-center justify-center px-4">
+        <Janela aoFechar={() => setCalendarModalUser(null)} className="fixed inset-0 bg-black/50 z-janela flex items-center justify-center px-4">
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-md shadow-xl flex flex-col max-h-[85vh]">
             <div className="flex items-center justify-between p-5 border-b border-gray-100 dark:border-gray-700 shrink-0">
               <div>
@@ -1332,7 +1332,7 @@ export const UsuariosPage: React.FC = () => {
 
       {/* Modal — Atalhos na Tela Principal */}
       {atalhoModalUser && (
-        <Janela aoFechar={() => setAtalhoModalUser(null)} className="fixed inset-0 bg-black/50 z-[999999] flex items-start justify-center pt-6 px-4 pb-4 overflow-y-auto">
+        <Janela aoFechar={() => setAtalhoModalUser(null)} className="fixed inset-0 bg-black/50 z-janela flex items-start justify-center pt-6 px-4 pb-4 overflow-y-auto">
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-2xl shadow-xl flex flex-col max-h-[85vh]">
             <div className="flex items-center justify-between p-5 border-b border-gray-100 dark:border-gray-700 shrink-0">
               <div>
@@ -1430,7 +1430,7 @@ export const UsuariosPage: React.FC = () => {
 
       {/* Modal */}
       {(modalMode === "create" || modalMode === "edit") && (
-        <Janela aoFechar={closeModal} className="fixed inset-0 bg-black/50 z-[999999] flex items-start justify-center pt-8 px-4 pb-4 overflow-y-auto">
+        <Janela aoFechar={closeModal} className="fixed inset-0 bg-black/50 z-janela flex items-start justify-center pt-8 px-4 pb-4 overflow-y-auto">
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-4xl shadow-xl max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between p-6 border-b border-gray-100 dark:border-gray-700 sticky top-0 bg-white dark:bg-gray-800 z-10">
               <h2 className="text-lg font-semibold text-gray-800 dark:text-white">

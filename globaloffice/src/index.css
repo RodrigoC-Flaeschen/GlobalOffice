@@ -166,13 +166,15 @@ layer(base);
   --drop-shadow-4xl: 0 35px 35px rgba(0, 0, 0, 0.25),
     0 45px 65px rgba(0, 0, 0, 0.15);
 
+  /* Camadas (z-index): uma escala só, do fundo para a frente. Use as classes z-<nome>. */
   --z-index-1: 1;
   --z-index-9: 9;
-  --z-index-99: 99;
-  --z-index-999: 999;
-  --z-index-9999: 9999;
-  --z-index-99999: 99999;
-  --z-index-999999: 999999;
+  --z-index-suspenso: 30; /* listas que abrem sob um campo (autocompletar, sugestões) */
+  --z-index-fundo-menu: 40; /* fundo escuro atrás do menu no celular */
+  --z-index-menu: 50; /* menu lateral */
+  --z-index-topo: 60; /* cabeçalho */
+  --z-index-janela: 100; /* janelas; cada janela aberta por cima de outra sobe +10 sozinha (componente Janela) */
+  --z-index-aviso: 1000; /* avisos rápidos (Toast) e "Pular para o conteúdo": sempre na frente */
 }
 
 /*

@@ -132,7 +132,7 @@ const SmtpPage: React.FC = () => {
 
       {/* Modal de teste */}
       {showTestModal && (
-        <div className="fixed inset-0 z-[99999] flex items-center justify-center">
+        <div className="fixed inset-0 z-janela flex items-center justify-center">
           <div
             className="absolute inset-0 bg-black/40 backdrop-blur-sm"
             onClick={() => !testing && setShowTestModal(false)}

@@ -45,7 +45,7 @@ export const iconBtnDangerCls = iconBtnCls;
 // ─── Modais ───────────────────────────────────────────────────────────────────
 
 export const modalOverlayCls =
-  "fixed inset-0 bg-black/50 z-[999999] flex items-start justify-center pt-8 px-4 pb-4 overflow-y-auto";
+  "fixed inset-0 bg-black/50 z-janela flex items-start justify-center pt-8 px-4 pb-4 overflow-y-auto";
 export const modalBoxCls =
   "bg-white dark:bg-gray-800 rounded-2xl w-full max-w-3xl shadow-xl";
 

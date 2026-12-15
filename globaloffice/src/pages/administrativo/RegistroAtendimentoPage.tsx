@@ -1880,7 +1880,7 @@ export default function RegistroAtendimentoPage() {
 
       {/* Modal Grupos do Cliente */}
       {gruposModal.open && (
-        <Janela aoFechar={() => setGruposModal({ open: false, pessoa: null, grupos: [] })} className="fixed inset-0 bg-black/50 z-[999] flex items-center justify-center px-4">
+        <Janela aoFechar={() => setGruposModal({ open: false, pessoa: null, grupos: [] })} className="fixed inset-0 bg-black/50 z-janela flex items-center justify-center px-4">
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md p-6 flex flex-col gap-4">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold text-gray-800 dark:text-white">

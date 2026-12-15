@@ -164,13 +164,13 @@ const AppSidebar: React.FC = () => {
       {/* Overlay for mobile */}
       {isMobileOpen && (
         <div
-          className="fixed inset-0 bg-black/50 z-40 xl:hidden"
+          className="fixed inset-0 bg-black/50 z-fundo-menu xl:hidden"
           onClick={toggleMobileSidebar}
         />
       )}
 
       <aside
-        className={`fixed top-0 left-0 h-screen z-50 flex flex-col bg-menu transition-all duration-300
+        className={`fixed top-0 left-0 h-screen z-menu flex flex-col bg-menu transition-all duration-300
           ${isExpanded || isHovered ? "w-[270px]" : "w-[64px]"}
           ${isMobileOpen ? "translate-x-0" : "-translate-x-full xl:translate-x-0"}
         `}

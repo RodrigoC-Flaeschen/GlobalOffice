@@ -415,7 +415,7 @@ export default function GeracaoImpressaoPage() {
 
       {/* Modal de pré-visualização — mesma estrutura do Editor de Documentos */}
       {preview.open && (
-        <Janela aoFechar={() => setPreview((p) => ({ ...p, open: false }))} className="fixed inset-0 z-[999999] flex items-stretch justify-center bg-black/50 p-4">
+        <Janela aoFechar={() => setPreview((p) => ({ ...p, open: false }))} className="fixed inset-0 z-janela flex items-stretch justify-center bg-black/50 p-4">
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-[1400px] shadow-xl flex flex-col" style={{ height: "calc(100vh - 32px)" }}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Pré-visualização — {preview.titulo}</h2>
