@@ -48,3 +48,16 @@ test.describe('Clareza e navegação', () => {
     await expect(rotulo).toHaveCSS('font-size', '12px');
   });
 });
+
+test.describe('Busca rápida respeita os módulos contratados', () => {
+  test('cliente sem Financeiro não encontra telas do Financeiro', async ({ page }) => {
+    await loginPelaTela(page, 'juridico');
+    await expect(page).toHaveURL(/\/dashboard/);
+    await expect(page.locator('header').getByText(CLIENTES.juridico.nome, { exact: true })).toBeVisible();
+
+    const busca = page.getByRole('combobox', { name: 'Buscar telas e clientes' });
+    await busca.fill('Consulta Receitas');
+    await expect(page.getByText('Nada encontrado para “Consulta Receitas”.')).toBeVisible();
+    await expect(page.getByRole('option')).toHaveCount(0);
+  });
+});
