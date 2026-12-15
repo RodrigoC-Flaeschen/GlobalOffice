@@ -339,6 +339,27 @@ d('Um banco de dados para cada cliente (e2e)', () => {
       .expect(401);
   });
 
+  it('cliente sem banco próprio é recusado no login (nunca usa o banco central)', async () => {
+    const doc = randomDoc();
+    const semBanco = (
+      await central.query(
+        `INSERT INTO tenants (nome, cnpj, status) VALUES ('E2E Sem Banco', $1, 'ativo') RETURNING id`,
+        [doc],
+      )
+    ).rows[0].id as string;
+    try {
+      const res = await api()
+        .post('/api/v1/auth/login')
+        .send({ cnpj: doc, login: 'gerente', password: SENHA })
+        .expect(503);
+      expect(JSON.stringify(res.body)).toContain(
+        'O banco de dados deste cliente ainda não foi criado',
+      );
+    } finally {
+      await central.query(`DELETE FROM tenants WHERE id = $1`, [semBanco]);
+    }
+  });
+
   it('a Qualidata entra e renova a sessão usando o banco central', async () => {
     const master = (
       await central.query(
