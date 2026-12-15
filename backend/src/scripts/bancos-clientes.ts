@@ -4,11 +4,8 @@
  *
  *   npm run build && node dist/scripts/bancos-clientes.js [--somente-atualizar]
  *
- * 1. Clientes que ainda estão no banco central ganham o próprio banco: a estrutura é
- *    criada, os dados do cliente são copiados e conferidos, e só então o sistema passa a
- *    usar o banco novo. Depois a cópia dos dados que ficou no banco central é apagada
- *    (o atualizar.bat da homologação faz backup de todos os bancos antes).
- *    (--somente-atualizar pula este passo.)
+ * 1. Cliente sem banco próprio (cadastro que falhou ao criar o banco) ganha um banco
+ *    novo, vazio. (--somente-atualizar pula este passo.)
  * 2. Aplica as migrations novas no banco de cada cliente.
  *    Bancos com o nome antigo (go_<uuid>) são renomeados para GlobalOffice_<número>.
  * 3. Copia os catálogos globais (feriados, tabelas fiscais) para todos os clientes.
@@ -59,11 +56,9 @@ async function main() {
           console.log(`>> ${t.nome}: renomeando ${t.dbName}`);
           t.dbName = await provisioner.renameLegacy(t.id, t.dbName);
         }
-        // Cópia antiga dos dados do cliente que ficou no banco central (conferida antes).
-        await provisioner.limparCopiaNoCentral(t.id, t.dbName);
       } else if (!somenteAtualizar) {
-        console.log(`>> ${t.nome}: criando o banco próprio e copiando os dados`);
-        t.dbName = await provisioner.migrateExisting(t.id);
+        console.log(`>> ${t.nome}: criando o banco próprio`);
+        t.dbName = await provisioner.provisionNew(t.id);
       } else {
         // Sem banco próprio a API recusa o acesso do cliente: avisa e conta como falha.
         falhas++;

@@ -1,10 +1,9 @@
 /*
  * Apoio aos testes de integração: cada cliente tem o próprio banco.
  *
- * Os testes cadastram o cliente no banco central (como um cliente antigo) e chamam
- * `criarBancosDosClientes`, que faz o mesmo caminho do comando
- * dist/scripts/bancos-clientes.js: cria o banco GlobalOffice_<número> e copia os dados.
- * Depois disso, os dados do cliente devem ser lidos e alterados no banco dele.
+ * Os testes cadastram o cliente e os módulos no banco central e chamam
+ * `criarBancosDosClientes`, que faz o mesmo caminho do cadastro pela API: cria o banco
+ * GlobalOffice_<número> vazio. Usuários e dados do cliente são gravados no banco dele.
  */
 import { Client } from 'pg';
 import { join } from 'path';
@@ -30,7 +29,7 @@ export async function criarBancosDosClientes(
   });
   const conexoes: Record<string, Client> = {};
   for (const id of tenantIds) {
-    const db = await provisioner.migrateExisting(id);
+    const db = await provisioner.provisionNew(id);
     const c = new Client({ ...credenciais(), database: db });
     await c.connect();
     conexoes[id] = c;
@@ -38,15 +37,26 @@ export async function criarBancosDosClientes(
   return conexoes;
 }
 
-/** Fecha as conexões e apaga os bancos dos clientes criados pelo teste. */
+/**
+ * Fecha as conexões, apaga os bancos dos clientes criados pelo teste e tira os clientes
+ * do cadastro central.
+ */
 export async function apagarBancosDosClientes(
   central: Client,
   conexoes: Record<string, Client>,
+  tenantIds: string[] = Object.keys(conexoes),
 ): Promise<void> {
-  for (const [id, c] of Object.entries(conexoes)) {
-    await c.end().catch(() => undefined);
-    const r = await central.query(`SELECT db_name FROM tenants WHERE id = $1`, [id]);
-    const db = r.rows[0]?.db_name as string | undefined;
-    if (db) await central.query(`DROP DATABASE IF EXISTS "${db}" WITH (FORCE)`);
+  for (const c of Object.values(conexoes)) await c.end().catch(() => undefined);
+  const ids = tenantIds.filter(Boolean);
+  const r = await central.query(
+    `SELECT db_name FROM tenants WHERE id = ANY($1::uuid[]) AND db_name IS NOT NULL`,
+    [ids],
+  );
+  for (const { db_name } of r.rows) {
+    await central.query(`DROP DATABASE IF EXISTS "${db_name}" WITH (FORCE)`);
   }
+  for (const table of ['tenant_modules', 'tenant_features']) {
+    await central.query(`DELETE FROM ${table} WHERE tenant_id = ANY($1::uuid[])`, [ids]);
+  }
+  await central.query(`DELETE FROM tenants WHERE id = ANY($1::uuid[])`, [ids]);
 }
