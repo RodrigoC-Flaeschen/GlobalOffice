@@ -49,6 +49,8 @@ import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
 import { Janela } from "../../../components/ui/Janela";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
 import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 
 const TABS = ["Clientes", "Cobrança", "Tarefas"] as const;
 type Tab = (typeof TABS)[number];
@@ -245,6 +247,8 @@ export default function RegistrosCobrancaPage() {
     const q = buscaCliente.toLowerCase();
     return [c.nome, c.cpfCnpj ?? "", c.cidade ?? ""].some((f) => f.toLowerCase().includes(q));
   });
+  // A aba de clientes ordena sem mexer no endereço (o endereço guarda a ordem das cobranças).
+  const ordem = useOrdenacao(clientesFiltrados, { naUrl: false });
 
   const selecionarCliente = (c: Cliente) => {
     setClienteSelecionado(c);
@@ -404,6 +408,7 @@ export default function RegistrosCobrancaPage() {
       return [c.unidade ?? "", c.proprietario ?? ""].some((f) => f.toLowerCase().includes(q));
     });
   }, [cobrancas, buscaCobranca]);
+  const ordemCobranca = useOrdenacao(cobrancasFiltradas);
 
   const {
     page: cobrancaPage,
@@ -412,7 +417,7 @@ export default function RegistrosCobrancaPage() {
     paginatedItems: cobrancasPaginadas,
     total: cobrancaTotal,
     pageSize: cobrancaPageSize,
-  } = usePagination(cobrancasFiltradas, 10, { naUrl: true });
+  } = usePagination(ordemCobranca.itens, 10, { naUrl: true });
 
   // ─── Modal Nova Cobrança ────────────────────────────────────────────────
   const [cobrancaModalOpen, setCobrancaModalOpen] = useState(false);
@@ -929,14 +934,14 @@ export default function RegistrosCobrancaPage() {
               <table className="w-full text-sm">
                 <thead className="bg-gray-50 dark:bg-gray-700">
                   <tr>
-                    <th className={thCls}>Cliente</th>
-                    <th className={thCls}>CPF/CNPJ</th>
-                    <th className={thCls}>Cidade/UF</th>
-                    <th className={thCls}>Telefone</th>
-                    <th className={thCls}>Celular</th>
-                    <th className={thCls}>Email</th>
-                    <th className={thCls}>Unidades</th>
-                    <th className={thIdCls}>ID</th>
+                    <ThOrdenavel ordem={ordem} campo="nome" className={thCls}>Cliente</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="cpfCnpj" className={thCls}>CPF/CNPJ</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="cidade" className={thCls}>Cidade/UF</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="telefone" className={thCls}>Telefone</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="celular" className={thCls}>Celular</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="email" className={thCls}>Email</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="totalUnidades" className={thCls}>Unidades</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="id" className={thIdCls}>ID</ThOrdenavel>
                     <th className={thAcoesCls}>Ações</th>
                   </tr>
                 </thead>
@@ -950,7 +955,7 @@ export default function RegistrosCobrancaPage() {
                   ) : clientesFiltrados.length === 0 ? (
                     <ListaVazia comoLinha colunas={9} titulo={`Nenhum cliente vinculado ao grupo "Cobrança"`} />
                   ) : (
-                    clientesFiltrados.map((c) => (
+                    ordem.itens.map((c) => (
                       <tr key={c.id} className={trRowCls}>
                         <td className={tdCls + " font-medium text-gray-800 dark:text-white"}>{c.nome}</td>
                         <td className={tdCls}>{c.cpfCnpj || "—"}</td>
@@ -1093,19 +1098,19 @@ export default function RegistrosCobrancaPage() {
                 <table className="w-full text-sm" style={{ tableLayout: "fixed" }}>
                   <thead className="bg-gray-50 dark:bg-gray-700">
                     <tr>
-                      <th className={thCls} style={{ width: 90, whiteSpace: "normal" }}>Unidade</th>
+                      <ThOrdenavel ordem={ordemCobranca} campo="unidade" className={thCls} style={{ width: 90, whiteSpace: "normal" }}>Unidade</ThOrdenavel>
                       {/* Proprietário fica sem largura fixa de propósito: é ela quem
                           absorve o espaço sobrando em telas largas (mostrando o nome
                           completo), em vez das outras colunas esticarem à toa. */}
-                      <th className={thCls} style={{ whiteSpace: "normal" }}>Proprietário</th>
-                      <th className={thCls} style={{ width: 90, whiteSpace: "normal" }}>Data</th>
-                      <th className={thCls} style={{ width: 50, whiteSpace: "normal" }}>Dias</th>
-                      <th className={thCls} style={{ width: 135, whiteSpace: "normal" }}>Valor Total</th>
-                      <th className={thCls} style={{ width: 70 }}>Inadim<br />plências</th>
-                      <th className={thCls} style={{ width: 150, whiteSpace: "normal" }}>Último contato</th>
-                      <th className={thCls} style={{ width: 150, whiteSpace: "normal" }}>Negociação</th>
-                      <th className={thCls} style={{ width: 96, whiteSpace: "normal" }}>Situação</th>
-                      <th className={thCls} style={{ width: 102, whiteSpace: "normal" }}>Tipo de Cobrança</th>
+                      <ThOrdenavel ordem={ordemCobranca} campo="proprietario" className={thCls} style={{ whiteSpace: "normal" }}>Proprietário</ThOrdenavel>
+                      <ThOrdenavel ordem={ordemCobranca} campo="dataVencimento" className={thCls} style={{ width: 90, whiteSpace: "normal" }}>Data</ThOrdenavel>
+                      <ThOrdenavel ordem={ordemCobranca} campo="dias" className={thCls} style={{ width: 50, whiteSpace: "normal" }}>Dias</ThOrdenavel>
+                      <ThOrdenavel ordem={ordemCobranca} campo="valorTotal" className={thCls} style={{ width: 135, whiteSpace: "normal" }}>Valor Total</ThOrdenavel>
+                      <ThOrdenavel ordem={ordemCobranca} campo="inadimplencias" className={thCls} style={{ width: 70 }}>Inadim<br />plências</ThOrdenavel>
+                      <ThOrdenavel ordem={ordemCobranca} campo="ultimoContato" className={thCls} style={{ width: 150, whiteSpace: "normal" }}>Último contato</ThOrdenavel>
+                      <ThOrdenavel ordem={ordemCobranca} campo="negociacao" className={thCls} style={{ width: 150, whiteSpace: "normal" }}>Negociação</ThOrdenavel>
+                      <ThOrdenavel ordem={ordemCobranca} campo="situacao" className={thCls} style={{ width: 96, whiteSpace: "normal" }}>Situação</ThOrdenavel>
+                      <ThOrdenavel ordem={ordemCobranca} campo="tipoCobranca" className={thCls} style={{ width: 102, whiteSpace: "normal" }}>Tipo de Cobrança</ThOrdenavel>
                       <th className={thAcoesCls} style={{ width: 170, whiteSpace: "normal" }}>Ações</th>
                     </tr>
                   </thead>

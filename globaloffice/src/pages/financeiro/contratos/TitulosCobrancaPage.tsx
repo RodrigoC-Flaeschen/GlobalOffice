@@ -38,6 +38,8 @@ import { formatarMoeda as fmtMoney } from "../../../utils/formatar";
 import { Janela } from "../../../components/ui/Janela";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 
 interface OpcaoSelect {
   id: number;
@@ -257,6 +259,7 @@ export default function TitulosCobrancaPage() {
         String(t.id).includes(q),
     );
   }, [items, busca]);
+  const ordem = useOrdenacao(filtered);
 
   return (
     <div className="space-y-4">
@@ -378,12 +381,12 @@ export default function TitulosCobrancaPage() {
           <table className="w-full text-sm">
             <thead className="bg-gray-50 dark:bg-gray-700/50">
               <tr>
-                <th className={thCls}>Data</th>
-                <th className={thCls}>Número</th>
-                <th className={thCls}>Cliente</th>
-                <th className={thCls + " text-right"}>Valor</th>
-                <th className={thCls}>Status</th>
-                <th className={thIdCls}>Id</th>
+                <ThOrdenavel ordem={ordem} campo="data" className={thCls}>Data</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="numero" className={thCls}>Número</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="cliente" className={thCls}>Cliente</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="valor" className={thCls + " text-right"}>Valor</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="status" className={thCls}>Status</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="id" className={thIdCls}>Id</ThOrdenavel>
                 <th className={thAcoesCls}>Ações</th>
               </tr>
             </thead>
@@ -395,7 +398,7 @@ export default function TitulosCobrancaPage() {
               ) : filtered.length === 0 ? (
                 <tr><td colSpan={7} className={tdCls + " text-center py-8"}>Nenhum título encontrado.</td></tr>
               ) : (
-                filtered.map((t) => (
+                ordem.itens.map((t) => (
                   <tr key={t.id} className={trRowCls}>
                     <td className={tdCls}>{fmtDate(t.data)}</td>
                     <td className={tdCls}>{t.numero || "—"}</td>

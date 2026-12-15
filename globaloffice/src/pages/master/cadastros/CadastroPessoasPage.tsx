@@ -30,6 +30,8 @@ import { useErrosCampos, campoComErroCls } from "../../../hooks/useErrosCampos";
 import { MensagemCampo } from "../../../components/ui/MensagemCampo";
 import { cn } from "../../../utils";
 import { emailValido } from "../../../utils/formatar";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 
 interface Pessoa {
   id: number | string;
@@ -415,6 +417,7 @@ const CadastroPessoasPage: React.FC = () => {
       return textoMatch || digitosMatch;
     });
   }, [items, busca]);
+  const ordem = useOrdenacao(itensFiltrados);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -1235,13 +1238,17 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  {["Nome / Razão Social", "CPF / CNPJ", "Cidade", "UF", "Celular", "eMail", "Opção", "Ret. ISS", "Id", "Ações"].map((h) => (
-                    <th key={h} className={h === "Id" ? thIdCls : h === "Ações" ? thAcoesCls + " !w-36 !text-center" : "px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap text-left"}>{h}</th>
+                  {([
+                    ["Nome / Razão Social", "nome"], ["CPF / CNPJ", "cpfCnpj"], ["Cidade", "cidade"], ["UF", "uf"],
+                    ["Celular", "celular"], ["eMail", "email"], ["Opção", null], ["Ret. ISS", "retencaoIss"],
+                    ["Id", "id"], ["Ações", null],
+                  ] as [string, string | null][]).map(([h, campo]) => (
+                    <ThOrdenavel key={h} ordem={ordem} campo={campo} className={h === "Id" ? thIdCls : h === "Ações" ? thAcoesCls + " !w-36 !text-center" : "px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap text-left"}>{h}</ThOrdenavel>
                   ))}
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-                {itensFiltrados.map((item) => (
+                {ordem.itens.map((item) => (
                   <tr key={item.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition">
                     <td className="px-3 py-3 text-sm font-medium text-gray-800 dark:text-white max-w-[220px] break-words">{item.nome}</td>
                     <td className="px-3 py-3 text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">{item.cpfCnpj || "—"}</td>

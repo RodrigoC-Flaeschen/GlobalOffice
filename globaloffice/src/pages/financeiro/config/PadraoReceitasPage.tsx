@@ -28,6 +28,8 @@ import { useToast } from "../../../hooks/useToast";
 import { Toast } from "../../../components/common/Toast";
 import { Plus, Search, X, Info, Settings } from "lucide-react";
 import { Janela } from "../../../components/ui/Janela";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 
 interface PadraoReceita {
   id: number;
@@ -72,6 +74,7 @@ export default function PadraoReceitasPage() {
         p.formaPagamento.toLowerCase().includes(q),
     );
   }, [items, busca]);
+  const ordem = useOrdenacao(filtered);
 
   const openNew = () => {
     setForm(emptyForm());
@@ -140,10 +143,10 @@ export default function PadraoReceitasPage() {
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
-                <th className={thCls}>Título</th>
-                <th className={thCls}>Empresa</th>
-                <th className={thCls}>Forma de Pagamento</th>
-                <th className={thCls}>Situação</th>
+                <ThOrdenavel ordem={ordem} campo="titulo" className={thCls}>Título</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="empresa" className={thCls}>Empresa</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="formaPagamento" className={thCls}>Forma de Pagamento</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="situacao" className={thCls}>Situação</ThOrdenavel>
                 <th className={thAcoesCls}>Ações</th>
               </tr>
             </thead>
@@ -156,7 +159,7 @@ export default function PadraoReceitasPage() {
                   </td>
                 </tr>
               ) : (
-                filtered.map((p) => (
+                ordem.itens.map((p) => (
                   <tr key={p.id} className={trRowCls}>
                     <td className={tdCls}>{p.titulo || "—"}</td>
                     <td className={tdCls}>{p.empresa || "—"}</td>

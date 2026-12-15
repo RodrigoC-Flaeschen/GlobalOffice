@@ -35,6 +35,8 @@ import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
 import { formatarData as fmtDate, formatarMoeda as fmtMoney, formatarNumero as formatCurrencyBR } from "../../../utils/formatar";
 import { Janela } from "../../../components/ui/Janela";
 import { cor } from "../../../styles/cores";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 
 type PropostaStatus = "rascunho" | "enviada" | "aprovada" | "rejeitada";
 
@@ -320,6 +322,7 @@ export default function PropostasPage() {
       statusLabel[p.status].toLowerCase().includes(term)
     );
   });
+  const ordem = useOrdenacao(filtered);
 
   const totalItens = itensProposta.reduce((acc, i) => acc + totalLinha(i), 0);
   const totalImplantacao = itensImplantacao.reduce((acc, i) => acc + totalLinha(i), 0);
@@ -650,13 +653,13 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-gray-700/50">
               <tr>
-                <th className={thCls}>Data</th>
-                <th className={thCls}>Cliente</th>
-                <th className={thCls}>Proposta</th>
-                <th className={thCls}>Encaminhamento</th>
-                <th className={thCls}>Situação</th>
-                <th className={thCls}>Rejeição</th>
-                <th className={thIdCls}>Id</th>
+                <ThOrdenavel ordem={ordem} campo="data" className={thCls}>Data</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="cliente" className={thCls}>Cliente</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="numero" className={thCls}>Proposta</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="encaminhamento" className={thCls}>Encaminhamento</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="status" className={thCls}>Situação</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="motivoRejeicao" className={thCls}>Rejeição</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="id" className={thIdCls}>Id</ThOrdenavel>
                 <th className={thAcoesCls}>Ações</th>
               </tr>
             </thead>
@@ -668,7 +671,7 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
                   </td>
                 </tr>
               )}
-              {filtered.map((p) => (
+              {ordem.itens.map((p) => (
                 <tr key={p.id} className={trRowCls}>
                   <td className={tdCls}>{fmtDate(p.data)}</td>
                   <td className={tdCls}>{p.cliente}</td>

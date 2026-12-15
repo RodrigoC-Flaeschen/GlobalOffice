@@ -30,6 +30,8 @@ import { formatarMoeda as fmtMoney } from "../../../utils/formatar";
 import { Janela } from "../../../components/ui/Janela";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
 import { cor } from "../../../styles/cores";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 
 interface ContaFinanceira {
   id: number;
@@ -171,6 +173,7 @@ export default function MovimentacaoContasPage() {
         String(i.id).toLowerCase().includes(q),
     );
   }, [items, busca]);
+  const ordem = useOrdenacao(filtered);
 
   // Modal de prévia do relatório
   const [previewModal, setPreviewModal] = useState<{ open: boolean; html: string }>({ open: false, html: "" });
@@ -401,11 +404,11 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
           <table className="w-full text-sm">
             <thead className="border-b border-gray-100 dark:border-gray-700">
               <tr>
-                <th className={thCls}>Data</th>
-                <th className={thCls}>Valor</th>
-                <th className={thCls}>Histórico</th>
-                <th className={thCls}>Detalhamento</th>
-                <th className={thIdCls}>Id</th>
+                <ThOrdenavel ordem={ordem} campo="data" className={thCls}>Data</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="valor" className={thCls}>Valor</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="historico" className={thCls}>Histórico</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="detalhamento" className={thCls}>Detalhamento</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="id" className={thIdCls}>Id</ThOrdenavel>
                 <th className={thAcoesCls}>Ações</th>
               </tr>
             </thead>
@@ -425,7 +428,7 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
               ) : filtered.length === 0 ? (
                 <ListaVazia comoLinha colunas={6} titulo="Nenhum lançamento encontrado" filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
               ) : (
-                filtered.map((i) => (
+                ordem.itens.map((i) => (
                   <tr key={i.id} className={trRowCls}>
                     <td className={tdCls}>{fmtDate(i.data)}</td>
                     <td className={tdCls + " " + (i.valor < 0 ? "text-red-500" : "text-green-600")}>{fmtMoney(i.valor)}</td>
