@@ -57,6 +57,7 @@ import {
 } from "lucide-react";
 import { formatarData as fmtDate, formatarMoeda as fmtMoney } from "../../../utils/formatar";
 import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
+import { StatusNotaFiscal } from "../../../components/ui/StatusNotaFiscal";
 import { Janela } from "../../../components/ui/Janela";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
@@ -151,7 +152,6 @@ const formatCurrencyBR = (n: number): string => maskCurrency(String(Math.round(n
 
 const statusBadge = (s: string) => <EtiquetaStatus status={s} />;
 
-const situacaoBadge = (s: string) => <EtiquetaStatus status={s} />;
 
 const emptyHeaderForm = () => ({
   data: hojeISO(),
@@ -1324,7 +1324,7 @@ export default function LancamentoReceitasPage() {
                         <td className={tdCls}>{item.cliente ?? "—"}</td>
                         <td className={tdCls}>{fmtMoney(item.totalLiquido)}</td>
                         <td className={tdCls}>{statusBadge(item.status)}</td>
-                        <td className={tdCls}>{situacaoBadge(item.situacao)}</td>
+                        <td className={tdCls}><StatusNotaFiscal {...item} /></td>
                         <td className={tdCls}>{item.escritorio ?? "—"}</td>
                         <td className={tdCls}>{item.modelo ?? "—"}</td>
                         <td className={tdCls}>{item.homologacao ? "Homologação" : "Produção"}</td>
@@ -2131,7 +2131,7 @@ export default function LancamentoReceitasPage() {
                   </div>
                   <div>
                     <dt className={labelCls}>Situação</dt>
-                    <dd className="text-sm">{situacaoBadge(detailItem.situacao)}</dd>
+                    <dd className="text-sm"><StatusNotaFiscal {...detailItem} /></dd>
                   </div>
                 </div>
                 <div>

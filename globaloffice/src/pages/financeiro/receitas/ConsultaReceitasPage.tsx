@@ -33,15 +33,18 @@ import { Toast } from "../../../components/common/Toast";
 import { Pagination } from "../../../components/common/Pagination";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { DateInput } from "../../../components/ui/DateInput";
-import { Loader2, Search, X, Eye, FileText, Printer, Eraser } from "lucide-react";
+import { Loader2, Search, X, Eye, FileText, Printer, Eraser, Sigma, CircleCheck, Clock, CircleAlert } from "lucide-react";
 import { htmlSeguro } from "../../../utils/htmlSeguro";
 import { formatarData as fmtDate, formatarMoeda as fmtMoney } from "../../../utils/formatar";
 import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
+import { StatusNotaFiscal } from "../../../components/ui/StatusNotaFiscal";
 import { Janela } from "../../../components/ui/Janela";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
 import { cor } from "../../../styles/cores";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
+import { CartoesTotais } from "../../../components/ui/CartoesTotais";
+import { qtdTitulos, somarTotais } from "../../../utils/totaisFinanceiros";
 import { useOrdenacao } from "../../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
@@ -70,6 +73,8 @@ interface Receita {
   transmitida: boolean;
   tipoDocumento: string;
   totalRecebido: number;
+  totalAberto: number;
+  totalVencido: number;
 }
 
 interface OpcaoSimples {
@@ -106,7 +111,6 @@ type RelatorioOpcao = "titulos" | "centroCusto" | "cliente" | "totalizacaoMensal
 
 const statusBadge = (s: string) => <EtiquetaStatus status={s} />;
 
-const situacaoBadge = (s: string) => <EtiquetaStatus status={s} />;
 
 const STATUS_OPTIONS = ["Todos", "Em aberto", "Quitados"] as const;
 
@@ -317,6 +321,12 @@ export default function ConsultaReceitasPage() {
     if (!q) return items;
     return items.filter((r) => r.cliente?.toLowerCase().includes(q));
   }, [items, busca]);
+
+  // Quadros do topo: seguem os filtros e a busca da tela.
+  const totais = useMemo(
+    () => somarTotais(filtered.map((t) => ({ status: t.status, total: t.totalLiquido, baixado: t.totalRecebido, aberto: t.totalAberto, vencido: t.totalVencido }))),
+    [filtered],
+  );
 
   const ordem = useOrdenacao(filtered);
   const { page, setPage, totalPages, paginatedItems, total, pageSize } =
@@ -891,6 +901,19 @@ export default function ConsultaReceitasPage() {
         )}
       </div>
 
+      {/* Totais */}
+      {!erroCarga && (
+        <CartoesTotais
+          carregando={loading}
+          totais={[
+              { rotulo: "Total", valor: totais.total, detalhe: qtdTitulos(totais.qtd), icone: Sigma },
+              { rotulo: "Recebido", valor: totais.baixado, tom: "sucesso", icone: CircleCheck },
+              { rotulo: "A receber", valor: totais.aberto, detalhe: qtdTitulos(totais.qtdAberto), tom: "aviso", icone: Clock },
+              { rotulo: "Vencido", valor: totais.vencido, detalhe: qtdTitulos(totais.qtdVencido), tom: "erro", icone: CircleAlert },
+            ]}
+        />
+      )}
+
       {/* Table */}
       <div className={tableCardCls}>
         {loading ? (
@@ -927,7 +950,7 @@ export default function ConsultaReceitasPage() {
                         <td className={tdCls}>{item.cliente ?? "—"}</td>
                         <td className={cn(tdCls, "text-right tabular-nums")}>{fmtMoney(item.totalLiquido)}</td>
                         <td className={tdCls}>{statusBadge(item.status)}</td>
-                        <td className={tdCls}>{situacaoBadge(item.situacao)}</td>
+                        <td className={tdCls}><StatusNotaFiscal {...item} /></td>
                         <td className={tdCls}>{item.escritorio ?? "—"}</td>
                         <td className={tdIdCls}>
                           <IdBadge id={item.id} />
@@ -1022,7 +1045,7 @@ export default function ConsultaReceitasPage() {
                   </div>
                   <div>
                     <dt className={labelCls}>Situação</dt>
-                    <dd className="text-sm">{situacaoBadge(detailItem.situacao)}</dd>
+                    <dd className="text-sm"><StatusNotaFiscal {...detailItem} /></dd>
                   </div>
                 </div>
                 <div>

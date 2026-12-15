@@ -29,6 +29,7 @@ import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 import { cn } from "../../utils";
 
+import { SemaforoPrazo } from "../../components/ui/SemaforoPrazo";
 const getRowCls = (situacao: string) => {
   if (situacao === "atrasada")
     return "bg-red-50 dark:bg-red-900/20 hover:bg-red-100 dark:hover:bg-red-900/30 transition";
@@ -247,7 +248,7 @@ export default function RegistroTarefasPage() {
               ) : (
                 paginatedItems.map((t) => (
                   <tr key={t.id} className={getRowCls(t.situacao)}>
-                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(t.prazo)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(t.prazo)} <SemaforoPrazo prazo={t.prazo} cumprido={t.situacao === "concluida"} className="ml-1" /></td>
                     <td className={tdCls}>{t.executor}</td>
                     <td className={tdCls}>{t.setorResponsavel}</td>
                     <td className={tdCls}>{t.clienteNome}</td>

@@ -14,6 +14,7 @@ import { useToast } from "../../hooks/useToast";
 import { useAcaoUnica } from "../../hooks/useAcaoUnica";
 import { Toast } from "../../components/common/Toast";
 import { IdBadge } from "../../components/common/IdBadge";
+import { SemaforoPrazo } from "../../components/ui/SemaforoPrazo";
 import {
   inputCls, selectCls, labelCls, textareaCls,
   btnPrimaryCls, btnSecondaryCls, iconBtnCls,
@@ -21,7 +22,7 @@ import {
   thCls, tdCls, tableCardCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
   fmtDate,
 } from "../../styles/form";
-import { Plus, Pencil, Trash2, Loader2, X, Search, Eye } from "lucide-react";
+import { Plus, Pencil, Trash2, Loader2, X, Search, Eye, ArrowRightLeft } from "lucide-react";
 import { DateInput } from "../../components/ui/DateInput";
 import { FileDropZone } from "../../components/ui/FileDropZone";
 import { Janela } from "../../components/ui/Janela";
@@ -86,25 +87,59 @@ interface CardProps {
   onClick: (tarefa: TarefaKanban) => void;
 }
 
-const KanbanCard: React.FC<CardProps> = ({ tarefa, onMove: _onMove, onClick }) => {
+const KanbanCard: React.FC<CardProps> = ({ tarefa, onMove, onClick }) => {
   const [{ isDragging }, drag] = useDrag(() => ({
     type: "CARD",
     item: { id: tarefa.id },
     collect: (monitor) => ({ isDragging: monitor.isDragging() }),
   }));
+  const outras = COLUMNS.filter((c) => c.key !== tarefa.statusKanban);
 
   return (
     <div
       ref={drag as unknown as React.Ref<HTMLDivElement>}
       style={{ opacity: isDragging ? 0.5 : 1 }}
+      role="button"
+      tabIndex={0}
+      aria-label={`Abrir tarefa de ${tarefa.clienteNome}`}
       onClick={() => onClick(tarefa)}
-      className="bg-white dark:bg-gray-700 rounded-xl p-3 shadow-sm border border-gray-200 dark:border-gray-600 cursor-pointer mb-2 select-none hover:border-brand-400 transition"
+      onKeyDown={(e) => {
+        if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+          e.preventDefault();
+          onClick(tarefa);
+        }
+      }}
+      className="bg-white dark:bg-gray-700 rounded-xl p-3 shadow-sm border border-gray-200 dark:border-gray-600 cursor-pointer mb-2 select-none hover:border-brand-400 focus-visible:outline-2 focus-visible:outline-brand-500 transition"
     >
       <div className="text-sm font-medium text-gray-800 dark:text-white truncate">{tarefa.clienteNome}</div>
       <div className="text-xs text-gray-500 dark:text-gray-400 mt-1 truncate">{tarefa.tipoTarefa}</div>
       {tarefa.prazo && (
-        <div className="text-xs text-gray-400 mt-1">Prazo: {fmtDate(tarefa.prazo)}</div>
+        <div className="flex flex-wrap items-center gap-1.5 text-xs text-gray-400 mt-1">
+          <span>Prazo: {fmtDate(tarefa.prazo)}</span>
+          <SemaforoPrazo prazo={tarefa.prazo} cumprido={tarefa.statusKanban === "concluidas"} />
+        </div>
       )}
+      {/* Alternativa ao arrastar: funciona no celular, no tablet e pelo teclado. */}
+      <div className="mt-2 flex justify-end" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+        <label className="relative inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-2xs font-medium text-gray-500 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-600 focus-within:outline-2 focus-within:outline-brand-500">
+          <ArrowRightLeft size={11} aria-hidden="true" />
+          <span aria-hidden="true">Mover para…</span>
+          <select
+            aria-label={`Mover tarefa de ${tarefa.clienteNome} para`}
+            value=""
+            onChange={(e) => {
+              const destino = e.target.value as TarefaKanban["statusKanban"];
+              if (destino) onMove(tarefa.id, destino);
+            }}
+            className="absolute inset-0 opacity-0 cursor-pointer"
+          >
+            <option value="" disabled>Mover para…</option>
+            {outras.map((c) => (
+              <option key={c.key} value={c.key}>{c.label}</option>
+            ))}
+          </select>
+        </label>
+      </div>
     </div>
   );
 };
@@ -130,6 +165,8 @@ const KanbanColumn: React.FC<ColumnProps> = ({ col, label, color, items, onDrop,
   return (
     <div
       ref={drop as unknown as React.Ref<HTMLDivElement>}
+      role="region"
+      aria-label={`Coluna ${label}`}
       className={`flex-1 min-w-[220px] bg-gray-100 dark:bg-gray-800 rounded-2xl p-3 ${isOver ? "ring-2 ring-brand-500" : ""} transition`}
     >
       <div className="flex items-center justify-between mb-3">
@@ -332,6 +369,7 @@ export default function QuadroKanbanPage() {
     setTarefas((prev) => prev.map((t) => (t.id === id ? { ...t, statusKanban: newCol } : t)));
     try {
       await api.put(`/v1/administrativo/tarefas/${id}`, { statusKanban: newCol });
+      showToast("success", `Tarefa movida para ${COLUMNS.find((c) => c.key === newCol)?.label ?? newCol}.`);
     } catch {
       showToast("error", "Erro ao mover tarefa");
       loadData();
