@@ -112,6 +112,10 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
         [ids],
       );
       await owner.query(
+        `DELETE FROM pessoas WHERE tenant_id = ANY($1::uuid[])`,
+        [ids],
+      );
+      await owner.query(
         `DELETE FROM tenant_modules WHERE tenant_id = ANY($1::uuid[])`,
         [ids],
       );
@@ -286,6 +290,43 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
         `INSERT INTO tenant_modules (tenant_id, module_code, is_active) VALUES ($1, 'financeiro', true)`,
         [tenantB],
       );
+    });
+
+    it('o topo recebe o nome do próprio cliente (login e /auth/me), nunca o de outro', async () => {
+      const res = await api()
+        .post('/api/v1/auth/login')
+        .send({ cnpj: docA, login: 'gerente', password: SENHA })
+        .expect(200);
+      expect((res.body.data ?? res.body).user.clienteNome).toBe('E2E Cliente A');
+
+      const me = await api()
+        .get('/api/v1/auth/me')
+        .set('Authorization', `Bearer ${tokenB}`)
+        .expect(200);
+      expect((me.body.data ?? me.body).clienteNome).toBe('E2E Cliente B');
+    });
+
+    it('busca rápida de pessoas: o limit corta a lista e não mostra pessoas de outro cliente', async () => {
+      for (const [tenant, nome] of [
+        [tenantA, 'E2EBusca Ana'],
+        [tenantA, 'E2EBusca Bruno'],
+        [tenantA, 'E2EBusca Carla'],
+        [tenantB, 'E2EBusca Daniel'],
+      ]) {
+        await owner.query(`INSERT INTO pessoas (tenant_id, nome) VALUES ($1, $2)`, [tenant, nome]);
+      }
+      const nomes = async (token: string, limit: string) => {
+        const res = await api()
+          .get('/api/v1/pessoas')
+          .query({ nome: 'E2EBusca', limit })
+          .set('Authorization', `Bearer ${token}`)
+          .expect(200);
+        return (res.body.data ?? res.body).map((p: { nome: string }) => p.nome);
+      };
+
+      expect(await nomes(tokenA, '2')).toEqual(['E2EBusca Ana', 'E2EBusca Bruno']);
+      // Um limit alto não abre a lista de outro cliente.
+      expect(await nomes(tokenB, '500')).toEqual(['E2EBusca Daniel']);
     });
 
     it('B não vê as receitas de A na listagem', async () => {
