@@ -2,11 +2,9 @@
  * TenantProvisioningService — transforma um cliente cadastrado pela Qualidata
  * (Cadastro de Pessoas + Contrato) em um tenant próprio.
  *
- * Antes, os usuários desses clientes eram gravados com tenant_id NULL — o mesmo valor
- * usado pela Qualidata e por todos os outros clientes desse fluxo — e por isso
- * enxergavam os dados uns dos outros. Agora cada cliente tem seu tenant:
+ * Cada cliente tem seu tenant e o próprio banco:
  *   - tenants.pessoa_id liga o tenant à pessoa da Qualidata que o originou
- *   - o usuário "gerente" é criado dentro desse tenant
+ *   - o usuário "gerente" é criado no banco do cliente
  *   - os módulos do contrato são copiados para tenant_modules (fonte única usada pelo
  *     ModuleGuard, pelo menu e pelo login)
  */

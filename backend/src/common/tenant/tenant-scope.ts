@@ -1,10 +1,9 @@
 /*
  * Helpers de isolamento multi-tenant usados por todos os services.
  *
- * Cada cliente tem o próprio banco: as tabelas de negócio não filtram por cliente.
- * `tenantIdOf(user)` continua valendo para o que ainda guarda o cliente na linha: o
- * cadastro central (tenants, módulos contratados), os catálogos com itens globais
- * (eventos, tabelas) e o login (usuários e perfis).
+ * Cada cliente tem o próprio banco: as tabelas não filtram por cliente.
+ * `tenantIdOf(user)` vale para o que ainda guarda o cliente na linha: o cadastro central
+ * (tenants e módulos contratados), e para escolher o banco do cliente.
  */
 import { ForbiddenException } from '@nestjs/common';
 import { JwtPayload } from 'src/modules/auth/interfaces/jwt-payload.interface';

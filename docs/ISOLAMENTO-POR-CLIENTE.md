@@ -1,5 +1,10 @@
 # Global Office — isolamento por cliente e bloqueio de módulos não contratados
 
+> **Histórico.** Este documento descreve o isolamento da época do banco único. Hoje cada
+> cliente tem o próprio banco e as colunas `tenant_id` e o RLS saíram das tabelas de
+> negócio, de login e dos catálogos. Veja `docs/BANCO-POR-CLIENTE.md`. A parte de módulos
+> contratados continua valendo.
+
 Entrega: `globaloffice-codigo-fonte-isolamento.tar.gz` (código completo) e
 `isolamento-tenant-modulos.patch` (só as mudanças; aplicar com `patch -p1` na raiz do
 código original). Somente o backend (NestJS) mudou; o frontend não precisa de alteração.
