@@ -1,6 +1,7 @@
 import {
   TenantConnectionRouter,
   TenantDatabaseRegistry,
+  isLegacyTenantDatabaseName,
   isValidTenantDatabaseName,
   tenantDatabaseName,
 } from './tenant-databases';
@@ -14,21 +15,36 @@ const T1 = '00000000-0000-4000-a000-000000000001';
 const T2 = '00000000-0000-4000-a000-000000000002';
 
 describe('Banco por cliente: nome do banco', () => {
-  it('gera go_<uuid sem traços>', () => {
-    expect(tenantDatabaseName(T1)).toBe('go_0000000000004000a000000000000001');
-    expect(isValidTenantDatabaseName(tenantDatabaseName(T1))).toBe(true);
+  it('gera GlobalOffice_ + código do cliente com 3 dígitos', () => {
+    expect(tenantDatabaseName(1)).toBe('GlobalOffice_001');
+    expect(tenantDatabaseName(9)).toBe('GlobalOffice_009');
+    expect(tenantDatabaseName('42')).toBe('GlobalOffice_042');
+    expect(tenantDatabaseName(1234)).toBe('GlobalOffice_1234');
+    expect(isValidTenantDatabaseName(tenantDatabaseName(9))).toBe(true);
   });
 
-  it('recusa identificador que não é uuid (evita SQL com nome arbitrário)', () => {
+  it('recusa código que não é número positivo (evita SQL com nome arbitrário)', () => {
     expect(() => tenantDatabaseName('x"; DROP DATABASE y; --')).toThrow();
+    expect(() => tenantDatabaseName(0)).toThrow();
+    expect(() => tenantDatabaseName(-1)).toThrow();
+    expect(() => tenantDatabaseName(1.5)).toThrow();
     expect(isValidTenantDatabaseName('globaloffice')).toBe(false);
+    expect(isValidTenantDatabaseName('GlobalOffice_1')).toBe(false);
+    expect(isValidTenantDatabaseName('GlobalOffice_001; DROP')).toBe(false);
     expect(isValidTenantDatabaseName('go_abc')).toBe(false);
+  });
+
+  it('ainda reconhece o nome antigo (go_<uuid>) para poder renomear', () => {
+    const antigo = 'go_0000000000004000a000000000000001';
+    expect(isValidTenantDatabaseName(antigo)).toBe(true);
+    expect(isLegacyTenantDatabaseName(antigo)).toBe(true);
+    expect(isLegacyTenantDatabaseName('GlobalOffice_001')).toBe(false);
   });
 });
 
 describe('Banco por cliente: registro com cache', () => {
   it('consulta o banco central uma vez e reaproveita', async () => {
-    const lookup = jest.fn().mockResolvedValue(tenantDatabaseName(T1));
+    const lookup = jest.fn().mockResolvedValue(tenantDatabaseName(1));
     const reg = new TenantDatabaseRegistry(lookup, 60_000);
     await reg.resolve(T1);
     await reg.resolve(T1);
@@ -64,19 +80,19 @@ describe('Banco por cliente: escolha da conexão', () => {
   }
 
   it('Qualidata, login e cron (bypass) usam o banco central', async () => {
-    const { router } = fakeRouter({ [T1]: tenantDatabaseName(T1) });
+    const { router } = fakeRouter({ [T1]: tenantDatabaseName(1) });
     expect(await router.obtain({ tenantId: T1, bypass: 'on' })).toBeNull();
     expect(await router.obtain({ tenantId: '', bypass: 'off' })).toBeNull();
   });
 
   it('cliente com banco próprio usa o banco dele', async () => {
     const { router, pools } = fakeRouter({
-      [T1]: tenantDatabaseName(T1),
-      [T2]: tenantDatabaseName(T2),
+      [T1]: tenantDatabaseName(1),
+      [T2]: tenantDatabaseName(2),
     });
     await router.obtain({ tenantId: T1, bypass: 'off' });
     await router.obtain({ tenantId: T2, bypass: 'off' });
-    expect(pools).toEqual([tenantDatabaseName(T1), tenantDatabaseName(T2)]);
+    expect(pools).toEqual([tenantDatabaseName(1), tenantDatabaseName(2)]);
   });
 
   it('cliente ainda não migrado continua no banco central', async () => {
@@ -85,7 +101,7 @@ describe('Banco por cliente: escolha da conexão', () => {
   });
 
   it('a camada de conexão usa o roteador e aplica o RLS na conexão do cliente', async () => {
-    const { router, client } = fakeRouter({ [T1]: tenantDatabaseName(T1) });
+    const { router, client } = fakeRouter({ [T1]: tenantDatabaseName(1) });
     const centralClient = { query: jest.fn().mockResolvedValue([]) };
     const driver: Record<string, unknown> = {
       obtainMasterConnection: jest.fn().mockResolvedValue([centralClient, jest.fn()]),

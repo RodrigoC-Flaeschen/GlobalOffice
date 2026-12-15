@@ -10,7 +10,7 @@ set -eu
 export PGDATABASE="${POSTGRES_DB:-globaloffice}" PGUSER="${POSTGRES_USER:-postgres}"
 MASTER='d95450ea-1d7e-4117-813a-8dd9024b68a7'
 
-for db in $(psql -Atqc "SELECT datname FROM pg_database WHERE datname ~ '^go_[0-9a-f]{32}$'"); do
+for db in $(psql -Atqc "SELECT datname FROM pg_database WHERE datname ~ '^(GlobalOffice_[0-9]{3,}|go_[0-9a-f]{32})$'"); do
   echo ">> Apagando o banco $db"
   psql -q -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS \"$db\" WITH (FORCE)"
 done

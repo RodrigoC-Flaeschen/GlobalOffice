@@ -24,7 +24,7 @@ Cadastros/Tabelas comuns, WhatsApp, IA e robôs de captura.
    com `tenantIdOf(user)` (`backend/src/common/tenant`). Nunca aceitar `tenantId`/`id` vindos
    do corpo da requisição (`stripProtectedFields`). O RLS do PostgreSQL é a segunda camada,
    não a única.
-   **Cada cliente tem o próprio banco** (`go_<id>`, ver `docs/BANCO-POR-CLIENTE.md`): a conexão
+   **Cada cliente tem o próprio banco** (`GlobalOffice_<código do cliente>`, ex. `GlobalOffice_009`, ver `docs/BANCO-POR-CLIENTE.md`): a conexão
    vai sozinha para o banco do cliente da requisição. Dados centrais (clientes, módulos
    contratados, `sistema_configs`, índices de correção, dados da Qualidata) são lidos com
    `TenantContext.runCentral(...)`; a Qualidata agindo no banco de um cliente usa

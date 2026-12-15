@@ -8,7 +8,7 @@ Até aqui todos os clientes ficavam no mesmo banco, separados pela coluna `tenan
 | Banco | O que guarda |
 |---|---|
 | **Central** (`globaloffice`) | Cadastro dos clientes (`tenants`), módulos contratados (`tenant_modules`, `tenant_features`), configurações gerais (`sistema_configs`), índices de correção e todos os dados da própria Qualidata (cadastro de pessoas, contratos etc.). |
-| **Cliente** (`go_<id do cliente>`) | Todos os dados do cliente: usuários, perfis, pessoas, agenda, financeiro, jurídico, cobrança, WhatsApp... Também recebe uma cópia do próprio cadastro (`tenants`) e dos módulos contratados, só para manter as ligações entre tabelas. |
+| **Cliente** (`GlobalOffice_<código do cliente>`, ex. `GlobalOffice_009`) | Todos os dados do cliente: usuários, perfis, pessoas, agenda, financeiro, jurídico, cobrança, WhatsApp... Também recebe uma cópia do próprio cadastro (`tenants`) e dos módulos contratados, só para manter as ligações entre tabelas. |
 
 Decisões tomadas:
 
@@ -22,13 +22,30 @@ Decisões tomadas:
 3. **O isolamento passa a ter três camadas**: banco separado, filtro `tenant_id` no código e RLS
    dentro de cada banco.
 
+## Nome dos bancos
+
+O banco de cada cliente se chama **`GlobalOffice_` + o código do cliente com 3 dígitos**. O
+código é o número sequencial do cliente no cadastro central (`tenants.chave`), então o
+cliente de código 9 fica no banco `GlobalOffice_009`, o de código 15 em `GlobalOffice_015` e,
+passando de 999, o número só cresce (`GlobalOffice_1000`). O código nunca muda, então o nome
+do banco também não.
+
+Como o nome tem letras maiúsculas, no SQL ele precisa ir entre aspas duplas, por exemplo
+`DROP DATABASE "GlobalOffice_009"`. No DBeaver/pgAdmin e no `pg_dump -d GlobalOffice_009`
+não precisa de nada especial.
+
+Bancos criados antes desse padrão (`go_<id interno>`) são renomeados automaticamente pelo
+comando de atualização (`bancos-clientes`, abaixo). Para renomear, o PostgreSQL exige que
+ninguém esteja usando o banco: o comando derruba as conexões abertas nele e a API reconecta
+sozinha. Se o renomear falhar, pare a API e rode o comando de novo.
+
 ## Cadastro de um cliente novo
 
 Quando o perfil master cadastra um cliente (Cadastro de Pessoas + Contrato, ou a tela de
 Clientes) e informa os módulos contratados, o sistema:
 
 1. grava o cliente e os módulos no banco central;
-2. cria o banco `go_<id>` e aplica a estrutura (migrations);
+2. cria o banco `GlobalOffice_<código>` e aplica a estrutura (migrations);
 3. libera o acesso do usuário restrito da aplicação a esse banco (para o RLS valer);
 4. copia o cadastro do cliente, os módulos contratados e os catálogos gerais (feriados e tabelas
    fiscais);

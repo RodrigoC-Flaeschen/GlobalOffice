@@ -79,7 +79,8 @@ docker compose exec -T -e SEED_HOMOLOGACAO=1 db sh -s < backend/scripts/homologa
 Num banco recém-criado aparecem também alguns clientes reais antigos que vêm nas migrations
 (Rodrigo, Eduardo etc.), sem senha conhecida; o comando acima também os remove.
 
-**Um banco de dados por cliente.** Cada cliente tem o próprio banco (`go_<id do cliente>`), que
+**Um banco de dados por cliente.** Cada cliente tem o próprio banco (`GlobalOffice_001`, `GlobalOffice_002`...: o número é o
+código sequencial do cliente no cadastro central), que
 aparece no DBeaver/pgAdmin ao lado do banco central `globaloffice`. Ao cadastrar um cliente novo
 pelo perfil master (Cadastro de Pessoas + Contrato), o banco dele é criado na hora; o usuário
 `gerente` (senha inicial `123456`, trocada no primeiro acesso) fica dentro desse banco. Detalhes em `docs/BANCO-POR-CLIENTE.md`.

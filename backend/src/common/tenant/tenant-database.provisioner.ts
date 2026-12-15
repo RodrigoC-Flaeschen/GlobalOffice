@@ -8,7 +8,7 @@
  * clientes. A aplicação no dia a dia continua usando o usuário restrito (appRole).
  *
  * Passos para um cliente:
- *   1. CREATE DATABASE go_<id>
+ *   1. CREATE DATABASE GlobalOffice_<código do cliente, 3 dígitos> (ex.: GlobalOffice_009)
  *   2. aplica todas as migrations (estrutura completa, independente dos módulos: quem
  *      bloqueia módulo não contratado é a checagem de módulos, que lê o banco central)
  *   3. libera o usuário restrito da aplicação (GRANTs), para o RLS valer
@@ -23,6 +23,7 @@ import { Client } from 'pg';
 import { DataSource } from 'typeorm';
 import {
   PgCredentials,
+  isLegacyTenantDatabaseName,
   isValidTenantDatabaseName,
   tenantDatabaseName,
 } from './tenant-databases';
@@ -110,6 +111,17 @@ export class TenantDatabaseProvisioner {
     });
   }
 
+  /** Código do cliente (tenants.chave, o número que aparece nas telas). */
+  async getCodigo(tenantId: string): Promise<number> {
+    return this.withClient(this.opts.centralDb, async (c) => {
+      const r = await c.query(`SELECT chave FROM tenants WHERE id = $1`, [tenantId]);
+      if (!r.rowCount || r.rows[0].chave == null) {
+        throw new Error(`Cliente ${tenantId} não encontrado no cadastro central`);
+      }
+      return Number(r.rows[0].chave);
+    });
+  }
+
   async databaseExists(db: string): Promise<boolean> {
     return this.withClient(this.opts.centralDb, async (c) => {
       const r = await c.query(`SELECT 1 FROM pg_database WHERE datname = $1`, [
@@ -121,18 +133,19 @@ export class TenantDatabaseProvisioner {
 
   /** Clientes (exceto a Qualidata) e o banco de cada um. */
   async listTenants(masterCnpj: string): Promise<
-    { id: string; nome: string; dbName: string | null }[]
+    { id: string; nome: string; codigo: number; dbName: string | null }[]
   > {
     return this.withClient(this.opts.centralDb, async (c) => {
       const r = await c.query(
-        `SELECT id, nome, db_name FROM tenants
+        `SELECT id, nome, chave, db_name FROM tenants
           WHERE regexp_replace(cnpj, '[^0-9]', '', 'g') <> $1
-          ORDER BY created_at`,
+          ORDER BY chave`,
         [masterCnpj],
       );
       return r.rows.map((row) => ({
         id: row.id,
         nome: row.nome,
+        codigo: Number(row.chave),
         dbName: row.db_name,
       }));
     });
@@ -144,7 +157,7 @@ export class TenantDatabaseProvisioner {
   async provisionNew(tenantId: string): Promise<string> {
     const current = await this.getDbName(tenantId);
     if (current) return current;
-    const db = tenantDatabaseName(tenantId);
+    const db = tenantDatabaseName(await this.getCodigo(tenantId));
     await this.prepareDatabase(tenantId, db);
     await this.fixSequences(db);
     await this.markReady(tenantId, db);
@@ -159,13 +172,51 @@ export class TenantDatabaseProvisioner {
   async migrateExisting(tenantId: string): Promise<string> {
     const current = await this.getDbName(tenantId);
     if (current) return current;
-    const db = tenantDatabaseName(tenantId);
+    const db = tenantDatabaseName(await this.getCodigo(tenantId));
     await this.prepareDatabase(tenantId, db);
     const copied = await this.copyTenantData(tenantId, db);
     await this.verifyCounts(tenantId, db, copied);
     await this.fixSequences(db);
     await this.markReady(tenantId, db);
     this.log(`Cliente ${tenantId} migrado para o banco ${db}`);
+    return db;
+  }
+
+  /**
+   * Banco criado com o nome antigo (go_<uuid>): passa para GlobalOffice_<código>.
+   * O PostgreSQL só renomeia um banco sem ninguém conectado, então as conexões abertas
+   * nele são encerradas antes (a API volta a conectar sozinha, já no nome novo).
+   * Devolve o nome que ficou valendo.
+   */
+  async renameLegacy(tenantId: string, oldDb: string): Promise<string> {
+    if (!isLegacyTenantDatabaseName(oldDb)) return oldDb;
+    const db = tenantDatabaseName(await this.getCodigo(tenantId));
+    if (await this.databaseExists(db)) {
+      throw new Error(
+        `Não foi possível renomear ${oldDb}: já existe um banco ${db}. ` +
+          `Confira qual dos dois tem os dados do cliente antes de continuar.`,
+      );
+    }
+    await this.withClient(this.opts.centralDb, async (c) => {
+      await c
+        .query(
+          `SELECT pg_terminate_backend(pid) FROM pg_stat_activity
+            WHERE datname = $1 AND pid <> pg_backend_pid()`,
+          [oldDb],
+        )
+        .catch(() => undefined);
+      try {
+        await c.query(`ALTER DATABASE ${q(oldDb)} RENAME TO ${q(db)}`);
+      } catch (err) {
+        throw new Error(
+          `Não foi possível renomear ${oldDb} para ${db}: ${(err as Error).message}. ` +
+            `Se a API estiver usando o banco, pare a API e rode o comando de novo.`,
+        );
+      }
+    });
+    await this.markReady(tenantId, db);
+    await this.syncMirror(tenantId, db);
+    this.log(`Banco ${oldDb} renomeado para ${db}`);
     return db;
   }
 

@@ -46,6 +46,7 @@ d('Um banco de dados para cada cliente (e2e)', () => {
   let tenantNovo: string;
   let tokenA: string;
   let tokenB: string;
+  let provisioner: TenantDatabaseProvisioner;
 
   const api = () => request(app.getHttpServer());
   /** Faz login e devolve o token de acesso e o de renovação (que vem só no cookie). */
@@ -60,8 +61,13 @@ d('Um banco de dados para cada cliente (e2e)', () => {
     const refreshToken = decodeURIComponent(cookie.split(';')[0].slice('go_sessao='.length));
     return { ...body, accessToken: body.accessToken as string, refreshToken, cookie, body };
   };
+  /** Nome esperado do banco: GlobalOffice_ + código do cliente (tenants.chave). */
+  const nomeDoBanco = async (tenantId: string) => {
+    const r = await central.query(`SELECT chave FROM tenants WHERE id = $1`, [tenantId]);
+    return tenantDatabaseName(r.rows[0].chave);
+  };
   const dbOf = async (tenantId: string) => {
-    const c = new Client({ ...creds(), database: tenantDatabaseName(tenantId) });
+    const c = new Client({ ...creds(), database: await nomeDoBanco(tenantId) });
     await c.connect();
     return c;
   };
@@ -104,7 +110,7 @@ d('Um banco de dados para cada cliente (e2e)', () => {
     tenantB = await novoTenant('E2E Banco B', docB, ['administrativo']);
 
     // Clientes antigos: mesmo caminho do comando dist/scripts/bancos-clientes.js
-    const provisioner = new TenantDatabaseProvisioner({
+    provisioner = new TenantDatabaseProvisioner({
       admin: creds(),
       centralDb: DB!,
       appRole: null,
@@ -130,7 +136,10 @@ d('Um banco de dados para cada cliente (e2e)', () => {
       const ids = [tenantA, tenantB, tenantNovo].filter(Boolean);
       for (const id of ids) {
         await central.query(
-          `DROP DATABASE IF EXISTS "${tenantDatabaseName(id)}" WITH (FORCE)`,
+          `DROP DATABASE IF EXISTS "${await nomeDoBanco(id)}" WITH (FORCE)`,
+        );
+        await central.query(
+          `DROP DATABASE IF EXISTS "go_${id.replace(/-/g, '')}" WITH (FORCE)`,
         );
       }
       for (const table of ['fin_receitas', 'tenant_modules', 'users']) {
@@ -153,7 +162,10 @@ d('Um banco de dados para cada cliente (e2e)', () => {
         [[tenantA, tenantB]],
       )
     ).rows;
-    for (const r of rows) expect(r.db_name).toBe(tenantDatabaseName(r.id));
+    for (const r of rows) {
+      expect(r.db_name).toMatch(/^GlobalOffice_[0-9]{3,}$/);
+      expect(r.db_name).toBe(await nomeDoBanco(r.id));
+    }
 
     const a = await dbOf(tenantA);
     try {
@@ -358,4 +370,37 @@ d('Um banco de dados para cada cliente (e2e)', () => {
       await n.end();
     }
   }, 300_000);
+
+  it('banco com o nome antigo (go_<id>) é renomeado para GlobalOffice_<código>', async () => {
+    const novo = await nomeDoBanco(tenantB);
+    const antigo = `go_${tenantB.replace(/-/g, '')}`;
+    // Simula um cliente criado antes do padrão novo.
+    await central.query(
+      `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()`,
+      [novo],
+    );
+    await central.query(`ALTER DATABASE "${novo}" RENAME TO "${antigo}"`);
+    await central.query(`UPDATE tenants SET db_name = $2 WHERE id = $1`, [tenantB, antigo]);
+
+    expect(await provisioner.renameLegacy(tenantB, antigo)).toBe(novo);
+    const r = await central.query(`SELECT db_name FROM tenants WHERE id = $1`, [tenantB]);
+    expect(r.rows[0].db_name).toBe(novo);
+    const existe = await central.query(
+      `SELECT datname FROM pg_database WHERE datname = ANY($1::text[])`,
+      [[novo, antigo]],
+    );
+    expect(existe.rows).toEqual([{ datname: novo }]);
+
+    // Os dados continuam lá e a API volta a usar o banco (nome novo, depois do cache).
+    const b = await dbOf(tenantB);
+    try {
+      const receitas = await b.query(`SELECT tenant_id FROM fin_receitas`);
+      expect(receitas.rows).toEqual([{ tenant_id: tenantB }]);
+    } finally {
+      await b.end();
+    }
+    app.get(TenantDatabaseService).registry.invalidate(tenantB);
+    const novoLogin = await login(docB);
+    expect(novoLogin.accessToken).toBeTruthy();
+  }, 120_000);
 });

@@ -2,7 +2,7 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
 
 /**
  * Um banco de dados para cada cliente: tenants.db_name guarda o nome do banco do cliente
- * (go_<id>). Vazio = cliente ainda no banco central.
+ * (go_<id>; a partir da migration 140, GlobalOffice_<código>). Vazio = cliente ainda no banco central.
  *
  * app_tenant_db_name(uuid) é usada pela API para descobrir o banco de cada requisição.
  * É SECURITY DEFINER (roda como dono da tabela) porque a conexão que faz essa consulta

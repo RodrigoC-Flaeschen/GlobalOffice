@@ -18,22 +18,37 @@ import {
 } from './rls-connection';
 
 /** Prefixo dos bancos de clientes. */
-export const TENANT_DB_PREFIX = 'go_';
+export const TENANT_DB_PREFIX = 'GlobalOffice_';
 
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Nome dos bancos criados antes do padrão GlobalOffice_001 (go_<uuid sem traços>). */
+const LEGACY_DB_RE = /^go_[0-9a-f]{32}$/;
+const DB_RE = /^GlobalOffice_[0-9]{3,}$/;
 
-/** Nome do banco de um cliente: go_<uuid sem traços>. */
-export function tenantDatabaseName(tenantId: string): string {
-  if (!UUID_RE.test(tenantId)) {
-    throw new Error(`Identificador de cliente inválido: ${tenantId}`);
+/**
+ * Nome do banco de um cliente: GlobalOffice_ + código do cliente (tenants.chave, o mesmo
+ * número que aparece nas telas) com pelo menos 3 dígitos. Ex.: código 9 → GlobalOffice_009;
+ * código 1234 → GlobalOffice_1234.
+ */
+export function tenantDatabaseName(codigo: number | string): string {
+  const n = typeof codigo === 'string' ? codigo.trim() : String(codigo);
+  if (!/^[0-9]+$/.test(n) || Number(n) < 1) {
+    throw new Error(`Código de cliente inválido: ${codigo}`);
   }
-  return `${TENANT_DB_PREFIX}${tenantId.replace(/-/g, '').toLowerCase()}`;
+  return `${TENANT_DB_PREFIX}${String(Number(n)).padStart(3, '0')}`;
 }
 
-/** Só aceita nomes gerados por tenantDatabaseName (evita SQL com nome arbitrário). */
+/**
+ * Só aceita nomes no padrão dos bancos de clientes (evita SQL com nome arbitrário).
+ * O padrão antigo (go_<uuid>) ainda é aceito para o comando de atualização conseguir
+ * renomear os bancos que já existem.
+ */
 export function isValidTenantDatabaseName(name: string): boolean {
-  return /^go_[0-9a-f]{32}$/.test(name);
+  return DB_RE.test(name) || LEGACY_DB_RE.test(name);
+}
+
+/** Banco com o nome antigo (go_<uuid>), que precisa ser renomeado. */
+export function isLegacyTenantDatabaseName(name: string): boolean {
+  return LEGACY_DB_RE.test(name);
 }
 
 export interface PgCredentials {

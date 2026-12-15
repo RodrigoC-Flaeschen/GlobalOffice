@@ -9,6 +9,7 @@
  *    usar o banco novo. Os dados antigos ficam no banco central como cópia de segurança.
  *    (--somente-atualizar pula este passo.)
  * 2. Aplica as migrations novas no banco de cada cliente.
+ *    Bancos com o nome antigo (go_<uuid>) são renomeados para GlobalOffice_<código>.
  * 3. Copia os catálogos globais (feriados, tabelas fiscais) para todos os clientes.
  *
  * Roda com o usuário DONO do banco (o mesmo das migrations).
@@ -21,6 +22,7 @@
 import { config } from 'dotenv';
 import { join } from 'path';
 import { TenantDatabaseProvisioner } from '../common/tenant/tenant-database.provisioner';
+import { isLegacyTenantDatabaseName } from '../common/tenant/tenant-databases';
 import { MASTER_CNPJ } from '../common/tenant/tenant-scope';
 
 config();
@@ -52,6 +54,10 @@ async function main() {
       if (t.dbName) {
         console.log(`>> ${t.nome}: atualizando a estrutura de ${t.dbName}`);
         await provisioner.upgrade(t.dbName);
+        if (isLegacyTenantDatabaseName(t.dbName)) {
+          console.log(`>> ${t.nome}: renomeando ${t.dbName} (código ${t.codigo})`);
+          t.dbName = await provisioner.renameLegacy(t.id, t.dbName);
+        }
       } else if (!somenteAtualizar) {
         console.log(`>> ${t.nome}: criando o banco próprio e copiando os dados`);
         t.dbName = await provisioner.migrateExisting(t.id);
