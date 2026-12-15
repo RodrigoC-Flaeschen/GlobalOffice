@@ -20,6 +20,7 @@ import { useToast } from "../../../hooks/useToast";
 import { Toast } from "../../../components/common/Toast";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { formatarMoeda as fmtCurrency } from "../../../utils/formatar";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
 
 interface Comissao {
   id: number;
@@ -220,11 +221,7 @@ export default function ControleComissoesPage() {
             </thead>
             <tbody className="divide-y divide-gray-50 dark:divide-gray-700">
               {filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={10} className="text-center py-8 text-gray-400">
-                    Nenhuma comissão encontrada.
-                  </td>
-                </tr>
+                <ListaVazia comoLinha colunas={10} titulo="Nenhuma comissão encontrada" />
               ) : (
                 filtered.map((c) => (
                   <tr key={c.id} className={trRowCls}>

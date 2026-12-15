@@ -27,6 +27,7 @@ import {
 import { useToast } from "../../../hooks/useToast";
 import { Toast } from "../../../components/common/Toast";
 import { Plus, Search, X, Info, Settings } from "lucide-react";
+import { Janela } from "../../../components/ui/Janela";
 
 interface PadraoReceita {
   id: number;
@@ -186,7 +187,7 @@ export default function PadraoReceitasPage() {
 
       {/* Form Modal */}
       {modalOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={() => setModalOpen(false)} className={modalOverlayCls}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Novo Padrão de Receita</h2>
@@ -277,7 +278,7 @@ export default function PadraoReceitasPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

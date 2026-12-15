@@ -17,6 +17,7 @@ import { DateInput } from "../../../components/ui/DateInput";
 import { api } from "../../../services/api";
 import { htmlSeguro } from "../../../utils/htmlSeguro";
 import { formatarData as fmtDate } from "../../../utils/formatar";
+import { Janela } from "../../../components/ui/Janela";
 
 const normalizar = (s: string) =>
   s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -494,7 +495,7 @@ export default function ConsultaEstoquePage() {
       </div>
 
       {previewModal.open && (
-        <div className="fixed inset-0 bg-black/50 z-[999998] flex items-center justify-center px-4">
+        <Janela aoFechar={() => setPreviewModal({ open: false, html: "" })} className="fixed inset-0 bg-black/50 z-[999998] flex items-center justify-center px-4">
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-4xl flex flex-col" style={{ height: "90vh" }}>
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700 shrink-0">
               <div className="flex items-center gap-3">
@@ -532,7 +533,7 @@ export default function ConsultaEstoquePage() {
               </div>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

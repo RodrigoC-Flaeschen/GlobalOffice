@@ -30,6 +30,9 @@ import { IdBadge } from "../../../components/common/IdBadge";
 import { DetalheCobrancaModal } from "./DetalheCobrancaModal";
 import { htmlSeguro } from "../../../utils/htmlSeguro";
 import { formatarMoeda as fmtMoney } from "../../../utils/formatar";
+import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
+import { Janela } from "../../../components/ui/Janela";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
 
 interface Cliente {
   id: number;
@@ -106,18 +109,7 @@ const tipoCobrancaLabel = (v: string | null) => {
 const negociacaoLabel = (v: string | null, qtd: number) =>
   v === "com_acordo" ? `Com Acordo (${qtd})` : "Sem Acordo";
 
-const situacaoBadge = (situacao: string) => {
-  const map: Record<string, string> = {
-    aberta: "bg-amber-100 text-amber-800",
-    encerrada: "bg-gray-200 text-gray-600",
-  };
-  const label = situacao === "aberta" ? "Aberta" : situacao === "encerrada" ? "Encerrada" : situacao;
-  return (
-    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${map[situacao] ?? "bg-gray-100 text-gray-700"}`}>
-      {label}
-    </span>
-  );
-};
+const situacaoBadge = (situacao: string) => <EtiquetaStatus status={situacao} />;
 
 const maskDecimal = (v: string): string => {
   const d = v.replace(/\D/g, "");
@@ -556,9 +548,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                   <td colSpan={12} className="text-center py-8 text-gray-400">Carregando...</td>
                 </tr>
               ) : paginatedItems.length === 0 ? (
-                <tr>
-                  <td colSpan={12} className="text-center py-8 text-gray-400">Nenhuma cobrança encontrada.</td>
-                </tr>
+                <ListaVazia comoLinha colunas={12} titulo="Nenhuma cobrança encontrada" />
               ) : (
                 paginatedItems.map((c) => (
                   <tr key={c.id} className={trRowCls}>
@@ -594,7 +584,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
       </div>
 
       {previewModal.open && (
-        <div className="fixed inset-0 bg-black/50 z-[999998] flex items-center justify-center px-4">
+        <Janela aoFechar={() => setPreviewModal({ open: false, html: "" })} className="fixed inset-0 bg-black/50 z-[999998] flex items-center justify-center px-4">
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-4xl flex flex-col" style={{ height: "90vh" }}>
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700 shrink-0">
               <div className="flex items-center gap-3">
@@ -627,7 +617,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               </div>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {detalheCobranca && (

@@ -20,6 +20,7 @@ import { ConfirmDialog } from "../../components/common/ConfirmDialog";
 import { Pagination } from "../../components/common/Pagination";
 import { IdBadge } from "../../components/common/IdBadge";
 import { formatarMoeda as fmtVal } from "../../utils/formatar";
+import { Janela } from "../../components/ui/Janela";
 
 interface ContaFinanceira {
   id: number;
@@ -233,7 +234,7 @@ export default function ContasFinanceirasPage() {
       </div>
 
       {modalOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={closeModal} className={modalOverlayCls}>
           <div className={modalBoxCls} style={{ width: "min(96vw, 800px)" }}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editing ? "Editar Conta Financeira" : "Nova Conta Financeira"}</h2>
@@ -324,7 +325,7 @@ export default function ContasFinanceirasPage() {
               </div>
             </form>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

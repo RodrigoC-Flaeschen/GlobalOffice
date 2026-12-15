@@ -16,6 +16,7 @@ import { ConfirmDialog } from "../../components/common/ConfirmDialog";
 import { Pagination } from "../../components/common/Pagination";
 import { IdBadge } from "../../components/common/IdBadge";
 import { DateInput } from "../../components/ui/DateInput";
+import { Janela } from "../../components/ui/Janela";
 
 interface AdvContrario {
   id: number;
@@ -317,7 +318,7 @@ export default function AdvogadoContrarioPage() {
 
       {/* ── Modal ─────────────────────────────────────────────────────────── */}
       {modalOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={closeModal} className={modalOverlayCls}>
           <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl flex flex-col"
             style={{ width: "min(96vw, 860px)", maxHeight: "calc(100vh - 48px)" }}>
 
@@ -574,7 +575,7 @@ export default function AdvogadoContrarioPage() {
               </div>
             </form>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

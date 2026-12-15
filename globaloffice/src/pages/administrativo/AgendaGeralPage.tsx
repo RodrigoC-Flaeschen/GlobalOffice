@@ -25,6 +25,8 @@ import {
   thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
   fmtDate,
 } from "../../styles/form";
+import { Janela } from "../../components/ui/Janela";
+import { ListaVazia } from "../../components/ui/ListaVazia";
 
 interface AgendaGeral {
   id: number;
@@ -327,7 +329,7 @@ const AgendaGeralPage: React.FC = () => {
             {loading ? (
               <tr><td colSpan={11} className="py-8 text-center text-gray-400"><Loader2 size={24} className="mx-auto animate-spin" /></td></tr>
             ) : paginatedItems.length === 0 ? (
-              <tr><td colSpan={11} className="py-8 text-center text-gray-400 text-sm">Nenhum registro encontrado</td></tr>
+              <ListaVazia comoLinha colunas={11} titulo="Nenhum registro encontrado" />
             ) : paginatedItems.map(item => (
               <tr key={item.id} className={trRowCls}>
                 <td className={tdCls}>
@@ -367,7 +369,7 @@ const AgendaGeralPage: React.FC = () => {
       />
 
       {modalOpen && (
-        <div className={modalOverlayCls} onClick={e => e.target === e.currentTarget && setModalOpen(false)}>
+        <Janela aoFechar={() => setModalOpen(false)} className={modalOverlayCls} onClick={e => e.target === e.currentTarget && setModalOpen(false)}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editing ? "Editar" : "Nova"} Agenda Geral</h2>
@@ -434,7 +436,7 @@ const AgendaGeralPage: React.FC = () => {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

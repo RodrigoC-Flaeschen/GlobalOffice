@@ -42,6 +42,8 @@ import { Pencil, Trash2, Plus, Loader2, X, Timer, Search } from "lucide-react";
 import { DateInput } from "../../components/ui/DateInput";
 import { IdBadge } from "../../components/common/IdBadge";
 import { useAuthContext } from "../../context/AuthContext";
+import { Janela } from "../../components/ui/Janela";
+import { ListaVazia } from "../../components/ui/ListaVazia";
 
 interface LancamentoBH {
   id: number;
@@ -337,11 +339,7 @@ export default function LancamentoAtividadesPage() {
                   </td>
                 </tr>
               ) : paginatedItems.length === 0 ? (
-                <tr>
-                  <td colSpan={hasJuridico ? 8 : 7} className="text-center py-10 text-sm text-gray-400">
-                    Nenhum registro encontrado
-                  </td>
-                </tr>
+                <ListaVazia comoLinha colunas={hasJuridico ? 8 : 7} titulo="Nenhum registro encontrado" />
               ) : (
                 paginatedItems.map((b) => (
                   <tr key={b.id} className={trRowCls}>
@@ -383,7 +381,7 @@ export default function LancamentoAtividadesPage() {
 
       {/* Modal */}
       {showModal && (
-        <div className={modalOverlayCls} onClick={() => setShowModal(false)}>
+        <Janela aoFechar={() => setShowModal(false)} className={modalOverlayCls} onClick={() => setShowModal(false)}>
           <div className={`${modalBoxCls} !max-w-5xl`} onClick={(e) => e.stopPropagation()}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Registro de banco de horas</h2>
@@ -650,7 +648,7 @@ export default function LancamentoAtividadesPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

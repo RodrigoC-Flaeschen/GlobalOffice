@@ -25,6 +25,7 @@ import { Pencil, Trash2, Loader2, X, Search, Eraser } from "lucide-react";
 import { DateInput } from "../../components/ui/DateInput";
 import { TarefaModal } from "../../components/administrativo/TarefaModal";
 import type { Tarefa } from "../../components/administrativo/TarefaModal";
+import { ListaVazia } from "../../components/ui/ListaVazia";
 
 const getRowCls = (situacao: string) => {
   if (situacao === "atrasada")
@@ -205,7 +206,7 @@ export default function QuadroAtividadesPage() {
               {loading ? (
                 <tr><td colSpan={8} className="text-center py-10"><Loader2 size={20} className="animate-spin mx-auto text-gray-400" /></td></tr>
               ) : paginatedItems.length === 0 ? (
-                <tr><td colSpan={8} className="text-center py-10 text-sm text-gray-400">Nenhum registro encontrado</td></tr>
+                <ListaVazia comoLinha colunas={8} titulo="Nenhum registro encontrado" />
               ) : (
                 paginatedItems.map((t) => (
                   <tr key={t.id} className={getRowCls(t.situacao)}>

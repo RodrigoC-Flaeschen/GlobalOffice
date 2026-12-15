@@ -15,6 +15,7 @@ import { Toast } from "../../../components/common/Toast";
 import { FileDropZone } from "../../../components/ui/FileDropZone";
 import { api, getErrorMessage } from "../../../services/api";
 import { formatarData as fmtDate, formatarMoeda as fmtMoney } from "../../../utils/formatar";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
 
 interface OpcaoBusca {
   id: number;
@@ -384,11 +385,7 @@ export default function ImportacaoExcelPage() {
                 </thead>
                 <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
                   {resultado.linhas.length === 0 ? (
-                    <tr>
-                      <td colSpan={4} className="text-center py-8 text-gray-400">
-                        Nenhum lançamento encontrado neste arquivo.
-                      </td>
-                    </tr>
+                    <ListaVazia comoLinha colunas={4} titulo="Nenhum lançamento encontrado neste arquivo" />
                   ) : (
                     resultado.linhas.map((row, i) => (
                       <tr key={i} className={trRowCls}>
@@ -446,11 +443,7 @@ export default function ImportacaoExcelPage() {
                 </thead>
                 <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
                   {resultadoUnidades.unidades.length === 0 ? (
-                    <tr>
-                      <td colSpan={13} className="text-center py-8 text-gray-400">
-                        Nenhuma unidade encontrada neste arquivo.
-                      </td>
-                    </tr>
+                    <ListaVazia comoLinha colunas={13} titulo="Nenhuma unidade encontrada neste arquivo" />
                   ) : (
                     resultadoUnidades.unidades.flatMap((u, i) =>
                       u.contatos.length > 0 ? (

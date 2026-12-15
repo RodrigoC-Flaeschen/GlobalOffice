@@ -14,6 +14,8 @@ import { Toast } from "../../components/common/Toast";
 import { ConfirmDialog } from "../../components/common/ConfirmDialog";
 import { Pagination } from "../../components/common/Pagination";
 import { IdBadge } from "../../components/common/IdBadge";
+import { Janela } from "../../components/ui/Janela";
+import { ListaVazia } from "../../components/ui/ListaVazia";
 
 interface ContaRef { id: number; indice: string | null; nome: string; }
 
@@ -252,7 +254,7 @@ const EstruturaDrePage: React.FC = () => {
       </div>
 
       {modalOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={closeModal} className={modalOverlayCls}>
           <div className={modalBoxCls} style={{ width: "min(96vw, 760px)", maxHeight: "calc(100vh - 48px)" }}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editing ? "Editar Estrutura DRE" : "Nova Estrutura DRE"}</h2>
@@ -310,9 +312,7 @@ const EstruturaDrePage: React.FC = () => {
                         </thead>
                         <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
                           {(form.contasReferenciadas ?? []).length === 0 ? (
-                            <tr>
-                              <td colSpan={3} className="text-center py-4 text-gray-400 text-xs">Nenhuma conta adicionada</td>
-                            </tr>
+                            <ListaVazia comoLinha compacto colunas={3} titulo="Nenhuma conta adicionada" />
                           ) : (form.contasReferenciadas ?? []).map(c => (
                             <tr key={c.id} className={trRowCls}>
                               <td className={`${tdCls} font-mono text-brand-600 dark:text-brand-400`}>{c.indice ?? "—"}</td>
@@ -417,7 +417,7 @@ const EstruturaDrePage: React.FC = () => {
               </div>
             </form>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

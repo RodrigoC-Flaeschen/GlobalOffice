@@ -42,6 +42,9 @@ import { IdBadge } from "../../../components/common/IdBadge";
 import { DateInput } from "../../../components/ui/DateInput";
 import { Loader2, Search, X, Eye, Pencil, Trash2, CheckCircle2, Plus } from "lucide-react";
 import { formatarMoeda as fmtMoney } from "../../../utils/formatar";
+import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
+import { Janela } from "../../../components/ui/Janela";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
 
 interface Rascunho {
   id: number;
@@ -98,17 +101,7 @@ interface CatalogoItem {
 
 type Tab = "corpo" | "itens" | "parcelas";
 
-const statusBadge = (s: string) => {
-  const map: Record<string, string> = {
-    aberto: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300",
-    fechado: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300",
-  };
-  return (
-    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${map[s] ?? "bg-gray-100 text-gray-800"}`}>
-      {s}
-    </span>
-  );
-};
+const statusBadge = (s: string) => <EtiquetaStatus status={s} />;
 
 const hojeISO = () => new Date().toISOString().slice(0, 10);
 
@@ -687,7 +680,7 @@ export default function LancamentoRascunhosPage() {
 
       {/* Modal de lançamento */}
       {modalOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={() => setModalOpen(false)} className={modalOverlayCls}>
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-[96vw] xl:max-w-[1100px] shadow-xl">
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700">
               <div>
@@ -930,9 +923,7 @@ export default function LancamentoRascunhosPage() {
                       </thead>
                       <tbody className="divide-y divide-gray-50 dark:divide-gray-700">
                         {itensRascunho.length === 0 ? (
-                          <tr>
-                            <td colSpan={8} className="py-8 text-center text-gray-400 text-xs">Nenhum item incluído</td>
-                          </tr>
+                          <ListaVazia comoLinha colunas={8} titulo="Nenhum item incluído" />
                         ) : (
                           itensRascunho.map((it) => (
                             <tr key={it.id} className={trRowCls}>
@@ -1025,9 +1016,7 @@ export default function LancamentoRascunhosPage() {
                       </thead>
                       <tbody className="divide-y divide-gray-50 dark:divide-gray-700">
                         {parcelas.length === 0 ? (
-                          <tr>
-                            <td colSpan={4} className="py-8 text-center text-gray-400 text-xs">Nenhuma parcela gerada</td>
-                          </tr>
+                          <ListaVazia comoLinha colunas={4} titulo="Nenhuma parcela gerada" />
                         ) : (
                           parcelas.map((p) => (
                             <tr key={p.id} className={trRowCls}>
@@ -1064,7 +1053,7 @@ export default function LancamentoRascunhosPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

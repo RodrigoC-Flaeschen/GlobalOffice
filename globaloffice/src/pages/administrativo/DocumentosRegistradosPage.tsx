@@ -20,6 +20,8 @@ import {
 } from "../../styles/form";
 import { Eye, Printer, Loader2, Search, X } from "lucide-react";
 import { htmlSeguroTrecho } from "../../utils/htmlSeguro";
+import { Janela } from "../../components/ui/Janela";
+import { ListaVazia } from "../../components/ui/ListaVazia";
 
 interface DocumentoRegistrado {
   id: number;
@@ -104,7 +106,7 @@ export default function DocumentosRegistradosPage() {
               {loading ? (
                 <tr><td colSpan={6} className="text-center py-10"><Loader2 size={20} className="animate-spin mx-auto text-gray-400" /></td></tr>
               ) : paginatedItems.length === 0 ? (
-                <tr><td colSpan={6} className="text-center py-10 text-sm text-gray-400">Nenhum documento encontrado</td></tr>
+                <ListaVazia comoLinha colunas={6} titulo="Nenhum documento encontrado" />
               ) : (
                 paginatedItems.map((item) => (
                   <tr key={item.id} className={trRowCls}>
@@ -142,7 +144,7 @@ export default function DocumentosRegistradosPage() {
 
       {/* View modal */}
       {viewing && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={() => setViewing(null)} className={modalOverlayCls}>
           <div className={`${modalBoxCls} max-w-4xl`}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{viewing.titulo}</h2>
@@ -165,7 +167,7 @@ export default function DocumentosRegistradosPage() {
               />
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

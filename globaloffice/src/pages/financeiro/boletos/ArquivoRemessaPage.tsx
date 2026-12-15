@@ -32,6 +32,7 @@ import { Toast } from "../../../components/common/Toast";
 import { Pagination } from "../../../components/common/Pagination";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { DateInput } from "../../../components/ui/DateInput";
+import { Janela } from "../../../components/ui/Janela";
 
 interface RemessaArquivo {
   id: string;
@@ -176,7 +177,7 @@ export default function ArquivoRemessaPage() {
 
       {/* Modal Gerar Remessa */}
       {modalAberto && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={handleCancelar} className={modalOverlayCls}>
           <div className={`${modalBoxCls} !max-w-md`}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Gerar Remessa</h2>
@@ -239,7 +240,7 @@ export default function ArquivoRemessaPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

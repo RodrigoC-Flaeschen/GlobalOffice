@@ -37,7 +37,10 @@ import { IdBadge } from "../../../components/common/IdBadge";
 import { DateInput } from "../../../components/ui/DateInput";
 import { Eye, Loader2, Search, X, Eraser, Printer, FileText, SlidersHorizontal } from "lucide-react";
 import { htmlSeguro } from "../../../utils/htmlSeguro";
+import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
 import { formatarMoeda as fmtMoney } from "../../../utils/formatar";
+import { Janela } from "../../../components/ui/Janela";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
 
 interface Rascunho {
   id: number;
@@ -61,18 +64,7 @@ interface OpcaoSimples {
 }
 
 function SituacaoBadge({ situacao }: { situacao: string }) {
-  const s = (situacao ?? "").toLowerCase();
-  const cls =
-    s === "aberto"
-      ? "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400"
-      : s === "fechado"
-      ? "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"
-      : "bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400";
-  return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wide ${cls}`}>
-      {situacao || "—"}
-    </span>
-  );
+  return <EtiquetaStatus status={situacao} />;
 }
 
 function DetailField({ label, value }: { label: string; value: string | null | undefined }) {
@@ -392,11 +384,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                   </td>
                 </tr>
               ) : paginatedItems.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="py-10 text-center text-sm text-gray-400">
-                    Nenhum rascunho encontrado
-                  </td>
-                </tr>
+                <ListaVazia comoLinha colunas={7} titulo="Nenhum rascunho encontrado" />
               ) : (
                 paginatedItems.map((item) => (
                   <tr key={item.id} className={trRowCls}>
@@ -426,7 +414,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
 
       {/* Detail modal (read-only) */}
       {detailOpen && detailItem && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={closeDetail} className={modalOverlayCls}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Detalhes do Rascunho</h2>
@@ -459,11 +447,11 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {previewModal.open && (
-        <div className="fixed inset-0 bg-black/50 z-[999998] flex items-center justify-center px-4">
+        <Janela aoFechar={() => setPreviewModal({ open: false, html: "" })} className="fixed inset-0 bg-black/50 z-[999998] flex items-center justify-center px-4">
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-4xl flex flex-col" style={{ height: "90vh" }}>
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700 shrink-0">
               <div className="flex items-center gap-3">
@@ -494,7 +482,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               </div>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

@@ -21,6 +21,8 @@ import {
   thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
 } from "../../styles/form";
 import { Plus, Pencil, Trash2, Loader2, Search, X, ImageIcon, Minus } from "lucide-react";
+import { Janela } from "../../components/ui/Janela";
+import { ListaVazia } from "../../components/ui/ListaVazia";
 
 interface ConfigFolha {
   id: number;
@@ -360,7 +362,7 @@ export default function ConfiguracoesFolhaPage() {
               {loading ? (
                 <tr><td colSpan={6} className="text-center py-10"><Loader2 size={20} className="animate-spin mx-auto text-gray-400" /></td></tr>
               ) : paginatedItems.length === 0 ? (
-                <tr><td colSpan={6} className="text-center py-10 text-sm text-gray-400">Nenhuma configuração cadastrada</td></tr>
+                <ListaVazia comoLinha colunas={6} titulo="Nenhuma configuração cadastrada" />
               ) : (
                 paginatedItems.map((item) => (
                   <tr key={item.id} className={trRowCls}>
@@ -407,7 +409,7 @@ export default function ConfiguracoesFolhaPage() {
 
       {/* Modal — layout dois painéis */}
       {modalOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={closeModal} className={modalOverlayCls}>
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl flex flex-col"
             style={{ width: "min(95vw, 1100px)", height: "calc(100vh - 48px)" }}>
 
@@ -548,7 +550,7 @@ export default function ConfiguracoesFolhaPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

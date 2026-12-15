@@ -28,6 +28,8 @@ import {
   fmtDate,
 } from "../../styles/form";
 import { htmlSeguro } from "../../utils/htmlSeguro";
+import { Janela } from "../../components/ui/Janela";
+import { ListaVazia } from "../../components/ui/ListaVazia";
 
 interface AgendaAtendimento {
   id: number;
@@ -783,7 +785,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
             {loading ? (
               <tr><td colSpan={10} className="py-8 text-center text-gray-400"><Loader2 size={24} className="mx-auto animate-spin" /></td></tr>
             ) : paginatedItems.length === 0 ? (
-              <tr><td colSpan={10} className="py-8 text-center text-gray-400 text-sm">Nenhum registro encontrado</td></tr>
+              <ListaVazia comoLinha colunas={10} titulo="Nenhum registro encontrado" />
             ) : paginatedItems.map(item => (
               <tr key={item.id} className={trRowCls + (selectedIds.has(item.id) ? " !bg-brand-50 dark:!bg-brand-900/20" : "")}>
                 <td className={tdCls}>{fmtDate(item.data)}</td>
@@ -850,7 +852,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
       <Pagination page={page} totalPages={totalPages} total={total} pageSize={pageSize} onPageChange={setPage} />
 
       {modalOpen && (
-        <div className={modalOverlayCls} onClick={e => e.target === e.currentTarget && setModalOpen(false)}>
+        <Janela aoFechar={() => setModalOpen(false)} className={modalOverlayCls} onClick={e => e.target === e.currentTarget && setModalOpen(false)}>
           <div className={modalBoxCls + " !max-w-4xl"}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Inclusão de Atendimentos</h2>
@@ -1045,7 +1047,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                         </thead>
                         <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
                           {agendaEx.length === 0 ? (
-                            <tr><td colSpan={6} className="px-2 py-3 text-center text-gray-400">Nenhum registro agendado para este executor</td></tr>
+                            <ListaVazia comoLinha compacto colunas={6} titulo="Nenhum registro agendado para este executor" />
                           ) : agendaEx.map(it => (
                             <tr key={it.key} className="hover:bg-gray-50 dark:hover:bg-gray-700/30">
                               <td className="px-2 py-1.5 text-gray-700 dark:text-gray-300">{fmtDate(it.data)}</td>
@@ -1101,7 +1103,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       <ConfirmDialog
@@ -1116,7 +1118,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
 
       {/* Mini-modal: Datas Adicionais */}
       {modalDatasOpen && (
-        <div className={modalOverlayCls} onClick={e => e.target === e.currentTarget && setModalDatasOpen(false)}>
+        <Janela aoFechar={() => setModalDatasOpen(false)} className={modalOverlayCls} onClick={e => e.target === e.currentTarget && setModalDatasOpen(false)}>
           <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-sm mx-4 overflow-hidden">
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Datas adicionais</h2>
@@ -1162,12 +1164,12 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               <button onClick={() => setModalDatasOpen(false)} className={btnSecondaryCls}>Fechar</button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {/* Modal Prévia do Relatório */}
       {previewModal.open && (
-        <div className="fixed inset-0 bg-black/50 z-[999998] flex items-center justify-center px-4">
+        <Janela aoFechar={() => setPreviewModal({open: false, html: ""})} className="fixed inset-0 bg-black/50 z-[999998] flex items-center justify-center px-4">
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-4xl flex flex-col" style={{height: "90vh"}}>
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700 shrink-0">
@@ -1208,7 +1210,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               </div>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

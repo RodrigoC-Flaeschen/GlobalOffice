@@ -25,6 +25,8 @@ import { useToast } from "../../../hooks/useToast";
 import { useConfirmDialog } from "../../../hooks/useConfirmDialog";
 import { Toast } from "../../../components/common/Toast";
 import { ConfirmDialog } from "../../../components/common/ConfirmDialog";
+import { Janela } from "../../../components/ui/Janela";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
 
 interface ModeloNota {
   id: number;
@@ -199,11 +201,7 @@ export default function ModelosNotasPage() {
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="text-center py-8 text-gray-400">
-                    Nenhum modelo encontrado.
-                  </td>
-                </tr>
+                <ListaVazia comoLinha colunas={4} titulo="Nenhum modelo encontrado" />
               ) : (
                 filtered.map((m) => (
                   <tr key={m.id} className={trRowCls}>
@@ -252,7 +250,7 @@ export default function ModelosNotasPage() {
       </div>
 
       {modalOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={() => setModalOpen(false)} className={modalOverlayCls}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editing ? "Editar Modelo de Nota" : "Novo Modelo de Nota"}</h2>
@@ -319,7 +317,7 @@ export default function ModelosNotasPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

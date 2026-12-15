@@ -14,6 +14,7 @@ import { IdBadge } from '../common/IdBadge';
 import { Pagination } from '../common/Pagination';
 import { Toast } from '../common/Toast';
 import { ConfirmDialog } from '../common/ConfirmDialog';
+import { ListaVazia } from '../ui/ListaVazia';
 
 interface SimpleItem {
   id: number | string;
@@ -216,17 +217,19 @@ export const SimpleTableCrud: React.FC<Props> = ({ title, apiPath, itemLabel, fe
             <Loader2 className="animate-spin text-gray-400" size={32} />
           </div>
         ) : items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
-            <List size={48} className="mb-4" />
-            <p className="text-lg font-medium">Nenhum registro ainda</p>
-            <p className="text-sm mt-1">Use o campo acima para adicionar {feminine ? "a primeira" : "o primeiro"} {itemLabel.toLowerCase()}</p>
-          </div>
+          <ListaVazia
+            icone={<List size={36} strokeWidth={1.5} />}
+            titulo={`${feminine ? "Nenhuma" : "Nenhum"} ${itemLabel.toLowerCase()} ${feminine ? "cadastrada" : "cadastrado"}`}
+            descricao={`Use o campo acima para adicionar ${feminine ? "a primeira" : "o primeiro"} ${itemLabel.toLowerCase()}.`}
+            acao={{ rotulo: `Cadastrar ${itemLabel.toLowerCase()}`, aoClicar: () => inputRef.current?.focus() }}
+          />
         ) : itemsFiltrados.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
-            <Search size={48} className="mb-4" />
-            <p className="text-lg font-medium">Nenhum resultado para "{busca}"</p>
-            <p className="text-sm mt-1">Tente outro termo de pesquisa</p>
-          </div>
+          <ListaVazia
+            icone={<Search size={36} strokeWidth={1.5} />}
+            titulo={`Nenhum resultado para "${busca}"`}
+            descricao="Confira a grafia ou tente outro termo."
+            acao={{ rotulo: "Limpar busca", aoClicar: () => setBusca(""), icone: <X size={15} aria-hidden="true" /> }}
+          />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">

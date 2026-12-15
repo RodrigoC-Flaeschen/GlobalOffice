@@ -19,6 +19,7 @@ import { Toast } from "../../../components/common/Toast";
 import { ConfirmDialog } from "../../../components/common/ConfirmDialog";
 import { Pagination } from "../../../components/common/Pagination";
 import { IdBadge } from "../../../components/common/IdBadge";
+import { Janela } from "../../../components/ui/Janela";
 
 interface ConfigBoleto {
   id: number;
@@ -351,7 +352,7 @@ export default function ConfigBoletosPage() {
       </div>
 
       {modalOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={closeModal} className={modalOverlayCls}>
           <div className={modalBoxCls} style={{ width: "min(96vw, 1020px)", maxWidth: "min(96vw, 1020px)" }}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editing ? "Editar Configuração de Boleto" : "Nova Configuração de Boleto"}</h2>
@@ -538,7 +539,7 @@ export default function ConfigBoletosPage() {
               </div>
             </form>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

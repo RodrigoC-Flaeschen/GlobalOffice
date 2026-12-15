@@ -19,6 +19,7 @@ import { Toast } from "../../components/common/Toast";
 import { ConfirmDialog } from "../../components/common/ConfirmDialog";
 import { Pagination } from "../../components/common/Pagination";
 import { IdBadge } from "../../components/common/IdBadge";
+import { Janela } from "../../components/ui/Janela";
 
 interface PlanoConta {
   id: number;
@@ -218,7 +219,7 @@ export default function PlanoContasPage() {
       </div>
 
       {modalOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={closeModal} className={modalOverlayCls}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editing ? "Editar Conta" : "Nova Conta no Plano"}</h2>
@@ -282,7 +283,7 @@ export default function PlanoContasPage() {
               </div>
             </form>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

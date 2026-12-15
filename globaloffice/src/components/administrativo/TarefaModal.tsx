@@ -28,6 +28,7 @@ import {
 import { Pencil, Trash2, Loader2, X, Search, Eye } from "lucide-react";
 import { DateInput } from "../../components/ui/DateInput";
 import { FileDropZone } from "../../components/ui/FileDropZone";
+import { Janela } from "../ui/Janela";
 
 // ─── Tipos ───────────────────────────────────────────────────────────────────
 
@@ -249,7 +250,7 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
     <>
       {toast && <Toast type={toast.type} msg={toast.msg} />}
 
-      <div className={modalOverlayCls}>
+      <Janela aoFechar={handleClose} className={modalOverlayCls}>
         <div className={`${modalBoxCls} max-w-5xl`}>
 
           {/* Cabeçalho */}
@@ -831,7 +832,7 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
           )}
 
         </div>
-      </div>
+      </Janela>
     </>
   );
 }

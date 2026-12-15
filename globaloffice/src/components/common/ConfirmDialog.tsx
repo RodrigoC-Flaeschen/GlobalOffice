@@ -1,5 +1,8 @@
 import React from "react";
 import { AlertTriangle, X } from "lucide-react";
+import { Janela } from "../ui/Janela";
+import { Botao } from "../ui/Botao";
+import { cn } from "../../utils";
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -25,7 +28,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/50 z-[9999999] flex items-center justify-center px-4">
+    <Janela aoFechar={onCancel} className="fixed inset-0 bg-black/50 z-[9999999] flex items-center justify-center px-4">
       <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-sm shadow-xl animate-fade-in">
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700">
           <div className="flex items-center gap-3">
@@ -55,26 +58,19 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           <p className="text-sm text-gray-600 dark:text-gray-300">{message}</p>
         </div>
         <div className="flex gap-3 px-6 pb-6">
-          <button
-            onClick={onCancel}
-            className="flex-1 py-2.5 border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition text-sm font-medium"
-          >
+          {/* O cursor começa em "Cancelar": Enter por engano não exclui nada. */}
+          <Botao variante="secundario" autoFocus onClick={onCancel} className="flex-1 py-2.5">
             {cancelLabel}
-          </button>
-          <button
+          </Botao>
+          <Botao
+            variante={variant === "danger" ? "perigo" : "primario"}
             onClick={onConfirm}
-            className={`flex-1 py-2.5 text-white rounded-xl transition text-sm font-medium ${
-              variant === "danger"
-                ? "bg-red-600 hover:bg-red-700"
-                : variant === "warning"
-                ? "bg-yellow-500 hover:bg-yellow-600"
-                : "bg-brand-600 hover:bg-brand-700"
-            }`}
+            className={cn("flex-1 py-2.5", variant === "warning" && "bg-warning-500 hover:bg-warning-600")}
           >
             {confirmLabel}
-          </button>
+          </Botao>
         </div>
       </div>
-    </div>
+    </Janela>
   );
 };

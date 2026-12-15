@@ -24,6 +24,8 @@ import { Pencil, Trash2, Loader2, Search, X, Printer, FileText, Eraser } from "l
 import { DateInput } from "../../components/ui/DateInput";
 import { TarefaModal } from "../../components/administrativo/TarefaModal";
 import { htmlSeguro } from "../../utils/htmlSeguro";
+import { Janela } from "../../components/ui/Janela";
+import { ListaVazia } from "../../components/ui/ListaVazia";
 
 interface Tarefa {
   id: number;
@@ -530,7 +532,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb;vertical-align:top}tr:nth-child(even
               {loading ? (
                 <tr><td colSpan={10} className="text-center py-10"><Loader2 size={20} className="animate-spin mx-auto text-gray-400" /></td></tr>
               ) : paginatedItems.length === 0 ? (
-                <tr><td colSpan={10} className="text-center py-10 text-sm text-gray-400">Nenhum registro encontrado</td></tr>
+                <ListaVazia comoLinha colunas={10} titulo="Nenhum registro encontrado" />
               ) : (
                 paginatedItems.map((t) => (
                   <tr key={t.id} className={getRowCls(t.situacao)}>
@@ -560,7 +562,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb;vertical-align:top}tr:nth-child(even
 
       {/* Modal de prévia de impressão */}
       {previewModal.open && (
-        <div className="fixed inset-0 bg-black/50 z-[999998] flex items-center justify-center px-4">
+        <Janela aoFechar={() => setPreviewModal({ open: false, html: "" })} className="fixed inset-0 bg-black/50 z-[999998] flex items-center justify-center px-4">
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-4xl flex flex-col" style={{ height: "90vh" }}>
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700 shrink-0">
               <div className="flex items-center gap-3">
@@ -596,7 +598,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb;vertical-align:top}tr:nth-child(even
               </div>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       <TarefaModal

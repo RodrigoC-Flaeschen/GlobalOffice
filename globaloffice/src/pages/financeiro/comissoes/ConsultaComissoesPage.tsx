@@ -23,6 +23,8 @@ import { DateInput } from "../../../components/ui/DateInput";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { htmlSeguro } from "../../../utils/htmlSeguro";
 import { formatarMoeda as fmtCurrency } from "../../../utils/formatar";
+import { Janela } from "../../../components/ui/Janela";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
 
 interface Comissao {
   id: number;
@@ -265,11 +267,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
             </thead>
             <tbody className="divide-y divide-gray-50 dark:divide-gray-700">
               {filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={10} className="text-center py-8 text-gray-400">
-                    Nenhuma comissão encontrada.
-                  </td>
-                </tr>
+                <ListaVazia comoLinha colunas={10} titulo="Nenhuma comissão encontrada" />
               ) : (
                 filtered.map((c) => (
                   <tr key={c.id} className={trRowCls}>
@@ -300,7 +298,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
       </div>
 
       {previewModal.open && (
-        <div className="fixed inset-0 bg-black/50 z-[999998] flex items-center justify-center px-4">
+        <Janela aoFechar={() => setPreviewModal({ open: false, html: "" })} className="fixed inset-0 bg-black/50 z-[999998] flex items-center justify-center px-4">
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-4xl flex flex-col" style={{ height: "90vh" }}>
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700 shrink-0">
               <div className="flex items-center gap-3">
@@ -338,7 +336,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               </div>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

@@ -14,6 +14,8 @@ import { Toast } from "../../components/common/Toast";
 import { ConfirmDialog } from "../../components/common/ConfirmDialog";
 import { Pagination } from "../../components/common/Pagination";
 import { IdBadge } from "../../components/common/IdBadge";
+import { Janela } from "../../components/ui/Janela";
+import { ListaVazia } from "../../components/ui/ListaVazia";
 
 interface GrupoEconomico {
   id: number | string;
@@ -298,7 +300,7 @@ const GruposEconomicosPage: React.FC = () => {
 
       {/* Modal Integrantes */}
       {integrantesModal && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={() => setIntegrantesModal(null)} className={modalOverlayCls}>
           <div className={modalBoxCls} style={{ width: "min(96vw, 860px)", maxHeight: "calc(100vh - 48px)" }}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>
@@ -347,11 +349,7 @@ const GruposEconomicosPage: React.FC = () => {
                   </thead>
                   <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
                     {integrantes.length === 0 ? (
-                      <tr>
-                        <td colSpan={4} className="text-center py-8 text-gray-400 text-sm">
-                          Nenhum integrante adicionado ainda
-                        </td>
-                      </tr>
+                      <ListaVazia comoLinha colunas={4} titulo="Nenhum integrante adicionado ainda" />
                     ) : integrantes.map(i => (
                       <tr key={i.id} className={trRowCls}>
                         <td className={tdCls}>{i.grupoEconomicoNome ?? "—"}</td>
@@ -391,7 +389,7 @@ const GruposEconomicosPage: React.FC = () => {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

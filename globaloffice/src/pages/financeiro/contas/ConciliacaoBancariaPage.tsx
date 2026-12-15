@@ -18,6 +18,8 @@ import { Toast } from "../../../components/common/Toast";
 import { ConfirmDialog } from "../../../components/common/ConfirmDialog";
 import { FileDropZone } from "../../../components/ui/FileDropZone";
 import { formatarData as fmtDate, formatarMoeda as fmtMoney } from "../../../utils/formatar";
+import { Janela } from "../../../components/ui/Janela";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
 
 interface ContaFinanceira {
   id: number;
@@ -304,7 +306,7 @@ export default function ConciliacaoBancariaPage() {
                 {loadingExtrato ? (
                   <tr><td colSpan={5} className="text-center py-8"><Loader2 className="animate-spin text-gray-400 mx-auto" size={22} /></td></tr>
                 ) : filteredExtrato.length === 0 ? (
-                  <tr><td colSpan={5} className="text-center py-8 text-gray-400 text-sm">Nenhum lançamento encontrado</td></tr>
+                  <ListaVazia comoLinha colunas={5} titulo="Nenhum lançamento encontrado" />
                 ) : (
                   filteredExtrato.map((r) => (
                     <tr key={r.id} className={trRowCls}>
@@ -374,7 +376,7 @@ export default function ConciliacaoBancariaPage() {
                 ) : loadingSistema ? (
                   <tr><td colSpan={3} className="text-center py-8"><Loader2 className="animate-spin text-gray-400 mx-auto" size={22} /></td></tr>
                 ) : filteredSistema.length === 0 ? (
-                  <tr><td colSpan={3} className="text-center py-8 text-gray-400 text-sm">Nenhum lançamento encontrado</td></tr>
+                  <ListaVazia comoLinha colunas={3} titulo="Nenhum lançamento encontrado" />
                 ) : (
                   filteredSistema.map((r, i) => (
                     <tr key={i} className={trRowCls}>
@@ -442,7 +444,7 @@ export default function ConciliacaoBancariaPage() {
       </div>
 
       {pendentesModal.open && (
-        <div className="fixed inset-0 bg-black/50 z-[999998] flex items-center justify-center px-4">
+        <Janela aoFechar={() => setPendentesModal({ open: false, conciliados: 0, pendentes: [] })} className="fixed inset-0 bg-black/50 z-[999998] flex items-center justify-center px-4">
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col">
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700 shrink-0">
               <div>
@@ -498,7 +500,7 @@ export default function ConciliacaoBancariaPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {toast && <Toast type={toast.type} msg={toast.msg} />}

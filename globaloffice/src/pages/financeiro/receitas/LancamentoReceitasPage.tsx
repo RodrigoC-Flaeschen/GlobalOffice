@@ -56,6 +56,9 @@ import {
   Send, FileCode2, FileText, Mail, FileEdit, Ban, Printer, Eraser,
 } from "lucide-react";
 import { formatarData as fmtDate, formatarMoeda as fmtMoney } from "../../../utils/formatar";
+import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
+import { Janela } from "../../../components/ui/Janela";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
 
 interface Receita {
   id: number;
@@ -142,31 +145,9 @@ const parseCurrencyBR = (v: string): number => {
 
 const formatCurrencyBR = (n: number): string => maskCurrency(String(Math.round(n * 100)));
 
-const statusBadge = (s: string) => {
-  const map: Record<string, string> = {
-    aberto: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300",
-    quitado: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
-    cancelado: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300",
-  };
-  return (
-    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${map[s] ?? "bg-gray-100 text-gray-800"}`}>
-      {s}
-    </span>
-  );
-};
+const statusBadge = (s: string) => <EtiquetaStatus status={s} />;
 
-const situacaoBadge = (s: string) => {
-  const map: Record<string, string> = {
-    Pendente: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300",
-    Emitida: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
-    Cancelada: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300",
-  };
-  return (
-    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${map[s] ?? "bg-gray-100 text-gray-800"}`}>
-      {s}
-    </span>
-  );
-};
+const situacaoBadge = (s: string) => <EtiquetaStatus status={s} />;
 
 const emptyHeaderForm = () => ({
   data: hojeISO(),
@@ -1305,11 +1286,7 @@ export default function LancamentoReceitasPage() {
                 </thead>
                 <tbody className="divide-y divide-gray-50 dark:divide-gray-700">
                   {paginatedItems.length === 0 ? (
-                    <tr>
-                      <td colSpan={12} className="py-12 text-center text-gray-400 text-sm">
-                        Nenhuma receita encontrada.
-                      </td>
-                    </tr>
+                    <ListaVazia comoLinha colunas={12} titulo="Nenhuma receita encontrada" />
                   ) : (
                     paginatedItems.map((item) => (
                       <tr key={item.id} className={trRowCls}>
@@ -1417,7 +1394,7 @@ export default function LancamentoReceitasPage() {
 
       {/* Form modal — Corpo da Nota / Ítens de venda / Fatura-Duplicatas */}
       {modalOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={fecharModal} className={modalOverlayCls}>
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-5xl shadow-xl">
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>
@@ -1785,9 +1762,7 @@ export default function LancamentoReceitasPage() {
                             </thead>
                             <tbody className="divide-y divide-gray-50 dark:divide-gray-700">
                               {itensPaginados.length === 0 ? (
-                                <tr>
-                                  <td colSpan={8} className="py-8 text-center text-gray-400 text-xs">Nenhum item incluído</td>
-                                </tr>
+                                <ListaVazia comoLinha colunas={8} titulo="Nenhum item incluído" />
                               ) : (
                                 itensPaginados.map((it) => (
                                   <tr key={it.id} className={trRowCls}>
@@ -1970,9 +1945,7 @@ export default function LancamentoReceitasPage() {
                             </thead>
                             <tbody className="divide-y divide-gray-50 dark:divide-gray-700">
                               {parcelasPaginadas.length === 0 ? (
-                                <tr>
-                                  <td colSpan={8} className="py-8 text-center text-gray-400 text-xs">Nenhuma parcela gerada</td>
-                                </tr>
+                                <ListaVazia comoLinha colunas={8} titulo="Nenhuma parcela gerada" />
                               ) : (
                                 parcelasPaginadas.map((p) => (
                                   <tr key={p.id} className={trRowCls}>
@@ -2067,12 +2040,12 @@ export default function LancamentoReceitasPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {/* Detail modal */}
       {detailOpen && detailItem && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={() => setDetailOpen(false)} className={modalOverlayCls}>
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-4xl shadow-xl">
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Detalhes da Receita</h2>
@@ -2167,9 +2140,7 @@ export default function LancamentoReceitasPage() {
                         </thead>
                         <tbody className="divide-y divide-gray-50 dark:divide-gray-700">
                           {detailItens.length === 0 ? (
-                            <tr>
-                              <td colSpan={6} className="py-6 text-center text-gray-400 text-xs">Nenhum item incluído</td>
-                            </tr>
+                            <ListaVazia comoLinha compacto colunas={6} titulo="Nenhum item incluído" />
                           ) : (
                             detailItens.map((it) => (
                               <tr key={it.id} className={trRowCls}>
@@ -2213,9 +2184,7 @@ export default function LancamentoReceitasPage() {
                         </thead>
                         <tbody className="divide-y divide-gray-50 dark:divide-gray-700">
                           {detailParcelas.length === 0 ? (
-                            <tr>
-                              <td colSpan={6} className="py-6 text-center text-gray-400 text-xs">Nenhuma parcela gerada</td>
-                            </tr>
+                            <ListaVazia comoLinha compacto colunas={6} titulo="Nenhuma parcela gerada" />
                           ) : (
                             detailParcelas.map((p) => (
                               <tr key={p.id} className={trRowCls}>
@@ -2241,7 +2210,7 @@ export default function LancamentoReceitasPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

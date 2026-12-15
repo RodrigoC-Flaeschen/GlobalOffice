@@ -32,6 +32,7 @@ import { IdBadge } from "../../../components/common/IdBadge";
 import { DateInput } from "../../../components/ui/DateInput";
 import { Loader2, Search, X, CheckCircle } from "lucide-react";
 import { formatarData as fmtDate, formatarMoeda as fmtMoney } from "../../../utils/formatar";
+import { Janela } from "../../../components/ui/Janela";
 
 interface Receita {
   id: number;
@@ -219,7 +220,7 @@ export default function QuitacaoReceitasPage() {
 
       {/* Quitar Modal */}
       {quitarOpen && quitarItem && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={() => setQuitarOpen(false)} className={modalOverlayCls}>
           <div className={`${modalBoxCls} max-w-md`}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Quitar Receita</h2>
@@ -291,7 +292,7 @@ export default function QuitacaoReceitasPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

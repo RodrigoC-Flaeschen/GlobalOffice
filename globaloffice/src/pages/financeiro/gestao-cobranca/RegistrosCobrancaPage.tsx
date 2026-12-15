@@ -45,6 +45,9 @@ import { NovaPessoaModal } from "../../../components/common/NovaPessoaModal";
 import { DetalheCobrancaModal } from "./DetalheCobrancaModal";
 import { api, getErrorMessage } from "../../../services/api";
 import { formatarData as fmtDate, formatarMoeda as fmtMoney } from "../../../utils/formatar";
+import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
+import { Janela } from "../../../components/ui/Janela";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
 
 const TABS = ["Clientes", "Cobrança", "Tarefas"] as const;
 type Tab = (typeof TABS)[number];
@@ -210,18 +213,7 @@ const parseCurrencyBR = (v: string): number => {
   return d ? parseInt(d, 10) / 100 : 0;
 };
 
-const situacaoBadge = (situacao: string) => {
-  const map: Record<string, string> = {
-    aberta: "bg-amber-100 text-amber-800",
-    encerrada: "bg-gray-200 text-gray-600",
-  };
-  const label = situacao === "aberta" ? "Aberta" : situacao === "encerrada" ? "Encerrada" : situacao;
-  return (
-    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${map[situacao] ?? "bg-gray-100 text-gray-700"}`}>
-      {label}
-    </span>
-  );
-};
+const situacaoBadge = (situacao: string) => <EtiquetaStatus status={situacao} />;
 
 export default function RegistrosCobrancaPage() {
   const [activeTab, setActiveTab] = useState<Tab>("Clientes");
@@ -939,11 +931,7 @@ export default function RegistrosCobrancaPage() {
                       </td>
                     </tr>
                   ) : clientesFiltrados.length === 0 ? (
-                    <tr>
-                      <td colSpan={9} className="text-center py-8 text-gray-400">
-                        Nenhum cliente vinculado ao grupo "Cobrança".
-                      </td>
-                    </tr>
+                    <ListaVazia comoLinha colunas={9} titulo={`Nenhum cliente vinculado ao grupo "Cobrança"`} />
                   ) : (
                     clientesFiltrados.map((c) => (
                       <tr key={c.id} className={trRowCls}>
@@ -1112,11 +1100,7 @@ export default function RegistrosCobrancaPage() {
                         </td>
                       </tr>
                     ) : cobrancasFiltradas.length === 0 ? (
-                      <tr>
-                        <td colSpan={11} className="text-center py-8 text-gray-400">
-                          Nenhuma cobrança encontrada.
-                        </td>
-                      </tr>
+                      <ListaVazia comoLinha colunas={11} titulo="Nenhuma cobrança encontrada" />
                     ) : (
                       cobrancasPaginadas.map((c) => (
                         <tr key={c.id} className={trRowCls}>
@@ -1366,11 +1350,7 @@ export default function RegistrosCobrancaPage() {
                         </td>
                       </tr>
                     ) : tarefasFiltradas.length === 0 ? (
-                      <tr>
-                        <td colSpan={8} className="text-center py-8 text-gray-400">
-                          Nenhuma tarefa cadastrada para este cliente.
-                        </td>
-                      </tr>
+                      <ListaVazia comoLinha colunas={8} titulo="Nenhuma tarefa cadastrada para este cliente" />
                     ) : (
                       tarefasFiltradas.map((t) => (
                         <tr key={t.id} className={trRowCls}>
@@ -1426,7 +1406,7 @@ export default function RegistrosCobrancaPage() {
       )}
 
       {distribuirCliente && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={fecharDistribuirModal} className={modalOverlayCls}>
           <div className={modalBoxCls} style={{ width: "min(96vw, 900px)", maxWidth: "900px" }}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Distribuir Tarefas — {distribuirCliente.nome}</h2>
@@ -1510,11 +1490,11 @@ export default function RegistrosCobrancaPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {cobrancaModalOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={fecharCobrancaModal} className={modalOverlayCls}>
           <div className={modalBoxCls} style={{ width: "min(96vw, 640px)", maxWidth: "640px" }}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Nova Cobrança</h2>
@@ -1586,7 +1566,7 @@ export default function RegistrosCobrancaPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {detalheCobranca && (
@@ -1602,7 +1582,7 @@ export default function RegistrosCobrancaPage() {
       )}
 
       {tipoCobrancaModalCobranca && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={() => setTipoCobrancaModalCobranca(null)} className={modalOverlayCls}>
           <div className={modalBoxCls} style={{ width: "min(96vw, 420px)", maxWidth: "420px" }}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Mudar Tipo de Cobrança — {tipoCobrancaModalCobranca.unidade}</h2>
@@ -1642,11 +1622,11 @@ export default function RegistrosCobrancaPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {contatosModal.open && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={closeContatosModal} className={modalOverlayCls}>
           <div className={modalBoxCls} style={{ width: "min(96vw, 1000px)", maxWidth: "1000px" }}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Lista de Contatos - {contatosModal.unidadeNome}</h2>
@@ -1685,11 +1665,7 @@ export default function RegistrosCobrancaPage() {
                         </td>
                       </tr>
                     ) : contatos.length === 0 ? (
-                      <tr>
-                        <td colSpan={8} className="text-center py-6 text-gray-400 italic">
-                          Nenhum contato cadastrado.
-                        </td>
-                      </tr>
+                      <ListaVazia comoLinha compacto colunas={8} titulo="Nenhum contato cadastrado" />
                     ) : (
                       contatos.map((c) => (
                         <tr key={c.id} className={trRowCls}>
@@ -1724,11 +1700,11 @@ export default function RegistrosCobrancaPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {showContatoForm && contatosModal.unidadeId != null && (
-        <div className="fixed inset-0 bg-black/50 z-[9999999] flex items-center justify-center px-4">
+        <Janela aoFechar={handleCancelEditContato} className="fixed inset-0 bg-black/50 z-[9999999] flex items-center justify-center px-4">
           <div className={modalBoxCls} style={{ width: "min(96vw, 820px)", maxWidth: "820px" }}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editingContatoId == null ? "Novo Contato" : `Editando: ${contatoForm.nomeContato}`}</h2>
@@ -1907,7 +1883,7 @@ export default function RegistrosCobrancaPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

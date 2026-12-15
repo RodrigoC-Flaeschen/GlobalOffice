@@ -33,6 +33,8 @@ import { IdBadge } from "../../../components/common/IdBadge";
 import { DateInput } from "../../../components/ui/DateInput";
 import { Loader2, Search, X, Eye } from "lucide-react";
 import { formatarData as fmtDate, formatarMoeda as fmtMoney } from "../../../utils/formatar";
+import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
+import { Janela } from "../../../components/ui/Janela";
 
 interface Contrato {
   id: number;
@@ -46,21 +48,7 @@ interface Contrato {
   observacoes: string | null;
 }
 
-const statusBadge = (s: string) => {
-  const map: Record<string, string> = {
-    aberto: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300",
-    quitado: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
-    cancelado: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300",
-    ativo: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
-    encerrado: "bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300",
-    fechado: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300",
-  };
-  return (
-    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${map[s] ?? "bg-gray-100 text-gray-800"}`}>
-      {s}
-    </span>
-  );
-};
+const statusBadge = (s: string) => <EtiquetaStatus status={s} />;
 
 const STATUS_OPTIONS = ["Todos", "ativo", "encerrado", "cancelado"];
 
@@ -237,7 +225,7 @@ export default function ConsultaContratosPage() {
 
       {/* Detail Modal */}
       {detailOpen && detailItem && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={() => setDetailOpen(false)} className={modalOverlayCls}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Detalhes do Contrato</h2>
@@ -288,7 +276,7 @@ export default function ConsultaContratosPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

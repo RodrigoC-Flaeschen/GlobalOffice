@@ -35,6 +35,7 @@ import { useToast } from "../../../hooks/useToast";
 import { Toast } from "../../../components/common/Toast";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { formatarMoeda as fmtMoney } from "../../../utils/formatar";
+import { Janela } from "../../../components/ui/Janela";
 
 interface OpcaoSelect {
   id: number;
@@ -426,7 +427,7 @@ export default function TitulosCobrancaPage() {
       </div>
 
       {detalheModal.open && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={() => setDetalheModal({ open: false, loading: false, cliente: "", contrato: null })} className={modalOverlayCls}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Detalhes do Contrato</h2>
@@ -491,7 +492,7 @@ export default function TitulosCobrancaPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

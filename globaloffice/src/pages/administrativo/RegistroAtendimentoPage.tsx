@@ -24,6 +24,8 @@ import {
 import { Eye, MessageSquareMore, Check, Trash2, Plus, Loader2, Search, X as XIcon, Users, History, Eraser, CalendarPlus, ClipboardList, Save, Pencil, Receipt, TrendingUp, FileSignature, BarChart2 } from "lucide-react";
 import { DateInput } from "../../components/ui/DateInput";
 import { FileDropZone } from "../../components/ui/FileDropZone";
+import { Janela } from "../../components/ui/Janela";
+import { ListaVazia } from "../../components/ui/ListaVazia";
 
 interface ProcessoRow {
   id: number;
@@ -822,11 +824,7 @@ export default function RegistroAtendimentoPage() {
                           </td>
                         </tr>
                       ) : paginatedItems.length === 0 ? (
-                        <tr>
-                          <td colSpan={8} className="text-center py-10 text-sm text-gray-400">
-                            Nenhum registro encontrado
-                          </td>
-                        </tr>
+                        <ListaVazia comoLinha colunas={8} titulo="Nenhum registro encontrado" />
                       ) : (
                         paginatedItems.map((p) => (
                           <tr key={p.id} className={trRowCls}>
@@ -1032,7 +1030,7 @@ export default function RegistroAtendimentoPage() {
                       {loadingAtend ? (
                         <tr><td colSpan={8} className="text-center py-8"><Loader2 size={18} className="animate-spin mx-auto text-gray-400" /></td></tr>
                       ) : paginatedAtend.length === 0 ? (
-                        <tr><td colSpan={8} className="text-center py-8 text-sm text-gray-400">Nenhum atendimento registrado</td></tr>
+                        <ListaVazia comoLinha colunas={8} titulo="Nenhum atendimento registrado" />
                       ) : (
                         paginatedAtend.map((a) => (
                           <tr key={a.id} className={trRowCls}>
@@ -1161,11 +1159,7 @@ export default function RegistroAtendimentoPage() {
                           </td>
                         </tr>
                       ) : filteredProcessos.length === 0 ? (
-                        <tr>
-                          <td colSpan={8} className="text-center py-8 text-sm text-gray-400">
-                            Nenhum processo encontrado.
-                          </td>
-                        </tr>
+                        <ListaVazia comoLinha colunas={8} titulo="Nenhum processo encontrado" />
                       ) : filteredProcessos.map(p => (
                         <tr key={p.id} className={trRowCls}>
                           <td className={tdCls}>{p.pasta}</td>
@@ -1262,11 +1256,7 @@ export default function RegistroAtendimentoPage() {
                           </td>
                         </tr>
                       ) : filteredProcessosColetivos.length === 0 ? (
-                        <tr>
-                          <td colSpan={8} className="text-center py-8 text-sm text-gray-400">
-                            Nenhum processo coletivo encontrado.
-                          </td>
-                        </tr>
+                        <ListaVazia comoLinha colunas={8} titulo="Nenhum processo coletivo encontrado" />
                       ) : filteredProcessosColetivos.map(p => (
                         <tr key={p.id} className={trRowCls}>
                           <td className={tdCls}>{p.pasta}</td>
@@ -1369,11 +1359,7 @@ export default function RegistroAtendimentoPage() {
                           </td>
                         </tr>
                       ) : filteredDocumentos.length === 0 ? (
-                        <tr>
-                          <td colSpan={7} className="text-center py-8 text-sm text-gray-400">
-                            Nenhum documento encontrado.
-                          </td>
-                        </tr>
+                        <ListaVazia comoLinha colunas={7} titulo="Nenhum documento encontrado" />
                       ) : filteredDocumentos.map(d => (
                         <tr key={d.id} className={trRowCls}>
                           <td className={tdCls}>{d.nome}</td>
@@ -1476,11 +1462,7 @@ export default function RegistroAtendimentoPage() {
                           </td>
                         </tr>
                       ) : filteredDocumentosFinanceiros.length === 0 ? (
-                        <tr>
-                          <td colSpan={7} className="text-center py-8 text-sm text-gray-400">
-                            Nenhum documento financeiro encontrado.
-                          </td>
-                        </tr>
+                        <ListaVazia comoLinha colunas={7} titulo="Nenhum documento financeiro encontrado" />
                       ) : filteredDocumentosFinanceiros.map(d => (
                         <tr key={d.id} className={trRowCls}>
                           <td className={tdCls}>{d.nome}</td>
@@ -1645,7 +1627,7 @@ export default function RegistroAtendimentoPage() {
                       {loadingAtendFinan ? (
                         <tr><td colSpan={8} className="text-center py-8"><Loader2 size={18} className="animate-spin mx-auto text-gray-400" /></td></tr>
                       ) : paginatedAtendFinan.length === 0 ? (
-                        <tr><td colSpan={8} className="text-center py-8 text-sm text-gray-400">Nenhum atendimento financeiro registrado</td></tr>
+                        <ListaVazia comoLinha colunas={8} titulo="Nenhum atendimento financeiro registrado" />
                       ) : (
                         paginatedAtendFinan.map((a) => (
                           <tr key={a.id} className={trRowCls}>
@@ -1685,7 +1667,7 @@ export default function RegistroAtendimentoPage() {
 
       {/* Modal Agenda de Atendimento */}
       {agendaModalOpen && (
-        <div className={modalOverlayCls} onClick={e => e.target === e.currentTarget && setAgendaModalOpen(false)}>
+        <Janela aoFechar={() => setAgendaModalOpen(false)} className={modalOverlayCls} onClick={e => e.target === e.currentTarget && setAgendaModalOpen(false)}>
           <div className={modalBoxCls + " !max-w-4xl"}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Inclusão de Atendimentos — Agenda</h2>
@@ -1875,12 +1857,12 @@ export default function RegistroAtendimentoPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {/* Modal Grupos do Cliente */}
       {gruposModal.open && (
-        <div className="fixed inset-0 bg-black/50 z-[999] flex items-center justify-center px-4">
+        <Janela aoFechar={() => setGruposModal({ open: false, pessoa: null, grupos: [] })} className="fixed inset-0 bg-black/50 z-[999] flex items-center justify-center px-4">
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md p-6 flex flex-col gap-4">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold text-gray-800 dark:text-white">
@@ -1921,11 +1903,11 @@ export default function RegistroAtendimentoPage() {
                   </div>
                 )}
           </div>
-        </div>
+        </Janela>
       )}
       {/* Modal Novo/Editar Documento */}
       {docModalOpen && (
-        <div className={modalOverlayCls} onClick={e => e.target === e.currentTarget && setDocModalOpen(false)}>
+        <Janela aoFechar={() => setDocModalOpen(false)} className={modalOverlayCls} onClick={e => e.target === e.currentTarget && setDocModalOpen(false)}>
           <div className={modalBoxCls + " !max-w-2xl"}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editingDocumento ? "Editar Documento" : "Novo Documento"}</h2>
@@ -1975,7 +1957,7 @@ export default function RegistroAtendimentoPage() {
               </div>
             </form>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

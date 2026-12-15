@@ -31,6 +31,7 @@ import { DateInput } from "../../../components/ui/DateInput";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { api, getErrorMessage } from "../../../services/api";
 import { formatarData as fmtDate } from "../../../utils/formatar";
+import { Janela } from "../../../components/ui/Janela";
 
 const normalizar = (s: string) =>
   s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -488,7 +489,7 @@ export default function MovimentacaoEstoquePage() {
       </div>
 
       {showModal && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={closeModal} className={modalOverlayCls}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editingId != null ? "Editar Movimentação" : "Nova Movimentação"}</h2>
@@ -690,7 +691,7 @@ export default function MovimentacaoEstoquePage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       <ConfirmDialog {...dialog} onCancel={closeDialog} />

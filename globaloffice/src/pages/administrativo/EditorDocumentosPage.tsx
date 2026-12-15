@@ -30,6 +30,8 @@ import {
 // ImageIcon mantido para o botão de inserção de imagem no editor
 import { IdBadge } from "../../components/common/IdBadge";
 import { htmlSeguroTrecho } from "../../utils/htmlSeguro";
+import { Janela } from "../../components/ui/Janela";
+import { ListaVazia } from "../../components/ui/ListaVazia";
 
 interface Template {
   id: number;
@@ -298,7 +300,7 @@ export default function EditorDocumentosPage() {
               {loading ? (
                 <tr><td colSpan={3} className="text-center py-10"><Loader2 size={20} className="animate-spin mx-auto text-gray-400" /></td></tr>
               ) : paginatedItems.length === 0 ? (
-                <tr><td colSpan={3} className="text-center py-10 text-sm text-gray-400">Nenhum template encontrado</td></tr>
+                <ListaVazia comoLinha colunas={3} titulo="Nenhum template encontrado" />
               ) : (
                 paginatedItems.map((item) => (
                   <tr key={item.id} className={trRowCls}>
@@ -331,7 +333,7 @@ export default function EditorDocumentosPage() {
 
       {/* Modal — full width editor */}
       {modalOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={closeModal} className={modalOverlayCls}>
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-[98vw] max-w-[1400px] shadow-xl flex flex-col max-h-[96vh]">
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editing ? "Editar Documento" : "Editor de Documentos"}</h2>
@@ -538,7 +540,7 @@ export default function EditorDocumentosPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

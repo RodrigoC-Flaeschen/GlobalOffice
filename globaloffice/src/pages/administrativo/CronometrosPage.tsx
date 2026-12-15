@@ -37,6 +37,8 @@ import {
   checkLabelCls,
 } from "../../styles/form";
 import { Play, Pause, Square, Timer, Plus, Loader2, X, Search, Pencil, Trash2, RotateCcw } from "lucide-react";
+import { Janela } from "../../components/ui/Janela";
+import { ListaVazia } from "../../components/ui/ListaVazia";
 
 interface Cronometro {
   id: number;
@@ -420,11 +422,7 @@ export default function CronometrosPage() {
                   </td>
                 </tr>
               ) : paginatedItems.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="text-center py-10 text-sm text-gray-400">
-                    Nenhum cronômetro encontrado
-                  </td>
-                </tr>
+                <ListaVazia comoLinha colunas={7} titulo="Nenhum cronômetro encontrado" />
               ) : (
                 paginatedItems.map((c) => (
                   <tr key={c.id} className={trRowCls}>
@@ -486,7 +484,7 @@ export default function CronometrosPage() {
 
       {/* Modal — Iniciar Cronômetro */}
       {showModal && (
-        <div className={modalOverlayCls} onClick={() => setShowModal(false)}>
+        <Janela aoFechar={() => { setShowModal(false); setEditingId(null); setForm(emptyForm()); setValorDisplay(""); }} className={modalOverlayCls} onClick={() => setShowModal(false)}>
           <div className={modalBoxCls} onClick={(e) => e.stopPropagation()}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editingId ? "Editar Cronômetro" : "Iniciar Cronômetro"}</h2>
@@ -652,7 +650,7 @@ export default function CronometrosPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

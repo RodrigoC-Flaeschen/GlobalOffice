@@ -16,6 +16,8 @@ import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { IdBadge } from '../../components/common/IdBadge';
 import { Pagination } from '../../components/common/Pagination';
 import { inputCls as sharedInputCls, selectCls, labelCls as sharedLabelCls, maskCpf, maskPhone, iconBtnCls, iconBtnDangerCls } from '../../styles/form';
+import { Janela } from "../../components/ui/Janela";
+import { ListaVazia } from "../../components/ui/ListaVazia";
 
 type ModalMode = null | "create" | "edit";
 
@@ -1198,7 +1200,7 @@ export const UsuariosPage: React.FC = () => {
 
       {/* Modal — Definir Módulos com Acesso */}
       {modulosModalUser && (
-        <div className="fixed inset-0 bg-black/50 z-[999999] flex items-center justify-center px-4">
+        <Janela aoFechar={() => setModulosModalUser(null)} className="fixed inset-0 bg-black/50 z-[999999] flex items-center justify-center px-4">
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-2xl shadow-xl flex flex-col max-h-[85vh]">
             <div className="flex items-center justify-between p-5 border-b border-gray-100 dark:border-gray-700 shrink-0">
               <div>
@@ -1257,11 +1259,7 @@ export const UsuariosPage: React.FC = () => {
                   </thead>
                   <tbody>
                     {modulosAcessoItens.length === 0 ? (
-                      <tr>
-                        <td colSpan={3} className="px-4 py-6 text-center text-sm text-gray-400 dark:text-gray-500">
-                          Nenhum módulo/função adicionado
-                        </td>
-                      </tr>
+                      <ListaVazia comoLinha compacto colunas={3} titulo="Nenhum módulo/função adicionado" />
                     ) : modulosAcessoItens.map((item, idx) => (
                       <tr key={idx} className="border-t border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50">
                         <td className="px-4 py-2.5 text-gray-700 dark:text-gray-300">
@@ -1290,12 +1288,12 @@ export const UsuariosPage: React.FC = () => {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {/* Modal — Integração com Google Calendar */}
       {calendarModalUser && (
-        <div className="fixed inset-0 bg-black/50 z-[999999] flex items-center justify-center px-4">
+        <Janela aoFechar={() => setCalendarModalUser(null)} className="fixed inset-0 bg-black/50 z-[999999] flex items-center justify-center px-4">
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-md shadow-xl flex flex-col max-h-[85vh]">
             <div className="flex items-center justify-between p-5 border-b border-gray-100 dark:border-gray-700 shrink-0">
               <div>
@@ -1330,12 +1328,12 @@ export const UsuariosPage: React.FC = () => {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {/* Modal — Atalhos na Tela Principal */}
       {atalhoModalUser && (
-        <div className="fixed inset-0 bg-black/50 z-[999999] flex items-start justify-center pt-6 px-4 pb-4 overflow-y-auto">
+        <Janela aoFechar={() => setAtalhoModalUser(null)} className="fixed inset-0 bg-black/50 z-[999999] flex items-start justify-center pt-6 px-4 pb-4 overflow-y-auto">
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-2xl shadow-xl flex flex-col max-h-[85vh]">
             <div className="flex items-center justify-between p-5 border-b border-gray-100 dark:border-gray-700 shrink-0">
               <div>
@@ -1394,11 +1392,7 @@ export const UsuariosPage: React.FC = () => {
                   </thead>
                   <tbody>
                     {atalhosSelecionados.length === 0 ? (
-                      <tr>
-                        <td colSpan={3} className="px-4 py-6 text-center text-sm text-gray-400 dark:text-gray-500">
-                          Nenhum atalho adicionado
-                        </td>
-                      </tr>
+                      <ListaVazia comoLinha compacto colunas={3} titulo="Nenhum atalho adicionado" />
                     ) : atalhosSelecionados.map((path, idx) => {
                       const info = allAtalhosFlatDynamic.find(a => a.path === path);
                       return (
@@ -1432,12 +1426,12 @@ export const UsuariosPage: React.FC = () => {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {/* Modal */}
       {(modalMode === "create" || modalMode === "edit") && (
-        <div className="fixed inset-0 bg-black/50 z-[999999] flex items-start justify-center pt-8 px-4 pb-4 overflow-y-auto">
+        <Janela aoFechar={closeModal} className="fixed inset-0 bg-black/50 z-[999999] flex items-start justify-center pt-8 px-4 pb-4 overflow-y-auto">
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-4xl shadow-xl max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between p-6 border-b border-gray-100 dark:border-gray-700 sticky top-0 bg-white dark:bg-gray-800 z-10">
               <h2 className="text-lg font-semibold text-gray-800 dark:text-white">
@@ -1471,7 +1465,7 @@ export const UsuariosPage: React.FC = () => {
               />
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

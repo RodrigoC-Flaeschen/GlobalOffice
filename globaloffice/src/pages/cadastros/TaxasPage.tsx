@@ -15,6 +15,7 @@ import { ConfirmDialog } from "../../components/common/ConfirmDialog";
 import { Pagination } from "../../components/common/Pagination";
 import { IdBadge } from "../../components/common/IdBadge";
 import { formatarNumero as formatCurrency } from "../../utils/formatar";
+import { Janela } from "../../components/ui/Janela";
 
 interface Taxa {
   id: number;
@@ -220,7 +221,7 @@ export default function TaxasPage() {
       </div>
 
       {modalOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={closeModal} className={modalOverlayCls}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editing ? "Editar Taxa" : "Nova Taxa"}</h2>
@@ -308,7 +309,7 @@ export default function TaxasPage() {
               </div>
             </form>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

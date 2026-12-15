@@ -21,6 +21,8 @@ import {
   thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
 } from "../../styles/form";
 import { Plus, Pencil, Trash2, Loader2, Search, X } from "lucide-react";
+import { Janela } from "../../components/ui/Janela";
+import { ListaVazia } from "../../components/ui/ListaVazia";
 
 interface TarefaVinculada {
   localId: number;
@@ -262,7 +264,7 @@ export default function FluxoTarefasPage() {
               {loading ? (
                 <tr><td colSpan={6} className="text-center py-10"><Loader2 size={20} className="animate-spin mx-auto text-gray-400" /></td></tr>
               ) : paginatedItems.length === 0 ? (
-                <tr><td colSpan={6} className="text-center py-10 text-sm text-gray-400">Nenhum registro encontrado</td></tr>
+                <ListaVazia comoLinha colunas={6} titulo="Nenhum registro encontrado" />
               ) : (
                 paginatedItems.map((item) => (
                   <tr key={item.id} className={trRowCls}>
@@ -298,7 +300,7 @@ export default function FluxoTarefasPage() {
 
       {/* Modal */}
       {modalOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={closeModal} className={modalOverlayCls}>
           <div className={`${modalBoxCls} max-w-5xl`}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editing ? "Editar Fluxo de Tarefas" : "Novo Fluxo de Tarefas"}</h2>
@@ -477,7 +479,7 @@ export default function FluxoTarefasPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

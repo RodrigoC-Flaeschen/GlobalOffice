@@ -31,7 +31,9 @@ import { ConfirmDialog } from "../../../components/common/ConfirmDialog";
 import { DateInput } from "../../../components/ui/DateInput";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { htmlSeguro } from "../../../utils/htmlSeguro";
+import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
 import { formatarData as fmtDate, formatarMoeda as fmtMoney, formatarNumero as formatCurrencyBR } from "../../../utils/formatar";
+import { Janela } from "../../../components/ui/Janela";
 
 type PropostaStatus = "rascunho" | "enviada" | "aprovada" | "rejeitada";
 
@@ -45,13 +47,6 @@ interface Proposta {
   status: PropostaStatus;
   motivoRejeicao: string | null;
 }
-
-const statusBadge: Record<PropostaStatus, string> = {
-  rascunho: "bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300",
-  enviada: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300",
-  aprovada: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300",
-  rejeitada: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300",
-};
 
 const statusLabel: Record<PropostaStatus, string> = {
   rascunho: "Rascunho",
@@ -675,14 +670,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                   <td className={tdCls}>{p.numero || "—"}</td>
                   <td className={tdCls}>{p.encaminhamento ? fmtDate(p.encaminhamento) : "—"}</td>
                   <td className={tdCls}>
-                    <span
-                      className={
-                        "inline-block px-2 py-0.5 rounded-full text-xs font-semibold " +
-                        statusBadge[p.status]
-                      }
-                    >
-                      {statusLabel[p.status]}
-                    </span>
+                    <EtiquetaStatus status={p.status} rotulo={statusLabel[p.status]} />
                   </td>
                   <td className={tdCls}>{p.motivoRejeicao || "—"}</td>
                   <td className={tdIdCls}><IdBadge id={p.id} /></td>
@@ -713,7 +701,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
       </div>
 
       {showNumeracaoModal && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={() => setShowNumeracaoModal(false)} className={modalOverlayCls}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Numeração Atual</h2>
@@ -763,11 +751,11 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {showModal && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={() => setShowModal(false)} className={modalOverlayCls}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editingId ? "Editar Proposta" : "Nova Proposta"}</h2>
@@ -1138,11 +1126,11 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {rejeitarModal && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={() => setRejeitarModal(null)} className={modalOverlayCls}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Marcar como Rejeitada</h2>
@@ -1174,11 +1162,11 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {previewModal.open && (
-        <div className="fixed inset-0 bg-black/50 z-[999998] flex items-center justify-center px-4">
+        <Janela aoFechar={() => setPreviewModal({ open: false, html: "" })} className="fixed inset-0 bg-black/50 z-[999998] flex items-center justify-center px-4">
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-4xl flex flex-col" style={{ height: "90vh" }}>
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700 shrink-0">
               <div className="flex items-center gap-3">
@@ -1213,7 +1201,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               </div>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       <ConfirmDialog

@@ -26,6 +26,7 @@ import { Toast } from "../../../components/common/Toast";
 import { ConfirmDialog } from "../../../components/common/ConfirmDialog";
 import { Pagination } from "../../../components/common/Pagination";
 import { IdBadge } from "../../../components/common/IdBadge";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
 
 interface TextoNotificacao {
   id: number;
@@ -392,9 +393,7 @@ export default function TextosNotificacaoPage() {
                   <td colSpan={5} className="text-center py-8 text-gray-400">Carregando...</td>
                 </tr>
               ) : paginatedItems.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="text-center py-8 text-gray-400">Nenhum registro encontrado.</td>
-                </tr>
+                <ListaVazia comoLinha colunas={5} titulo="Nenhum registro encontrado" />
               ) : (
                 paginatedItems.map((t) => (
                   <tr key={t.id} className={trRowCls}>

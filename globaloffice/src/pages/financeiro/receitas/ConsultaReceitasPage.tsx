@@ -36,6 +36,9 @@ import { DateInput } from "../../../components/ui/DateInput";
 import { Loader2, Search, X, Eye, FileText, Printer, Eraser } from "lucide-react";
 import { htmlSeguro } from "../../../utils/htmlSeguro";
 import { formatarData as fmtDate, formatarMoeda as fmtMoney } from "../../../utils/formatar";
+import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
+import { Janela } from "../../../components/ui/Janela";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
 
 interface Receita {
   id: number;
@@ -94,38 +97,9 @@ interface TituloItem {
 
 type RelatorioOpcao = "titulos" | "centroCusto" | "cliente" | "totalizacaoMensal" | "provisionamento";
 
-const statusBadge = (s: string) => {
-  const map: Record<string, string> = {
-    aberto: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300",
-    quitado: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
-    cancelado: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300",
-    ativo: "bg-green-100 text-green-800",
-    encerrado: "bg-gray-100 text-gray-800",
-    fechado: "bg-blue-100 text-blue-800",
-  };
-  return (
-    <span
-      className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-        map[s] ?? "bg-gray-100 text-gray-800"
-      }`}
-    >
-      {s}
-    </span>
-  );
-};
+const statusBadge = (s: string) => <EtiquetaStatus status={s} />;
 
-const situacaoBadge = (s: string) => {
-  const map: Record<string, string> = {
-    Pendente: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300",
-    Emitida: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
-    Cancelada: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300",
-  };
-  return (
-    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${map[s] ?? "bg-gray-100 text-gray-800"}`}>
-      {s}
-    </span>
-  );
-};
+const situacaoBadge = (s: string) => <EtiquetaStatus status={s} />;
 
 const STATUS_OPTIONS = ["Todos", "Em aberto", "Quitados"] as const;
 
@@ -933,11 +907,7 @@ export default function ConsultaReceitasPage() {
                 </thead>
                 <tbody className="divide-y divide-gray-50 dark:divide-gray-700">
                   {paginatedItems.length === 0 ? (
-                    <tr>
-                      <td colSpan={10} className="py-12 text-center text-gray-400 text-sm">
-                        Nenhuma receita encontrada.
-                      </td>
-                    </tr>
+                    <ListaVazia comoLinha colunas={10} titulo="Nenhuma receita encontrada" />
                   ) : (
                     paginatedItems.map((item) => (
                       <tr key={item.id} className={trRowCls}>
@@ -982,7 +952,7 @@ export default function ConsultaReceitasPage() {
 
       {/* Detail modal */}
       {detailOpen && detailItem && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={() => setDetailOpen(false)} className={modalOverlayCls}>
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-4xl shadow-xl">
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Detalhes da Receita</h2>
@@ -1077,9 +1047,7 @@ export default function ConsultaReceitasPage() {
                         </thead>
                         <tbody className="divide-y divide-gray-50 dark:divide-gray-700">
                           {detailItens.length === 0 ? (
-                            <tr>
-                              <td colSpan={6} className="py-6 text-center text-gray-400 text-xs">Nenhum item incluído</td>
-                            </tr>
+                            <ListaVazia comoLinha compacto colunas={6} titulo="Nenhum item incluído" />
                           ) : (
                             detailItens.map((it) => (
                               <tr key={it.id} className={trRowCls}>
@@ -1123,9 +1091,7 @@ export default function ConsultaReceitasPage() {
                         </thead>
                         <tbody className="divide-y divide-gray-50 dark:divide-gray-700">
                           {detailParcelas.length === 0 ? (
-                            <tr>
-                              <td colSpan={6} className="py-6 text-center text-gray-400 text-xs">Nenhuma parcela gerada</td>
-                            </tr>
+                            <ListaVazia comoLinha compacto colunas={6} titulo="Nenhuma parcela gerada" />
                           ) : (
                             detailParcelas.map((p) => (
                               <tr key={p.id} className={trRowCls}>
@@ -1151,12 +1117,12 @@ export default function ConsultaReceitasPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {/* Modal Prévia do Relatório */}
       {previewModal.open && (
-        <div className="fixed inset-0 bg-black/50 z-[999998] flex items-center justify-center px-4">
+        <Janela aoFechar={() => setPreviewModal({ open: false, html: "" })} className="fixed inset-0 bg-black/50 z-[999998] flex items-center justify-center px-4">
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-4xl flex flex-col" style={{ height: "90vh" }}>
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700 shrink-0">
               <div className="flex items-center gap-3">
@@ -1200,7 +1166,7 @@ export default function ConsultaReceitasPage() {
               </div>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

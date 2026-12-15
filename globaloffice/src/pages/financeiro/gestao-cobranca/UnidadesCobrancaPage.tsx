@@ -33,6 +33,8 @@ import { useConfirmDialog } from "../../../hooks/useConfirmDialog";
 import { Toast } from "../../../components/common/Toast";
 import { ConfirmDialog } from "../../../components/common/ConfirmDialog";
 import { IdBadge } from "../../../components/common/IdBadge";
+import { Janela } from "../../../components/ui/Janela";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
 
 const UF_ESTADOS = [
   "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG",
@@ -568,11 +570,7 @@ export default function UnidadesCobrancaPage() {
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="text-center py-8 text-gray-400">
-                    Nenhuma unidade encontrada.
-                  </td>
-                </tr>
+                <ListaVazia comoLinha colunas={5} titulo="Nenhuma unidade encontrada" />
               ) : (
                 filtered.map((u) => (
                   <tr key={u.id} className={trRowCls}>
@@ -614,7 +612,7 @@ export default function UnidadesCobrancaPage() {
       </div>
 
       {modalOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={handleCancel} className={modalOverlayCls}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editingId == null ? "Nova Unidade" : "Editar Unidade"}</h2>
@@ -821,11 +819,11 @@ export default function UnidadesCobrancaPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {contatosModal.open && contatosModal.unidade && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={closeContatosModal} className={modalOverlayCls}>
           <div className={modalBoxCls} style={{ width: "min(96vw, 1000px)", maxWidth: "1000px" }}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Lista de Contatos - {contatosModal.unidade.identificacaoUnidade}</h2>
@@ -864,11 +862,7 @@ export default function UnidadesCobrancaPage() {
                         </td>
                       </tr>
                     ) : contatos.length === 0 ? (
-                      <tr>
-                        <td colSpan={8} className="text-center py-6 text-gray-400 italic">
-                          Nenhum contato cadastrado.
-                        </td>
-                      </tr>
+                      <ListaVazia comoLinha compacto colunas={8} titulo="Nenhum contato cadastrado" />
                     ) : (
                       contatos.map((c) => (
                         <tr key={c.id} className={trRowCls}>
@@ -904,11 +898,11 @@ export default function UnidadesCobrancaPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {showContatoForm && contatosModal.unidade && (
-        <div className="fixed inset-0 bg-black/50 z-[9999999] flex items-center justify-center px-4">
+        <Janela aoFechar={handleCancelEditContato} className="fixed inset-0 bg-black/50 z-[9999999] flex items-center justify-center px-4">
           <div className={modalBoxCls} style={{ width: "min(96vw, 820px)", maxWidth: "820px" }}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editingContatoId == null ? "Novo Contato" : `Editando: ${contatoForm.nomeContato}`}</h2>
@@ -1087,7 +1081,7 @@ export default function UnidadesCobrancaPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

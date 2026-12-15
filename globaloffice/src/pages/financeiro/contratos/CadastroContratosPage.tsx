@@ -42,6 +42,9 @@ import { IdBadge } from "../../../components/common/IdBadge";
 import { DateInput } from "../../../components/ui/DateInput";
 import { Loader2, Plus, Search, X, Eye, Pencil, Trash2 } from "lucide-react";
 import { formatarData as fmtDate, formatarMoeda as fmtMoney } from "../../../utils/formatar";
+import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
+import { Janela } from "../../../components/ui/Janela";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
 
 interface Contrato {
   id: number;
@@ -55,21 +58,7 @@ interface Contrato {
   observacoes: string | null;
 }
 
-const statusBadge = (s: string) => {
-  const map: Record<string, string> = {
-    aberto: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300",
-    quitado: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
-    cancelado: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300",
-    ativo: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
-    encerrado: "bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300",
-    fechado: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300",
-  };
-  return (
-    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${map[s] ?? "bg-gray-100 text-gray-800"}`}>
-      {s}
-    </span>
-  );
-};
+const statusBadge = (s: string) => <EtiquetaStatus status={s} />;
 
 const emptyForm = () => ({
   numero: "",
@@ -473,7 +462,7 @@ export default function CadastroContratosPage() {
 
       {/* Form Modal */}
       {modalOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={() => setModalOpen(false)} className={modalOverlayCls}>
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-5xl shadow-xl">
             {/* Header */}
             <div className={modalHeaderCls}>
@@ -837,11 +826,7 @@ export default function CadastroContratosPage() {
                       </thead>
                       <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
                         {itensContrato.length === 0 ? (
-                          <tr>
-                            <td colSpan={7} className="text-center py-8 text-gray-400 text-xs">
-                              Nenhum item incluído
-                            </td>
-                          </tr>
+                          <ListaVazia comoLinha colunas={7} titulo="Nenhum item incluído" />
                         ) : (
                           itensContrato.map((it) => {
                             const qtd = parseFloat(it.quantidade.replace(",", ".")) || 0;
@@ -960,11 +945,7 @@ export default function CadastroContratosPage() {
                       </thead>
                       <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
                         {documentosContrato.length === 0 ? (
-                          <tr>
-                            <td colSpan={6} className="text-center py-8 text-gray-400 text-xs">
-                              Nenhum documento incluído
-                            </td>
-                          </tr>
+                          <ListaVazia comoLinha colunas={6} titulo="Nenhum documento incluído" />
                         ) : (
                           documentosContrato.map((doc) => (
                             <tr key={doc.id} className={trRowCls}>
@@ -1003,12 +984,12 @@ export default function CadastroContratosPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {/* Detail Modal */}
       {detailOpen && detailItem && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={() => setDetailOpen(false)} className={modalOverlayCls}>
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-lg shadow-xl">
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Detalhes do Contrato</h2>
@@ -1059,7 +1040,7 @@ export default function CadastroContratosPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

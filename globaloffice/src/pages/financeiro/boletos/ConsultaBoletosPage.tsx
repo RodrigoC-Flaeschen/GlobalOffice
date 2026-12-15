@@ -26,6 +26,7 @@ import { Pagination } from "../../../components/common/Pagination";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { DateInput } from "../../../components/ui/DateInput";
 import { formatarMoeda as fmtCurrency } from "../../../utils/formatar";
+import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
 
 interface Boleto {
   id: string;
@@ -42,18 +43,7 @@ type StatusFiltro = "Todos" | "Aberto" | "Pago" | "Cancelado";
 
 const STATUS_OPTIONS: StatusFiltro[] = ["Todos", "Aberto", "Pago", "Cancelado"];
 
-const statusBadge = (status: string) => {
-  const map: Record<string, string> = {
-    Aberto: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300",
-    Pago: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
-    Cancelado: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300",
-  };
-  return (
-    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${map[status] ?? "bg-gray-100 text-gray-700"}`}>
-      {status}
-    </span>
-  );
-};
+const statusBadge = (status: string) => <EtiquetaStatus status={status} />;
 
 export default function ConsultaBoletosPage() {
   const [boletos] = useState<Boleto[]>(MOCK_BOLETOS);

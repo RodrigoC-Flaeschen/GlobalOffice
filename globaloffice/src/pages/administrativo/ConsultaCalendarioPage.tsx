@@ -20,6 +20,7 @@ import {
   fmtDate,
 } from "../../styles/form";
 import { IdBadge } from "../../components/common/IdBadge";
+import { ListaVazia } from "../../components/ui/ListaVazia";
 
 interface EventoCalendario {
   id: number;
@@ -223,7 +224,7 @@ const ConsultaCalendarioPage: React.FC = () => {
             {loading ? (
               <tr><td colSpan={9} className="py-8 text-center text-gray-400"><Loader2 size={24} className="mx-auto animate-spin" /></td></tr>
             ) : paginatedItems.length === 0 ? (
-              <tr><td colSpan={9} className="py-8 text-center text-gray-400 text-sm">Nenhum registro encontrado</td></tr>
+              <ListaVazia comoLinha colunas={9} titulo="Nenhum registro encontrado" />
             ) : paginatedItems.map((item, idx) => (
               <tr key={`${item.fonte}-${item.id}-${idx}`} className={trRowCls}>
                 <td className={tdCls}>

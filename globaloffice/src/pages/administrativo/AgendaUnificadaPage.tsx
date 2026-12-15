@@ -23,6 +23,8 @@ import {
   checkboxCls, radioCls, checkLabelCls, fmtDate,
   tableCardCls, thCls, tdCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
 } from "../../styles/form";
+import { Janela } from "../../components/ui/Janela";
+import { ListaVazia } from "../../components/ui/ListaVazia";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -325,7 +327,7 @@ const AtendimentoModal: React.FC<{
     ) : null;
 
   return (
-    <div className={modalOverlayCls} style={{ zIndex: 99999 }}>
+    <Janela aoFechar={onClose} className={modalOverlayCls} style={{ zIndex: 99999 }}>
       <div className={modalBoxCls} style={{ maxWidth: 560 }}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>Detalhes do Atendimento</h2>
@@ -367,7 +369,7 @@ const AtendimentoModal: React.FC<{
           <button onClick={onClose} className={btnSecondaryCls}>Fechar</button>
         </div>
       </div>
-    </div>
+    </Janela>
   );
 };
 
@@ -420,7 +422,7 @@ const NovoAtendimentoModal: React.FC<{
   }, [atividades, form.executor, form.data]);
 
   return (
-    <div className={modalOverlayCls} style={{ zIndex: 99999 }}>
+    <Janela aoFechar={onClose} className={modalOverlayCls} style={{ zIndex: 99999 }}>
       <div className={modalBoxCls} style={{ maxWidth: 920 }}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>{editing ? "Editar Atendimento" : "Novo Atendimento"}</h2>
@@ -606,7 +608,7 @@ const NovoAtendimentoModal: React.FC<{
                   </thead>
                   <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
                     {agendaExRows.length === 0 ? (
-                      <tr><td colSpan={6} className="px-2 py-3 text-center text-gray-400">Nenhum registro agendado para este executor</td></tr>
+                      <ListaVazia comoLinha compacto colunas={6} titulo="Nenhum registro agendado para este executor" />
                     ) : agendaExRows.map(it => (
                       <tr key={it.key} className="hover:bg-gray-50 dark:hover:bg-gray-700/30">
                         <td className="px-2 py-1.5 text-gray-700 dark:text-gray-300">{fmtDate(it.data)}</td>
@@ -641,7 +643,7 @@ const NovoAtendimentoModal: React.FC<{
 
       {/* Mini-modal: Datas adicionais */}
       {datasOpen && (
-        <div className={modalOverlayCls} style={{ zIndex: 100000 }} onClick={e => { if (e.target === e.currentTarget) setDatasOpen(false); }}>
+        <Janela aoFechar={() => setDatasOpen(false)} className={modalOverlayCls} style={{ zIndex: 100000 }} onClick={e => { if (e.target === e.currentTarget) setDatasOpen(false); }}>
           <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-sm mx-4 overflow-hidden">
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Datas adicionais</h2>
@@ -683,9 +685,9 @@ const NovoAtendimentoModal: React.FC<{
               <button onClick={() => setDatasOpen(false)} className={btnSecondaryCls}>Fechar</button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
-    </div>
+    </Janela>
   );
 };
 
@@ -705,7 +707,7 @@ const DetalheGenericoModal: React.FC<{
     ) : null;
 
   return (
-    <div className={modalOverlayCls} style={{ zIndex: 99999 }}>
+    <Janela aoFechar={onClose} className={modalOverlayCls} style={{ zIndex: 99999 }}>
       <div className={modalBoxCls} style={{ maxWidth: 520 }}>
         <div className={modalHeaderCls}>
           <div className="flex items-center gap-2">
@@ -747,7 +749,7 @@ const DetalheGenericoModal: React.FC<{
           <button onClick={onClose} className={btnSecondaryCls}>Fechar</button>
         </div>
       </div>
-    </div>
+    </Janela>
   );
 };
 
@@ -767,7 +769,7 @@ const CompromissoModal: React.FC<{
     setForm(p => ({ ...p, [k]: v }));
 
   return (
-    <div className={modalOverlayCls} style={{ zIndex: 99999 }}>
+    <Janela aoFechar={onClose} className={modalOverlayCls} style={{ zIndex: 99999 }}>
       <div className={modalBoxCls} style={{ maxWidth: 600 }}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>{editing ? "Editar Compromisso" : "Novo Compromisso"}</h2>
@@ -836,7 +838,7 @@ const CompromissoModal: React.FC<{
           </button>
         </div>
       </div>
-    </div>
+    </Janela>
   );
 };
 
@@ -1765,7 +1767,7 @@ const AgendaUnificadaPage: React.FC = () => {
 
       {/* ── Nova Tarefa modal ── */}
       {novaTarefaOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={() => { setNovaTarefaOpen(false); setEditingTarefaId(null); resetTarefaModal(); }} className={modalOverlayCls}>
           <div className={`${modalBoxCls} max-w-4xl`}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editingTarefaId !== null ? "Editar Tarefa" : "Nova Tarefa"}</h2>
@@ -1966,7 +1968,7 @@ const AgendaUnificadaPage: React.FC = () => {
                           </tr>
                         ))}
                         {tarefaOcorrencias.length === 0 && (
-                          <tr><td colSpan={5} className="text-center py-8 text-sm text-gray-400">Nenhuma ocorrência registrada ainda.</td></tr>
+                          <ListaVazia comoLinha colunas={5} titulo="Nenhuma ocorrência registrada ainda" />
                         )}
                       </tbody>
                     </table>
@@ -2078,7 +2080,7 @@ const AgendaUnificadaPage: React.FC = () => {
                           </tr>
                         ))}
                         {tarefaDocumentos.length === 0 && (
-                          <tr><td colSpan={6} className="text-center py-8 text-sm text-gray-400">Nenhum documento anexado ainda.</td></tr>
+                          <ListaVazia comoLinha colunas={6} titulo="Nenhum documento anexado ainda" />
                         )}
                       </tbody>
                     </table>
@@ -2097,7 +2099,7 @@ const AgendaUnificadaPage: React.FC = () => {
               </div>
             )}
           </div>
-        </div>
+        </Janela>
       )}
 
       {/* ── Compromisso modal ── */}

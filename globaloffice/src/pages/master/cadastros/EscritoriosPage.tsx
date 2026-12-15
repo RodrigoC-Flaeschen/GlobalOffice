@@ -14,6 +14,7 @@ import { usePagination } from '../../../hooks/usePagination';
 import { Toast } from '../../../components/common/Toast';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 import { Pagination } from '../../../components/common/Pagination';
+import { Janela } from "../../../components/ui/Janela";
 
 interface Empresa {
   id: number;
@@ -352,7 +353,7 @@ const EscritoriosPage: React.FC = () => {
 
       {/* Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 bg-black/50 z-[999999] flex items-start justify-center pt-14 px-4 pb-4 overflow-y-auto">
+        <Janela aoFechar={closeModal} className="fixed inset-0 bg-black/50 z-[999999] flex items-start justify-center pt-14 px-4 pb-4 overflow-y-auto">
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-2xl shadow-xl">
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700">
               <div>
@@ -497,7 +498,7 @@ const EscritoriosPage: React.FC = () => {
               </div>
             </form>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

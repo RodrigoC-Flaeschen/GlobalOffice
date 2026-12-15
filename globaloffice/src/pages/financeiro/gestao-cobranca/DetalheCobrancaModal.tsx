@@ -12,6 +12,8 @@ import { IdBadge } from "../../../components/common/IdBadge";
 import { api, getErrorMessage } from "../../../services/api";
 import { useAuth } from "../../../hooks/useAuth";
 import { formatarMoeda as fmtMoney } from "../../../utils/formatar";
+import { Janela } from "../../../components/ui/Janela";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
 
 const parseCurrencyBR = (v: string): number => {
   const d = v.replace(/\D/g, "");
@@ -719,7 +721,7 @@ export function DetalheCobrancaModal({
 
   return (
     <>
-    <div className={modalOverlayCls}>
+    <Janela aoFechar={onClose} className={modalOverlayCls}>
       <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-[96vw] xl:max-w-[1500px] shadow-xl">
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>
@@ -903,9 +905,7 @@ export function DetalheCobrancaModal({
                           </td>
                         </tr>
                       ) : itensFiltrados.length === 0 ? (
-                        <tr>
-                          <td colSpan={17} className="text-center py-8 text-gray-400">Nenhum item nesta cobrança.</td>
-                        </tr>
+                        <ListaVazia comoLinha colunas={17} titulo="Nenhum item nesta cobrança" />
                       ) : (
                         itensFiltrados.map((it) => (
                           <tr key={it.id} className={trRowCls + (it.negociacaoId != null ? " opacity-60" : "")}>
@@ -1277,9 +1277,7 @@ export function DetalheCobrancaModal({
                           </td>
                         </tr>
                       ) : historico.length === 0 ? (
-                        <tr>
-                          <td colSpan={6} className="text-center py-8 text-gray-400">Nenhum contato registrado.</td>
-                        </tr>
+                        <ListaVazia comoLinha colunas={6} titulo="Nenhum contato registrado" />
                       ) : (
                         historico.map((h) => (
                           <tr key={h.id} className={trRowCls}>
@@ -1380,9 +1378,7 @@ export function DetalheCobrancaModal({
                           </td>
                         </tr>
                       ) : tarefasFiltradas.length === 0 ? (
-                        <tr>
-                          <td colSpan={8} className="text-center py-8 text-gray-400">Nenhuma tarefa para esta cobrança.</td>
-                        </tr>
+                        <ListaVazia comoLinha colunas={8} titulo="Nenhuma tarefa para esta cobrança" />
                       ) : (
                         tarefasFiltradas.map((t) => (
                           <tr key={t.id} className={trRowCls}>
@@ -1422,10 +1418,10 @@ export function DetalheCobrancaModal({
           )}
         </div>
       </div>
-    </div>
+    </Janela>
 
     {negociarModalOpen && (
-      <div className={modalOverlayCls}>
+      <Janela aoFechar={() => setNegociarModalOpen(false)} className={modalOverlayCls}>
         <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-lg shadow-xl">
           <div className={modalHeaderCls}>
             <h2 className={modalTitleCls}>Resumo para Negociação</h2>
@@ -1480,7 +1476,7 @@ export function DetalheCobrancaModal({
             <button className={btnPrimaryCls} onClick={seguirParaNegociacao}>Seguir para Negociação</button>
           </div>
         </div>
-      </div>
+      </Janela>
     )}
     </>
   );

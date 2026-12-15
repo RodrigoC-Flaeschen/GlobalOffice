@@ -33,6 +33,8 @@ import { IdBadge } from "../../../components/common/IdBadge";
 import { DateInput } from "../../../components/ui/DateInput";
 import { CheckCircle, Loader2, Search, X } from "lucide-react";
 import { formatarData as fmtDate, formatarMoeda as fmtMoney } from "../../../utils/formatar";
+import { Janela } from "../../../components/ui/Janela";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
 
 interface Despesa {
   id: number;
@@ -192,11 +194,7 @@ export default function QuitacaoDespesasPage() {
                 </thead>
                 <tbody className="divide-y divide-gray-50 dark:divide-gray-700">
                   {paginatedItems.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} className="py-12 text-center text-gray-400 text-sm">
-                        Nenhuma despesa em aberto encontrada.
-                      </td>
-                    </tr>
+                    <ListaVazia comoLinha colunas={6} titulo="Nenhuma despesa em aberto encontrada" />
                   ) : (
                     paginatedItems.map((item) => (
                       <tr key={item.id} className={trRowCls}>
@@ -237,7 +235,7 @@ export default function QuitacaoDespesasPage() {
 
       {/* Quitar modal */}
       {quitarOpen && quitarItem && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={() => setQuitarOpen(false)} className={modalOverlayCls}>
           <div className={`${modalBoxCls} max-w-md`}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Quitar Despesa</h2>
@@ -328,7 +326,7 @@ export default function QuitacaoDespesasPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

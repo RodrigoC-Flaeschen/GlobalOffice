@@ -21,6 +21,7 @@ import { DateInput } from '../../../components/ui/DateInput';
 import { FileDropZone } from '../../../components/ui/FileDropZone';
 import { htmlSeguro } from "../../../utils/htmlSeguro";
 import { verificarDocumentoRepetido } from "../../../utils/documentoPessoa";
+import { Janela } from "../../../components/ui/Janela";
 
 interface Pessoa {
   id: number | string;
@@ -1233,7 +1234,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
 
       {/* Modal Documentos */}
       {documentosModal && (
-        <div className="fixed inset-0 bg-black/50 z-[999997] flex items-start justify-center pt-8 px-4 pb-4 overflow-y-auto">
+        <Janela aoFechar={() => setDocumentosModal(null)} className="fixed inset-0 bg-black/50 z-[999997] flex items-start justify-center pt-8 px-4 pb-4 overflow-y-auto">
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-3xl flex flex-col gap-0">
             {/* Cabeçalho */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700">
@@ -1376,12 +1377,12 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
               )}
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {/* Modal Contatos */}
       {contatosModal.open && contatosModal.pessoa && (
-        <div className="fixed inset-0 bg-black/50 z-[999996] flex items-start justify-center pt-8 px-4 pb-4 overflow-y-auto">
+        <Janela aoFechar={() => { setContatosModal({open: false, pessoa: null}); setEditingContato(null); setContatoForm(defaultContatoForm); }} className="fixed inset-0 bg-black/50 z-[999996] flex items-start justify-center pt-8 px-4 pb-4 overflow-y-auto">
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-3xl flex flex-col gap-0">
             {/* Cabeçalho */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700">
@@ -1601,12 +1602,12 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
               )}
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {/* Modal Membro de Grupos */}
       {gruposModal && (
-        <div className="fixed inset-0 bg-black/50 z-[999998] flex items-center justify-center px-4">
+        <Janela aoFechar={() => setGruposModal(null)} className="fixed inset-0 bg-black/50 z-[999998] flex items-center justify-center px-4">
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md p-6 flex flex-col gap-4">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold text-gray-800 dark:text-white">
@@ -1651,12 +1652,12 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
               </>
             )}
           </div>
-        </div>
+        </Janela>
       )}
 
       {/* Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 bg-black/50 z-[999999] flex items-start justify-center pt-8 px-4 pb-4 overflow-y-auto">
+        <Janela aoFechar={closeModal} className="fixed inset-0 bg-black/50 z-[999999] flex items-start justify-center pt-8 px-4 pb-4 overflow-y-auto">
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-3xl shadow-xl">
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700">
               <h2 className="text-lg font-semibold text-gray-800 dark:text-white">
@@ -2224,12 +2225,12 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
             </form>
             </>)}
           </div>
-        </div>
+        </Janela>
       )}
 
       {/* Modal Relatório de Cadastro */}
       {printModal.open && (
-        <div className="fixed inset-0 bg-black/50 z-[999998] flex items-center justify-center px-4">
+        <Janela aoFechar={() => setPrintModal({ open: false, loading: false, pessoa: null, contatos: [] })} className="fixed inset-0 bg-black/50 z-[999998] flex items-center justify-center px-4">
           <div id="__report_print_root__" className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col">
             {/* Header */}
             <div className="no-print flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700 shrink-0">
@@ -2374,12 +2375,12 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
               </div>
             )}
           </div>
-        </div>
+        </Janela>
       )}
 
       {/* Modal Configurar Produtos Contratados */}
       {contratoModal.open && (
-        <div className="fixed inset-0 bg-black/50 z-[999998] flex items-center justify-center px-4">
+        <Janela aoFechar={() => setContratoModal(m => ({ ...m, open: false }))} className="fixed inset-0 bg-black/50 z-[999998] flex items-center justify-center px-4">
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[92vh] flex flex-col">
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700 shrink-0">
@@ -2573,7 +2574,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
               </div>
             )}
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

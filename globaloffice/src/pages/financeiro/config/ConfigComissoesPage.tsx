@@ -20,6 +20,7 @@ import { ConfirmDialog } from "../../../components/common/ConfirmDialog";
 import { Pagination } from "../../../components/common/Pagination";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { formatarPercentual as fmtPercent } from "../../../utils/formatar";
+import { Janela } from "../../../components/ui/Janela";
 
 interface ConfigComissao {
   id: number;
@@ -290,7 +291,7 @@ export default function ConfigComissoesPage() {
       </div>
 
       {modalOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={closeModal} className={modalOverlayCls}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editing ? "Editar Configuração de Comissão" : "Nova Configuração de Comissão"}</h2>
@@ -404,7 +405,7 @@ export default function ConfigComissoesPage() {
               </div>
             </form>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

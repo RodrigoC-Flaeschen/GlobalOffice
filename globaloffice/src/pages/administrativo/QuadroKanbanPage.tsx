@@ -23,6 +23,8 @@ import {
 import { Plus, Pencil, Trash2, Loader2, X, Search, Eye } from "lucide-react";
 import { DateInput } from "../../components/ui/DateInput";
 import { FileDropZone } from "../../components/ui/FileDropZone";
+import { Janela } from "../../components/ui/Janela";
+import { ListaVazia } from "../../components/ui/ListaVazia";
 
 /* ── Types ── */
 interface TarefaKanban {
@@ -397,7 +399,7 @@ export default function QuadroKanbanPage() {
 
         {/* ── Modal ── */}
         {modalOpen && (
-          <div className={modalOverlayCls}>
+          <Janela aoFechar={() => { setModalOpen(false); resetModal(); }} className={modalOverlayCls}>
             <div className={`${modalBoxCls} max-w-5xl`}>
               <div className={modalHeaderCls}>
                 <h2 className={modalTitleCls}>{editing ? "Editar Tarefa" : "Nova Tarefa"}</h2>
@@ -638,7 +640,7 @@ export default function QuadroKanbanPage() {
                             </tr>
                           ))}
                           {ocorrencias.length === 0 && (
-                            <tr><td colSpan={5} className="text-center py-8 text-sm text-gray-400">Nenhuma ocorrência registrada ainda.</td></tr>
+                            <ListaVazia comoLinha colunas={5} titulo="Nenhuma ocorrência registrada ainda" />
                           )}
                         </tbody>
                       </table>
@@ -764,7 +766,7 @@ export default function QuadroKanbanPage() {
                             </tr>
                           ))}
                           {documentos.length === 0 && (
-                            <tr><td colSpan={6} className="text-center py-8 text-sm text-gray-400">Nenhum documento anexado ainda.</td></tr>
+                            <ListaVazia comoLinha colunas={6} titulo="Nenhum documento anexado ainda" />
                           )}
                         </tbody>
                       </table>
@@ -784,7 +786,7 @@ export default function QuadroKanbanPage() {
                 </div>
               )}
             </div>
-          </div>
+          </Janela>
         )}
       </div>
     </DndProvider>

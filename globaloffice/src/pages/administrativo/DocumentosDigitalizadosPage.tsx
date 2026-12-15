@@ -25,6 +25,8 @@ import {
 import { Plus, Trash2, Loader2, Search, X, Eye, Download, FileText, Eraser, Save } from "lucide-react";
 import { DateInput } from "../../components/ui/DateInput";
 import { FileDropZone } from "../../components/ui/FileDropZone";
+import { Janela } from "../../components/ui/Janela";
+import { ListaVazia } from "../../components/ui/ListaVazia";
 
 const API_BASE = (import.meta.env.VITE_API_URL ?? "http://localhost:3000/api").replace(/\/api$/, "");
 
@@ -370,7 +372,7 @@ export default function DocumentosDigitalizadosPage() {
               {loading ? (
                 <tr><td colSpan={6} className="text-center py-10"><Loader2 size={20} className="animate-spin mx-auto text-gray-400" /></td></tr>
               ) : paginatedItems.length === 0 ? (
-                <tr><td colSpan={6} className="text-center py-10 text-sm text-gray-400">Nenhum documento encontrado</td></tr>
+                <ListaVazia comoLinha colunas={6} titulo="Nenhum documento encontrado" />
               ) : (
                 paginatedItems.map((item) => {
                   const downloadUrl = buildDownloadUrl(item.arquivoPath);
@@ -431,7 +433,7 @@ export default function DocumentosDigitalizadosPage() {
 
       {/* Modal — Novo Documento */}
       {modalOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={closeModal} className={modalOverlayCls}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Novo Documento</h2>
@@ -527,7 +529,7 @@ export default function DocumentosDigitalizadosPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

@@ -14,6 +14,7 @@ import {
 } from "../../styles/form";
 import { X, Loader2, Printer, Save, Eraser } from "lucide-react";
 import { htmlSeguro } from "../../utils/htmlSeguro";
+import { Janela } from "../../components/ui/Janela";
 
 interface FolhaConfig {
   marcaDagua?: string | null;
@@ -414,7 +415,7 @@ export default function GeracaoImpressaoPage() {
 
       {/* Modal de pré-visualização — mesma estrutura do Editor de Documentos */}
       {preview.open && (
-        <div className="fixed inset-0 z-[999999] flex items-stretch justify-center bg-black/50 p-4">
+        <Janela aoFechar={() => setPreview((p) => ({ ...p, open: false }))} className="fixed inset-0 z-[999999] flex items-stretch justify-center bg-black/50 p-4">
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-[1400px] shadow-xl flex flex-col" style={{ height: "calc(100vh - 32px)" }}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Pré-visualização — {preview.titulo}</h2>
@@ -447,7 +448,7 @@ export default function GeracaoImpressaoPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

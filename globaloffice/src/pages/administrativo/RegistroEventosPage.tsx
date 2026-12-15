@@ -23,6 +23,8 @@ import {
   thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
   fmtDate,
 } from "../../styles/form";
+import { Janela } from "../../components/ui/Janela";
+import { ListaVazia } from "../../components/ui/ListaVazia";
 
 interface Evento {
   id: number;
@@ -161,11 +163,7 @@ const RegistroEventosPage: React.FC = () => {
                 </td>
               </tr>
             ) : paginatedItems.length === 0 ? (
-              <tr>
-                <td colSpan={4} className="py-8 text-center text-gray-400 text-sm">
-                  Nenhum evento cadastrado
-                </td>
-              </tr>
+              <ListaVazia comoLinha colunas={4} titulo="Nenhum evento cadastrado" />
             ) : paginatedItems.map(item => (
               <tr key={item.id} className={trRowCls}>
                 <td className={tdCls} style={{ width: 90 }}>{fmtDate(item.dia)}</td>
@@ -215,7 +213,7 @@ const RegistroEventosPage: React.FC = () => {
       />
 
       {modalOpen && (
-        <div
+        <Janela aoFechar={() => setModalOpen(false)}
           className={modalOverlayCls}
           onClick={e => e.target === e.currentTarget && setModalOpen(false)}
         >
@@ -257,7 +255,7 @@ const RegistroEventosPage: React.FC = () => {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );
