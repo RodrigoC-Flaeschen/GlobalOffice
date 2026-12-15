@@ -65,15 +65,16 @@ d('Segurança: permissões, configurações e uploads (e2e)', () => {
         [doc],
       )
     ).rows[0].id;
+    bancos = await criarBancosDosClientes(DB!, [tenant]);
     perfilRestrito = (
-      await owner.query(
+      await banco().query(
         `INSERT INTO profiles (tenant_id, nome) VALUES ($1, 'Restrito') RETURNING id`,
         [tenant],
       )
     ).rows[0].id;
     const novoUsuario = async (login: string, tipo: string, perfilId: number | null) =>
       (
-        await owner.query(
+        await banco().query(
           `INSERT INTO users (tenant_id, nome, login, senha_hash, tipo, perfil_id, is_active, is_controller)
            VALUES ($1, $2, $2, $3, $4, $5, true, false) RETURNING id`,
           [tenant, login, hash, tipo, perfilId],
@@ -83,7 +84,6 @@ d('Segurança: permissões, configurações e uploads (e2e)', () => {
     ids.gerenteRestrito = await novoUsuario('gerente2', 'gerente', perfilRestrito);
     ids.operador = await novoUsuario('operador', 'operador', perfilRestrito);
     ids.operador2 = await novoUsuario('operador2', 'operador', perfilRestrito);
-    bancos = await criarBancosDosClientes(DB!, [tenant]);
 
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = moduleRef.createNestApplication();
@@ -98,16 +98,7 @@ d('Segurança: permissões, configurações e uploads (e2e)', () => {
   afterAll(async () => {
     if (app) await app.close();
     if (owner) {
-      await apagarBancosDosClientes(owner, bancos);
-      await owner.query(
-        `DELETE FROM refresh_tokens WHERE user_id IN (SELECT id FROM users WHERE tenant_id = $1)`,
-        [tenant],
-      );
-      await owner.query(`DELETE FROM smtp_configs WHERE tenant_id = $1`, [tenant]);
-      await owner.query(`DELETE FROM users WHERE tenant_id = $1`, [tenant]);
-      await owner.query(`DELETE FROM permissions WHERE profile_id IN (SELECT id FROM profiles WHERE tenant_id = $1)`, [tenant]);
-      await owner.query(`DELETE FROM profiles WHERE tenant_id = $1`, [tenant]);
-      await owner.query(`DELETE FROM tenants WHERE id = $1`, [tenant]);
+      await apagarBancosDosClientes(owner, bancos, [tenant]);
       await owner.end();
     }
   });

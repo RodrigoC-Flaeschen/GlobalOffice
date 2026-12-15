@@ -77,6 +77,13 @@ d('Um banco de dados para cada cliente (e2e)', () => {
     await central.connect();
 
     const hash = await bcrypt.hash(SENHA, 10);
+    // Mesmo caminho do cadastro pela API: cliente e módulos no central, banco novo vazio.
+    provisioner = new TenantDatabaseProvisioner({
+      admin: creds(),
+      centralDb: DB!,
+      appRole: null,
+      migrations: [join(__dirname, '..', 'src', 'database', 'migrations', '*.ts')],
+    });
     const novoTenant = async (nome: string, doc: string, modulos: string[]) => {
       const [t] = (
         await central.query(
@@ -84,39 +91,36 @@ d('Um banco de dados para cada cliente (e2e)', () => {
           [nome, doc],
         )
       ).rows;
-      await central.query(
-        `INSERT INTO users (tenant_id, nome, login, senha_hash, tipo, is_active, is_controller) VALUES ($1, 'Gerente', 'gerente', $2, 'gerente', true, true)`,
-        [t.id, hash],
-      );
       for (const m of modulos) {
         await central.query(
           `INSERT INTO tenant_modules (tenant_id, module_code, is_active) VALUES ($1, $2, true)`,
           [t.id, m],
         );
       }
-      await central.query(
-        `INSERT INTO fin_receitas (tenant_id, data, total_liquido) VALUES ($1, '2026-01-01', 321)`,
-        [t.id],
-      );
+      await provisioner.provisionNew(t.id);
+      const c = await dbOf(t.id);
+      try {
+        await c.query(
+          `INSERT INTO users (tenant_id, nome, login, senha_hash, tipo, is_active, is_controller) VALUES ($1, 'Gerente', 'gerente', $2, 'gerente', true, true)`,
+          [t.id, hash],
+        );
+        await c.query(
+          `INSERT INTO fin_receitas (data, total_liquido) VALUES ('2026-01-01', 321)`,
+        );
+        // Usuário ainda com a senha inicial: precisa trocar no primeiro acesso.
+        if (nome === 'E2E Banco A') {
+          await c.query(
+            `INSERT INTO users (tenant_id, nome, login, senha_hash, tipo, is_active, is_controller) VALUES ($1, 'Novato', 'novato', $2, 'gerente', true, true)`,
+            [t.id, await bcrypt.hash('123456', 10)],
+          );
+        }
+      } finally {
+        await c.end();
+      }
       return t.id as string;
     };
     tenantA = await novoTenant('E2E Banco A', docA, ['financeiro']);
-    // Usuário ainda com a senha inicial: precisa trocar no primeiro acesso.
-    await central.query(
-      `INSERT INTO users (tenant_id, nome, login, senha_hash, tipo, is_active, is_controller) VALUES ($1, 'Novato', 'novato', $2, 'gerente', true, true)`,
-      [tenantA, await bcrypt.hash('123456', 10)],
-    );
     tenantB = await novoTenant('E2E Banco B', docB, ['administrativo']);
-
-    // Clientes antigos: mesmo caminho do comando dist/scripts/bancos-clientes.js
-    provisioner = new TenantDatabaseProvisioner({
-      admin: creds(),
-      centralDb: DB!,
-      appRole: null,
-      migrations: [join(__dirname, '..', 'src', 'database', 'migrations', '*.ts')],
-    });
-    await provisioner.migrateExisting(tenantA);
-    await provisioner.migrateExisting(tenantB);
 
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
@@ -140,7 +144,7 @@ d('Um banco de dados para cada cliente (e2e)', () => {
           `DROP DATABASE IF EXISTS "go_${id.replace(/-/g, '')}" WITH (FORCE)`,
         );
       }
-      for (const table of ['fin_receitas', 'tenant_modules', 'users']) {
+      for (const table of ['tenant_modules']) {
         await central.query(
           `DELETE FROM ${table} WHERE tenant_id = ANY($1::uuid[])`,
           [ids],
@@ -153,7 +157,7 @@ d('Um banco de dados para cada cliente (e2e)', () => {
     }
   });
 
-  it('os clientes antigos ganharam banco próprio com os dados copiados', async () => {
+  it('cada cliente tem banco próprio, numerado, só com o próprio cadastro', async () => {
     const rows = (
       await central.query(
         `SELECT id, db_name FROM tenants WHERE id = ANY($1::uuid[])`,
@@ -168,84 +172,24 @@ d('Um banco de dados para cada cliente (e2e)', () => {
 
     const a = await dbOf(tenantA);
     try {
-      const receitas = await a.query(`SELECT tenant_id FROM fin_receitas`);
-      expect(receitas.rows).toEqual([{ tenant_id: tenantA }]);
       const tenants = await a.query(`SELECT id FROM tenants`);
       expect(tenants.rows).toEqual([{ id: tenantA }]);
-      const outros = await a.query(
-        `SELECT count(*)::int AS n FROM users WHERE tenant_id <> $1`,
-        [tenantA],
+      // As tabelas de negócio não têm mais a coluna tenant_id.
+      const colunas = await a.query(
+        `SELECT count(*)::int AS n FROM information_schema.columns
+          WHERE table_schema = 'public' AND column_name = 'tenant_id'
+            AND table_name IN ('fin_receitas', 'pessoas', 'empresas')`,
       );
-      expect(outros.rows[0].n).toBe(0);
+      expect(colunas.rows[0].n).toBe(0);
     } finally {
       await a.end();
     }
-
-    // A cópia que ficou no banco central foi conferida e apagada; o cadastro do cliente
-    // e os módulos contratados continuam no central.
-    for (const tabela of ['fin_receitas', 'users']) {
-      const r = await central.query(
-        `SELECT count(*)::int AS n FROM ${tabela} WHERE tenant_id = ANY($1::uuid[])`,
-        [[tenantA, tenantB]],
-      );
-      expect(r.rows[0].n).toBe(0);
-    }
+    // O cadastro do cliente e os módulos contratados ficam no central.
     const modulos = await central.query(
       `SELECT count(*)::int AS n FROM tenant_modules WHERE tenant_id = ANY($1::uuid[])`,
       [[tenantA, tenantB]],
     );
     expect(modulos.rows[0].n).toBe(2);
-  });
-
-  it('a limpeza do central só apaga a cópia do próprio cliente e pode rodar de novo', async () => {
-    // Cópia que sobrou no central de uma receita que existe no banco de A...
-    const a = await dbOf(tenantA);
-    let idA: number;
-    try {
-      idA = (await a.query(`SELECT id FROM fin_receitas ORDER BY id LIMIT 1`)).rows[0].id as number;
-    } finally {
-      await a.end();
-    }
-    await central.query(
-      `INSERT INTO fin_receitas (id, tenant_id, data, total_liquido) VALUES ($1, $2, '2026-01-01', 321)`,
-      [idA, tenantA],
-    );
-    // ...e uma linha de B no central (que não existe no banco de B).
-    const idB = (
-      await central.query(
-        `INSERT INTO fin_receitas (tenant_id, data, total_liquido) VALUES ($1, '2026-04-04', 4) RETURNING id`,
-        [tenantB],
-      )
-    ).rows[0].id as number;
-    try {
-      const dbA = await nomeDoBanco(tenantA);
-      expect(await provisioner.limparCopiaNoCentral(tenantA, dbA)).toBe(1);
-      // A linha de B continua no central.
-      const b = await central.query(`SELECT 1 FROM fin_receitas WHERE id = $1`, [idB]);
-      expect(b.rowCount).toBe(1);
-      // Rodar de novo não apaga nada nem dá erro.
-      expect(await provisioner.limparCopiaNoCentral(tenantA, dbA)).toBe(0);
-    } finally {
-      await central.query(`DELETE FROM fin_receitas WHERE id = ANY($1::int[])`, [[idA, idB]]);
-    }
-  });
-
-  it('a limpeza do central não apaga nada se faltar registro no banco do cliente', async () => {
-    const receita = (
-      await central.query(
-        `INSERT INTO fin_receitas (tenant_id, data, total_liquido) VALUES ($1, '2026-03-03', 9) RETURNING id`,
-        [tenantA],
-      )
-    ).rows[0].id as number;
-    try {
-      await expect(
-        provisioner.limparCopiaNoCentral(tenantA, await nomeDoBanco(tenantA)),
-      ).rejects.toThrow(/Limpeza cancelada: fin_receitas/);
-      const r = await central.query(`SELECT 1 FROM fin_receitas WHERE id = $1`, [receita]);
-      expect(r.rowCount).toBe(1);
-    } finally {
-      await central.query(`DELETE FROM fin_receitas WHERE id = $1`, [receita]);
-    }
   });
 
   it('o que o cliente grava vai para o banco dele, não para o central', async () => {
@@ -513,8 +457,8 @@ d('Um banco de dados para cada cliente (e2e)', () => {
     // Os dados continuam lá e a API volta a usar o banco (nome novo, depois do cache).
     const b = await dbOf(tenantB);
     try {
-      const receitas = await b.query(`SELECT tenant_id FROM fin_receitas`);
-      expect(receitas.rows).toEqual([{ tenant_id: tenantB }]);
+      const receitas = await b.query(`SELECT total_liquido FROM fin_receitas`);
+      expect(receitas.rows.map((r) => Number(r.total_liquido))).toEqual([321]);
     } finally {
       await b.end();
     }

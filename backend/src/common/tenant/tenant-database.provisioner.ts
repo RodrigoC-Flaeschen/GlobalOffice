@@ -2,7 +2,7 @@
  * TenantDatabaseProvisioner — cria e mantém o banco de dados de cada cliente.
  *
  * Usado pela API (cadastro de cliente novo) e pelo comando dist/scripts/bancos-clientes.js
- * (migração dos clientes antigos e atualização da estrutura de todos os bancos).
+ * (atualização da estrutura de todos os bancos).
  *
  * Roda com um usuário administrador do PostgreSQL (com CREATEDB), dono dos bancos de
  * clientes. A aplicação no dia a dia continua usando o usuário restrito (appRole).
@@ -12,13 +12,10 @@
  *   2. aplica todas as migrations (estrutura completa, independente dos módulos: quem
  *      bloqueia módulo não contratado é a checagem de módulos, que lê o banco central)
  *   3. libera o usuário restrito da aplicação (GRANTs), para o RLS valer
- *   4. copia do banco central: cadastro do cliente + módulos contratados (espelho) e os
+ *   4. apaga do banco novo as cargas iniciais das migrations (Qualidata, demonstração)
+ *   5. copia do banco central: cadastro do cliente + módulos contratados (espelho) e os
  *      catálogos globais (feriados, tabelas fiscais)
- *   5. apaga do banco novo as cargas iniciais das migrations que pertencem a outros
- *      clientes ou à Qualidata
- *   6. (clientes antigos) copia os dados do cliente que estavam no banco central
- *   7. ajusta as sequências e grava tenants.db_name no banco central
- *   8. (clientes antigos) apaga do banco central a cópia conferida dos dados do cliente
+ *   6. ajusta as sequências e grava tenants.db_name no banco central
  */
 import { Client } from 'pg';
 import { DataSource } from 'typeorm';
@@ -50,13 +47,18 @@ export interface ProvisionerOptions {
   log?: (msg: string) => void;
 }
 
-/** Tabelas que não são dados de um cliente (copiadas por regra própria ou ignoradas). */
+/**
+ * Tabelas do banco novo que não são dados de cliente: ficam como as migrations deixaram
+ * (o resto é apagado antes de copiar o cadastro e os dados do cliente).
+ */
+const TABELAS_SEM_DADOS_DE_CLIENTE = [
+  'migrations',
+  'indices_correcao',
+  'sistema_configs',
+  'hello_world',
+];
+/** Cadastro central espelhado no banco do cliente (módulos e recursos contratados). */
 const MIRROR_TABLES = ['tenant_modules', 'tenant_features'];
-/** Tabelas sem tenant_id ligadas a dados do cliente. */
-const LINKED_TABLES: Record<string, string> = {
-  permissions: `profile_id IN (SELECT id FROM profiles WHERE tenant_id = $1)`,
-  cliente_modulos_exclusivos: `pessoa_id IN (SELECT id FROM pessoas WHERE tenant_id = $1)`,
-};
 /** Sequências das tabelas de catálogo no banco do cliente começam aqui, para não colidir
  *  com os ids dos registros globais que vêm do banco central. */
 export const CATALOG_SEQUENCE_FLOOR = 1_000_000_000;
@@ -172,117 +174,6 @@ export class TenantDatabaseProvisioner {
     await this.markReady(tenantId, db);
     this.log(`Banco ${db} criado para o cliente ${tenantId}`);
     return db;
-  }
-
-  /**
-   * Cliente antigo (dados no banco central): cria o banco, copia os dados e só no final
-   * passa a usar o banco novo. Os dados no banco central ficam como cópia de segurança.
-   */
-  async migrateExisting(tenantId: string): Promise<string> {
-    const current = await this.getDbName(tenantId);
-    if (current) return current;
-    const db = await this.nextDbName();
-    await this.prepareDatabase(tenantId, db);
-    const copied = await this.copyTenantData(tenantId, db);
-    await this.verifyCounts(tenantId, db, copied);
-    await this.fixSequences(db);
-    await this.markReady(tenantId, db);
-    this.log(`Cliente ${tenantId} migrado para o banco ${db}`);
-    await this.limparCopiaNoCentral(tenantId, db);
-    return db;
-  }
-
-  /**
-   * Apaga do banco central a cópia dos dados de um cliente que já tem banco próprio.
-   * Antes de apagar, confere tabela por tabela que cada registro do central existe no
-   * banco do cliente (mesmo id); se faltar algum, não apaga nada. O cadastro do cliente
-   * (tenants) e os módulos contratados continuam no central. Devolve linhas apagadas.
-   */
-  async limparCopiaNoCentral(tenantId: string, db: string): Promise<number> {
-    this.assertName(db);
-    const jobs = await this.withClient(this.opts.centralDb, async (src) => {
-      const tables = (await this.tenantTables(src)).filter(
-        (t) => t !== 'tenants' && !MIRROR_TABLES.includes(t),
-      );
-      return [
-        ...Object.entries(LINKED_TABLES).map(([table, where]) => ({
-          table,
-          where,
-        })),
-        ...tables.map((table) => ({ table, where: 'tenant_id = $1' })),
-      ];
-    });
-
-    await this.withClient(this.opts.centralDb, (src) =>
-      this.withClient(db, async (dst) => {
-        const noCliente = new Set(await this.allTables(dst));
-        for (const job of jobs) {
-          const ids = (
-            await src.query(
-              `SELECT COALESCE(array_agg(id), '{}') AS ids FROM ${q(job.table)} WHERE ${job.where}`,
-              [tenantId],
-            )
-          ).rows[0].ids as unknown[];
-          if (ids.length === 0) continue;
-          if (!noCliente.has(job.table)) {
-            throw new Error(
-              `Limpeza cancelada: ${job.table} tem ${ids.length} registro(s) no central e não existe no banco ${db}`,
-            );
-          }
-          const r = await dst.query(
-            `SELECT count(*)::int AS n FROM ${q(job.table)} WHERE id = ANY($1)`,
-            [ids],
-          );
-          if (r.rows[0].n !== ids.length) {
-            throw new Error(
-              `Limpeza cancelada: ${job.table} tem ${ids.length} registro(s) no central e só ${r.rows[0].n} no banco ${db}`,
-            );
-          }
-        }
-      }),
-    );
-
-    return this.withClient(this.opts.centralDb, async (c) => {
-      let apagadas = 0;
-      await c.query('BEGIN');
-      try {
-        let pendentes = jobs;
-        while (pendentes.length > 0) {
-          const falharam: typeof jobs = [];
-          for (const job of pendentes) {
-            await c.query('SAVEPOINT limpeza');
-            try {
-              const r = await c.query(
-                `DELETE FROM ${q(job.table)} WHERE ${job.where}`,
-                [tenantId],
-              );
-              apagadas += r.rowCount ?? 0;
-              await c.query('RELEASE SAVEPOINT limpeza');
-            } catch (err: any) {
-              await c.query('ROLLBACK TO SAVEPOINT limpeza');
-              if (err?.code !== '23503') throw err; // só chave estrangeira é adiada
-              falharam.push(job);
-            }
-          }
-          if (falharam.length === pendentes.length) {
-            throw new Error(
-              `Limpeza cancelada: chaves estrangeiras em ${falharam.map((j) => j.table).join(', ')}`,
-            );
-          }
-          pendentes = falharam;
-        }
-        await c.query('COMMIT');
-      } catch (err) {
-        await c.query('ROLLBACK').catch(() => undefined);
-        throw err;
-      }
-      if (apagadas > 0) {
-        this.log(
-          `Cópia do cliente ${tenantId} apagada do banco central (${apagadas} registros)`,
-        );
-      }
-      return apagadas;
-    });
   }
 
   /**
@@ -543,13 +434,14 @@ export class TenantDatabaseProvisioner {
   /**
    * As migrations trazem cargas iniciais (Qualidata, clientes de demonstração, usuários).
    * O banco novo começa vazio: só ficam os catálogos globais. O cadastro do cliente vem
-   * do espelho e os dados dele (cliente antigo) vêm da cópia do banco central.
+   * do espelho do banco central.
    */
   private async removeSeedData(db: string) {
     await this.withClient(db, async (dst) => {
-      const tables = await this.tenantTables(dst);
       const steps: { table: string; sql: string; params: unknown[] }[] = [];
-      for (const table of tables) {
+      for (const table of await this.allTables(dst)) {
+        if (TABELAS_SEM_DADOS_DE_CLIENTE.includes(table)) continue;
+        // Catálogos: ficam só os itens globais (tenant_id NULL).
         const keepGlobal = CATALOG_TABLES.includes(table)
           ? ' AND tenant_id IS NOT NULL'
           : '';
@@ -559,30 +451,6 @@ export class TenantDatabaseProvisioner {
           params: [],
         });
       }
-      steps.push(
-        {
-          table: 'permissions',
-          sql: `DELETE FROM permissions`,
-          params: [],
-        },
-        { table: 'refresh_tokens', sql: `DELETE FROM refresh_tokens`, params: [] },
-        {
-          table: 'password_reset_tokens',
-          sql: `DELETE FROM password_reset_tokens`,
-          params: [],
-        },
-        { table: 'two_fa_otp', sql: `DELETE FROM two_fa_otp`, params: [] },
-        {
-          table: 'cliente_modulos_exclusivos',
-          sql: `DELETE FROM cliente_modulos_exclusivos`,
-          params: [],
-        },
-        {
-          table: 'tenants',
-          sql: `DELETE FROM tenants`,
-          params: [],
-        },
-      );
       const existing = new Set(await this.allTables(dst));
       await this.runUntilDone(
         dst,
@@ -598,48 +466,6 @@ export class TenantDatabaseProvisioner {
         )
         .catch(() => undefined);
     });
-  }
-
-  /** Copia os dados do cliente que estavam no banco central. Retorna linhas por tabela. */
-  private async copyTenantData(
-    tenantId: string,
-    db: string,
-  ): Promise<Record<string, number>> {
-    const copied: Record<string, number> = {};
-    await this.withClient(this.opts.centralDb, (src) =>
-      this.withClient(db, async (dst) => {
-        const tables = (await this.tenantTables(src)).filter(
-          (t) => !MIRROR_TABLES.includes(t),
-        );
-        const existing = new Set(await this.allTables(dst));
-        const jobs: { table: string; where: string }[] = [
-          ...tables.map((table) => ({ table, where: 'tenant_id = $1' })),
-          ...Object.entries(LINKED_TABLES).map(([table, where]) => ({
-            table,
-            where,
-          })),
-        ].filter((j) => existing.has(j.table));
-
-        const copyOne = async (job: { table: string; where: string }) => {
-          await dst.query('BEGIN');
-          try {
-            copied[job.table] = await this.copyRows(
-              src,
-              dst,
-              job.table,
-              job.where,
-              [tenantId],
-            );
-            await dst.query('COMMIT');
-          } catch (err) {
-            await dst.query('ROLLBACK');
-            throw err;
-          }
-        };
-        await this.runUntilDone(dst, jobs, copyOne, (j) => j.table);
-      }),
-    );
-    return copied;
   }
 
   /**
@@ -684,32 +510,6 @@ export class TenantDatabaseProvisioner {
     }
   }
 
-  private async verifyCounts(
-    tenantId: string,
-    db: string,
-    copied: Record<string, number>,
-  ) {
-    await this.withClient(db, async (dst) => {
-      for (const [table, expected] of Object.entries(copied)) {
-        const where = LINKED_TABLES[table]
-          ? 'TRUE'
-          : CATALOG_TABLES.includes(table)
-            ? 'tenant_id = $1'
-            : 'tenant_id = $1';
-        const params = LINKED_TABLES[table] ? [] : [tenantId];
-        const r = await dst.query(
-          `SELECT count(*)::int AS n FROM ${q(table)} WHERE ${where}`,
-          params,
-        );
-        if (r.rows[0].n !== expected) {
-          throw new Error(
-            `Conferência falhou em ${table}: ${expected} no banco central, ${r.rows[0].n} no banco do cliente`,
-          );
-        }
-      }
-    });
-  }
-
   /** Ajusta as sequências ao maior id de cada tabela (catálogos começam alto). */
   private async fixSequences(db: string) {
     await this.withClient(db, async (dst) => {
@@ -740,17 +540,6 @@ export class TenantDatabaseProvisioner {
     await this.withClient(this.opts.centralDb, (c) =>
       c.query(`UPDATE tenants SET db_name = $2 WHERE id = $1`, [tenantId, db]),
     );
-  }
-
-  private async tenantTables(c: Client): Promise<string[]> {
-    const r = await c.query(`
-      SELECT c.table_name FROM information_schema.columns c
-        JOIN information_schema.tables t
-          ON t.table_schema = c.table_schema AND t.table_name = c.table_name
-       WHERE c.table_schema = 'public' AND c.column_name = 'tenant_id'
-         AND t.table_type = 'BASE TABLE'
-       ORDER BY c.table_name`);
-    return r.rows.map((row) => row.table_name as string);
   }
 
   private async allTables(c: Client): Promise<string[]> {

@@ -71,10 +71,6 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
           [nome, doc],
         )
       ).rows;
-      await owner.query(
-        `INSERT INTO users (tenant_id, nome, login, senha_hash, tipo, is_active, is_controller) VALUES ($1, 'Gerente', 'gerente', $2, 'gerente', true, true)`,
-        [t.id, hash],
-      );
       for (const m of modulos) {
         await owner.query(
           `INSERT INTO tenant_modules (tenant_id, module_code, is_active) VALUES ($1, $2, true)`,
@@ -85,14 +81,18 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
     };
     tenantA = await novoTenant('E2E Cliente A', docA, ['financeiro']);
     tenantB = await novoTenant('E2E Cliente B', docB, ['administrativo']);
+    bancos = await criarBancosDosClientes(DB!, [tenantA, tenantB]);
+    for (const t of [tenantA, tenantB]) {
+      await bancos[t].query(
+        `INSERT INTO users (tenant_id, nome, login, senha_hash, tipo, is_active, is_controller) VALUES ($1, 'Gerente', 'gerente', $2, 'gerente', true, true)`,
+        [t, hash],
+      );
+    }
     receitaA = (
-      await owner.query(
-        `INSERT INTO fin_receitas (tenant_id, data, total_liquido) VALUES ($1, '2026-01-01', 123) RETURNING id`,
-        [tenantA],
+      await bancos[tenantA].query(
+        `INSERT INTO fin_receitas (data, total_liquido) VALUES ('2026-01-01', 123) RETURNING id`,
       )
     ).rows[0].id;
-
-    bancos = await criarBancosDosClientes(DB!, [tenantA, tenantB]);
 
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
@@ -108,54 +108,7 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
   afterAll(async () => {
     if (app) await app.close();
     if (owner) {
-      await apagarBancosDosClientes(owner, bancos);
-      const ids = [tenantA, tenantB].filter(Boolean);
-      await owner.query(
-        `DELETE FROM fin_receitas_parcelas WHERE tenant_id = ANY($1::uuid[])`,
-        [ids],
-      );
-      await owner.query(
-        `DELETE FROM fin_despesas_parcelas WHERE tenant_id = ANY($1::uuid[])`,
-        [ids],
-      );
-      await owner.query(
-        `DELETE FROM fin_despesas WHERE tenant_id = ANY($1::uuid[])`,
-        [ids],
-      );
-      await owner.query(
-        `DELETE FROM escritorios WHERE tenant_id = ANY($1::uuid[])`,
-        [ids],
-      );
-      await owner.query(
-        `DELETE FROM fin_receitas WHERE tenant_id = ANY($1::uuid[])`,
-        [ids],
-      );
-      await owner.query(
-        `DELETE FROM advogados WHERE tenant_id = ANY($1::uuid[])`,
-        [ids],
-      );
-      await owner.query(
-        `DELETE FROM pessoas WHERE tenant_id = ANY($1::uuid[])`,
-        [ids],
-      );
-      await owner.query(
-        `DELETE FROM empresas WHERE tenant_id = ANY($1::uuid[])`,
-        [ids],
-      );
-      await owner.query(
-        `DELETE FROM tenant_modules WHERE tenant_id = ANY($1::uuid[])`,
-        [ids],
-      );
-      await owner.query(
-        `DELETE FROM refresh_tokens WHERE user_id IN (SELECT id FROM users WHERE tenant_id = ANY($1::uuid[]))`,
-        [ids],
-      );
-      await owner.query(`DELETE FROM users WHERE tenant_id = ANY($1::uuid[])`, [
-        ids,
-      ]);
-      await owner.query(`DELETE FROM tenants WHERE id = ANY($1::uuid[])`, [
-        ids,
-      ]);
+      await apagarBancosDosClientes(owner, bancos, [tenantA, tenantB]);
       await owner.end();
     }
   });
@@ -348,8 +301,8 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
         [tenantB, 'E2EBusca Daniel'],
       ]) {
         await bancos[tenant].query(
-          `INSERT INTO pessoas (tenant_id, nome) VALUES ($1, $2)`,
-          [tenant, nome],
+          `INSERT INTO pessoas (nome) VALUES ($1)`,
+          [nome],
         );
       }
       const nomes = async (token: string, limit: string) => {
@@ -433,8 +386,7 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
       const novaDespesa = async (tenant: string) =>
         (
           await bancos[tenant].query(
-            `INSERT INTO fin_despesas (tenant_id, data_compra, total_compra) VALUES ($1, '2026-01-01', 700) RETURNING id`,
-            [tenant],
+            `INSERT INTO fin_despesas (data_compra, total_compra) VALUES ('2026-01-01', 700) RETURNING id`,
           )
         ).rows[0].id as number;
       const idA = await novaDespesa(tenantA);
@@ -449,9 +401,9 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
         pago: number | null,
       ) =>
         bancos[tenant].query(
-          `INSERT INTO fin_despesas_parcelas (tenant_id, despesa_id, numero_parcela, valor, vencimento, status, valor_pago)
-           VALUES ($1, $2, $3, $4, ${venc}, $5, $6)`,
-          [tenant, despesa, n, valor, status, pago],
+          `INSERT INTO fin_despesas_parcelas (despesa_id, numero_parcela, valor, vencimento, status, valor_pago)
+           VALUES ($1, $2, $3, ${venc}, $4, $5)`,
+          [despesa, n, valor, status, pago],
         );
       await parcela(tenantA, idA, 1, 250, 'CURRENT_DATE - 20', 'quitado', 250);
       await parcela(tenantA, idA, 2, 150, 'CURRENT_DATE - 2', 'aberto', null);
@@ -477,8 +429,7 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
     it('Consulta de Receitas: cada título traz o recebido, o em aberto e o vencido', async () => {
       const id = (
         await bancos[tenantA].query(
-          `INSERT INTO fin_receitas (tenant_id, data, total_liquido) VALUES ($1, '2026-01-01', 600) RETURNING id`,
-          [tenantA],
+          `INSERT INTO fin_receitas (data, total_liquido) VALUES ('2026-01-01', 600) RETURNING id`,
         )
       ).rows[0].id;
       const parcela = (
@@ -489,9 +440,9 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
         recebido: number | null,
       ) =>
         bancos[tenantA].query(
-          `INSERT INTO fin_receitas_parcelas (tenant_id, receita_id, numero_parcela, valor, vencimento, status, valor_recebido)
-           VALUES ($1, $2, $3, $4, ${venc}, $5, $6)`,
-          [tenantA, id, n, valor, status, recebido],
+          `INSERT INTO fin_receitas_parcelas (receita_id, numero_parcela, valor, vencimento, status, valor_recebido)
+           VALUES ($1, $2, $3, ${venc}, $4, $5)`,
+          [id, n, valor, status, recebido],
         );
       await parcela(1, 100, 'CURRENT_DATE - 10', 'quitado', 100);
       await parcela(2, 200, 'CURRENT_DATE - 1', 'aberto', null);
