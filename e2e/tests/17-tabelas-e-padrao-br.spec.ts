@@ -69,6 +69,28 @@ test.describe('Tabelas e padrão brasileiro', () => {
     await expect(page.getByText('Taxa barata')).toHaveCount(0);
   });
 
+  test('Lançamento de Despesas também ordena pela coluna "Valor Total"', async ({ page }) => {
+    await page.route('**/api/v1/financeiro/despesas**', (route) =>
+      ehListagem(route) && new URL(route.request().url()).pathname.endsWith('/despesas')
+        ? responderJson(route, [
+            { id: 1, dataCompra: '2026-11-01', fornecedor: 'Papelaria', totalCompra: 300, status: 'aberto' },
+            { id: 2, dataCompra: '2026-11-02', fornecedor: 'Aluguel', totalCompra: 4000, status: 'aberto' },
+            { id: 3, dataCompra: '2026-11-03', fornecedor: 'Café', totalCompra: 45, status: 'quitado' },
+          ])
+        : route.continue(),
+    );
+    await page.goto('/financeiro/despesas/lancamento');
+    await expect(page.getByText('Aluguel')).toBeVisible();
+    const valor = page.getByRole('columnheader', { name: 'Valor Total' });
+    await valor.getByRole('button').click();
+    await valor.getByRole('button').click();
+    await expect(valor).toHaveAttribute('aria-sort', 'descending');
+    const fornecedores = await page
+      .locator('tbody tr')
+      .evaluateAll((linhas) => linhas.map((l) => l.textContent ?? ''));
+    expect(fornecedores.findIndex((t) => t.includes('Aluguel'))).toBeLessThan(fornecedores.findIndex((t) => t.includes('Café')));
+  });
+
   test('Empresas: CNPJ inválido e CNPJ de outra empresa aparecem embaixo do campo', async ({ page }) => {
     await page.route('**/api/v1/empresas', (route) =>
       ehListagem(route)

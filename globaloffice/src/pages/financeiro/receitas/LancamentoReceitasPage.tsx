@@ -64,6 +64,10 @@ import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 import { useErrosCampos } from "../../../hooks/useErrosCampos";
 import { MensagemCampo } from "../../../components/ui/MensagemCampo";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
+import { cn } from "../../../utils";
 
 interface Receita {
   id: number;
@@ -217,14 +221,14 @@ export default function LancamentoReceitasPage() {
   const [formError, setFormError] = useState("");
   // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
   const campos = useErrosCampos();
-  const [busca, setBusca] = useState("");
-  const [filtroCliente, setFiltroCliente] = useState("");
-  const [filtroVencimentoDe, setFiltroVencimentoDe] = useState("");
-  const [filtroVencimentoAte, setFiltroVencimentoAte] = useState("");
-  const [filtroStatus, setFiltroStatus] = useState<"todos" | "aberto" | "quitado">("todos");
-  const [filtroSituacaoTransmissao, setFiltroSituacaoTransmissao] = useState<"todas" | "transmitidas" | "pendentes">("todas");
-  const [filtroEscritorioId, setFiltroEscritorioId] = useState("");
-  const [filtroModeloId, setFiltroModeloId] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
+  const [filtroCliente, setFiltroCliente] = useEstadoNaUrl<string>("cliente", "");
+  const [filtroVencimentoDe, setFiltroVencimentoDe] = useEstadoNaUrl<string>("vencimentoDe", "");
+  const [filtroVencimentoAte, setFiltroVencimentoAte] = useEstadoNaUrl<string>("vencimentoAte", "");
+  const [filtroStatus, setFiltroStatus] = useEstadoNaUrl<"todos" | "aberto" | "quitado">("status", "todos");
+  const [filtroSituacaoTransmissao, setFiltroSituacaoTransmissao] = useEstadoNaUrl<"todas" | "transmitidas" | "pendentes">("situacaoTransmissao", "todas");
+  const [filtroEscritorioId, setFiltroEscritorioId] = useEstadoNaUrl<string>("escritorioId", "");
+  const [filtroModeloId, setFiltroModeloId] = useEstadoNaUrl<string>("modeloId", "");
   const [detailItem, setDetailItem] = useState<Receita | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailItens, setDetailItens] = useState<ReceitaItem[]>([]);
@@ -281,8 +285,9 @@ export default function LancamentoReceitasPage() {
     });
   }, [items, busca, filtroCliente]);
 
+  const ordem = useOrdenacao(filtered);
   const { page, setPage, totalPages, paginatedItems, total, pageSize } =
-    usePagination(filtered);
+    usePagination(ordem.itens, undefined, { naUrl: true });
 
   // ─── Escritórios / Centros de Custo / Modelos (selects da aba Corpo da Nota) ─
 
@@ -764,10 +769,11 @@ export default function LancamentoReceitasPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editing?.id, modalOpen]);
 
+  const ordemItens = useOrdenacao(itensReceita, { naUrl: false });
   const {
     page: itemPage, setPage: setItemPage, totalPages: itemTotalPages,
     paginatedItems: itensPaginados, total: itemTotal, pageSize: itemPageSize,
-  } = usePagination(itensReceita);
+  } = usePagination(ordemItens.itens, undefined);
 
   const abrirEditarItem = (item: ReceitaItem) => {
     setEditandoItemId(item.id);
@@ -984,10 +990,11 @@ export default function LancamentoReceitasPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editing?.id, modalOpen]);
 
+  const ordemParcelas = useOrdenacao(parcelas, { naUrl: false });
   const {
     page: parcelaPage, setPage: setParcelaPage, totalPages: parcelaTotalPages,
     paginatedItems: parcelasPaginadas, total: parcelaTotal, pageSize: parcelaPageSize,
-  } = usePagination(parcelas);
+  } = usePagination(ordemParcelas.itens, undefined);
 
   // Enquanto a receita ainda não foi gravada, "Gravar parcelas" apenas
   // simula na tela o mesmo cálculo que o servidor faz (mesma regra de
@@ -1298,16 +1305,16 @@ export default function LancamentoReceitasPage() {
               <table className="w-full">
                 <thead className="bg-gray-50 dark:bg-gray-700/50 border-b border-gray-100 dark:border-gray-700">
                   <tr>
-                    <th className={thCls}>Data</th>
-                    <th className={thCls}>Nota</th>
-                    <th className={thCls}>RPS</th>
-                    <th className={thCls}>Cliente</th>
-                    <th className={thCls}>V.Líquido</th>
-                    <th className={thCls}>Status</th>
+                    <ThOrdenavel ordem={ordem} campo="data" className={cn(thCls, "text-right")}>Data</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="nota" className={thCls}>Nota</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="rps" className={thCls}>RPS</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="cliente" className={thCls}>Cliente</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="totalLiquido" className={cn(thCls, "text-right")}>V.Líquido</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="status" className={thCls}>Status</ThOrdenavel>
                     <th className={thCls}>Situação</th>
-                    <th className={thCls}>Escritório</th>
-                    <th className={thCls}>Modelo</th>
-                    <th className={thCls}>Ambiente</th>
+                    <ThOrdenavel ordem={ordem} campo="escritorio" className={thCls}>Escritório</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="modelo" className={thCls}>Modelo</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="homologacao" className={thCls}>Ambiente</ThOrdenavel>
                     <th className={thIdCls}>Id</th>
                     <th className={thAcoesCls + " !w-auto"}>Ações</th>
                   </tr>
@@ -1318,11 +1325,11 @@ export default function LancamentoReceitasPage() {
                   ) : (
                     paginatedItems.map((item) => (
                       <tr key={item.id} className={trRowCls}>
-                        <td className={tdCls}>{fmtDate(item.data)}</td>
+                        <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(item.data)}</td>
                         <td className={tdCls}>{item.nota ?? "—"}</td>
                         <td className={tdCls}>{item.rps ?? "—"}</td>
                         <td className={tdCls}>{item.cliente ?? "—"}</td>
-                        <td className={tdCls}>{fmtMoney(item.totalLiquido)}</td>
+                        <td className={cn(tdCls, "text-right tabular-nums")}>{fmtMoney(item.totalLiquido)}</td>
                         <td className={tdCls}>{statusBadge(item.status)}</td>
                         <td className={tdCls}><StatusNotaFiscal {...item} /></td>
                         <td className={tdCls}>{item.escritorio ?? "—"}</td>
@@ -1778,12 +1785,12 @@ export default function LancamentoReceitasPage() {
                           <table className="w-full">
                             <thead className="bg-gray-50 dark:bg-gray-700/50 border-b border-gray-100 dark:border-gray-700">
                               <tr>
-                                <th className={thCls}>Descrição</th>
-                                <th className={thCls}>Qtd</th>
-                                <th className={thCls}>Valor Unitário</th>
-                                <th className={thCls}>Valor Total</th>
-                                <th className={thCls}>Desconto</th>
-                                <th className={thCls}>Valor Líquido</th>
+                                <ThOrdenavel ordem={ordemItens} campo="descricao" className={thCls}>Descrição</ThOrdenavel>
+                                <ThOrdenavel ordem={ordemItens} campo="qtd" className={cn(thCls, "text-right")}>Qtd</ThOrdenavel>
+                                <ThOrdenavel ordem={ordemItens} campo="valorUnitario" className={cn(thCls, "text-right")}>Valor Unitário</ThOrdenavel>
+                                <ThOrdenavel ordem={ordemItens} campo="valorTotal" className={cn(thCls, "text-right")}>Valor Total</ThOrdenavel>
+                                <ThOrdenavel ordem={ordemItens} campo="desconto" className={cn(thCls, "text-right")}>Desconto</ThOrdenavel>
+                                <ThOrdenavel ordem={ordemItens} campo="valorLiquido" className={cn(thCls, "text-right")}>Valor Líquido</ThOrdenavel>
                                 <th className={thIdCls}>Id</th>
                                 <th className={thAcoesCls}>Ações</th>
                               </tr>
@@ -1795,11 +1802,11 @@ export default function LancamentoReceitasPage() {
                                 itensPaginados.map((it) => (
                                   <tr key={it.id} className={trRowCls}>
                                     <td className={tdCls}>{it.descricao}</td>
-                                    <td className={tdCls}>{Number(it.qtd)}</td>
-                                    <td className={tdCls}>{fmtMoney(it.valorUnitario)}</td>
-                                    <td className={tdCls}>{fmtMoney(it.valorTotal)}</td>
-                                    <td className={tdCls}>{fmtMoney(it.desconto)}</td>
-                                    <td className={tdCls}>{fmtMoney(it.valorLiquido)}</td>
+                                    <td className={cn(tdCls, "text-right tabular-nums")}>{Number(it.qtd)}</td>
+                                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtMoney(it.valorUnitario)}</td>
+                                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtMoney(it.valorTotal)}</td>
+                                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtMoney(it.desconto)}</td>
+                                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtMoney(it.valorLiquido)}</td>
                                     <td className={tdIdCls}>{it.id > 0 ? <IdBadge id={it.id} /> : "—"}</td>
                                     <td className={tdAcoesCls}>
                                       <div className="flex items-center justify-center gap-1">
@@ -1959,12 +1966,12 @@ export default function LancamentoReceitasPage() {
                           <table className="w-full">
                             <thead className="bg-gray-50 dark:bg-gray-700/50 border-b border-gray-100 dark:border-gray-700">
                               <tr>
-                                <th className={thCls}>Parcela</th>
-                                <th className={thCls}>Vencimento</th>
-                                <th className={thCls}>Valor</th>
-                                <th className={thCls}>Recebimento</th>
-                                <th className={thCls}>Valor Recebido</th>
-                                <th className={thCls}>Status</th>
+                                <ThOrdenavel ordem={ordemParcelas} campo="numeroParcela" className={cn(thCls, "text-right")}>Parcela</ThOrdenavel>
+                                <ThOrdenavel ordem={ordemParcelas} campo="vencimento" className={cn(thCls, "text-right")}>Vencimento</ThOrdenavel>
+                                <ThOrdenavel ordem={ordemParcelas} campo="valor" className={cn(thCls, "text-right")}>Valor</ThOrdenavel>
+                                <ThOrdenavel ordem={ordemParcelas} campo="dataRecebimento" className={thCls}>Recebimento</ThOrdenavel>
+                                <ThOrdenavel ordem={ordemParcelas} campo="valorRecebido" className={cn(thCls, "text-right")}>Valor Recebido</ThOrdenavel>
+                                <ThOrdenavel ordem={ordemParcelas} campo="status" className={thCls}>Status</ThOrdenavel>
                                 <th className={thIdCls}>Id</th>
                                 <th className={thAcoesCls}>Ações</th>
                               </tr>
@@ -1975,11 +1982,11 @@ export default function LancamentoReceitasPage() {
                               ) : (
                                 parcelasPaginadas.map((p) => (
                                   <tr key={p.id} className={trRowCls}>
-                                    <td className={tdCls}>{p.numeroParcela}</td>
-                                    <td className={tdCls}>{fmtDate(p.vencimento)}</td>
-                                    <td className={tdCls}>{fmtMoney(p.valor)}</td>
+                                    <td className={cn(tdCls, "text-right tabular-nums")}>{p.numeroParcela}</td>
+                                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(p.vencimento)}</td>
+                                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtMoney(p.valor)}</td>
                                     <td className={tdCls}>{fmtDate(p.dataRecebimento)}</td>
-                                    <td className={tdCls}>{fmtMoney(p.valorRecebido)}</td>
+                                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtMoney(p.valorRecebido)}</td>
                                     <td className={tdCls}>{statusBadge(p.status)}</td>
                                     <td className={tdIdCls}>{p.id > 0 ? <IdBadge id={p.id} /> : "—"}</td>
                                     <td className={tdAcoesCls}>

@@ -28,6 +28,10 @@ import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
+import { cn } from "../../utils";
 
 interface ProcessoRow {
   id: number;
@@ -101,7 +105,7 @@ export default function RegistroAtendimentoPage() {
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
   const [activeTab, setActiveTab] = useState("Clientes");
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useEstadoNaUrl<string>("busca", "");
   const [grupoFiltro, setGrupoFiltro] = useState("");
   const [selectedCliente, setSelectedCliente] = useState<Pessoa | null>(null);
   const { toast, showToast } = useToast();
@@ -223,7 +227,8 @@ export default function RegistroAtendimentoPage() {
     });
   }, [pessoas, search]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   // Aba Processos Individuais
   const [processos, setProcessos] = useState<ProcessoRow[]>([]);
@@ -390,7 +395,8 @@ export default function RegistroAtendimentoPage() {
     return [...list].sort((a, b) => (b.data || "").localeCompare(a.data || ""));
   }, [atendimentos, searchAtend]);
 
-  const { page: pageA, setPage: setPageA, totalPages: totalPagesA, paginatedItems: paginatedAtend, total: totalAtend, pageSize: pageSizeA } = usePagination(filteredAtend);
+  const ordemAtend = useOrdenacao(filteredAtend, { naUrl: false });
+  const { page: pageA, setPage: setPageA, totalPages: totalPagesA, paginatedItems: paginatedAtend, total: totalAtend, pageSize: pageSizeA } = usePagination(ordemAtend.itens, undefined);
 
   const carregarAtendimentosFinanceiros = useCallback(async (pessoaId: number) => {
     setLoadingAtendFinan(true);
@@ -418,7 +424,8 @@ export default function RegistroAtendimentoPage() {
     return [...list].sort((a, b) => (b.data || "").localeCompare(a.data || ""));
   }, [atendFinanceiros, searchAtendFinan]);
 
-  const { page: pageAF, setPage: setPageAF, totalPages: totalPagesAF, paginatedItems: paginatedAtendFinan, total: totalAtendFinan, pageSize: pageSizeAF } = usePagination(filteredAtendFinanceiros);
+  const ordemAtendFinan = useOrdenacao(filteredAtendFinanceiros, { naUrl: false });
+  const { page: pageAF, setPage: setPageAF, totalPages: totalPagesAF, paginatedItems: paginatedAtendFinan, total: totalAtendFinan, pageSize: pageSizeAF } = usePagination(ordemAtendFinan.itens, undefined);
 
   const handleSelecionar = useCallback(
     (p: Pessoa) => {
@@ -826,12 +833,12 @@ export default function RegistroAtendimentoPage() {
                   <table className="w-full">
                     <thead className="bg-gray-50 dark:bg-gray-700">
                       <tr>
-                        <th className={thCls}>Nome/Razão Social</th>
-                        <th className={thCls}>CPF/CNPJ</th>
-                        <th className={thCls}>Cidade</th>
-                        <th className={thCls}>UF</th>
-                        <th className={thCls}>Celular</th>
-                        <th className={thCls}>eMail</th>
+                        <ThOrdenavel ordem={ordem} campo="nome" className={thCls}>Nome/Razão Social</ThOrdenavel>
+                        <ThOrdenavel ordem={ordem} campo="cpfCnpj" className={thCls}>CPF/CNPJ</ThOrdenavel>
+                        <ThOrdenavel ordem={ordem} campo="cidade" className={thCls}>Cidade</ThOrdenavel>
+                        <ThOrdenavel ordem={ordem} campo="uf" className={thCls}>UF</ThOrdenavel>
+                        <ThOrdenavel ordem={ordem} campo="celular" className={thCls}>Celular</ThOrdenavel>
+                        <ThOrdenavel ordem={ordem} campo="email" className={thCls}>eMail</ThOrdenavel>
                         <th className={thCls}>Id</th>
                         <th className={`${thCls.replace("text-left", "")} text-center`}>Ações</th>
                       </tr>
@@ -1034,12 +1041,12 @@ export default function RegistroAtendimentoPage() {
                   <table className="w-full">
                     <thead className="bg-gray-50 dark:bg-gray-700">
                       <tr>
-                        <th className={thCls + " w-24"}>Data</th>
-                        <th className={thCls + " w-48"}>Tipo</th>
-                        <th className={thCls + " w-48"}>Assunto</th>
-                        <th className={thCls}>Detalhamento</th>
-                        <th className={thCls}>Operador</th>
-                        <th className={thCls}>Opção</th>
+                        <ThOrdenavel ordem={ordemAtend} campo="data" className={cn(thCls + " w-24", "text-right")}>Data</ThOrdenavel>
+                        <ThOrdenavel ordem={ordemAtend} campo="tipoAtendimento" className={thCls + " w-48"}>Tipo</ThOrdenavel>
+                        <ThOrdenavel ordem={ordemAtend} campo="assunto" className={thCls + " w-48"}>Assunto</ThOrdenavel>
+                        <ThOrdenavel ordem={ordemAtend} campo="detalhamento" className={thCls}>Detalhamento</ThOrdenavel>
+                        <ThOrdenavel ordem={ordemAtend} campo="executor" className={thCls}>Operador</ThOrdenavel>
+                        <ThOrdenavel ordem={ordemAtend} campo="opcao" className={thCls}>Opção</ThOrdenavel>
                         <th className={thCls + " w-12"}>ID</th>
                         <th className={`${thCls.replace("text-left", "")} text-center w-16`}>Ações</th>
                       </tr>
@@ -1052,7 +1059,7 @@ export default function RegistroAtendimentoPage() {
                       ) : (
                         paginatedAtend.map((a) => (
                           <tr key={a.id} className={trRowCls}>
-                            <td className={tdCls}>{a.data ? new Date(a.data + "T00:00:00").toLocaleDateString("pt-BR") : "—"}</td>
+                            <td className={cn(tdCls, "text-right tabular-nums")}>{a.data ? new Date(a.data + "T00:00:00").toLocaleDateString("pt-BR") : "—"}</td>
                             <td className={tdCls + " max-w-[192px] truncate"} title={a.tipoAtendimento || ""}>{a.tipoAtendimento || "—"}</td>
                             <td className={tdCls + " max-w-[192px] truncate"} title={a.assunto || ""}>{a.assunto || "—"}</td>
                             <td className={tdCls + " max-w-[200px] truncate"} title={a.detalhamento}>{a.detalhamento || "—"}</td>
@@ -1631,12 +1638,12 @@ export default function RegistroAtendimentoPage() {
                   <table className="w-full">
                     <thead className="bg-gray-50 dark:bg-gray-700">
                       <tr>
-                        <th className={thCls + " w-24"}>Data</th>
-                        <th className={thCls + " w-48"}>Tipo</th>
-                        <th className={thCls + " w-48"}>Assunto</th>
-                        <th className={thCls}>Detalhamento</th>
-                        <th className={thCls}>Operador</th>
-                        <th className={thCls}>Opção</th>
+                        <ThOrdenavel ordem={ordemAtendFinan} campo="data" className={cn(thCls + " w-24", "text-right")}>Data</ThOrdenavel>
+                        <ThOrdenavel ordem={ordemAtendFinan} campo="tipoAtendimento" className={thCls + " w-48"}>Tipo</ThOrdenavel>
+                        <ThOrdenavel ordem={ordemAtendFinan} campo="assunto" className={thCls + " w-48"}>Assunto</ThOrdenavel>
+                        <ThOrdenavel ordem={ordemAtendFinan} campo="detalhamento" className={thCls}>Detalhamento</ThOrdenavel>
+                        <ThOrdenavel ordem={ordemAtendFinan} campo="executor" className={thCls}>Operador</ThOrdenavel>
+                        <ThOrdenavel ordem={ordemAtendFinan} campo="opcao" className={thCls}>Opção</ThOrdenavel>
                         <th className={thCls + " w-12"}>ID</th>
                         <th className={`${thCls.replace("text-left", "")} text-center w-16`}>Ações</th>
                       </tr>
@@ -1649,7 +1656,7 @@ export default function RegistroAtendimentoPage() {
                       ) : (
                         paginatedAtendFinan.map((a) => (
                           <tr key={a.id} className={trRowCls}>
-                            <td className={tdCls}>{a.data ? new Date(a.data + "T00:00:00").toLocaleDateString("pt-BR") : "—"}</td>
+                            <td className={cn(tdCls, "text-right tabular-nums")}>{a.data ? new Date(a.data + "T00:00:00").toLocaleDateString("pt-BR") : "—"}</td>
                             <td className={tdCls + " max-w-[192px] truncate"} title={a.tipoAtendimento || ""}>{a.tipoAtendimento || "—"}</td>
                             <td className={tdCls + " max-w-[192px] truncate"} title={a.assunto || ""}>{a.assunto || "—"}</td>
                             <td className={tdCls + " max-w-[200px] truncate"} title={a.detalhamento}>{a.detalhamento || "—"}</td>

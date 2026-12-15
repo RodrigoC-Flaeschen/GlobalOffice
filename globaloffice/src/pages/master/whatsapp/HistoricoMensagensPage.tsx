@@ -4,6 +4,9 @@ import { api } from "../../../services/api";
 import { useAuthContext } from "../../../context/AuthContext";
 import { ServicoNaoContratado } from "../../../components/master/ServicoNaoContratado";
 import { usePagination } from "../../../hooks/usePagination";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { cn } from "../../../utils";
 import { Pagination } from "../../../components/common/Pagination";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
@@ -72,7 +75,8 @@ const HistoricoMensagensPage: React.FC = () => {
     );
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(itensFiltrados, undefined, { naUrl: true });
+  const ordem = useOrdenacao(itensFiltrados);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   if (!temModulo) {
     return <ServicoNaoContratado titulo="Histórico de Mensagens" />;
@@ -123,23 +127,28 @@ const HistoricoMensagensPage: React.FC = () => {
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  {[
-                    "Emitente",
-                    "Destinatário",
-                    "Mensagem",
-                    "Arquivo",
-                    "Solicitação",
-                    "Envio",
-                    "Ocorrência",
-                    "ID",
-                    "Ações",
-                  ].map((h) => (
-                    <th
+                  {([
+                    ["Emitente", "emitente"],
+                    ["Destinatário", "destinatario"],
+                    ["Mensagem", "mensagem"],
+                    ["Arquivo", "arquivo"],
+                    ["Solicitação", "solicitacaoAt"],
+                    ["Envio", "envioAt"],
+                    ["Ocorrência", "ocorrencia"],
+                    ["ID", null],
+                    ["Ações", null],
+                  ] as [string, string | null][]).map(([h, campo]) => (
+                    <ThOrdenavel
                       key={h}
-                      className="px-3 py-4 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap"
+                      ordem={ordem}
+                      campo={campo}
+                      className={cn(
+                        "px-3 py-4 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap",
+                        (h === "Solicitação" || h === "Envio") && "text-right",
+                      )}
                     >
                       {h}
-                    </th>
+                    </ThOrdenavel>
                   ))}
                 </tr>
               </thead>
@@ -177,10 +186,10 @@ const HistoricoMensagensPage: React.FC = () => {
                           <span className="text-gray-400">—</span>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                      <td className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap text-right tabular-nums">
                         {formatDate(row.solicitacaoAt)}
                       </td>
-                      <td className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                      <td className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap text-right tabular-nums">
                         {formatDate(row.envioAt)}
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
