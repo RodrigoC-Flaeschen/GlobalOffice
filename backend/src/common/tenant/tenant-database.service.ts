@@ -73,12 +73,15 @@ export class TenantDatabaseService implements OnModuleDestroy {
     installRlsConnectionHook(this.dataSource, this.router);
   }
 
-  /** Nome do banco do cliente, lido no banco central (função SECURITY DEFINER, sem RLS). */
+  /**
+   * Para onde vão as conexões do cliente (nome do banco, 'central' para a Qualidata ou
+   * null), lido no banco central (função SECURITY DEFINER, sem RLS).
+   */
   private async lookupDbName(tenantId: string): Promise<string | null> {
     const pool = (this.dataSource.driver as unknown as {
       master: { query: (sql: string, p: unknown[]) => Promise<{ rows: { db: string | null }[] }> };
     }).master;
-    const r = await pool.query(`SELECT app_tenant_db_name($1::uuid) AS db`, [
+    const r = await pool.query(`SELECT app_tenant_db_route($1::uuid) AS db`, [
       tenantId,
     ]);
     return r.rows[0]?.db ?? null;

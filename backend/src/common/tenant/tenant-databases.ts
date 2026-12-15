@@ -59,7 +59,13 @@ export interface PgCredentials {
   password: string;
 }
 
-/** Consulta o nome do banco do cliente no banco central. */
+/** Rota da Qualidata: os dados dela ficam no banco central. */
+export const BANCO_CENTRAL = 'central';
+
+/**
+ * Consulta no banco central para onde vão as conexões do cliente: o nome do banco dele,
+ * BANCO_CENTRAL (Qualidata) ou null (cliente ainda sem banco próprio).
+ */
 export type DbNameLookup = (tenantId: string) => Promise<string | null>;
 
 const CACHE_TTL_MS = 30_000;
@@ -80,7 +86,7 @@ export class TenantDatabaseRegistry {
     const hit = this.cache.get(tenantId);
     if (hit && Date.now() - hit.at < this.ttlMs) return hit.db;
     const db = await this.lookup(tenantId);
-    if (db !== null && !isValidTenantDatabaseName(db)) {
+    if (db !== null && db !== BANCO_CENTRAL && !isValidTenantDatabaseName(db)) {
       throw new Error(`Banco do cliente com nome inválido: ${db}`);
     }
     this.cache.set(tenantId, { db, at: Date.now() });
@@ -95,7 +101,7 @@ export class TenantDatabaseRegistry {
 }
 
 /**
- * Entrega conexões do banco do cliente ativo. Conexões de Qualidata, login e cron seguem
+ * Entrega conexões do banco do cliente ativo. Conexões da Qualidata, login e cron seguem
  * para o banco central (retorna null). Cliente sem banco próprio é recusado, para que os
  * dados dele nunca sejam lidos ou gravados no banco central.
  */
@@ -111,6 +117,7 @@ export class TenantConnectionRouter implements ConnectionRouter {
   async obtain(settings: RlsSettings): Promise<ObtainedConnection | null> {
     if (settings.bypass === 'on' || !settings.tenantId) return null;
     const db = await this.registry.resolve(settings.tenantId);
+    if (db === BANCO_CENTRAL) return null;
     if (!db) {
       throw new ServiceUnavailableException(
         'O banco de dados deste cliente ainda não foi criado. Avise o suporte da Qualidata.',
