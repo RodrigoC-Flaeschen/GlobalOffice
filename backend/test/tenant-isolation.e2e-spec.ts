@@ -116,6 +116,10 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
         [ids],
       );
       await owner.query(
+        `DELETE FROM empresas WHERE tenant_id = ANY($1::uuid[])`,
+        [ids],
+      );
+      await owner.query(
         `DELETE FROM tenant_modules WHERE tenant_id = ANY($1::uuid[])`,
         [ids],
       );
@@ -194,7 +198,11 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
         // Advogados marcado com J e F: cliente A (só Financeiro) passa a acessar
         await salvar({
           cadastros: [
-            { key: 'advogados', label: 'Advogados', sistemas: ['juridico', 'financeiro'] },
+            {
+              key: 'advogados',
+              label: 'Advogados',
+              sistemas: ['juridico', 'financeiro'],
+            },
           ],
         });
         await api()
@@ -232,7 +240,9 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
           .get('/api/v1/cadastros/advogados')
           .set('Authorization', `Bearer ${tokenB}`)
           .expect(200);
-        expect(JSON.stringify(listaB.body)).not.toContain('Advogado do cliente A');
+        expect(JSON.stringify(listaB.body)).not.toContain(
+          'Advogado do cliente A',
+        );
         await api()
           .delete(`/api/v1/cadastros/advogados/${idAdvogado}`)
           .set('Authorization', `Bearer ${tokenB}`)
@@ -297,7 +307,9 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
         .post('/api/v1/auth/login')
         .send({ cnpj: docA, login: 'gerente', password: SENHA })
         .expect(200);
-      expect((res.body.data ?? res.body).user.clienteNome).toBe('E2E Cliente A');
+      expect((res.body.data ?? res.body).user.clienteNome).toBe(
+        'E2E Cliente A',
+      );
 
       const me = await api()
         .get('/api/v1/auth/me')
@@ -313,7 +325,10 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
         [tenantA, 'E2EBusca Carla'],
         [tenantB, 'E2EBusca Daniel'],
       ]) {
-        await owner.query(`INSERT INTO pessoas (tenant_id, nome) VALUES ($1, $2)`, [tenant, nome]);
+        await owner.query(
+          `INSERT INTO pessoas (tenant_id, nome) VALUES ($1, $2)`,
+          [tenant, nome],
+        );
       }
       const nomes = async (token: string, limit: string) => {
         const res = await api()
@@ -324,9 +339,33 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
         return (res.body.data ?? res.body).map((p: { nome: string }) => p.nome);
       };
 
-      expect(await nomes(tokenA, '2')).toEqual(['E2EBusca Ana', 'E2EBusca Bruno']);
+      expect(await nomes(tokenA, '2')).toEqual([
+        'E2EBusca Ana',
+        'E2EBusca Bruno',
+      ]);
       // Um limit alto não abre a lista de outro cliente.
       expect(await nomes(tokenB, '500')).toEqual(['E2EBusca Daniel']);
+    });
+
+    it('CNPJ de empresa: repetido no mesmo cliente é recusado, em outro cliente é livre', async () => {
+      const cnpj = '45.723.174/0001-10';
+      const criar = (token: string, razaoSocial: string) =>
+        api()
+          .post('/api/v1/empresas')
+          .set('Authorization', `Bearer ${token}`)
+          .send({ razaoSocial, cnpj });
+      await criar(tokenA, 'E2E Empresa Alfa').expect(201);
+      // Outro cliente pode ter uma empresa com o mesmo CNPJ.
+      await criar(tokenB, 'E2E Empresa Beta').expect(201);
+      // No mesmo cliente, o aviso diz quem já usa o CNPJ (mesmo digitado sem pontos).
+      const res = await api()
+        .post('/api/v1/empresas')
+        .set('Authorization', `Bearer ${tokenA}`)
+        .send({ razaoSocial: 'E2E Empresa Gama', cnpj: '45723174000110' })
+        .expect(409);
+      expect(res.body.message).toBe(
+        'Este CNPJ já está cadastrado para a empresa E2E Empresa Alfa.',
+      );
     });
 
     it('B não vê as receitas de A na listagem', async () => {

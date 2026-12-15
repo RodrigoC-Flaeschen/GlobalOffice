@@ -11,6 +11,10 @@ import { EmpresaEntity } from './entities/empresa.entity';
 import { CreateEmpresaDto } from './dto/create-empresa.dto';
 import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
 import { stripProtectedFields, tenantIdOf } from 'src/common/tenant';
+import {
+  garantirCnpjUnico,
+  precisaConferirCnpj,
+} from 'src/common/documento/cnpj-unico';
 
 @Injectable()
 export class EmpresasService {
@@ -39,7 +43,26 @@ export class EmpresasService {
     return entity;
   }
 
-  async create(dto: CreateEmpresaDto, user: JwtPayload): Promise<EmpresaEntity> {
+  /** Recusa um CNPJ que já é de outra empresa do mesmo cliente. */
+  private async conferirCnpj(
+    user: JwtPayload,
+    cnpj: string | null | undefined,
+    ignorarId?: number,
+  ) {
+    await garantirCnpjUnico(
+      this.repo,
+      this.tenantId(user),
+      cnpj,
+      (e) => `a empresa ${e.razaoSocial}`,
+      ignorarId,
+    );
+  }
+
+  async create(
+    dto: CreateEmpresaDto,
+    user: JwtPayload,
+  ): Promise<EmpresaEntity> {
+    if (precisaConferirCnpj(dto.cnpj)) await this.conferirCnpj(user, dto.cnpj);
     const entity = this.repo.create({
       ...stripProtectedFields(dto),
       tenantId: this.tenantId(user),
@@ -47,8 +70,14 @@ export class EmpresasService {
     return this.repo.save(entity);
   }
 
-  async update(id: number, dto: CreateEmpresaDto, user: JwtPayload): Promise<EmpresaEntity> {
+  async update(
+    id: number,
+    dto: CreateEmpresaDto,
+    user: JwtPayload,
+  ): Promise<EmpresaEntity> {
     const entity = await this.findOne(id, user);
+    if (precisaConferirCnpj(dto.cnpj, entity.cnpj))
+      await this.conferirCnpj(user, dto.cnpj, id);
     Object.assign(entity, stripProtectedFields(dto));
     return this.repo.save(entity);
   }
