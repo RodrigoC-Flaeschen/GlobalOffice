@@ -33,11 +33,40 @@ Valor vazio ou inválido vira `—`.
 | `Janela` | Toda janela (modal). Fecha com Esc (`aoFechar`), segura o Tab, foca o primeiro campo e devolve o foco ao fechar. |
 | `Botao` | Botões `primario`, `secundario`, `perigo`, `discreto`. `carregando` trava o clique duplo. |
 | `EtiquetaStatus` | Status (aberto, quitado, cancelado...) com texto amigável e cor do tema. Status novo: inclua na tabela do componente. |
-| `ListaVazia` | Lista ou tabela vazia, com a ação que resolve (`acao`). `comoLinha` dentro de `<tbody>`, `compacto` em listas dentro de formulário. |
+| `ListaVazia` | Lista ou tabela vazia, com a ação que resolve (`acao`, ex.: "Cadastrar taxa"). Com busca/filtro ativo, passe `filtro={busca.trim() ? { termo: busca, aoLimpar } : undefined}`: vira "Nenhum resultado para …" com "Limpar busca"/"Limpar filtros". `comoLinha` dentro de `<tbody>`, `compacto` em listas dentro de formulário. |
+| `ErroCarregamento` | Lista ou tela que não carregou: "Não foi possível carregar … — Tentar de novo", **no lugar da tabela** (nunca "Nenhum registro"). `comoLinha` dentro de `<tbody>`. |
+| `EsqueletoTabela`, `EsqueletoFormulario` | Carregando: linhas cinza no formato do conteúdo, em vez do círculo girando. `comoLinhas colunas={N}` dentro de `<tbody>`. |
+| `MensagemCampo` | Erro de preenchimento logo abaixo do campo (com `useErrosCampos`). |
 | `DateInput`, `FileDropZone` | Data dd/mm/aaaa e envio de arquivos. |
 
-Também em uso: `ConfirmDialog` (confirmação de exclusão, já usa `Janela` e `Botao`),
+Também em uso: `ConfirmDialog` (confirmação de exclusão, já usa `Janela` e `Botao`; se `onConfirm`
+devolver uma Promise, a janela mostra "Excluindo…" e trava os botões até terminar — feche a janela no
+`finally`, não antes),
 `Pagination`, `Toast`, `IdBadge` e `SimpleTableCrud` (tabelas de um campo só).
+
+## Estados de uma listagem (ordem)
+
+```tsx
+{carregando ? <EsqueletoTabela colunas={6} />
+ : erroCarga ? <ErroCarregamento oQue="as taxas" aoTentarDeNovo={carregar} />
+ : itens.length === 0 ? <ListaVazia titulo="Nenhuma taxa cadastrada" acao={{ rotulo: "Cadastrar taxa", aoClicar: abrirNovo }} filtro={...} />
+ : <table>...</table>}
+```
+
+## Formulários
+
+- **Erro junto do campo** (`hooks/useErrosCampos.ts`):
+  ```tsx
+  const campos = useErrosCampos();
+  if (!campos.validar({ nome: !form.nome.trim() && "Informe o nome." })) return;
+  <input {...campos.props("nome")} className={campos.cls("nome", inputCls)} ... />
+  <MensagemCampo campos={campos} nome="nome" />
+  ```
+  O campo fica com a borda em destaque, o cursor vai para o primeiro campo com erro, o leitor de tela lê a
+  mensagem e ela some quando a pessoa corrige. Em formulário com essa validação, use `noValidate` no `<form>`.
+- **Sem gravação dupla**: `Botao carregando={salvando}` ou, para botões soltos, `useAcaoUnica()`
+  (`executar(async () => ...)` roda uma vez só e `ocupado` trava o botão).
+- `emailValido()` em `utils/formatar.ts` confere e-mail.
 
 ## Topo e navegação
 
