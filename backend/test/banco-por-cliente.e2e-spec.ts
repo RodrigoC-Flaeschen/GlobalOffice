@@ -197,6 +197,39 @@ d('Um banco de dados para cada cliente (e2e)', () => {
     expect(modulos.rows[0].n).toBe(2);
   });
 
+  it('a limpeza do central só apaga a cópia do próprio cliente e pode rodar de novo', async () => {
+    // Cópia que sobrou no central de uma receita que existe no banco de A...
+    const a = await dbOf(tenantA);
+    let idA: number;
+    try {
+      idA = (await a.query(`SELECT id FROM fin_receitas ORDER BY id LIMIT 1`)).rows[0].id as number;
+    } finally {
+      await a.end();
+    }
+    await central.query(
+      `INSERT INTO fin_receitas (id, tenant_id, data, total_liquido) VALUES ($1, $2, '2026-01-01', 321)`,
+      [idA, tenantA],
+    );
+    // ...e uma linha de B no central (que não existe no banco de B).
+    const idB = (
+      await central.query(
+        `INSERT INTO fin_receitas (tenant_id, data, total_liquido) VALUES ($1, '2026-04-04', 4) RETURNING id`,
+        [tenantB],
+      )
+    ).rows[0].id as number;
+    try {
+      const dbA = await nomeDoBanco(tenantA);
+      expect(await provisioner.limparCopiaNoCentral(tenantA, dbA)).toBe(1);
+      // A linha de B continua no central.
+      const b = await central.query(`SELECT 1 FROM fin_receitas WHERE id = $1`, [idB]);
+      expect(b.rowCount).toBe(1);
+      // Rodar de novo não apaga nada nem dá erro.
+      expect(await provisioner.limparCopiaNoCentral(tenantA, dbA)).toBe(0);
+    } finally {
+      await central.query(`DELETE FROM fin_receitas WHERE id = ANY($1::int[])`, [[idA, idB]]);
+    }
+  });
+
   it('a limpeza do central não apaga nada se faltar registro no banco do cliente', async () => {
     const receita = (
       await central.query(
