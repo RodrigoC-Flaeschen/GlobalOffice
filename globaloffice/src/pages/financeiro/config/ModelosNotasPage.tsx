@@ -29,6 +29,8 @@ import { Janela } from "../../../components/ui/Janela";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 
 interface ModeloNota {
   id: number;
@@ -84,6 +86,7 @@ export default function ModelosNotasPage() {
         m.tipo.toLowerCase().includes(q),
     );
   }, [items, busca]);
+  const ordem = useOrdenacao(filtered);
 
   const openNew = () => {
     setEditing(null);
@@ -195,9 +198,9 @@ export default function ModelosNotasPage() {
           <table className="w-full text-sm">
             <thead className="border-b border-gray-100 dark:border-gray-700">
               <tr>
-                <th className={thCls}>Nome</th>
-                <th className={thCls}>Tipo</th>
-                <th className={thCls}>Padrão</th>
+                <ThOrdenavel ordem={ordem} campo="nome" className={thCls}>Nome</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="tipo" className={thCls}>Tipo</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="padrao" className={thCls}>Padrão</ThOrdenavel>
                 <th className={thCls}>Ações</th>
               </tr>
             </thead>
@@ -209,7 +212,7 @@ export default function ModelosNotasPage() {
               ) : filtered.length === 0 ? (
                 <ListaVazia comoLinha colunas={4} titulo="Nenhum modelo cadastrado" acao={{ rotulo: "Cadastrar modelo", aoClicar: openNew }} filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
               ) : (
-                filtered.map((m) => (
+                ordem.itens.map((m) => (
                   <tr key={m.id} className={trRowCls}>
                     <td className={tdCls}>{m.nome}</td>
                     <td className={tdCls}>{m.tipo}</td>

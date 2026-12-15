@@ -22,6 +22,8 @@ import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 
 import { DateInput } from "../../components/ui/DateInput";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
 type ModalMode = null | "create" | "edit";
 
 const DIAS_SEMANA = [
@@ -801,6 +803,7 @@ export const UsuariosPage: React.FC = () => {
       [u.nome, u.login, u.email, u.tipo].some(v => String(v ?? '').toLowerCase().includes(q))
     );
   }, [users, busca, isOperador, loggedUser?.id]);
+  const ordem = useOrdenacao(usersFiltrados);
 
   const loadUsers = useCallback(async (page = 1) => {
     setIsLoading(true);
@@ -1061,31 +1064,31 @@ export const UsuariosPage: React.FC = () => {
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  <th className="text-left px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  <ThOrdenavel ordem={ordem} campo="nome" className="text-left px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Nome
-                  </th>
-                  <th className="text-left px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  </ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="login" className="text-left px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Login
-                  </th>
-                  <th className="text-left px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  </ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="tipo" className="text-left px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Tipo
-                  </th>
-                  <th className="text-left px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  </ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="email" className="text-left px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     E-mail
-                  </th>
-                  <th className="text-left px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  </ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="isActive" className="text-left px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Ativo
-                  </th>
-                  <th className="text-right pr-3 pl-4 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider w-16">
+                  </ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="id" className="text-right pr-3 pl-4 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider w-16">
                     ID
-                  </th>
+                  </ThOrdenavel>
                   <th className="text-right pl-3 pr-4 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider w-20">
                     Ações
                   </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-                {usersFiltrados.map((u) => (
+                {ordem.itens.map((u) => (
                   <tr
                     key={u.id}
                     className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition"

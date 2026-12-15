@@ -21,6 +21,8 @@ import { Janela } from "../../../components/ui/Janela";
 import { cor } from "../../../styles/cores";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 
 const normalizar = (s: string) =>
   s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -162,6 +164,7 @@ export default function ConsultaEstoquePage() {
     const matchesFornecedor = !fornecedor.trim() || normalizar(m.fornecedorCliente ?? "").includes(normalizar(fornecedor));
     return matchesBusca && matchesDeposito && matchesPeriodo && matchesTipo && matchesItem && matchesFornecedor;
   });
+  const ordem = useOrdenacao(filtered);
 
   const handleApagarFiltro = () => {
     setFiltroDeposito("");
@@ -457,13 +460,13 @@ export default function ConsultaEstoquePage() {
         <table className="w-full">
           <thead className="bg-gray-50 dark:bg-gray-700/50">
             <tr>
-              <th className={thCls}>Data</th>
-              <th className={thCls}>Documento</th>
-              <th className={thCls}>Tipo</th>
-              <th className={thCls}>Histórico</th>
-              <th className={thCls}>Fornecedor/Cliente</th>
-              <th className={thCls}>Depósito</th>
-              <th className={thCls + " text-right"}>Quantidade</th>
+              <ThOrdenavel ordem={ordem} campo="data" className={thCls}>Data</ThOrdenavel>
+              <ThOrdenavel ordem={ordem} campo="numeroDocumento" className={thCls}>Documento</ThOrdenavel>
+              <ThOrdenavel ordem={ordem} campo="tipo" className={thCls}>Tipo</ThOrdenavel>
+              <ThOrdenavel ordem={ordem} campo="historico" className={thCls}>Histórico</ThOrdenavel>
+              <ThOrdenavel ordem={ordem} campo="fornecedorCliente" className={thCls}>Fornecedor/Cliente</ThOrdenavel>
+              <ThOrdenavel ordem={ordem} campo="deposito" className={thCls}>Depósito</ThOrdenavel>
+              <ThOrdenavel ordem={ordem} campo="quantidade" className={thCls + " text-right"}>Quantidade</ThOrdenavel>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
@@ -474,7 +477,7 @@ export default function ConsultaEstoquePage() {
                 </td>
               </tr>
             )}
-            {filtered.map((m) => (
+            {ordem.itens.map((m) => (
               <tr key={m.id} className={trRowCls}>
                 <td className={tdCls}>{fmtDate(m.data)}</td>
                 <td className={tdCls}>{m.numeroDocumento ?? "—"}</td>

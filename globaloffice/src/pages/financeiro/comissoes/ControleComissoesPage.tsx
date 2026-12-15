@@ -21,6 +21,8 @@ import { Toast } from "../../../components/common/Toast";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { formatarMoeda as fmtCurrency } from "../../../utils/formatar";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 
 interface Comissao {
   id: number;
@@ -106,6 +108,7 @@ export default function ControleComissoesPage() {
     }
     return data;
   }, [items, vendedor, periodo, busca]);
+  const ordem = useOrdenacao(filtered);
 
   const totalPendente = useMemo(
     () => items.filter((c) => c.status === "pendente").reduce((acc, c) => acc + c.valorComissao, 0),
@@ -207,15 +210,15 @@ export default function ControleComissoesPage() {
           <table className="w-full text-sm">
             <thead className="border-b border-gray-100 dark:border-gray-700">
               <tr>
-                <th className={thCls}>Vendedor</th>
-                <th className={thCls}>Data Venda</th>
-                <th className={thCls}>Nº Documento</th>
-                <th className={thCls}>Cliente</th>
-                <th className={thCls}>Valor da Venda</th>
-                <th className={thCls}>Valor Comissão</th>
-                <th className={thCls}>Data Registro</th>
-                <th className={thCls}>Data Quitação</th>
-                <th className={thIdCls}>Id</th>
+                <ThOrdenavel ordem={ordem} campo="vendedor" className={thCls}>Vendedor</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="dataVenda" className={thCls}>Data Venda</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="numeroDocumento" className={thCls}>Nº Documento</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="cliente" className={thCls}>Cliente</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="valorVenda" className={thCls}>Valor da Venda</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="valorComissao" className={thCls}>Valor Comissão</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="dataRegistro" className={thCls}>Data Registro</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="dataQuitacao" className={thCls}>Data Quitação</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="id" className={thIdCls}>Id</ThOrdenavel>
                 <th className={thAcoesCls}>Ações</th>
               </tr>
             </thead>
@@ -223,7 +226,7 @@ export default function ControleComissoesPage() {
               {filtered.length === 0 ? (
                 <ListaVazia comoLinha colunas={10} titulo="Nenhuma comissão encontrada" filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
               ) : (
-                filtered.map((c) => (
+                ordem.itens.map((c) => (
                   <tr key={c.id} className={trRowCls}>
                     <td className={tdCls}>{c.vendedor}</td>
                     <td className={tdCls}>{fmtDate(c.dataVenda)}</td>

@@ -26,6 +26,8 @@ import { formatarMoeda as fmtCurrency } from "../../../utils/formatar";
 import { Janela } from "../../../components/ui/Janela";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
 import { cor } from "../../../styles/cores";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 
 interface Comissao {
   id: number;
@@ -109,6 +111,7 @@ export default function ConsultaComissoesPage() {
     }
     return data;
   }, [situacao, vendedor, de, ate, busca]);
+  const ordem = useOrdenacao(filtered);
 
   // Modal de prévia do relatório
   const [previewModal, setPreviewModal] = useState<{ open: boolean; html: string }>({ open: false, html: "" });
@@ -254,15 +257,15 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
           <table className="w-full text-sm">
             <thead className="border-b border-gray-100 dark:border-gray-700">
               <tr>
-                <th className={thCls}>Vendedor</th>
-                <th className={thCls}>Data Venda</th>
-                <th className={thCls}>Nº Documento</th>
-                <th className={thCls}>Cliente</th>
-                <th className={thCls}>Valor da Venda</th>
-                <th className={thCls}>Valor Comissão</th>
-                <th className={thCls}>Data Registro</th>
-                <th className={thCls}>Data Quitação</th>
-                <th className={thIdCls}>Id</th>
+                <ThOrdenavel ordem={ordem} campo="vendedor" className={thCls}>Vendedor</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="dataVenda" className={thCls}>Data Venda</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="numeroDocumento" className={thCls}>Nº Documento</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="cliente" className={thCls}>Cliente</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="valorVenda" className={thCls}>Valor da Venda</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="valorComissao" className={thCls}>Valor Comissão</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="dataRegistro" className={thCls}>Data Registro</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="dataQuitacao" className={thCls}>Data Quitação</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="id" className={thIdCls}>Id</ThOrdenavel>
                 <th className={thAcoesCls}>Ações</th>
               </tr>
             </thead>
@@ -270,7 +273,7 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
               {filtered.length === 0 ? (
                 <ListaVazia comoLinha colunas={10} titulo="Nenhuma comissão encontrada" filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
               ) : (
-                filtered.map((c) => (
+                ordem.itens.map((c) => (
                   <tr key={c.id} className={trRowCls}>
                     <td className={tdCls}>{c.vendedor}</td>
                     <td className={tdCls}>{fmtDate(c.dataVenda)}</td>

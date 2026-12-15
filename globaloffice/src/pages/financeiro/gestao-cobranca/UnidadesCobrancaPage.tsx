@@ -37,6 +37,8 @@ import { Janela } from "../../../components/ui/Janela";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 
 const UF_ESTADOS = [
   "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG",
@@ -215,6 +217,7 @@ export default function UnidadesCobrancaPage() {
     const matchesCliente = !filtroCliente.trim() || (u.clienteNome ?? "").toLowerCase().includes(filtroCliente.toLowerCase());
     return matchesBusca && matchesCliente;
   });
+  const ordem = useOrdenacao(filtered);
 
   const handleApagarFiltro = () => {
     setFiltroCliente("");
@@ -567,10 +570,10 @@ export default function UnidadesCobrancaPage() {
           <table className="w-full text-sm">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
-                <th className={thCls}>Unidade</th>
-                <th className={thCls}>Proprietário</th>
-                <th className={thCls}>Cliente</th>
-                <th className={thIdCls}>ID</th>
+                <ThOrdenavel ordem={ordem} campo="identificacaoUnidade" className={thCls}>Unidade</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="nomeContato" className={thCls}>Proprietário</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="clienteNome" className={thCls}>Cliente</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="id" className={thIdCls}>ID</ThOrdenavel>
                 <th className={thAcoesCls}>Ações</th>
               </tr>
             </thead>
@@ -582,7 +585,7 @@ export default function UnidadesCobrancaPage() {
               ) : filtered.length === 0 ? (
                 <ListaVazia comoLinha colunas={5} titulo="Nenhuma unidade cadastrada" acao={{ rotulo: "Cadastrar unidade", aoClicar: openNew }} filtro={search.trim() ? { termo: search, aoLimpar: () => setSearch("") } : undefined} />
               ) : (
-                filtered.map((u) => (
+                ordem.itens.map((u) => (
                   <tr key={u.id} className={trRowCls}>
                     <td className={tdCls}>{u.identificacaoUnidade}</td>
                     <td className={tdCls}>{u.nomeContato ?? "—"}</td>
