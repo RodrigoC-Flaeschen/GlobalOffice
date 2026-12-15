@@ -41,6 +41,7 @@ import { Janela } from "../../../components/ui/Janela";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
 import { cor } from "../../../styles/cores";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 
 interface Despesa {
   id: number;
@@ -113,6 +114,7 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
 export default function ConsultaDespesasPage() {
   const [items, setItems] = useState<Despesa[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [busca, setBusca] = useState("");
   const [statusFiltro, setStatusFiltro] = useState<(typeof STATUS_OPTIONS)[number]>("Todos");
   const [periodoDE, setPeriodoDE] = useState("");
@@ -165,15 +167,16 @@ export default function ConsultaDespesasPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/financeiro/despesas", { params: buildFiltroParams() });
       setItems(Array.isArray(res.data) ? res.data : res.data?.data ?? []);
     } catch {
-      showToast("error", "Erro ao carregar despesas.");
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
-  }, [showToast, buildFiltroParams]);
+  }, [buildFiltroParams]);
 
   useEffect(() => {
     load();
@@ -660,6 +663,8 @@ export default function ConsultaDespesasPage() {
       <div className={tableCardCls}>
         {loading ? (
           <EsqueletoTabela colunas={7} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : (
           <>
             <div className="overflow-x-auto">

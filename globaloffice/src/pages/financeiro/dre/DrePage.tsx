@@ -17,6 +17,7 @@ import { DateInput } from "../../../components/ui/DateInput";
 import { FileText, Loader2 } from "lucide-react";
 import { formatarMoeda as fmtMoney } from "../../../utils/formatar";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 
 interface DreLinhaRaw {
   classificacao_id: string | null;
@@ -43,13 +44,15 @@ const EMPTY: DreData = {
 export default function DrePage() {
   const [data, setData] = useState<DreData>(EMPTY);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [periodoDE, setPeriodoDE] = useState("");
   const [periodoATE, setPeriodoATE] = useState("");
   const [opcao, setOpcao] = useState<"Geral" | "Mensal">("Geral");
-  const { toast, showToast } = useToast();
+  const { toast } = useToast();
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const params = new URLSearchParams();
       if (periodoDE) params.set("periodo_de", periodoDE);
@@ -65,12 +68,12 @@ export default function DrePage() {
         resultado: Number(d?.resultado ?? 0),
       });
     } catch {
-      showToast("error", "Erro ao gerar DRE");
+      setErroCarga(true);
       setData(EMPTY);
     } finally {
       setLoading(false);
     }
-  }, [periodoDE, periodoATE, opcao, showToast]);
+  }, [periodoDE, periodoATE, opcao]);
 
   const totalLinhas = data.receitas.length + data.despesas.length;
 
@@ -136,6 +139,12 @@ export default function DrePage() {
       </div>
 
       {/* Receitas */}
+      {erroCarga && !loading && (
+        <div className={`${tableCardCls} mb-4`}>
+          <ErroCarregamento oQue="o DRE" aoTentarDeNovo={() => load()} />
+        </div>
+      )}
+
       <div className={tableCardCls}>
         <div className="px-4 pt-3 pb-2 border-b border-gray-100 dark:border-gray-700">
           <h2 className="text-sm font-semibold text-green-700 dark:text-green-400 uppercase tracking-wide">

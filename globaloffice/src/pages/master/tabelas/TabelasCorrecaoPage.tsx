@@ -14,6 +14,7 @@ import { IdBadge } from '../../../components/common/IdBadge';
 import { usePagination } from '../../../hooks/usePagination';
 import { Pagination } from '../../../components/common/Pagination';
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 
 interface RegistroCorrecao {
   id: number | string;
@@ -58,6 +59,7 @@ const TabelasCorrecaoPage: React.FC = () => {
 
   const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(itensFiltrados);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [msg, setMsg] = useState("");
   const [error, setError] = useState("");
@@ -71,6 +73,7 @@ const TabelasCorrecaoPage: React.FC = () => {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     setMsg("");
     setError("");
     try {
@@ -79,6 +82,7 @@ const TabelasCorrecaoPage: React.FC = () => {
       setItems(Array.isArray(res.data) ? res.data : res.data.data || []);
     } catch {
       setItems([]);
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
@@ -250,6 +254,8 @@ const TabelasCorrecaoPage: React.FC = () => {
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
         {loading ? (
           <EsqueletoTabela colunas={3} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
             <Table2 size={48} className="mb-4" />

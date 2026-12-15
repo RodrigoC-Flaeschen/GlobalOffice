@@ -4,7 +4,7 @@
  * Sem botão Novo, sem criação/edição.
  */
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { api } from "../../services/api";
 import { useToast } from "../../hooks/useToast";
 import { usePagination } from "../../hooks/usePagination";
@@ -23,6 +23,7 @@ import { htmlSeguroTrecho } from "../../utils/htmlSeguro";
 import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 
 interface DocumentoRegistrado {
   id: number;
@@ -36,17 +37,21 @@ interface DocumentoRegistrado {
 export default function DocumentosRegistradosPage() {
   const [items, setItems] = useState<DocumentoRegistrado[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [search, setSearch] = useState("");
   const [viewing, setViewing] = useState<DocumentoRegistrado | null>(null);
-  const { toast, showToast } = useToast();
+  const { toast } = useToast();
 
-  useEffect(() => {
+  const carregar = useCallback(() => {
     setLoading(true);
+    setErroCarga(false);
     api.get("/v1/administrativo/documentos/registrados")
       .then((r) => setItems(Array.isArray(r.data) ? r.data : (r.data?.data ?? [])))
-      .catch(() => showToast("error", "Erro ao carregar documentos"))
+      .catch(() => setErroCarga(true))
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => { carregar(); }, [carregar]);
 
   const filtered = useMemo(() => {
     if (!search) return items;
@@ -106,6 +111,8 @@ export default function DocumentosRegistradosPage() {
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
                 <EsqueletoTabela comoLinhas colunas={6} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={6} oQue="os documentos" aoTentarDeNovo={carregar} />
               ) : paginatedItems.length === 0 ? (
                 <ListaVazia comoLinha colunas={6} titulo="Nenhum documento encontrado" />
               ) : (

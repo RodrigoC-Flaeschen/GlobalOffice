@@ -36,6 +36,7 @@ import { formatarData as fmtDate, formatarMoeda as fmtMoney } from "../../../uti
 import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
 import { Janela } from "../../../components/ui/Janela";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 
 interface Contrato {
   id: number;
@@ -56,6 +57,7 @@ const STATUS_OPTIONS = ["Todos", "ativo", "encerrado", "cancelado"];
 export default function ConsultaContratosPage() {
   const [items, setItems] = useState<Contrato[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [busca, setBusca] = useState("");
   const [statusFiltro, setStatusFiltro] = useState("Todos");
   const [periodoDE, setPeriodoDE] = useState("");
@@ -67,10 +69,11 @@ export default function ConsultaContratosPage() {
 
   const load = useCallback(() => {
     setLoading(true);
+    setErroCarga(false);
     api
       .get("/v1/financeiro/contratos")
       .then((res) => setItems(Array.isArray(res.data) ? res.data : res.data?.data ?? []))
-      .catch(() => setItems([]))
+      .catch(() => { setItems([]); setErroCarga(true); })
       .finally(() => setLoading(false));
   }, []);
 
@@ -189,6 +192,8 @@ export default function ConsultaContratosPage() {
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
                 <EsqueletoTabela comoLinhas colunas={7} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={7} aoTentarDeNovo={() => load()} />
               ) : paginatedItems.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="text-center py-12">

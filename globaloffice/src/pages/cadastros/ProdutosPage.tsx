@@ -17,6 +17,7 @@ import { IdBadge } from "../../components/common/IdBadge";
 import { formatarNumero as formatCurrency } from "../../utils/formatar";
 import { Janela } from "../../components/ui/Janela";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 
 interface Produto {
   id: number;
@@ -79,6 +80,7 @@ export default function ProdutosPage() {
   const [erroFoto, setErroFoto] = useState("");
   const [items, setItems] = useState<Produto[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Produto | null>(null);
   const [form, setForm] = useState(emptyForm());
@@ -126,11 +128,12 @@ export default function ProdutosPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/cadastros/produtos");
       const data = res.data?.data?.data ?? res.data?.data ?? res.data ?? [];
       setItems(Array.isArray(data) ? data : []);
-    } catch { setItems([]); } finally { setLoading(false); }
+    } catch { setItems([]); setErroCarga(true); } finally { setLoading(false); }
   }, []);
 
   const loadTabela = (path: string, setter: (d: TabelaItem[]) => void) =>
@@ -350,6 +353,8 @@ export default function ProdutosPage() {
       <div className={tableCardCls}>
         {loading ? (
           <EsqueletoTabela colunas={7} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Package size={48} className="mb-4" /><p className="text-lg font-medium">Nenhum produto cadastrado</p></div>
         ) : filtered.length === 0 ? (

@@ -46,6 +46,7 @@ import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
 import { Janela } from "../../../components/ui/Janela";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 
 interface Contrato {
   id: number;
@@ -85,6 +86,7 @@ const emptyForm = () => ({
 export default function CadastroContratosPage() {
   const [items, setItems] = useState<Contrato[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"contratos" | "itens" | "documentos">("contratos");
   const [editing, setEditing] = useState<Contrato | null>(null);
@@ -201,10 +203,11 @@ export default function CadastroContratosPage() {
 
   const load = useCallback(() => {
     setLoading(true);
+    setErroCarga(false);
     api
       .get("/v1/financeiro/contratos")
       .then((res) => setItems(Array.isArray(res.data) ? res.data : res.data?.data ?? []))
-      .catch(() => setItems([]))
+      .catch(() => { setItems([]); setErroCarga(true); })
       .finally(() => setLoading(false));
   }, []);
 
@@ -418,6 +421,8 @@ export default function CadastroContratosPage() {
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
                 <EsqueletoTabela comoLinhas colunas={7} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={7} aoTentarDeNovo={() => load()} />
               ) : paginatedItems.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="text-center py-12">

@@ -22,6 +22,7 @@ import {
   inputCls, labelCls, selectCls, btnPrimaryCls, btnSecondaryCls,
 } from "../../styles/form";
 import { cor } from "../../styles/cores";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 
 interface CalendarEvent {
   id: string;
@@ -34,6 +35,7 @@ interface CalendarEvent {
 const CalendarioPage: React.FC = () => {
   const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const { toast, showToast } = useToast();
   const { user } = useAuthContext();
   const hasJuridico = user?.modules?.includes("juridico");
@@ -47,6 +49,7 @@ const CalendarioPage: React.FC = () => {
 
   const loadEvents = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const [atendRes, geralRes] = await Promise.all([
         api.get("/v1/administrativo/agendas-atendimento"),
@@ -85,7 +88,7 @@ const CalendarioPage: React.FC = () => {
 
       setCalendarEvents([...eventsAtend, ...eventsGeral]);
     } catch {
-      showToast("error", "Erro ao carregar eventos do calendário");
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
@@ -185,6 +188,8 @@ const CalendarioPage: React.FC = () => {
           <div className="py-16 flex justify-center text-gray-400">
             <Loader2 size={32} className="animate-spin" />
           </div>
+        ) : erroCarga ? (
+          <ErroCarregamento oQue="o calendário" aoTentarDeNovo={() => loadEvents()} />
         ) : (
           <FullCalendar
             plugins={[dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin]}

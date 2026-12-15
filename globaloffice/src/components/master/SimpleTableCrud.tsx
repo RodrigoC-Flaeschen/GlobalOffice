@@ -16,6 +16,7 @@ import { Toast } from '../common/Toast';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { ListaVazia } from '../ui/ListaVazia';
 import { EsqueletoTabela } from "../ui/Esqueleto";
+import { ErroCarregamento } from "../ui/ErroCarregamento";
 
 interface SimpleItem {
   id: number | string;
@@ -33,6 +34,7 @@ export const SimpleTableCrud: React.FC<Props> = ({ title, apiPath, itemLabel, fe
   const inputRef = useRef<HTMLInputElement>(null);
   const [items, setItems] = useState<SimpleItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [editingItem, setEditingItem] = useState<SimpleItem | null>(null);
   const [descricao, setDescricao] = useState("");
   const [saving, setSaving] = useState(false);
@@ -53,12 +55,14 @@ export const SimpleTableCrud: React.FC<Props> = ({ title, apiPath, itemLabel, fe
 
   const load = useCallback(async () => {
     setIsLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get(apiPath);
       const data = res.data;
       setItems(Array.isArray(data) ? data : data.data || []);
     } catch {
       setItems([]);
+      setErroCarga(true);
     } finally {
       setIsLoading(false);
     }
@@ -219,6 +223,8 @@ export const SimpleTableCrud: React.FC<Props> = ({ title, apiPath, itemLabel, fe
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
         {isLoading ? (
           <EsqueletoTabela colunas={3} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
           <ListaVazia
             icone={<List size={36} strokeWidth={1.5} />}

@@ -18,6 +18,7 @@ import { IdBadge } from "../../components/common/IdBadge";
 import { DateInput } from "../../components/ui/DateInput";
 import { Janela } from "../../components/ui/Janela";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 
 interface AdvContrario {
   id: number;
@@ -80,6 +81,7 @@ async function buscaCep(cep: string) {
 export default function AdvogadoContrarioPage() {
   const [items, setItems] = useState<AdvContrario[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<AdvContrario | null>(null);
   const [form, setForm] = useState(emptyForm());
@@ -93,12 +95,14 @@ export default function AdvogadoContrarioPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/cadastros/advogados-contrarios");
       const data = res.data?.data?.data ?? res.data?.data ?? res.data ?? [];
       setItems(Array.isArray(data) ? data : []);
     } catch {
       setItems([]);
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
@@ -281,6 +285,8 @@ export default function AdvogadoContrarioPage() {
       <div className={tableCardCls}>
         {loading ? (
           <EsqueletoTabela colunas={6} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Scale size={48} className="mb-4" /><p className="text-lg font-medium">Nenhum registro cadastrado</p></div>
         ) : filtered.length === 0 ? (

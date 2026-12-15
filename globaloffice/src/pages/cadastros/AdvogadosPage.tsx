@@ -18,6 +18,7 @@ import { IdBadge } from "../../components/common/IdBadge";
 import { DateInput } from "../../components/ui/DateInput";
 import { Janela } from "../../components/ui/Janela";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 
 interface Advogado {
   id: number;
@@ -89,6 +90,7 @@ const parseEspecialidades = (v: string | null): string[] => {
 export default function AdvogadosPage() {
   const [items, setItems] = useState<Advogado[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Advogado | null>(null);
   const [form, setForm] = useState(emptyForm());
@@ -111,10 +113,11 @@ export default function AdvogadosPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/cadastros/advogados");
       setItems(Array.isArray(res.data) ? res.data : res.data.data ?? []);
-    } catch { setItems([]); } finally { setLoading(false); }
+    } catch { setItems([]); setErroCarga(true); } finally { setLoading(false); }
   }, []);
 
   useEffect(() => { load(); }, [load]);
@@ -322,6 +325,8 @@ export default function AdvogadosPage() {
       <div className={tableCardCls}>
         {loading ? (
           <EsqueletoTabela colunas={6} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Users size={48} className="mb-4" /><p className="text-lg font-medium">Nenhum advogado cadastrado</p></div>
         ) : filtered.length === 0 ? (

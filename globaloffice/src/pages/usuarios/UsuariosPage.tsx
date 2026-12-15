@@ -19,6 +19,7 @@ import { inputCls as sharedInputCls, selectCls, labelCls as sharedLabelCls, mask
 import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 
 type ModalMode = null | "create" | "edit";
 
@@ -1030,12 +1031,6 @@ export const UsuariosPage: React.FC = () => {
         )}
       </div>
 
-      {loadError && (
-        <div className="mb-4 bg-red-50 dark:bg-red-900/20 text-red-600 text-sm rounded-xl p-4">
-          {loadError}
-        </div>
-      )}
-
       {/* Busca rápida */}
       <div className="mb-4 relative">
         <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
@@ -1056,6 +1051,8 @@ export const UsuariosPage: React.FC = () => {
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
         {isLoading ? (
           <EsqueletoTabela colunas={7} />
+        ) : loadError ? (
+          <ErroCarregamento aoTentarDeNovo={() => loadUsers()} />
         ) : users.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
             <Users size={48} className="mb-4" />

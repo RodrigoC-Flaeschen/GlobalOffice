@@ -47,6 +47,7 @@ import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
 import { Janela } from "../../../components/ui/Janela";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 
 interface Rascunho {
   id: number;
@@ -133,6 +134,7 @@ const empty = () => ({
 export default function LancamentoRascunhosPage() {
   const [items, setItems] = useState<Rascunho[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<Tab>("corpo");
   const [editing, setEditing] = useState<Rascunho | null>(null);
@@ -424,10 +426,11 @@ export default function LancamentoRascunhosPage() {
 
   const load = useCallback(() => {
     setLoading(true);
+    setErroCarga(false);
     api
       .get("/v1/financeiro/rascunhos")
       .then((res) => setItems(Array.isArray(res.data) ? res.data : res.data?.data ?? []))
-      .catch(() => setItems([]))
+      .catch(() => { setItems([]); setErroCarga(true); })
       .finally(() => setLoading(false));
   }, []);
 
@@ -638,6 +641,8 @@ export default function LancamentoRascunhosPage() {
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
                 <EsqueletoTabela comoLinhas colunas={8} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={8} aoTentarDeNovo={() => load()} />
               ) : paginatedItems.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="text-center py-12">

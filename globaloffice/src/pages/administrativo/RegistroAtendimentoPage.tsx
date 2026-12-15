@@ -27,6 +27,7 @@ import { FileDropZone } from "../../components/ui/FileDropZone";
 import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 
 interface ProcessoRow {
   id: number;
@@ -98,6 +99,7 @@ export default function RegistroAtendimentoPage() {
   const [novaPessoaId, setNovaPessoaId] = useState<number | undefined>(undefined);
   const [gruposClientes, setGruposClientes] = useState<{ id: number; descricao: string }[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [activeTab, setActiveTab] = useState("Clientes");
   const [search, setSearch] = useState("");
   const [grupoFiltro, setGrupoFiltro] = useState("");
@@ -141,16 +143,17 @@ export default function RegistroAtendimentoPage() {
 
   const carregarPessoas = useCallback(async (grupoId?: string) => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const url = grupoId ? `/v1/pessoas?grupoId=${grupoId}` : "/v1/pessoas";
       const pRes = await api.get(url);
       setPessoas(Array.isArray(pRes.data) ? pRes.data : pRes.data.data ?? []);
     } catch {
-      showToast("error", "Erro ao carregar pessoas");
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
-  }, [showToast]);
+  }, []);
 
   useEffect(() => {
     api.get("/v1/tabelas/grupos-clientes").then((r) => setGruposClientes(Array.isArray(r.data) ? r.data : r.data.data ?? [])).catch(() => {});
@@ -836,6 +839,8 @@ export default function RegistroAtendimentoPage() {
                     <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
                       {loading ? (
                         <EsqueletoTabela comoLinhas colunas={8} />
+                      ) : erroCarga ? (
+                        <ErroCarregamento comoLinha colunas={8} aoTentarDeNovo={() => carregarPessoas()} />
                       ) : paginatedItems.length === 0 ? (
                         <ListaVazia comoLinha colunas={8} titulo="Nenhum registro encontrado" />
                       ) : (

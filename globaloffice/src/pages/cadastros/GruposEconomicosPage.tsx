@@ -17,6 +17,7 @@ import { IdBadge } from "../../components/common/IdBadge";
 import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 
 interface GrupoEconomico {
   id: number | string;
@@ -41,6 +42,7 @@ const GruposEconomicosPage: React.FC = () => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [items, setItems] = useState<GrupoEconomico[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [editingItem, setEditingItem] = useState<GrupoEconomico | null>(null);
   const [descricao, setDescricao] = useState("");
   const [saving, setSaving] = useState(false);
@@ -57,12 +59,14 @@ const GruposEconomicosPage: React.FC = () => {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/tabelas/grupos-economicos");
       const data = res.data;
       setItems(Array.isArray(data) ? data : data.data ?? []);
     } catch {
       setItems([]);
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
@@ -248,6 +252,8 @@ const GruposEconomicosPage: React.FC = () => {
       <div className={tableCardCls}>
         {loading ? (
           <EsqueletoTabela colunas={3} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-gray-400"><List size={48} className="mb-4" /><p className="text-lg font-medium">Nenhum grupo econômico cadastrado</p></div>
         ) : filtered.length === 0 ? (

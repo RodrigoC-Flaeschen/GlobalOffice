@@ -17,6 +17,7 @@ import { IdBadge } from "../../components/common/IdBadge";
 import { formatarNumero as formatCurrency } from "../../utils/formatar";
 import { Janela } from "../../components/ui/Janela";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 
 interface Imposto {
   id: number;
@@ -43,6 +44,7 @@ const empty = (): Omit<Imposto, "id"> => ({
 export default function ImpostosPage() {
   const [items, setItems] = useState<Imposto[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Imposto | null>(null);
   const [form, setForm] = useState(empty());
@@ -56,12 +58,14 @@ export default function ImpostosPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/cadastros/impostos");
       const data = res.data?.data?.data ?? res.data?.data ?? res.data ?? [];
       setItems(Array.isArray(data) ? data : []);
     } catch {
       setItems([]);
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
@@ -186,6 +190,8 @@ export default function ImpostosPage() {
       <div className={tableCardCls}>
         {loading ? (
           <EsqueletoTabela colunas={6} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Receipt size={48} className="mb-4" /><p className="text-lg font-medium">Nenhum imposto cadastrado</p></div>
         ) : filtered.length === 0 ? (

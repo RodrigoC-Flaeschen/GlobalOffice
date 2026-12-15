@@ -26,6 +26,7 @@ import {
 import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 
 interface Evento {
   id: number;
@@ -40,6 +41,7 @@ const RegistroEventosPage: React.FC = () => {
   const { user } = useAuthContext();
   const [items, setItems] = useState<Evento[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [busca, setBusca] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Evento | null>(null);
@@ -50,11 +52,12 @@ const RegistroEventosPage: React.FC = () => {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/administrativo/eventos");
       setItems(Array.isArray(res.data) ? res.data : res.data.data ?? []);
     } catch {
-      showToast("error", "Erro ao carregar eventos");
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
@@ -163,6 +166,8 @@ const RegistroEventosPage: React.FC = () => {
           <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
             {loading ? (
               <EsqueletoTabela comoLinhas colunas={4} />
+            ) : erroCarga ? (
+              <ErroCarregamento comoLinha colunas={4} aoTentarDeNovo={() => load()} />
             ) : paginatedItems.length === 0 ? (
               <ListaVazia comoLinha colunas={4} titulo="Nenhum evento cadastrado" />
             ) : paginatedItems.map(item => (

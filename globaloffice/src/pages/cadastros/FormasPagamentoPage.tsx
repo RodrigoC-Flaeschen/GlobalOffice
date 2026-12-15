@@ -21,6 +21,7 @@ import { Pagination } from "../../components/common/Pagination";
 import { IdBadge } from "../../components/common/IdBadge";
 import { Janela } from "../../components/ui/Janela";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 
 interface FormaPagamento {
   id: number;
@@ -46,6 +47,7 @@ const empty = () => ({
 export default function FormasPagamentoPage() {
   const [items, setItems] = useState<FormaPagamento[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<FormaPagamento | null>(null);
   const [form, setForm] = useState(empty());
@@ -58,11 +60,13 @@ export default function FormasPagamentoPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/cadastros/formas-pagamento");
       setItems(Array.isArray(res.data) ? res.data : res.data.data ?? []);
     } catch {
       setItems([]);
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
@@ -170,6 +174,8 @@ export default function FormasPagamentoPage() {
       <div className={tableCardCls}>
         {loading ? (
           <EsqueletoTabela colunas={8} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-gray-400"><CreditCard size={48} className="mb-4" /><p className="text-lg font-medium">Nenhuma forma de pagamento cadastrada</p></div>
         ) : filtered.length === 0 ? (

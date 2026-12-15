@@ -25,6 +25,8 @@ import { htmlSeguro } from "../../utils/htmlSeguro";
 import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { cor } from "../../styles/cores";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 
 interface Atendimento {
   id: number;
@@ -67,12 +69,14 @@ export default function ConsultaAtendimentoPage() {
 
   const [atendimentos, setAtendimentos] = useState<Atendimento[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
+  const [tentativa, setTentativa] = useState(0);
   const [busca, setBusca] = useState("");
   const [filters, setFilters] = useState(emptyFilters);
   const [tipoRelatorio, setTipoRelatorio] = useState(TIPO_RELATORIO[0]);
   const [comDetalhamento, setComDetalhamento] = useState(false);
   const [registrosListados, setRegistrosListados] = useState(false);
-  const { toast, showToast } = useToast();
+  const { toast } = useToast();
 
   const [executores, setExecutores] = useState<string[]>([]);
   const [tiposAtendimento, setTiposAtendimento] = useState<{ id: number; descricao: string }[]>([]);
@@ -109,15 +113,16 @@ export default function ConsultaAtendimentoPage() {
 
   useEffect(() => {
     setLoading(true);
+    setErroCarga(false);
     const params = new URLSearchParams();
     if (filters.modulo !== "todos") params.set("modulo", filters.modulo);
     const qs = params.toString();
     api
       .get(`/v1/administrativo/atendimentos${qs ? "?" + qs : ""}`)
       .then(res => setAtendimentos(Array.isArray(res.data) ? res.data : res.data.data ?? []))
-      .catch(() => showToast("error", "Erro ao carregar atendimentos"))
+      .catch(() => setErroCarga(true))
       .finally(() => setLoading(false));
-  }, [filters.modulo]);
+  }, [filters.modulo, tentativa]);
 
   const buscarClientes = useCallback((texto: string) => {
     if (clienteTimerRef.current) clearTimeout(clienteTimerRef.current);
@@ -533,7 +538,9 @@ td{padding:5px 8px;border:1px solid ${cor.gray200};vertical-align:top}tr:nth-chi
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
-                <tr><td colSpan={comDetalhamento ? 8 : 7} className="text-center py-10 text-sm text-gray-400">Carregando...</td></tr>
+                <EsqueletoTabela comoLinhas colunas={comDetalhamento ? 8 : 7} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={comDetalhamento ? 8 : 7} oQue="os atendimentos" aoTentarDeNovo={() => setTentativa((t) => t + 1)} />
               ) : paginatedItems.length === 0 ? (
                 <ListaVazia comoLinha colunas={comDetalhamento ? 8 : 7} titulo="Nenhum registro encontrado" />
               ) : (

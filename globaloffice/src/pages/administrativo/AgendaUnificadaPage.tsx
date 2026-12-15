@@ -27,6 +27,7 @@ import {
 import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { cor } from "../../styles/cores";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -854,6 +855,7 @@ const AgendaUnificadaPage: React.FC = () => {
 
   const [viewMode, setViewMode] = useState<ViewMode>("calendario");
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [saving, setSaving] = useState(false);
   const [atividades, setAtividades] = useState<AtividadeUnificada[]>([]);
 
@@ -950,6 +952,7 @@ const AgendaUnificadaPage: React.FC = () => {
 
   const loadData = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const [atendRes, geralRes, tarefasRes] = await Promise.all([
         api.get("/v1/administrativo/agendas-atendimento"),
@@ -1023,7 +1026,7 @@ const AgendaUnificadaPage: React.FC = () => {
 
       setAtividades(unified);
     } catch {
-      showToast("error", "Erro ao carregar atividades");
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
@@ -1718,6 +1721,10 @@ const AgendaUnificadaPage: React.FC = () => {
       {loading ? (
         <div className="py-20 flex justify-center text-gray-400">
           <Loader2 size={32} className="animate-spin" />
+        </div>
+      ) : erroCarga ? (
+        <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700">
+          <ErroCarregamento oQue="a agenda" aoTentarDeNovo={() => loadData()} />
         </div>
       ) : viewMode === "calendario" ? (
         <CalendarioView events={calendarEvents} onDateClick={openNovoCompromisso} onEventClick={handleEventClick} />

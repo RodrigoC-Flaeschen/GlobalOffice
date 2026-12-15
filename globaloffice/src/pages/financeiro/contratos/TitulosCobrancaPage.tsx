@@ -37,6 +37,7 @@ import { IdBadge } from "../../../components/common/IdBadge";
 import { formatarMoeda as fmtMoney } from "../../../utils/formatar";
 import { Janela } from "../../../components/ui/Janela";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 
 interface OpcaoSelect {
   id: number;
@@ -103,6 +104,7 @@ export default function TitulosCobrancaPage() {
 
   const [items, setItems] = useState<Titulo[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [busca, setBusca] = useState("");
   const [gerando, setGerando] = useState(false);
   const [selecionados, setSelecionados] = useState<Set<number>>(new Set());
@@ -163,6 +165,7 @@ export default function TitulosCobrancaPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const params: Record<string, string> = {};
       if (clienteId) params.clienteId = String(clienteId);
@@ -175,6 +178,7 @@ export default function TitulosCobrancaPage() {
       setItems(Array.isArray(res.data) ? res.data : (res.data?.data ?? []));
     } catch {
       setItems([]);
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
@@ -386,6 +390,8 @@ export default function TitulosCobrancaPage() {
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
                 <EsqueletoTabela comoLinhas colunas={7} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={7} aoTentarDeNovo={() => load()} />
               ) : filtered.length === 0 ? (
                 <tr><td colSpan={7} className={tdCls + " text-center py-8"}>Nenhum título encontrado.</td></tr>
               ) : (

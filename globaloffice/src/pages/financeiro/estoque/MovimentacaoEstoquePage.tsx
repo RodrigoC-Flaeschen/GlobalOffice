@@ -33,6 +33,7 @@ import { api, getErrorMessage } from "../../../services/api";
 import { formatarData as fmtDate } from "../../../utils/formatar";
 import { Janela } from "../../../components/ui/Janela";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 
 const normalizar = (s: string) =>
   s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -76,6 +77,7 @@ const tipoLabel: Record<MovTipo, string> = {
 export default function MovimentacaoEstoquePage() {
   const [items, setItems] = useState<Movimentacao[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
 
   const [depositoId, setDepositoId] = useState("");
   const [periodoDe, setPeriodoDe] = useState("");
@@ -92,12 +94,13 @@ export default function MovimentacaoEstoquePage() {
 
   const load = useCallback(() => {
     setLoading(true);
+    setErroCarga(false);
     api
       .get("/v1/estoque/movimentacoes")
       .then((res) => setItems(Array.isArray(res.data) ? res.data : res.data?.data ?? []))
-      .catch(() => showToast("error", "Erro ao carregar movimentações."))
+      .catch(() => setErroCarga(true))
       .finally(() => setLoading(false));
-  }, [showToast]);
+  }, []);
 
   useEffect(() => {
     load();
@@ -430,6 +433,8 @@ export default function MovimentacaoEstoquePage() {
       <div className={tableCardCls}>
         {loading ? (
           <EsqueletoTabela colunas={8} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : (
         <table className="w-full">
           <thead className="bg-gray-50 dark:bg-gray-700/50">

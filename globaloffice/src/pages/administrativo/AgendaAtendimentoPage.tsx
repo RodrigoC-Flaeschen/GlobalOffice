@@ -32,6 +32,7 @@ import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { cor } from "../../styles/cores";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 
 interface AgendaAtendimento {
   id: number;
@@ -84,6 +85,7 @@ const AgendaAtendimentoPage: React.FC = () => {
   const [items, setItems] = useState<AgendaAtendimento[]>([]);
   const [compromissosGeral, setCompromissosGeral] = useState<AgendaGeralItem[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<AgendaAtendimento | null>(null);
   const [form, setForm] = useState(emptyForm);
@@ -123,11 +125,12 @@ const AgendaAtendimentoPage: React.FC = () => {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/administrativo/agendas-atendimento");
       setItems(Array.isArray(res.data) ? res.data : res.data.data ?? []);
     } catch {
-      showToast("error", "Erro ao carregar dados");
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
@@ -802,6 +805,8 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
           <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
             {loading ? (
               <EsqueletoTabela comoLinhas colunas={10} />
+            ) : erroCarga ? (
+              <ErroCarregamento comoLinha colunas={10} aoTentarDeNovo={() => load()} />
             ) : paginatedItems.length === 0 ? (
               <ListaVazia comoLinha colunas={10} titulo="Nenhum registro encontrado" />
             ) : paginatedItems.map(item => (

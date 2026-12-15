@@ -27,6 +27,7 @@ import { TarefaModal } from "../../components/administrativo/TarefaModal";
 import type { Tarefa } from "../../components/administrativo/TarefaModal";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 
 const getRowCls = (situacao: string) => {
   if (situacao === "atrasada")
@@ -48,6 +49,7 @@ const emptyFilters = { prazoDe: "", prazoAte: "", executor: "", situacao: "" };
 export default function QuadroAtividadesPage() {
   const [tarefas, setTarefas] = useState<Tarefa[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState(emptyFilters);
   const [optsExecutor, setOptsExecutor] = useState<string[]>([]);
@@ -64,11 +66,12 @@ export default function QuadroAtividadesPage() {
 
   const loadData = useCallback(() => {
     setLoading(true);
+    setErroCarga(false);
     api.get("/v1/administrativo/tarefas")
       .then((r) => setTarefas(Array.isArray(r.data) ? r.data : (r.data.data ?? [])))
-      .catch(() => showToast("error", "Erro ao carregar atividades"))
+      .catch(() => setErroCarga(true))
       .finally(() => setLoading(false));
-  }, [showToast]);
+  }, []);
 
   useEffect(() => {
     loadData();
@@ -210,6 +213,8 @@ export default function QuadroAtividadesPage() {
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
                 <EsqueletoTabela comoLinhas colunas={8} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={8} aoTentarDeNovo={() => loadData()} />
               ) : paginatedItems.length === 0 ? (
                 <ListaVazia comoLinha colunas={8} titulo="Nenhum registro encontrado" />
               ) : (

@@ -28,6 +28,7 @@ import { FileDropZone } from "../../components/ui/FileDropZone";
 import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 
 const API_BASE = (import.meta.env.VITE_API_URL ?? "http://localhost:3000/api").replace(/\/api$/, "");
 
@@ -99,6 +100,7 @@ const ORIGEM_LABELS: Record<string, string> = {
 export default function DocumentosDigitalizadosPage() {
   const [items, setItems] = useState<DocumentoUnificado[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [saving, setSaving] = useState(false);
   const [busca, setBusca] = useState("");
   const [filtroOrigem, setFiltroOrigem] = useState("");
@@ -128,11 +130,12 @@ export default function DocumentosDigitalizadosPage() {
 
   const loadData = useCallback(() => {
     setLoading(true);
+    setErroCarga(false);
     api.get("/v1/administrativo/documentos/todos")
       .then((r) => setItems(Array.isArray(r.data) ? r.data : (r.data?.data ?? [])))
-      .catch(() => showToast("error", "Erro ao carregar documentos"))
+      .catch(() => setErroCarga(true))
       .finally(() => setLoading(false));
-  }, [showToast]);
+  }, []);
 
   useEffect(() => { loadData(); }, [loadData]);
 
@@ -376,6 +379,8 @@ export default function DocumentosDigitalizadosPage() {
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
                 <EsqueletoTabela comoLinhas colunas={6} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={6} aoTentarDeNovo={() => loadData()} />
               ) : paginatedItems.length === 0 ? (
                 <ListaVazia comoLinha colunas={6} titulo="Nenhum documento encontrado" />
               ) : (

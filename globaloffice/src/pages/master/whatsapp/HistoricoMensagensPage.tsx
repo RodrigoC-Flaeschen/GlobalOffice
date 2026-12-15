@@ -6,6 +6,7 @@ import { ServicoNaoContratado } from "../../../components/master/ServicoNaoContr
 import { usePagination } from "../../../hooks/usePagination";
 import { Pagination } from "../../../components/common/Pagination";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 
 interface LogItem {
   id: number;
@@ -32,6 +33,7 @@ const HistoricoMensagensPage: React.FC = () => {
   const { user } = useAuthContext();
   const [items, setItems] = useState<LogItem[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [busca, setBusca] = useState("");
 
   const temModulo =
@@ -39,6 +41,7 @@ const HistoricoMensagensPage: React.FC = () => {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/whatsapp/logs", { params: { limit: 0 } });
       // Backend envolve em { success, data: { data: [...], total } }
@@ -47,6 +50,7 @@ const HistoricoMensagensPage: React.FC = () => {
       setItems(data);
     } catch {
       setItems([]);
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
@@ -108,6 +112,8 @@ const HistoricoMensagensPage: React.FC = () => {
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
         {loading ? (
           <EsqueletoTabela colunas={3} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
             <MessageCircle size={48} className="mb-4" />

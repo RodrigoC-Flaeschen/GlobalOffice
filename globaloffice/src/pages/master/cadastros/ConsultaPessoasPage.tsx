@@ -18,6 +18,7 @@ import { htmlSeguro } from "../../../utils/htmlSeguro";
 import { Janela } from "../../../components/ui/Janela";
 import { cor } from "../../../styles/cores";
 import { EsqueletoFormulario, EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 
 interface Pessoa {
   id: number | string;
@@ -138,6 +139,7 @@ const ConsultaPessoasPage: React.FC = () => {
   }, [items, busca]);
   const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(itensFiltrados);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [searched, setSearched] = useState(false);
   const [detalhe, setDetalhe] = useState<Pessoa & Record<string, unknown> | null>(null);
   const [detalheLoading, setDetalheLoading] = useState(false);
@@ -248,6 +250,7 @@ const ConsultaPessoasPage: React.FC = () => {
 
   const handleFilter = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     setSearched(true);
     setShowSugestoes(false);
     try {
@@ -259,6 +262,7 @@ const ConsultaPessoasPage: React.FC = () => {
       setItems(Array.isArray(res.data) ? res.data : res.data?.data ?? []);
     } catch {
       setItems([]);
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
@@ -779,6 +783,8 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
         {loading ? (
           <EsqueletoTabela colunas={3} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => handleFilter()} />
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
             <Users size={48} className="mb-4" />

@@ -24,6 +24,7 @@ import { Plus, Pencil, Trash2, Loader2, Search, X, ImageIcon, Minus } from "luci
 import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 
 interface ConfigFolha {
   id: number;
@@ -221,6 +222,7 @@ function PagePreview({ form, onCabecalhoChange, onRodapeChange, onMarcaChange }:
 export default function ConfiguracoesFolhaPage() {
   const [items, setItems] = useState<ConfigFolha[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
@@ -233,11 +235,12 @@ export default function ConfiguracoesFolhaPage() {
 
   const loadData = useCallback(() => {
     setLoading(true);
+    setErroCarga(false);
     api.get("/v1/administrativo/documentos/folhas")
       .then((r) => setItems(Array.isArray(r.data) ? r.data : (r.data?.data ?? [])))
-      .catch(() => showToast("error", "Erro ao carregar configurações"))
+      .catch(() => setErroCarga(true))
       .finally(() => setLoading(false));
-  }, [showToast]);
+  }, []);
 
   useEffect(() => { loadData(); }, [loadData]);
 
@@ -366,6 +369,8 @@ export default function ConfiguracoesFolhaPage() {
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
                 <EsqueletoTabela comoLinhas colunas={6} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={6} aoTentarDeNovo={() => loadData()} />
               ) : paginatedItems.length === 0 ? (
                 <ListaVazia comoLinha colunas={6} titulo="Nenhuma configuração cadastrada" />
               ) : (

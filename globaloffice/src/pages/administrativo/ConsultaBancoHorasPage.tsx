@@ -30,6 +30,8 @@ import { formatarNumero as fmtValor } from "../../utils/formatar";
 import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { cor } from "../../styles/cores";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 
 interface BancoHoras {
   id: number;
@@ -86,6 +88,8 @@ const defaultFilters = () => {
 export default function ConsultaBancoHorasPage() {
   const [data, setData] = useState<BancoHoras[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
+  const [tentativa, setTentativa] = useState(0);
   const [busca, setBusca] = useState("");
   const showFilters = true;
   const [filters, setFilters] = useState(defaultFilters);
@@ -107,17 +111,18 @@ export default function ConsultaBancoHorasPage() {
   const { user } = useAuthContext();
   const hasJuridico = user?.isMasterTenant || (user?.modules ?? []).includes("juridico");
 
-  const { toast, showToast } = useToast();
+  const { toast } = useToast();
 
   // Carrega dados do banco de horas
   useEffect(() => {
     setLoading(true);
+    setErroCarga(false);
     api
       .get("/v1/administrativo/banco-horas")
       .then((res) => setData(Array.isArray(res.data) ? res.data : (res.data.data ?? [])))
-      .catch(() => showToast("error", "Erro ao carregar banco de horas"))
+      .catch(() => setErroCarga(true))
       .finally(() => setLoading(false));
-  }, []);
+  }, [tentativa]);
 
   // Carrega opções dos selects
   useEffect(() => {
@@ -826,9 +831,9 @@ td.num{text-align:right}
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
-                <tr>
-                  <td colSpan={hasJuridico ? 6 : 5} className="text-center py-10 text-sm text-gray-400">Carregando...</td>
-                </tr>
+                <EsqueletoTabela comoLinhas colunas={hasJuridico ? 6 : 5} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={hasJuridico ? 6 : 5} oQue="o banco de horas" aoTentarDeNovo={() => setTentativa((t) => t + 1)} />
               ) : paginatedItems.length === 0 ? (
                 <ListaVazia comoLinha colunas={hasJuridico ? 6 : 5} titulo="Nenhum registro encontrado" />
               ) : (

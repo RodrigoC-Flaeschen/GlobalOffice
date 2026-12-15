@@ -22,6 +22,7 @@ import {
 import { IdBadge } from "../../components/common/IdBadge";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 
 interface EventoCalendario {
   id: number;
@@ -48,8 +49,9 @@ const addDays = (dateStr: string, days: number) => {
 const ConsultaCalendarioPage: React.FC = () => {
   const [items, setItems] = useState<EventoCalendario[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [busca, setBusca] = useState("");
-  const { toast, showToast } = useToast();
+  const { toast } = useToast();
 
   const [showFilters, setShowFilters] = useState(true);
   const today = todayStr();
@@ -60,6 +62,7 @@ const ConsultaCalendarioPage: React.FC = () => {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const [atendRes, geralRes] = await Promise.all([
         api.get("/v1/administrativo/agendas-atendimento"),
@@ -102,7 +105,7 @@ const ConsultaCalendarioPage: React.FC = () => {
       );
       setItems(combined);
     } catch {
-      showToast("error", "Erro ao carregar eventos");
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
@@ -224,6 +227,8 @@ const ConsultaCalendarioPage: React.FC = () => {
           <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
             {loading ? (
               <EsqueletoTabela comoLinhas colunas={9} />
+            ) : erroCarga ? (
+              <ErroCarregamento comoLinha colunas={9} aoTentarDeNovo={() => load()} />
             ) : paginatedItems.length === 0 ? (
               <ListaVazia comoLinha colunas={9} titulo="Nenhum registro encontrado" />
             ) : paginatedItems.map((item, idx) => (

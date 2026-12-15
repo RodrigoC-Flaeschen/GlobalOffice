@@ -28,6 +28,7 @@ import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { cor } from "../../styles/cores";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 
 interface Tarefa {
   id: number;
@@ -81,6 +82,7 @@ const emptyFilters = {
 export default function ConsultaTarefasPage() {
   const [tarefas, setTarefas] = useState<Tarefa[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingTarefa, setEditingTarefa] = useState<Tarefa | null>(null);
   const [busca, setBusca] = useState("");
@@ -102,19 +104,24 @@ export default function ConsultaTarefasPage() {
     return (Array.isArray(d) ? d : []).map((x: Record<string, string>) => x[field]).filter(Boolean).sort() as string[];
   };
 
-  useEffect(() => {
+  const carregarTarefas = useCallback(() => {
     setLoading(true);
+    setErroCarga(false);
     api
       .get("/v1/administrativo/tarefas")
       .then((r) => setTarefas(Array.isArray(r.data) ? r.data : (r.data.data ?? [])))
-      .catch(() => showToast("error", "Erro ao carregar tarefas"))
+      .catch(() => setErroCarga(true))
       .finally(() => setLoading(false));
+  }, []);
+
+  useEffect(() => {
+    carregarTarefas();
     api.get("/v1/tabelas/tipos-tarefa").then((r) => setOptsTipoTarefa(pick(r, "descricao"))).catch(() => {});
     api.get("/v1/tabelas/materias").then((r) => setOptsMateria(pick(r, "descricao"))).catch(() => {});
     api.get("/v1/users?page=1&limit=100").then((r) => setOptsUsuarios(pick(r, "nome"))).catch(() => {});
     api.get("/v1/tabelas/class-tarefas").then((r) => setOptsClassificacao(pick(r, "descricao"))).catch(() => {});
     api.get("/v1/tabelas/assuntos-tarefas").then((r) => setOptsAssunto(pick(r, "descricao"))).catch(() => {});
-  }, []);
+  }, [carregarTarefas]);
 
   const filtered = useMemo(() => {
     const f = filters;
@@ -537,6 +544,8 @@ td{padding:5px 8px;border:1px solid ${cor.gray200};vertical-align:top}tr:nth-chi
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
                 <EsqueletoTabela comoLinhas colunas={10} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={10} oQue="as tarefas" aoTentarDeNovo={carregarTarefas} />
               ) : paginatedItems.length === 0 ? (
                 <ListaVazia comoLinha colunas={10} titulo="Nenhum registro encontrado" />
               ) : (

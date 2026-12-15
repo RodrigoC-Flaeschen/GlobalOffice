@@ -23,6 +23,7 @@ import { TarefaModal } from "../../components/administrativo/TarefaModal";
 import type { Tarefa } from "../../components/administrativo/TarefaModal";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 
 const getRowCls = (situacao: string) => {
   if (situacao === "atrasada")
@@ -45,6 +46,7 @@ export default function RegistroTarefasPage() {
   const location = useLocation();
   const [tarefas, setTarefas] = useState<Tarefa[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [busca, setBusca] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Tarefa | null>(null);
@@ -76,11 +78,12 @@ export default function RegistroTarefasPage() {
 
   const loadData = useCallback(() => {
     setLoading(true);
+    setErroCarga(false);
     api.get("/v1/administrativo/tarefas")
       .then((r) => setTarefas(Array.isArray(r.data) ? r.data : (r.data.data ?? [])))
-      .catch(() => showToast("error", "Erro ao carregar tarefas"))
+      .catch(() => setErroCarga(true))
       .finally(() => setLoading(false));
-  }, [showToast]);
+  }, []);
 
   useEffect(() => { loadData(); }, [loadData]);
 
@@ -232,6 +235,8 @@ export default function RegistroTarefasPage() {
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
                 <EsqueletoTabela comoLinhas colunas={9} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={9} aoTentarDeNovo={() => loadData()} />
               ) : paginatedItems.length === 0 ? (
                 <ListaVazia comoLinha colunas={9} titulo="Nenhum registro encontrado" />
               ) : (

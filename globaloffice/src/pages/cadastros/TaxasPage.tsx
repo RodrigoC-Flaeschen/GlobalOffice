@@ -17,6 +17,7 @@ import { IdBadge } from "../../components/common/IdBadge";
 import { formatarNumero as formatCurrency } from "../../utils/formatar";
 import { Janela } from "../../components/ui/Janela";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 
 interface Taxa {
   id: number;
@@ -42,6 +43,7 @@ const empty = (): Omit<Taxa, "id"> => ({
 export default function TaxasPage() {
   const [items, setItems] = useState<Taxa[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Taxa | null>(null);
   const [form, setForm] = useState(empty());
@@ -55,12 +57,14 @@ export default function TaxasPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/cadastros/taxas");
       const data = res.data?.data?.data ?? res.data?.data ?? res.data ?? [];
       setItems(Array.isArray(data) ? data : []);
     } catch {
       setItems([]);
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
@@ -185,6 +189,8 @@ export default function TaxasPage() {
       <div className={tableCardCls}>
         {loading ? (
           <EsqueletoTabela colunas={6} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Tag size={48} className="mb-4" /><p className="text-lg font-medium">Nenhuma taxa cadastrada</p></div>
         ) : filtered.length === 0 ? (

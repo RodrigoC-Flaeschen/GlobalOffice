@@ -33,6 +33,7 @@ import { htmlSeguroTrecho } from "../../utils/htmlSeguro";
 import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 
 interface Template {
   id: number;
@@ -123,6 +124,7 @@ const VARIAVEIS_GRUPOS: VarGrupo[] = [
 export default function EditorDocumentosPage() {
   const [items, setItems] = useState<Template[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
@@ -159,11 +161,12 @@ export default function EditorDocumentosPage() {
 
   const loadData = useCallback(() => {
     setLoading(true);
+    setErroCarga(false);
     api.get("/v1/administrativo/documentos/templates")
       .then((r) => setItems(Array.isArray(r.data) ? r.data : (r.data?.data ?? [])))
-      .catch(() => showToast("error", "Erro ao carregar templates"))
+      .catch(() => setErroCarga(true))
       .finally(() => setLoading(false));
-  }, [showToast]);
+  }, []);
 
   useEffect(() => { loadData(); }, [loadData]);
 
@@ -304,6 +307,8 @@ export default function EditorDocumentosPage() {
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
                 <EsqueletoTabela comoLinhas colunas={3} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={3} aoTentarDeNovo={() => loadData()} />
               ) : paginatedItems.length === 0 ? (
                 <ListaVazia comoLinha colunas={3} titulo="Nenhum template encontrado" />
               ) : (

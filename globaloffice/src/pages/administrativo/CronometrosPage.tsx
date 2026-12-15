@@ -40,6 +40,7 @@ import { Play, Pause, Square, Timer, Plus, Loader2, X, Search, Pencil, Trash2, R
 import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 
 interface Cronometro {
   id: number;
@@ -88,6 +89,7 @@ export default function CronometrosPage() {
 
   const [items, setItems] = useState<Cronometro[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [saving, setSaving] = useState(false);
   const [busca, setBusca] = useState("");
   const [showModal, setShowModal] = useState(false);
@@ -133,12 +135,13 @@ export default function CronometrosPage() {
 
   const load = useCallback(() => {
     setLoading(true);
+    setErroCarga(false);
     api
       .get("/v1/administrativo/cronometros")
       .then((res) => setItems(Array.isArray(res.data) ? res.data : res.data.data ?? []))
-      .catch(() => showToast("error", "Erro ao carregar cronômetros"))
+      .catch(() => setErroCarga(true))
       .finally(() => setLoading(false));
-  }, [showToast]);
+  }, []);
 
   useEffect(() => {
     load();
@@ -426,6 +429,8 @@ export default function CronometrosPage() {
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
                 <EsqueletoTabela comoLinhas colunas={7} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={7} aoTentarDeNovo={() => load()} />
               ) : paginatedItems.length === 0 ? (
                 <ListaVazia comoLinha colunas={7} titulo="Nenhum cronômetro encontrado" />
               ) : (

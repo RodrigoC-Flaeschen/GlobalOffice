@@ -36,6 +36,7 @@ import { formatarData as fmtDate, formatarMoeda as fmtMoney } from "../../../uti
 import { Janela } from "../../../components/ui/Janela";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 
 interface Despesa {
   id: number;
@@ -59,6 +60,7 @@ const emptyQuitarForm = () => ({
 export default function QuitacaoDespesasPage() {
   const [items, setItems] = useState<Despesa[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [busca, setBusca] = useState("");
   const [quitarItem, setQuitarItem] = useState<Despesa | null>(null);
   const [quitarOpen, setQuitarOpen] = useState(false);
@@ -70,16 +72,17 @@ export default function QuitacaoDespesasPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/financeiro/despesas");
       const all: Despesa[] = Array.isArray(res.data) ? res.data : res.data?.data ?? [];
       setItems(all.filter((d) => d.status === "aberto"));
     } catch {
-      showToast("error", "Erro ao carregar despesas.");
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
-  }, [showToast]);
+  }, []);
 
   useEffect(() => {
     load();
@@ -177,6 +180,8 @@ export default function QuitacaoDespesasPage() {
       <div className={tableCardCls}>
         {loading ? (
           <EsqueletoTabela colunas={6} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : (
           <>
             <div className="overflow-x-auto">

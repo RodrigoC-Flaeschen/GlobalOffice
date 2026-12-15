@@ -24,6 +24,7 @@ import { verificarDocumentoRepetido } from "../../../utils/documentoPessoa";
 import { Janela } from "../../../components/ui/Janela";
 import { cor } from "../../../styles/cores";
 import { EsqueletoFormulario, EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 
 interface Pessoa {
   id: number | string;
@@ -254,6 +255,7 @@ const CadastroPessoasPage: React.FC = () => {
   const hasJuridico = (user?.modules ?? []).includes('juridico');
   const [items, setItems] = useState<Pessoa[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [filtros, setFiltros] = useState<Filtros>({ grupoId: "", uf: "", mostrarDesativados: false, comContratoAtivo: false });
   const [modalOpen, setModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"pf" | "pj">("pf");
@@ -409,6 +411,7 @@ const CadastroPessoasPage: React.FC = () => {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const params = new URLSearchParams();
       if (filtros.grupoId) params.set("grupoId", filtros.grupoId);
@@ -419,6 +422,7 @@ const CadastroPessoasPage: React.FC = () => {
       setItems(Array.isArray(res.data) ? res.data : res.data.data || []);
     } catch {
       setItems([]);
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
@@ -1202,6 +1206,8 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
         {loading ? (
           <EsqueletoTabela colunas={3} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
             <Users size={48} className="mb-4" />

@@ -36,6 +36,7 @@ import { IdBadge } from "../../../components/common/IdBadge";
 import { Janela } from "../../../components/ui/Janela";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 
 const UF_ESTADOS = [
   "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG",
@@ -128,6 +129,7 @@ const emptyContatoForm = () => ({
 export default function UnidadesCobrancaPage() {
   const [unidades, setUnidades] = useState<Unidade[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [search, setSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -139,12 +141,13 @@ export default function UnidadesCobrancaPage() {
 
   const load = useCallback(() => {
     setLoading(true);
+    setErroCarga(false);
     api
       .get("/v1/gestao-cobranca/unidades")
       .then((res) => setUnidades(Array.isArray(res.data) ? res.data : res.data?.data ?? []))
-      .catch(() => showToast("error", "Erro ao carregar unidades."))
+      .catch(() => setErroCarga(true))
       .finally(() => setLoading(false));
-  }, [showToast]);
+  }, []);
 
   useEffect(() => {
     load();
@@ -574,6 +577,8 @@ export default function UnidadesCobrancaPage() {
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
                 <EsqueletoTabela comoLinhas colunas={5} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={5} aoTentarDeNovo={() => load()} />
               ) : filtered.length === 0 ? (
                 <ListaVazia comoLinha colunas={5} titulo="Nenhuma unidade encontrada" />
               ) : (

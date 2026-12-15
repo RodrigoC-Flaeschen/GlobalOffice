@@ -30,6 +30,7 @@ import { IdBadge } from "../../../components/common/IdBadge";
 import { TrendingUp, Loader2, Eraser, BarChart2, Search, X, Eye } from "lucide-react";
 import { formatarMesAno as fmtMes, formatarMoeda as fmtMoney } from "../../../utils/formatar";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 
 interface FluxoMes {
   mes: string;
@@ -50,6 +51,7 @@ const OPCOES: OpcaoFluxo[] = ["Geral", "Mensal", "Resultado financeiro"];
 export default function FluxoCaixaPage() {
   const [items, setItems] = useState<FluxoMes[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [periodoDE, setPeriodoDE] = useState("");
   const [periodoATE, setPeriodoATE] = useState("");
   const [opcao, setOpcao] = useState<OpcaoFluxo>("Geral");
@@ -75,6 +77,7 @@ export default function FluxoCaixaPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const params = new URLSearchParams();
       if (periodoDE) params.set("periodo_de", periodoDE);
@@ -86,7 +89,7 @@ export default function FluxoCaixaPage() {
       const raw = Array.isArray(res.data) ? res.data : res.data?.data ?? [];
       setItems(raw as FluxoMes[]);
     } catch {
-      showToast("error", "Erro ao carregar fluxo de caixa");
+      setErroCarga(true);
       setItems([]);
     } finally {
       setLoading(false);
@@ -227,6 +230,8 @@ export default function FluxoCaixaPage() {
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
                 <EsqueletoTabela comoLinhas colunas={6} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={6} aoTentarDeNovo={() => load()} />
               ) : filtered.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-12 text-center">

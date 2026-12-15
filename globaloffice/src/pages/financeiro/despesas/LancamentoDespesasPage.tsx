@@ -60,6 +60,7 @@ import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
 import { Janela } from "../../../components/ui/Janela";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 
 interface Despesa {
   id: number;
@@ -165,6 +166,7 @@ const emptyEditarParcelaForm = () => ({
 export default function LancamentoDespesasPage() {
   const [items, setItems] = useState<Despesa[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"nota" | "itens" | "fatura">("nota");
   const [editing, setEditing] = useState<Despesa | null>(null);
@@ -189,6 +191,7 @@ export default function LancamentoDespesasPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const params: Record<string, string> = {};
       if (filtroStatus !== "todos") params.status = filtroStatus;
@@ -197,11 +200,11 @@ export default function LancamentoDespesasPage() {
       const res = await api.get("/v1/financeiro/despesas", { params });
       setItems(Array.isArray(res.data) ? res.data : res.data?.data ?? []);
     } catch {
-      showToast("error", "Erro ao carregar despesas.");
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
-  }, [showToast, filtroStatus, filtroVencimentoDe, filtroVencimentoAte]);
+  }, [filtroStatus, filtroVencimentoDe, filtroVencimentoAte]);
 
   useEffect(() => {
     load();
@@ -1138,6 +1141,8 @@ export default function LancamentoDespesasPage() {
       <div className={tableCardCls}>
         {loading ? (
           <EsqueletoTabela colunas={8} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : (
           <>
             <div className="overflow-x-auto">

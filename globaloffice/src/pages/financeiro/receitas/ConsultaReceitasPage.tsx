@@ -41,6 +41,7 @@ import { Janela } from "../../../components/ui/Janela";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
 import { cor } from "../../../styles/cores";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 
 interface Receita {
   id: number;
@@ -126,6 +127,7 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
 export default function ConsultaReceitasPage() {
   const [items, setItems] = useState<Receita[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [busca, setBusca] = useState("");
   const [statusFiltro, setStatusFiltro] = useState<(typeof STATUS_OPTIONS)[number]>("Todos");
   const [periodoDE, setPeriodoDE] = useState("");
@@ -198,15 +200,16 @@ export default function ConsultaReceitasPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/financeiro/receitas", { params: buildFiltroParams() });
       setItems(Array.isArray(res.data) ? res.data : res.data?.data ?? []);
     } catch {
-      showToast("error", "Erro ao carregar receitas.");
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
-  }, [showToast, buildFiltroParams]);
+  }, [buildFiltroParams]);
 
   useEffect(() => {
     load();
@@ -887,6 +890,8 @@ export default function ConsultaReceitasPage() {
       <div className={tableCardCls}>
         {loading ? (
           <EsqueletoTabela colunas={8} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : (
           <>
             <div className="overflow-x-auto">

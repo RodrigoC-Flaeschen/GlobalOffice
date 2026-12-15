@@ -26,6 +26,7 @@ import { DateInput } from "../../components/ui/DateInput";
 import { FileDropZone } from "../../components/ui/FileDropZone";
 import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 
 /* ── Types ── */
 interface TarefaKanban {
@@ -163,6 +164,7 @@ const KanbanColumn: React.FC<ColumnProps> = ({ col, label, color, items, onDrop,
 export default function QuadroKanbanPage() {
   const [tarefas, setTarefas] = useState<TarefaKanban[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [executorFilter, setExecutorFilter] = useState("");
   const [periodoDe, setPeriodoDe] = useState("");
   const [periodoAte, setPeriodoAte] = useState("");
@@ -243,11 +245,12 @@ export default function QuadroKanbanPage() {
 
   const loadData = useCallback(() => {
     setLoading(true);
+    setErroCarga(false);
     api.get("/v1/administrativo/tarefas")
       .then((r) => setTarefas(Array.isArray(r.data) ? r.data : (r.data.data ?? [])))
-      .catch(() => showToast("error", "Erro ao carregar tarefas"))
+      .catch(() => setErroCarga(true))
       .finally(() => setLoading(false));
-  }, [showToast]);
+  }, []);
 
   useEffect(() => { loadData(); }, [loadData]);
 
@@ -344,6 +347,14 @@ export default function QuadroKanbanPage() {
     return (
       <div className="flex items-center justify-center h-64">
         <Loader2 size={28} className="animate-spin text-gray-400" />
+      </div>
+    );
+  }
+
+  if (erroCarga) {
+    return (
+      <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700">
+        <ErroCarregamento oQue="o quadro de tarefas" aoTentarDeNovo={loadData} />
       </div>
     );
   }

@@ -9,6 +9,7 @@ import { Pagination } from "../../components/common/Pagination";
 import { Toast } from "../../components/common/Toast";
 import { ConfirmDialog } from "../../components/common/ConfirmDialog";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 
 interface SimpleItem {
   id: number;
@@ -21,6 +22,7 @@ const AssuntosAtendimentoPage: React.FC = () => {
   const [especialidades, setEspecialidades] = useState<SimpleItem[]>([]);
   const [items, setItems] = useState<SimpleItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [editingItem, setEditingItem] = useState<SimpleItem | null>(null);
   const [descricao, setDescricao] = useState("");
   const [especialidadeId, setEspecialidadeId] = useState<number | "">("");
@@ -45,12 +47,14 @@ const AssuntosAtendimentoPage: React.FC = () => {
 
   const load = useCallback(async () => {
     setIsLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/tabelas/assuntos-atendimento");
       const data = res.data;
       setItems(Array.isArray(data) ? data : data.data || []);
     } catch {
       setItems([]);
+      setErroCarga(true);
     } finally {
       setIsLoading(false);
     }
@@ -242,6 +246,8 @@ const AssuntosAtendimentoPage: React.FC = () => {
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
         {isLoading ? (
           <EsqueletoTabela colunas={4} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
             <List size={48} className="mb-4" />

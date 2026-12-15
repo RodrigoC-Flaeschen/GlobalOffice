@@ -17,6 +17,7 @@ import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 import { Pagination } from '../../../components/common/Pagination';
 import { Janela } from "../../../components/ui/Janela";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 
 interface Empresa {
   id: number;
@@ -52,6 +53,7 @@ const EstruturaOrgPage: React.FC = () => {
   const [todasEscritorios, setTodasEscritorios] = useState<Escritorio[]>([]);
   const [coordenadores, setCoordenadores] = useState<Coordenador[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Setor | null>(null);
   const [form, setForm] = useState({ escritorioId: "", setor: "", sigla: "", coordenadorId: "" });
@@ -98,6 +100,7 @@ const EstruturaOrgPage: React.FC = () => {
 
   const load = useCallback(async (empresaId?: number) => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const [setoresRes, escritoriosRes, coordRes] = await Promise.all([
         api.get(empresaId ? `/v1/estrutura-organizacional?empresaId=${empresaId}` : '/v1/estrutura-organizacional'),
@@ -109,7 +112,7 @@ const EstruturaOrgPage: React.FC = () => {
       const coordData = coordRes.data?.data;
       setCoordenadores(Array.isArray(coordData) ? coordData : coordData?.data ?? []);
     } catch {
-      // silencioso
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
@@ -267,6 +270,8 @@ const EstruturaOrgPage: React.FC = () => {
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
         {loading ? (
           <EsqueletoTabela colunas={3} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
             <Network size={48} className="mb-4" />

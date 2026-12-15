@@ -43,6 +43,7 @@ import { Janela } from "../../../components/ui/Janela";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
 import { cor } from "../../../styles/cores";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 
 interface Rascunho {
   id: number;
@@ -81,6 +82,7 @@ function DetailField({ label, value }: { label: string; value: string | null | u
 export default function ConsultaRascunhosPage() {
   const [items, setItems] = useState<Rascunho[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [busca, setBusca] = useState("");
   const { toast, showToast } = useToast();
 
@@ -133,6 +135,7 @@ export default function ConsultaRascunhosPage() {
 
   const load = useCallback(() => {
     setLoading(true);
+    setErroCarga(false);
     api
       .get("/v1/financeiro/rascunhos", {
         params: {
@@ -147,9 +150,9 @@ export default function ConsultaRascunhosPage() {
         },
       })
       .then((res) => setItems(Array.isArray(res.data) ? res.data : res.data?.data ?? []))
-      .catch(() => { showToast("error", "Erro ao carregar rascunhos"); setItems([]); })
+      .catch(() => { setItems([]); setErroCarga(true); })
       .finally(() => setLoading(false));
-  }, [clienteId, processo, periodoDe, periodoAte, vencimentoDe, vencimentoAte, fechamentoDe, fechamentoAte, showToast]);
+  }, [clienteId, processo, periodoDe, periodoAte, vencimentoDe, vencimentoAte, fechamentoDe, fechamentoAte]);
 
   useEffect(() => {
     load();
@@ -381,6 +384,8 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
                 <EsqueletoTabela comoLinhas colunas={7} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={7} aoTentarDeNovo={() => load()} />
               ) : paginatedItems.length === 0 ? (
                 <ListaVazia comoLinha colunas={7} titulo="Nenhum rascunho encontrado" />
               ) : (

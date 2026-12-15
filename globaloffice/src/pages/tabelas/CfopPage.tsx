@@ -9,6 +9,7 @@ import { Pagination } from "../../components/common/Pagination";
 import { Toast } from "../../components/common/Toast";
 import { ConfirmDialog } from "../../components/common/ConfirmDialog";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 
 interface CfopItem {
   id: number;
@@ -22,6 +23,7 @@ const CfopPage: React.FC = () => {
   const descRef = useRef<HTMLInputElement>(null);
   const [items, setItems] = useState<CfopItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [editingItem, setEditingItem] = useState<CfopItem | null>(null);
   const [codigo, setCodigo] = useState("");
   const [descricao, setDescricao] = useState("");
@@ -36,6 +38,7 @@ const CfopPage: React.FC = () => {
 
   const load = useCallback(async () => {
     setIsLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/tabelas/cfop");
       const data = res.data;
@@ -44,6 +47,7 @@ const CfopPage: React.FC = () => {
       setItems(arr);
     } catch {
       setItems([]);
+      setErroCarga(true);
     } finally {
       setIsLoading(false);
     }
@@ -220,6 +224,8 @@ const CfopPage: React.FC = () => {
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
         {isLoading ? (
           <EsqueletoTabela colunas={4} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
             <List size={48} className="mb-4" />

@@ -28,6 +28,7 @@ import { ConfirmDialog } from "../../../components/common/ConfirmDialog";
 import { Janela } from "../../../components/ui/Janela";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 
 interface ModeloNota {
   id: number;
@@ -47,6 +48,7 @@ const emptyForm = () => ({
 export default function ModelosNotasPage() {
   const [items, setItems] = useState<ModeloNota[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [busca, setBusca] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ModeloNota | null>(null);
@@ -58,15 +60,16 @@ export default function ModelosNotasPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/financeiro/config/modelos-notas");
       setItems(Array.isArray(res.data) ? res.data : res.data?.data ?? []);
     } catch {
-      showToast("error", "Erro ao carregar modelos de notas.");
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
-  }, [showToast]);
+  }, []);
 
   useEffect(() => {
     load();
@@ -201,6 +204,8 @@ export default function ModelosNotasPage() {
             <tbody className="divide-y divide-gray-50 dark:divide-gray-700">
               {loading ? (
                 <EsqueletoTabela comoLinhas colunas={4} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={4} aoTentarDeNovo={() => load()} />
               ) : filtered.length === 0 ? (
                 <ListaVazia comoLinha colunas={4} titulo="Nenhum modelo encontrado" />
               ) : (

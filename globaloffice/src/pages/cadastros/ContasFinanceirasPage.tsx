@@ -22,6 +22,7 @@ import { IdBadge } from "../../components/common/IdBadge";
 import { formatarMoeda as fmtVal } from "../../utils/formatar";
 import { Janela } from "../../components/ui/Janela";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 
 interface ContaFinanceira {
   id: number;
@@ -59,6 +60,7 @@ const CLASSIFICACOES = ["Conta Título", "Conta Movimento"];
 export default function ContasFinanceirasPage() {
   const [items, setItems] = useState<ContaFinanceira[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ContaFinanceira | null>(null);
   const [form, setForm] = useState(empty());
@@ -70,11 +72,13 @@ export default function ContasFinanceirasPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/cadastros/contas-financeiras");
       setItems(Array.isArray(res.data) ? res.data : res.data.data ?? []);
     } catch {
       setItems([]);
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
@@ -192,6 +196,8 @@ export default function ContasFinanceirasPage() {
       <div className={tableCardCls}>
         {loading ? (
           <EsqueletoTabela colunas={8} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Wallet size={48} className="mb-4" /><p className="text-lg font-medium">Nenhuma conta cadastrada</p></div>
         ) : filtered.length === 0 ? (

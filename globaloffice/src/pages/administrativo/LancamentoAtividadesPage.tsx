@@ -45,6 +45,7 @@ import { useAuthContext } from "../../context/AuthContext";
 import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 
 interface LancamentoBH {
   id: number;
@@ -100,6 +101,7 @@ export default function LancamentoAtividadesPage() {
   const defaultPeriodo = getLast5Days();
   const [items, setItems] = useState<LancamentoBH[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [saving, setSaving] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -122,15 +124,16 @@ export default function LancamentoAtividadesPage() {
 
   const load = useCallback(() => {
     setLoading(true);
+    setErroCarga(false);
     api
       .get("/v1/administrativo/banco-horas")
       .then((res) => {
         const inner = res.data?.data ?? res.data;
         setItems(Array.isArray(inner) ? inner : []);
       })
-      .catch(() => showToast("error", "Erro ao carregar registros"))
+      .catch(() => setErroCarga(true))
       .finally(() => setLoading(false));
-  }, [showToast]);
+  }, []);
 
   useEffect(() => {
     load();
@@ -339,6 +342,8 @@ export default function LancamentoAtividadesPage() {
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
                 <EsqueletoTabela comoLinhas colunas={hasJuridico ? 8 : 7} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={hasJuridico ? 8 : 7} aoTentarDeNovo={() => load()} />
               ) : paginatedItems.length === 0 ? (
                 <ListaVazia comoLinha colunas={hasJuridico ? 8 : 7} titulo="Nenhum registro encontrado" />
               ) : (

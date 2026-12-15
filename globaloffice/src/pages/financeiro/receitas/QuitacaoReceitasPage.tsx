@@ -34,6 +34,7 @@ import { Loader2, Search, X, CheckCircle } from "lucide-react";
 import { formatarData as fmtDate, formatarMoeda as fmtMoney } from "../../../utils/formatar";
 import { Janela } from "../../../components/ui/Janela";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 
 interface Receita {
   id: number;
@@ -51,6 +52,7 @@ interface Receita {
 export default function QuitacaoReceitasPage() {
   const [items, setItems] = useState<Receita[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [busca, setBusca] = useState("");
   const [quitarItem, setQuitarItem] = useState<Receita | null>(null);
   const [quitarOpen, setQuitarOpen] = useState(false);
@@ -65,13 +67,14 @@ export default function QuitacaoReceitasPage() {
 
   const load = useCallback(() => {
     setLoading(true);
+    setErroCarga(false);
     api
       .get("/v1/financeiro/receitas")
       .then((res) => {
         const all: Receita[] = Array.isArray(res.data) ? res.data : res.data?.data ?? [];
         setItems(all.filter((r) => r.status === "aberto"));
       })
-      .catch(() => showToast("error", "Erro ao carregar receitas"))
+      .catch(() => setErroCarga(true))
       .finally(() => setLoading(false));
   }, []);
 
@@ -180,6 +183,8 @@ export default function QuitacaoReceitasPage() {
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
                 <EsqueletoTabela comoLinhas colunas={6} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={6} aoTentarDeNovo={() => load()} />
               ) : paginatedItems.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="text-center py-12">
