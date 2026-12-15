@@ -20,22 +20,25 @@ Cadastros/Tabelas comuns, WhatsApp, IA e robôs de captura.
 
 ## Regras que não podem ser quebradas
 
-1. **Isolamento por cliente (tenant).** Toda consulta filtra pelo tenant do usuário logado
-   com `tenantIdOf(user)` (`backend/src/common/tenant`). Nunca aceitar `tenantId`/`id` vindos
-   do corpo da requisição (`stripProtectedFields`). O RLS do PostgreSQL é a segunda camada,
-   não a única.
-   **Cada cliente tem o próprio banco** (`GlobalOffice_001`, `GlobalOffice_002`... numeração sequencial, ver `docs/BANCO-POR-CLIENTE.md`): a conexão
+1. **Isolamento por cliente (tenant).** **Cada cliente tem o próprio banco** (`GlobalOffice_001`, `GlobalOffice_002`... numeração sequencial, ver `docs/BANCO-POR-CLIENTE.md`): a conexão
    vai sozinha para o banco do cliente da requisição. Dados centrais (clientes, módulos
    contratados, `sistema_configs`, índices de correção, dados da Qualidata) são lidos com
    `TenantContext.runCentral(...)`; a Qualidata agindo no banco de um cliente usa
    `TenantContext.runInTenant(...)`. Toda migration roda também nos bancos dos clientes
    (`node dist/scripts/bancos-clientes.js`).
+   As tabelas de negócio, de login (`users`, `profiles`) e os catálogos **não têm `tenant_id`
+   nem RLS**: o banco separado é o isolamento. Só o cadastro central de módulos
+   (`tenant_modules`, `tenant_features`) guarda o cliente na linha, filtrado com
+   `tenantIdOf(user)`. O cliente vem sempre do token, nunca do corpo da requisição
+   (`stripProtectedFields` descarta `id`, `tenantId` e `global`). Item global de catálogo
+   (feriado nacional, tabela fiscal) tem `global = true`, é mantido pela Qualidata no banco
+   central e copiado para cada cliente.
 2. **Módulos contratados.** Todo controller declara `@RequireModule(...)` (ou é explicitamente
    comum a todos). O teste `module-coverage.spec.ts` falha se uma rota nascer sem proteção.
    O menu (`me/menu`) precisa refletir os mesmos módulos que a API libera.
-3. **Migrations** novas em `backend/src/database/migrations`, sempre com `down`. Tabela nova com
-   `tenant_id` precisa de `NOT NULL`, FK para `tenants`, índice e policy de RLS (ver migrations
-   134 e 135 e `src/database/tenant-tables.ts`).
+3. **Migrations** novas em `backend/src/database/migrations`, sempre com `down`. Tabela nova
+   **não** ganha `tenant_id` nem RLS (ver migrations 142 a 144); unicidade (CPF/CNPJ, login
+   etc.) vale para o banco todo.
 4. **Testes acompanham a mudança.** Regra de negócio → teste unitário; regra de acesso/tenant →
    teste de integração (`backend/test/*.e2e-spec.ts`); fluxo de tela → teste Playwright em `e2e/tests`.
    Veja `docs/TESTES.md`.

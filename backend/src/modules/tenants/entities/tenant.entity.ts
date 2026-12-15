@@ -1,7 +1,6 @@
 /*
  * Tenant entity — represents a client/escritório in the SaaS system.
- * Every tenant-scoped row in the database references one tenant (tenant_id NOT NULL).
- * The Qualidata itself is also a tenant (CNPJ master), so its own data is isolated too.
+ * Cada cliente tem o próprio banco (db_name); a Qualidata (CNPJ master) usa o banco central.
  */
 import { Column, Entity, OneToMany } from 'typeorm';
 import { SuperUuidWithSoftDeleteEntity } from 'src/database/entities/super-uuid-with-soft-delete.entity';

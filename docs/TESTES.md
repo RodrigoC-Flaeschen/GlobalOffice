@@ -3,7 +3,7 @@
 | Camada | Onde | Ferramenta | Roda no CI | O que cobre |
 |---|---|---|---|---|
 | Unitário | `backend/src/**/*.spec.ts` | Jest | Sim, bloqueia | Regras isoladas, guards, helpers, cobertura de `@RequireModule` |
-| Integração | `backend/test/*.e2e-spec.ts` | Jest + Supertest + PostgreSQL real | Sim, bloqueia | Isolamento entre clientes, 403 por módulo, RLS com usuário restrito |
+| Integração | `backend/test/*.e2e-spec.ts` | Jest + Supertest + PostgreSQL real | Sim, bloqueia | Isolamento entre clientes (um banco cada), 403 por módulo, RLS do cadastro central de módulos |
 | E2E (navegador) | `e2e/tests/*.spec.ts` | Playwright | Sim, bloqueia | Login, menu por módulo, navegação, bloqueio/isolamento visto pela API |
 | Tipos/lint | frontend e backend | tsc / ESLint | Sim, informativo | Dívida antiga; não aumentar |
 

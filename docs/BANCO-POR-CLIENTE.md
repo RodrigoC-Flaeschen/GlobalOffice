@@ -1,7 +1,9 @@
 # Um banco de dados para cada cliente
 
-Até aqui todos os clientes ficavam no mesmo banco, separados pela coluna `tenant_id`
-(mais o RLS do PostgreSQL). Agora **cada cliente ganha o próprio banco de dados**.
+Antes todos os clientes ficavam no mesmo banco, separados pela coluna `tenant_id`
+(mais o RLS do PostgreSQL). Agora **cada cliente tem o próprio banco de dados**, e a coluna
+`tenant_id` e o RLS saíram das tabelas de negócio, de login e dos catálogos (migrations 142
+a 144).
 
 ## Como fica
 
@@ -19,8 +21,11 @@ Decisões tomadas:
    contratado continua sendo a checagem de módulos** (`@RequireModule` + menu), que lê sempre
    o banco central.
 2. **A Qualidata continua no banco central.** Ela é quem cadastra os clientes.
-3. **O isolamento passa a ter três camadas**: banco separado, filtro `tenant_id` no código e RLS
-   dentro de cada banco.
+3. **O isolamento é o banco separado.** As tabelas não têm mais `tenant_id` nem RLS, a não
+   ser o cadastro central de módulos contratados (`tenant_modules`, `tenant_features`). O
+   cliente vem do token e escolhe o banco; nada no corpo da requisição muda isso.
+   Catálogos com itens globais (`eventos`, `tabelas_itens`) marcam esses itens com
+   `global = true`: a Qualidata mantém no central e o sistema copia para cada cliente.
 4. **Não existe mais o modo "banco único".** Dado de cliente nunca é lido nem gravado no
    banco central: se um cliente ainda não tiver banco próprio, a API recusa o acesso com a
    mensagem "O banco de dados deste cliente ainda não foi criado" até o comando
@@ -73,18 +78,18 @@ A partir daí toda requisição de um usuário desse cliente vai para o banco de
   tokens de renovação de sessão e de troca de senha levam o cliente no começo, para o sistema
   saber em qual banco procurar.
 
-## Clientes que já existem
+## Atualização dos bancos dos clientes
 
-O comando abaixo cria o banco de cada cliente que ainda está no banco central, copia os dados
-dele e só no final passa a usar o banco novo. Ele também aplica as migrations novas em todos
-os bancos de clientes, então deve rodar **a cada atualização do sistema**:
+O comando abaixo aplica as migrations novas em todos os bancos de clientes (e cria um banco
+vazio para um cliente que, por algum motivo, ficou sem). Deve rodar **a cada atualização do
+sistema**, depois das migrations do banco central:
 
 ```bash
 cd backend && npm run build && node dist/scripts/bancos-clientes.js
 ```
 
-Os dados antigos do cliente **continuam no banco central** como cópia de segurança. Depois de
-conferir, eles podem ser apagados (fica para um passo seguinte).
+Os dados dos clientes que antes ficavam no banco central já foram migrados para os bancos
+deles e apagados do central (com backup feito pelo `atualizar.bat`).
 
 Na homologação (Docker) isso já roda sozinho a cada `docker compose up`.
 
@@ -94,7 +99,7 @@ São três usuários no PostgreSQL, cada um com o mínimo que precisa:
 
 | Usuário | Para quê | O que pode |
 |---|---|---|
-| `globaloffice_app` | O dia a dia da API | Ler e gravar dados, sempre com o RLS valendo. Não altera estrutura. |
+| `globaloffice_app` | O dia a dia da API | Ler e gravar dados. Não altera estrutura. |
 | `globaloffice_provisionador` | Criar o banco de um cliente novo | Só `CREATEDB`: cria o banco, monta a estrutura nele e grava `db_name` no cadastro central. Não é superusuário. |
 | dono (`globaloffice_owner` na homologação) | Migrations e a rotina `bancos-clientes` | Tudo. Nunca é usado pela API. |
 

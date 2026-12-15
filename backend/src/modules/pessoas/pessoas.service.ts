@@ -52,8 +52,7 @@ export class PessoasService {
 
   /**
    * Libera o acesso de um cliente cadastrado pela Qualidata: garante que ele tenha um
-   * tenant próprio e o usuário "gerente" dentro dele. Antes, esse usuário era criado com
-   * tenant_id NULL e enxergava os dados da Qualidata e dos demais clientes.
+   * tenant próprio (com banco próprio) e o usuário "gerente" dentro dele.
    */
   private async provisionarAcessoCliente(pessoa: PessoaEntity): Promise<string> {
     const tenant = await this.provisioning.ensureTenantForPessoa(pessoa);
