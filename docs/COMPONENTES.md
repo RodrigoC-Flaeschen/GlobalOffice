@@ -63,6 +63,23 @@ devolver uma Promise, a janela mostra "Excluindo…" e trava os botões até ter
  : <table>...</table>}
 ```
 
+## Tabelas
+
+- **Ordenar pela coluna** (`hooks/useOrdenacao.ts` + `components/ui/ThOrdenavel.tsx`):
+  ```tsx
+  const ordem = useOrdenacao(filtrados);
+  const { paginatedItems, ... } = usePagination(ordem.itens, undefined, { naUrl: true });
+  <ThOrdenavel ordem={ordem} campo="valor" className={cn(thCls, "text-right")}>Valor</ThOrdenavel>
+  ```
+  1º clique: do menor para o maior; 2º: do maior para o menor; 3º: volta à ordem original. Compara
+  números, datas e textos no jeito brasileiro (sem ligar para acento); vazios ficam no fim.
+- **Filtros no endereço** (`hooks/useEstadoNaUrl.ts`): igual ao `useState`, mas guarda o valor na URL
+  (`?busca=...&status=...&ordem=valor&dir=desc&pagina=2`). Ao abrir um registro e voltar, a lista está
+  igual, e dá para mandar o link já filtrado. Use em busca, filtros e período de toda listagem.
+- **Números e datas à direita**: colunas de valor, total, saldo, percentual e data usam `text-right` no
+  título e `text-right tabular-nums` na célula.
+- **Datas**: sempre `<DateInput>` (dd/mm/aaaa), nunca `<input type="date">` solto.
+
 ## Formulários
 
 - **Rótulo ligado ao campo**: todo `<label>` tem `htmlFor` e o campo tem o mesmo `id`
@@ -82,6 +99,10 @@ devolver uma Promise, a janela mostra "Excluindo…" e trava os botões até ter
 - **Sem gravação dupla**: `Botao carregando={salvando}` ou, para botões soltos, `useAcaoUnica()`
   (`executar(async () => ...)` roda uma vez só e `ocupado` trava o botão).
 - `emailValido()` em `utils/formatar.ts` confere e-mail.
+- **CPF/CNPJ** (`utils/documento.ts`): `erroDocumento(valor, "cpf" | "cnpj")` confere o dígito e
+  `documentoRepetidoNaLista(...)` avisa "Este CNPJ já está cadastrado para …". Confira ao sair do campo
+  com `campos.avisar(...)` (mostra o aviso sem prender o cursor) e de novo ao gravar. Na API, Empresas e
+  Escritórios recusam CNPJ repetido no mesmo cliente com 409 (`common/documento/cnpj-unico.ts`).
 
 ## Topo e navegação
 
