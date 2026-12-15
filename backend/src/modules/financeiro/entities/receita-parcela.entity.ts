@@ -17,9 +17,6 @@ export class ReceitaParcelaEntity {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: false })
-  tenantId: string;
-
   @Column({ name: 'receita_id', type: 'int' })
   receitaId: number;
 

@@ -1,6 +1,5 @@
 /*
  * BancoHorasEntity — representa lançamentos de banco de horas trabalhadas.
- * tenant_id null indica registro do usuário master (Qualidata).
  */
 import {
   Column,
@@ -14,9 +13,6 @@ import {
 export class BancoHorasEntity {
   @PrimaryGeneratedColumn()
   id: number;
-
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: false })
-  tenantId: string;
 
   @Column({ type: 'date', nullable: true })
   data: string | null;

@@ -27,8 +27,6 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { FinanceiroService } from './financeiro.service';
 import { decodeOfxBuffer } from './ofx-parser.util';
-import { CurrentUser } from '../auth/decorators/current-user.decorator';
-import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
 import { RequireModule } from '../auth/decorators/require-module.decorator';
 
 @ApiTags('Financeiro')
@@ -42,43 +40,40 @@ export class FinanceiroController {
 
   @Get('config/modelos-notas')
   @ApiOperation({ summary: 'Listar modelos de notas do tenant' })
-  findAllModelosNotas(@CurrentUser() user: JwtPayload) {
-    return this.service.findAllModelosNotas(user);
+  findAllModelosNotas() {
+    return this.service.findAllModelosNotas();
   }
 
   @Post('config/modelos-notas')
   @ApiOperation({ summary: 'Criar modelo de nota' })
-  createModeloNota(@CurrentUser() user: JwtPayload, @Body() body: any) {
-    return this.service.createModeloNota(body, user);
+  createModeloNota(@Body() body: any) {
+    return this.service.createModeloNota(body);
   }
 
   @Put('config/modelos-notas/:id')
   @ApiOperation({ summary: 'Atualizar modelo de nota' })
   updateModeloNota(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: any,
   ) {
-    return this.service.updateModeloNota(id, body, user);
+    return this.service.updateModeloNota(id, body);
   }
 
   @Put('config/modelos-notas/:id/padrao')
   @ApiOperation({ summary: 'Definir modelo de nota como padrão' })
   setPadraoModeloNota(
-    @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseIntPipe) id: number
   ) {
-    return this.service.setPadraoModeloNota(id, user);
+    return this.service.setPadraoModeloNota(id);
   }
 
   @Delete('config/modelos-notas/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover modelo de nota' })
   removeModeloNota(
-    @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseIntPipe) id: number
   ) {
-    return this.service.removeModeloNota(id, user);
+    return this.service.removeModeloNota(id);
   }
 
   // ─── Receitas ────────────────────────────────────────────────────────────────
@@ -86,121 +81,109 @@ export class FinanceiroController {
   @Get('receitas')
   @ApiOperation({ summary: 'Listar receitas do tenant' })
   findAllReceitas(
-    @CurrentUser() user: JwtPayload,
     @Query() query: Record<string, string>,
   ) {
-    return this.service.findAllReceitas(user, query);
+    return this.service.findAllReceitas(query);
   }
 
   @Post('receitas')
   @ApiOperation({ summary: 'Criar receita' })
-  createReceita(@CurrentUser() user: JwtPayload, @Body() body: any) {
-    return this.service.createReceita(body, user);
+  createReceita(@Body() body: any) {
+    return this.service.createReceita(body);
   }
 
   @Get('receitas/relatorio/titulos')
   @ApiOperation({ summary: 'Relatório de títulos (parcelas) de receitas filtradas, com itens opcionais' })
   findRelatorioTitulosReceitas(
-    @CurrentUser() user: JwtPayload,
     @Query() query: Record<string, string>,
   ) {
     const incluirItens = query.incluir_itens === 'true';
-    return this.service.findRelatorioTitulosReceitas(user, query, incluirItens);
+    return this.service.findRelatorioTitulosReceitas(query, incluirItens);
   }
 
   @Get('receitas/:id')
   @ApiOperation({ summary: 'Detalhe de receita com parcelas' })
   findOneReceita(
-    @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseIntPipe) id: number
   ) {
-    return this.service.findOneReceita(id, user);
+    return this.service.findOneReceita(id);
   }
 
   @Put('receitas/:id')
   @ApiOperation({ summary: 'Atualizar receita' })
   updateReceita(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: any,
   ) {
-    return this.service.updateReceita(id, body, user);
+    return this.service.updateReceita(id, body);
   }
 
   @Delete('receitas/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover receita (soft delete; apenas status=aberto)' })
   removeReceita(
-    @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseIntPipe) id: number
   ) {
-    return this.service.removeReceita(id, user);
+    return this.service.removeReceita(id);
   }
 
   @Put('receitas/:id/quitar')
   @ApiOperation({ summary: 'Quitar a receita (quita todas as parcelas em aberto)' })
   quitarReceita(
-    @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseIntPipe) id: number
   ) {
-    return this.service.quitarReceita(id, user);
+    return this.service.quitarReceita(id);
   }
 
   @Put('receitas/:id/estornar')
   @ApiOperation({ summary: 'Estornar a quitação da receita, voltando as parcelas para aberto' })
   estornarReceita(
-    @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseIntPipe) id: number
   ) {
-    return this.service.estornarReceita(id, user);
+    return this.service.estornarReceita(id);
   }
 
   @Get('receitas/:id/parcelas')
   @ApiOperation({ summary: 'Listar parcelas de uma receita' })
   findParcelasReceita(
-    @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseIntPipe) id: number
   ) {
-    return this.service.findParcelasReceita(id, user);
+    return this.service.findParcelasReceita(id);
   }
 
   @Put('parcelas-receita/:id/quitar')
   @ApiOperation({ summary: 'Quitar parcela de receita' })
   quitarParcelaReceita(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: any,
   ) {
-    return this.service.quitarParcelaReceita(id, body, user);
+    return this.service.quitarParcelaReceita(id, body);
   }
 
   @Put('parcelas-receita/:id/estornar')
   @ApiOperation({ summary: 'Estornar parcela de receita' })
   estornarParcelaReceita(
-    @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseIntPipe) id: number
   ) {
-    return this.service.estornarParcelaReceita(id, user);
+    return this.service.estornarParcelaReceita(id);
   }
 
   @Put('parcelas-receita/:id')
   @ApiOperation({ summary: 'Editar vencimento/valor de uma parcela de receita' })
   updateParcelaReceita(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: any,
   ) {
-    return this.service.updateParcelaReceita(id, body, user);
+    return this.service.updateParcelaReceita(id, body);
   }
 
   @Post('receitas/:id/parcelas/gerar')
   @ApiOperation({ summary: 'Gerar parcelas de uma receita a partir de uma forma de pagamento' })
   gerarParcelasReceita(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: any,
   ) {
-    return this.service.gerarParcelasReceita(id, body, user);
+    return this.service.gerarParcelasReceita(id, body);
   }
 
   // ─── Itens de venda da Receita ──────────────────────────────────────────────
@@ -208,40 +191,36 @@ export class FinanceiroController {
   @Get('receitas/:id/itens')
   @ApiOperation({ summary: 'Listar itens de venda de uma receita' })
   findItensReceita(
-    @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseIntPipe) id: number
   ) {
-    return this.service.findItensReceita(id, user);
+    return this.service.findItensReceita(id);
   }
 
   @Post('receitas/:id/itens')
   @ApiOperation({ summary: 'Gravar item de venda de uma receita' })
   createItemReceita(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: any,
   ) {
-    return this.service.createItemReceita(id, body, user);
+    return this.service.createItemReceita(id, body);
   }
 
   @Put('receitas/itens/:itemId')
   @ApiOperation({ summary: 'Atualizar item de venda de uma receita' })
   updateItemReceita(
     @Param('itemId', ParseIntPipe) itemId: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: any,
   ) {
-    return this.service.updateItemReceita(itemId, body, user);
+    return this.service.updateItemReceita(itemId, body);
   }
 
   @Delete('receitas/itens/:itemId')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover item de venda de uma receita' })
   removeItemReceita(
-    @Param('itemId', ParseIntPipe) itemId: number,
-    @CurrentUser() user: JwtPayload,
+    @Param('itemId', ParseIntPipe) itemId: number
   ) {
-    return this.service.removeItemReceita(itemId, user);
+    return this.service.removeItemReceita(itemId);
   }
 
   // ─── Anexo de documento da Receita ──────────────────────────────────────────
@@ -252,21 +231,19 @@ export class FinanceiroController {
   @UseInterceptors(FileInterceptor('arquivo', documentUploadOptions('receitas')))
   uploadAnexoReceita(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @UploadedFile() file?: Express.Multer.File,
   ) {
     if (!file) throw new BadRequestException('Selecione um arquivo');
-    return this.service.uploadAnexoReceita(id, user, file);
+    return this.service.uploadAnexoReceita(id, file);
   }
 
   @Get('receitas/:id/anexo')
   @ApiOperation({ summary: 'Baixar documento anexado a uma receita' })
   async downloadAnexoReceita(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Res() res: Response,
   ) {
-    const { path, mime, nome } = await this.service.getAnexoReceita(id, user);
+    const { path, mime, nome } = await this.service.getAnexoReceita(id);
     sendUploadedFile(res, resolveUploadedPath('receitas', path), { nome, mime, inline: true });
   }
 
@@ -274,10 +251,9 @@ export class FinanceiroController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover documento anexado a uma receita' })
   removeAnexoReceita(
-    @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseIntPipe) id: number
   ) {
-    return this.service.removeAnexoReceita(id, user);
+    return this.service.removeAnexoReceita(id);
   }
 
   // ─── Despesas ────────────────────────────────────────────────────────────────
@@ -285,121 +261,109 @@ export class FinanceiroController {
   @Get('despesas')
   @ApiOperation({ summary: 'Listar despesas do tenant' })
   findAllDespesas(
-    @CurrentUser() user: JwtPayload,
     @Query() query: Record<string, string>,
   ) {
-    return this.service.findAllDespesas(user, query);
+    return this.service.findAllDespesas(query);
   }
 
   @Post('despesas')
   @ApiOperation({ summary: 'Criar despesa' })
-  createDespesa(@CurrentUser() user: JwtPayload, @Body() body: any) {
-    return this.service.createDespesa(body, user);
+  createDespesa(@Body() body: any) {
+    return this.service.createDespesa(body);
   }
 
   @Get('despesas/relatorio/titulos')
   @ApiOperation({ summary: 'Relatório de títulos (parcelas) de despesas filtradas, com itens opcionais' })
   findRelatorioTitulosDespesas(
-    @CurrentUser() user: JwtPayload,
     @Query() query: Record<string, string>,
   ) {
     const incluirItens = query.incluir_itens === 'true';
-    return this.service.findRelatorioTitulosDespesas(user, query, incluirItens);
+    return this.service.findRelatorioTitulosDespesas(query, incluirItens);
   }
 
   @Get('despesas/:id')
   @ApiOperation({ summary: 'Detalhe de despesa com parcelas' })
   findOneDespesa(
-    @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseIntPipe) id: number
   ) {
-    return this.service.findOneDespesa(id, user);
+    return this.service.findOneDespesa(id);
   }
 
   @Put('despesas/:id')
   @ApiOperation({ summary: 'Atualizar despesa' })
   updateDespesa(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: any,
   ) {
-    return this.service.updateDespesa(id, body, user);
+    return this.service.updateDespesa(id, body);
   }
 
   @Delete('despesas/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover despesa (soft delete; apenas status=aberto)' })
   removeDespesa(
-    @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseIntPipe) id: number
   ) {
-    return this.service.removeDespesa(id, user);
+    return this.service.removeDespesa(id);
   }
 
   @Put('despesas/:id/quitar')
   @ApiOperation({ summary: 'Quitar a despesa (quita todas as parcelas em aberto)' })
   quitarDespesa(
-    @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseIntPipe) id: number
   ) {
-    return this.service.quitarDespesa(id, user);
+    return this.service.quitarDespesa(id);
   }
 
   @Put('despesas/:id/estornar')
   @ApiOperation({ summary: 'Estornar a quitação da despesa, voltando as parcelas para aberto' })
   estornarDespesa(
-    @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseIntPipe) id: number
   ) {
-    return this.service.estornarDespesa(id, user);
+    return this.service.estornarDespesa(id);
   }
 
   @Get('despesas/:id/parcelas')
   @ApiOperation({ summary: 'Listar parcelas de uma despesa' })
   findParcelasDespesa(
-    @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseIntPipe) id: number
   ) {
-    return this.service.findParcelasDespesa(id, user);
+    return this.service.findParcelasDespesa(id);
   }
 
   @Put('parcelas-despesa/:id/quitar')
   @ApiOperation({ summary: 'Quitar parcela de despesa' })
   quitarParcelaDespesa(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: any,
   ) {
-    return this.service.quitarParcelaDespesa(id, body, user);
+    return this.service.quitarParcelaDespesa(id, body);
   }
 
   @Put('parcelas-despesa/:id/estornar')
   @ApiOperation({ summary: 'Estornar parcela de despesa' })
   estornarParcelaDespesa(
-    @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseIntPipe) id: number
   ) {
-    return this.service.estornarParcelaDespesa(id, user);
+    return this.service.estornarParcelaDespesa(id);
   }
 
   @Put('parcelas-despesa/:id')
   @ApiOperation({ summary: 'Editar vencimento/valor de uma parcela de despesa' })
   updateParcelaDespesa(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: any,
   ) {
-    return this.service.updateParcelaDespesa(id, body, user);
+    return this.service.updateParcelaDespesa(id, body);
   }
 
   @Post('despesas/:id/parcelas/gerar')
   @ApiOperation({ summary: 'Gerar parcelas de uma despesa a partir de uma forma de pagamento' })
   gerarParcelasDespesa(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: any,
   ) {
-    return this.service.gerarParcelasDespesa(id, body, user);
+    return this.service.gerarParcelasDespesa(id, body);
   }
 
   // ─── Itens de compra da Despesa ─────────────────────────────────────────────
@@ -407,40 +371,36 @@ export class FinanceiroController {
   @Get('despesas/:id/itens')
   @ApiOperation({ summary: 'Listar itens de compra de uma despesa' })
   findItensDespesa(
-    @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseIntPipe) id: number
   ) {
-    return this.service.findItensDespesa(id, user);
+    return this.service.findItensDespesa(id);
   }
 
   @Post('despesas/:id/itens')
   @ApiOperation({ summary: 'Gravar item de compra de uma despesa' })
   createItemDespesa(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: any,
   ) {
-    return this.service.createItemDespesa(id, body, user);
+    return this.service.createItemDespesa(id, body);
   }
 
   @Put('despesas/itens/:itemId')
   @ApiOperation({ summary: 'Atualizar item de compra de uma despesa' })
   updateItemDespesa(
     @Param('itemId', ParseIntPipe) itemId: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: any,
   ) {
-    return this.service.updateItemDespesa(itemId, body, user);
+    return this.service.updateItemDespesa(itemId, body);
   }
 
   @Delete('despesas/itens/:itemId')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover item de compra de uma despesa' })
   removeItemDespesa(
-    @Param('itemId', ParseIntPipe) itemId: number,
-    @CurrentUser() user: JwtPayload,
+    @Param('itemId', ParseIntPipe) itemId: number
   ) {
-    return this.service.removeItemDespesa(itemId, user);
+    return this.service.removeItemDespesa(itemId);
   }
 
   // ─── Anexo de documento da Despesa ──────────────────────────────────────────
@@ -451,21 +411,19 @@ export class FinanceiroController {
   @UseInterceptors(FileInterceptor('arquivo', documentUploadOptions('despesas')))
   uploadAnexoDespesa(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @UploadedFile() file?: Express.Multer.File,
   ) {
     if (!file) throw new BadRequestException('Selecione um arquivo');
-    return this.service.uploadAnexoDespesa(id, user, file);
+    return this.service.uploadAnexoDespesa(id, file);
   }
 
   @Get('despesas/:id/anexo')
   @ApiOperation({ summary: 'Baixar documento anexado a uma despesa' })
   async downloadAnexoDespesa(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Res() res: Response,
   ) {
-    const { path, mime, nome } = await this.service.getAnexoDespesa(id, user);
+    const { path, mime, nome } = await this.service.getAnexoDespesa(id);
     sendUploadedFile(res, resolveUploadedPath('despesas', path), { nome, mime, inline: true });
   }
 
@@ -473,10 +431,9 @@ export class FinanceiroController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover documento anexado a uma despesa' })
   removeAnexoDespesa(
-    @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseIntPipe) id: number
   ) {
-    return this.service.removeAnexoDespesa(id, user);
+    return this.service.removeAnexoDespesa(id);
   }
 
   // ─── Rascunhos ───────────────────────────────────────────────────────────────
@@ -484,45 +441,41 @@ export class FinanceiroController {
   @Get('rascunhos')
   @ApiOperation({ summary: 'Listar rascunhos do tenant' })
   findAllRascunhos(
-    @CurrentUser() user: JwtPayload,
     @Query() query: Record<string, string>,
   ) {
-    return this.service.findAllRascunhos(user, query);
+    return this.service.findAllRascunhos(query);
   }
 
   @Post('rascunhos')
   @ApiOperation({ summary: 'Criar rascunho' })
-  createRascunho(@CurrentUser() user: JwtPayload, @Body() body: any) {
-    return this.service.createRascunho(body, user);
+  createRascunho(@Body() body: any) {
+    return this.service.createRascunho(body);
   }
 
   @Get('rascunhos/:id')
   @ApiOperation({ summary: 'Detalhe de rascunho' })
   findOneRascunho(
-    @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseIntPipe) id: number
   ) {
-    return this.service.findOneRascunho(id, user);
+    return this.service.findOneRascunho(id);
   }
 
   @Put('rascunhos/:id')
   @ApiOperation({ summary: 'Atualizar rascunho' })
   updateRascunho(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: any,
   ) {
-    return this.service.updateRascunho(id, body, user);
+    return this.service.updateRascunho(id, body);
   }
 
   @Delete('rascunhos/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover rascunho (soft delete)' })
   removeRascunho(
-    @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseIntPipe) id: number
   ) {
-    return this.service.removeRascunho(id, user);
+    return this.service.removeRascunho(id);
   }
 
   // ─── Itens do Rascunho ─────────────────────────────────────────────────────
@@ -530,40 +483,36 @@ export class FinanceiroController {
   @Get('rascunhos/:id/itens')
   @ApiOperation({ summary: 'Listar itens de um rascunho' })
   findItensRascunho(
-    @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseIntPipe) id: number
   ) {
-    return this.service.findItensRascunho(id, user);
+    return this.service.findItensRascunho(id);
   }
 
   @Post('rascunhos/:id/itens')
   @ApiOperation({ summary: 'Adicionar item a um rascunho' })
   createItemRascunho(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: Record<string, unknown>,
   ) {
-    return this.service.createItemRascunho(id, body, user);
+    return this.service.createItemRascunho(id, body);
   }
 
   @Put('rascunhos/itens/:itemId')
   @ApiOperation({ summary: 'Atualizar item de um rascunho' })
   updateItemRascunho(
     @Param('itemId', ParseIntPipe) itemId: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: Record<string, unknown>,
   ) {
-    return this.service.updateItemRascunho(itemId, body, user);
+    return this.service.updateItemRascunho(itemId, body);
   }
 
   @Delete('rascunhos/itens/:itemId')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover item de um rascunho' })
   removeItemRascunho(
-    @Param('itemId', ParseIntPipe) itemId: number,
-    @CurrentUser() user: JwtPayload,
+    @Param('itemId', ParseIntPipe) itemId: number
   ) {
-    return this.service.removeItemRascunho(itemId, user);
+    return this.service.removeItemRascunho(itemId);
   }
 
   // ─── Parcelas do Rascunho ────────────────────────────────────────────────────
@@ -571,40 +520,36 @@ export class FinanceiroController {
   @Get('rascunhos/:id/parcelas')
   @ApiOperation({ summary: 'Listar parcelas de um rascunho' })
   findParcelasRascunho(
-    @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseIntPipe) id: number
   ) {
-    return this.service.findParcelasRascunho(id, user);
+    return this.service.findParcelasRascunho(id);
   }
 
   @Post('rascunhos/:id/parcelas/gerar')
   @ApiOperation({ summary: 'Gerar parcelas de um rascunho' })
   gerarParcelasRascunho(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: Record<string, unknown>,
   ) {
-    return this.service.gerarParcelasRascunho(id, body, user);
+    return this.service.gerarParcelasRascunho(id, body);
   }
 
   @Put('parcelas-rascunho/:id')
   @ApiOperation({ summary: 'Editar vencimento/valor de uma parcela de rascunho' })
   updateParcelaRascunho(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: Record<string, unknown>,
   ) {
-    return this.service.updateParcelaRascunho(id, body, user);
+    return this.service.updateParcelaRascunho(id, body);
   }
 
   @Delete('parcelas-rascunho/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover parcela de rascunho' })
   removeParcelaRascunho(
-    @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseIntPipe) id: number
   ) {
-    return this.service.removeParcelaRascunho(id, user);
+    return this.service.removeParcelaRascunho(id);
   }
 
   // ─── Contratos ───────────────────────────────────────────────────────────────
@@ -612,45 +557,41 @@ export class FinanceiroController {
   @Get('contratos')
   @ApiOperation({ summary: 'Listar contratos do tenant' })
   findAllContratos(
-    @CurrentUser() user: JwtPayload,
     @Query() query: Record<string, string>,
   ) {
-    return this.service.findAllContratos(user, query);
+    return this.service.findAllContratos(query);
   }
 
   @Post('contratos')
   @ApiOperation({ summary: 'Criar contrato' })
-  createContrato(@CurrentUser() user: JwtPayload, @Body() body: any) {
-    return this.service.createContrato(body, user);
+  createContrato(@Body() body: any) {
+    return this.service.createContrato(body);
   }
 
   @Get('contratos/:id')
   @ApiOperation({ summary: 'Detalhe de contrato' })
   findOneContrato(
-    @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseIntPipe) id: number
   ) {
-    return this.service.findOneContrato(id, user);
+    return this.service.findOneContrato(id);
   }
 
   @Put('contratos/:id')
   @ApiOperation({ summary: 'Atualizar contrato' })
   updateContrato(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: any,
   ) {
-    return this.service.updateContrato(id, body, user);
+    return this.service.updateContrato(id, body);
   }
 
   @Delete('contratos/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover contrato (soft delete)' })
   removeContrato(
-    @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseIntPipe) id: number
   ) {
-    return this.service.removeContrato(id, user);
+    return this.service.removeContrato(id);
   }
 
   // ─── Títulos de Cobrança ────────────────────────────────────────────────────
@@ -658,184 +599,172 @@ export class FinanceiroController {
   @Get('titulos')
   @ApiOperation({ summary: 'Listar títulos de cobrança do tenant' })
   findAllTitulos(
-    @CurrentUser() user: JwtPayload,
     @Query() query: Record<string, string>,
   ) {
-    return this.service.findAllTitulos(user, query);
+    return this.service.findAllTitulos(query);
   }
 
   @Post('titulos/gerar')
   @ApiOperation({ summary: 'Gerar faturas (títulos de cobrança) a partir dos contratos ativos que casam com os filtros' })
-  gerarFaturas(@CurrentUser() user: JwtPayload, @Body() body: Record<string, unknown>) {
-    return this.service.gerarFaturas(body, user);
+  gerarFaturas(@Body() body: Record<string, unknown>) {
+    return this.service.gerarFaturas(body);
   }
 
   @Get('config/propostas')
   @ApiOperation({ summary: 'Obter configuração de numeração de propostas do tenant' })
-  getConfigProposta(@CurrentUser() user: JwtPayload) {
-    return this.service.getConfigProposta(user);
+  getConfigProposta() {
+    return this.service.getConfigProposta();
   }
 
   @Put('config/propostas')
   @ApiOperation({ summary: 'Salvar configuração de numeração de propostas do tenant' })
-  saveConfigProposta(@CurrentUser() user: JwtPayload, @Body() body: Record<string, unknown>) {
-    return this.service.saveConfigProposta(body, user);
+  saveConfigProposta(@Body() body: Record<string, unknown>) {
+    return this.service.saveConfigProposta(body);
   }
 
   @Get('propostas')
   @ApiOperation({ summary: 'Listar propostas do tenant' })
   findAllPropostas(
-    @CurrentUser() user: JwtPayload,
     @Query() query: Record<string, string>,
   ) {
-    return this.service.findAllPropostas(user, query);
+    return this.service.findAllPropostas(query);
   }
 
   @Post('propostas')
   @ApiOperation({ summary: 'Criar proposta' })
-  createProposta(@CurrentUser() user: JwtPayload, @Body() body: Record<string, unknown>) {
-    return this.service.createProposta(body, user);
+  createProposta(@Body() body: Record<string, unknown>) {
+    return this.service.createProposta(body);
   }
 
   @Get('propostas/:id')
   @ApiOperation({ summary: 'Detalhe de proposta, com itens' })
   findOnePropostaComItens(
-    @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseIntPipe) id: number
   ) {
-    return this.service.findOnePropostaComItens(id, user);
+    return this.service.findOnePropostaComItens(id);
   }
 
   @Put('propostas/:id')
   @ApiOperation({ summary: 'Atualizar proposta' })
   updateProposta(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: Record<string, unknown>,
   ) {
-    return this.service.updateProposta(id, body, user);
+    return this.service.updateProposta(id, body);
   }
 
   @Put('propostas/:id/status')
   @ApiOperation({ summary: 'Alterar situação da proposta (aprovada/rejeitada/etc)' })
   updatePropostaStatus(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: Record<string, unknown>,
   ) {
-    return this.service.updatePropostaStatus(id, body, user);
+    return this.service.updatePropostaStatus(id, body);
   }
 
   @Delete('propostas/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover proposta (soft delete)' })
   removeProposta(
-    @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseIntPipe) id: number
   ) {
-    return this.service.removeProposta(id, user);
+    return this.service.removeProposta(id);
   }
 
   // ─── Configuração de Boletos ───────────────────────────────────────────────────
 
   @Get('config/boletos')
   @ApiOperation({ summary: 'Listar configurações de boletos do tenant' })
-  findAllConfigBoletos(@CurrentUser() user: JwtPayload) {
-    return this.service.findAllConfigBoletos(user);
+  findAllConfigBoletos() {
+    return this.service.findAllConfigBoletos();
   }
 
   @Post('config/boletos')
   @ApiOperation({ summary: 'Criar configuração de boleto' })
-  createConfigBoleto(@CurrentUser() user: JwtPayload, @Body() body: any) {
-    return this.service.createConfigBoleto(body, user);
+  createConfigBoleto(@Body() body: any) {
+    return this.service.createConfigBoleto(body);
   }
 
   @Put('config/boletos/:id')
   @ApiOperation({ summary: 'Atualizar configuração de boleto' })
   updateConfigBoleto(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: any,
   ) {
-    return this.service.updateConfigBoleto(id, body, user);
+    return this.service.updateConfigBoleto(id, body);
   }
 
   @Delete('config/boletos/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover configuração de boleto (soft delete)' })
   removeConfigBoleto(
-    @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseIntPipe) id: number
   ) {
-    return this.service.removeConfigBoleto(id, user);
+    return this.service.removeConfigBoleto(id);
   }
 
   // ─── Boletos ────────────────────────────────────────────────────────────────
 
   @Get('boletos')
   @ApiOperation({ summary: 'Listar boletos do tenant' })
-  findAllBoletos(@CurrentUser() user: JwtPayload) {
-    return this.service.findAllBoletos(user);
+  findAllBoletos() {
+    return this.service.findAllBoletos();
   }
 
   @Post('boletos')
   @ApiOperation({ summary: 'Criar boleto' })
-  createBoleto(@CurrentUser() user: JwtPayload, @Body() body: any) {
-    return this.service.createBoleto(body, user);
+  createBoleto(@Body() body: any) {
+    return this.service.createBoleto(body);
   }
 
   @Put('boletos/:id')
   @ApiOperation({ summary: 'Atualizar boleto' })
   updateBoleto(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: any,
   ) {
-    return this.service.updateBoleto(id, body, user);
+    return this.service.updateBoleto(id, body);
   }
 
   @Delete('boletos/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover boleto (soft delete)' })
   removeBoleto(
-    @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseIntPipe) id: number
   ) {
-    return this.service.removeBoleto(id, user);
+    return this.service.removeBoleto(id);
   }
 
   // ─── Configuração de Comissões ──────────────────────────────────────────────────
 
   @Get('config/comissoes')
   @ApiOperation({ summary: 'Listar configurações de comissões do tenant' })
-  findAllConfigComissoes(@CurrentUser() user: JwtPayload) {
-    return this.service.findAllConfigComissoes(user);
+  findAllConfigComissoes() {
+    return this.service.findAllConfigComissoes();
   }
 
   @Post('config/comissoes')
   @ApiOperation({ summary: 'Criar configuração de comissão' })
-  createConfigComissao(@CurrentUser() user: JwtPayload, @Body() body: any) {
-    return this.service.createConfigComissao(body, user);
+  createConfigComissao(@Body() body: any) {
+    return this.service.createConfigComissao(body);
   }
 
   @Put('config/comissoes/:id')
   @ApiOperation({ summary: 'Atualizar configuração de comissão' })
   updateConfigComissao(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: any,
   ) {
-    return this.service.updateConfigComissao(id, body, user);
+    return this.service.updateConfigComissao(id, body);
   }
 
   @Delete('config/comissoes/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover configuração de comissão (soft delete)' })
   removeConfigComissao(
-    @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseIntPipe) id: number
   ) {
-    return this.service.removeConfigComissao(id, user);
+    return this.service.removeConfigComissao(id);
   }
 
   // ─── Conciliação Bancária ───────────────────────────────────────────────────
@@ -845,77 +774,71 @@ export class FinanceiroController {
   @ApiOperation({ summary: 'Importar extrato bancário a partir de um arquivo OFX' })
   @UseInterceptors(FileInterceptor('arquivo', memoryUploadOptions({ allowed: ['ofx', 'txt'], maxBytes: 10 * 1024 * 1024 })))
   importarExtratoOfx(
-    @CurrentUser() user: JwtPayload,
     @Body('contaId') contaId: string,
     @UploadedFile() file: Express.Multer.File,
   ) {
     if (!file) throw new BadRequestException('Selecione o arquivo OFX');
     const conteudo = decodeOfxBuffer(file.buffer);
-    return this.service.importarExtratoOfx(contaId ? Number(contaId) : null, conteudo, user);
+    return this.service.importarExtratoOfx(contaId ? Number(contaId) : null, conteudo);
   }
 
   @Get('conciliacao/extrato')
   @ApiOperation({ summary: 'Listar extrato bancário importado (opcionalmente filtrado por conta)' })
   findExtratoBancario(
-    @CurrentUser() user: JwtPayload,
     @Query('contaId') contaId: string,
     @Query('conciliado') conciliado: string,
   ) {
-    return this.service.findExtratoBancario(contaId ? Number(contaId) : null, conciliado, user);
+    return this.service.findExtratoBancario(contaId ? Number(contaId) : null, conciliado);
   }
 
   @Get('conciliacao/lancamentos')
   @ApiOperation({ summary: 'Listar lançamentos do sistema (receitas/despesas) de uma conta' })
   findLancamentosConciliacao(
-    @CurrentUser() user: JwtPayload,
     @Query('contaId', ParseIntPipe) contaId: number,
   ) {
-    return this.service.findLancamentosConciliacao(contaId, user);
+    return this.service.findLancamentosConciliacao(contaId);
   }
 
   @Post('conciliacao/conciliar')
   @ApiOperation({ summary: 'Conciliar extrato importado com os lançamentos do sistema de uma conta' })
   conciliarExtrato(
-    @CurrentUser() user: JwtPayload,
     @Body('contaId') contaId: string,
   ) {
     if (!contaId) throw new BadRequestException('Selecione a conta bancária');
-    return this.service.conciliarExtrato(Number(contaId), user);
+    return this.service.conciliarExtrato(Number(contaId));
   }
 
   @Post('conciliacao/extrato/:id/registrar')
   @ApiOperation({ summary: 'Registrar no sistema um lançamento do extrato que não foi encontrado' })
   registrarLancamentoDeExtrato(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body('contaId') contaId: string,
   ) {
     if (!contaId) throw new BadRequestException('Selecione a conta bancária');
-    return this.service.registrarLancamentoDeExtrato(id, Number(contaId), user);
+    return this.service.registrarLancamentoDeExtrato(id, Number(contaId));
   }
 
   @Delete('conciliacao/extrato')
   @ApiOperation({ summary: 'Apagar todos os lançamentos do extrato bancário importado' })
-  limparExtratoBancario(@CurrentUser() user: JwtPayload) {
-    return this.service.limparExtratoBancario(user);
+  limparExtratoBancario() {
+    return this.service.limparExtratoBancario();
   }
 
   @Get('contas/movimentacao')
   @ApiOperation({ summary: 'Movimentação (receitas/despesas) de uma conta financeira, para a Consulta de Contas' })
   findMovimentacaoConta(
-    @CurrentUser() user: JwtPayload,
     @Query('contaId', ParseIntPipe) contaId: number,
     @Query('periodoDe') periodoDe: string,
     @Query('periodoAte') periodoAte: string,
     @Query('tipo') tipo: string,
   ) {
-    return this.service.findMovimentacaoConta(contaId, periodoDe, periodoAte, tipo, user);
+    return this.service.findMovimentacaoConta(contaId, periodoDe, periodoAte, tipo);
   }
 
   @Post('contas/movimentacao')
   @ApiOperation({ summary: 'Registrar manualmente uma nova movimentação (crédito ou débito) em uma conta' })
-  createMovimentacaoConta(@Body() body: Record<string, unknown>, @CurrentUser() user: JwtPayload) {
-    return this.service.createMovimentacaoConta(body, user);
+  createMovimentacaoConta(@Body() body: Record<string, unknown>) {
+    return this.service.createMovimentacaoConta(body);
   }
 
   // ─── Relatórios ──────────────────────────────────────────────────────────────
@@ -923,18 +846,16 @@ export class FinanceiroController {
   @Get('fluxo-caixa')
   @ApiOperation({ summary: 'Relatório de fluxo de caixa por mês' })
   getFluxoCaixa(
-    @CurrentUser() user: JwtPayload,
     @Query() query: Record<string, string>,
   ) {
-    return this.service.getFluxoCaixa(user, query);
+    return this.service.getFluxoCaixa(query);
   }
 
   @Get('dre')
   @ApiOperation({ summary: 'Demonstrativo de Resultado do Exercício (DRE)' })
   getDre(
-    @CurrentUser() user: JwtPayload,
     @Query() query: Record<string, string>,
   ) {
-    return this.service.getDre(user, query);
+    return this.service.getDre(query);
   }
 }

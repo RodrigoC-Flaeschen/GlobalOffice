@@ -1,6 +1,5 @@
 /*
  * AgendaGeralEntity — representa registros da agenda geral do escritório.
- * tenant_id null indica registro do usuário master (Qualidata).
  */
 import {
   Column,
@@ -14,9 +13,6 @@ import {
 export class AgendaGeralEntity {
   @PrimaryGeneratedColumn()
   id: number;
-
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: false })
-  tenantId: string;
 
   @Column({ type: 'date', nullable: true })
   data: string | null;

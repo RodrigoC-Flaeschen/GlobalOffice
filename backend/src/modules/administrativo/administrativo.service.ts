@@ -1,7 +1,6 @@
 /*
  * AdministrativoService — CRUD para todos os 11 recursos do módulo Administrativo.
- * Todas as operações são filtradas pelo tenant do usuário logado (tenantIdOf).
- * A Qualidata (master) também é um tenant: não existe mais "tenant_id IS NULL = master".
+ * Cada cliente tem o próprio banco: as consultas não precisam filtrar por cliente.
  * Exceção: eventos com tenant_id NULL são o catálogo global de feriados nacionais,
  * visível para todos e editável apenas pela Qualidata.
  *
@@ -21,7 +20,7 @@ import { PessoaEntity } from '../pessoas/entities/pessoa.entity';
 import { PessoaDocumentoEntity } from '../pessoas/entities/pessoa-documento.entity';
 import { UserEntity } from '../users/entities/user.entity';
 import { WhatsappConfigService } from '../whatsapp-config/whatsapp-config.service';
-import { MasterTenantService, TenantContext, TenantDatabaseService, stripProtectedFields, tenantIdOf } from 'src/common/tenant';
+import { TenantContext, TenantDatabaseService, stripProtectedFields, tenantIdOf } from 'src/common/tenant';
 
 import { AgendasAtendimentoEntity } from './entities/agendas-atendimento.entity';
 import { AgendaGeralEntity } from './entities/agenda-geral.entity';
@@ -97,64 +96,54 @@ export class AdministrativoService {
 
     private readonly whatsappService: WhatsappConfigService,
 
-    private readonly masterTenant: MasterTenantService,
     private readonly tenantDatabases: TenantDatabaseService,
   ) {}
 
-  // Sempre um uuid válido (403 se o usuário não tiver tenant). Nunca null: o TypeORM
-  // ignora `where: { tenantId: null }` e retornaria registros de todos os clientes.
-  private tenantWhere(user: JwtPayload): { tenantId: string } {
-    return { tenantId: tenantIdOf(user) };
-  }
-
-  private tenantId(user: JwtPayload): string {
-    return tenantIdOf(user);
-  }
-
-  /** SMTP do tenant; se não houver, usa o SMTP da Qualidata como fallback. */
+  /** SMTP do cliente; se não houver, usa o SMTP da Qualidata (banco central). */
   private async findSmtp(user: JwtPayload): Promise<SmtpConfigEntity | null> {
-    const own = await this.smtpRepo.findOne({ where: this.tenantWhere(user) });
-    if (own?.host) return own;
-    const masterId = await this.masterTenant.getId();
-    if (!masterId) return own;
-    // O SMTP da Qualidata fica no banco central.
-    return (await TenantContext.runCentral(() => this.smtpRepo.findOne({ where: { tenantId: masterId } }))) ?? own;
+    const umRegistro = { where: {}, order: { id: 'ASC' as const } };
+    const own = await this.smtpRepo.findOne(umRegistro);
+    if (own?.host || user.isMasterTenant) return own;
+    return (await TenantContext.runCentral(() => this.smtpRepo.findOne(umRegistro))) ?? own;
   }
 
-  /** Eventos: Qualidata administra o catálogo global (tenant_id NULL) de feriados. */
+  /**
+   * Eventos: catálogo com itens globais (tenant_id NULL, feriados administrados pela
+   * Qualidata) e itens do próprio cliente (tenant_id preenchido).
+   */
   private eventoWhere(user: JwtPayload): { tenantId: string | ReturnType<typeof IsNull> } {
-    return user.isMasterTenant ? { tenantId: IsNull() } : this.tenantWhere(user);
+    return user.isMasterTenant ? { tenantId: IsNull() } : { tenantId: tenantIdOf(user) };
   }
 
   // ─── Agendas de Atendimento ────────────────────────────────────────────────
 
-  async findAllAgendasAtendimento(user: JwtPayload): Promise<AgendasAtendimentoEntity[]> {
+  async findAllAgendasAtendimento(): Promise<AgendasAtendimentoEntity[]> {
     return this.agendasAtendimentoRepo.find({
-      where: this.tenantWhere(user),
+      where: {},
       order: { createdAt: 'DESC' },
     });
   }
 
-  async findOneAgendaAtendimento(id: number, user: JwtPayload): Promise<AgendasAtendimentoEntity> {
-    const record = await this.agendasAtendimentoRepo.findOne({ where: { id, ...this.tenantWhere(user) } });
+  async findOneAgendaAtendimento(id: number): Promise<AgendasAtendimentoEntity> {
+    const record = await this.agendasAtendimentoRepo.findOne({ where: { id } });
     if (!record) throw new NotFoundException('Agenda de atendimento não encontrada');
     return record;
   }
 
-  async createAgendaAtendimento(body: any, user: JwtPayload): Promise<AgendasAtendimentoEntity> {
-    const record = this.agendasAtendimentoRepo.create({ ...stripProtectedFields(body), tenantId: this.tenantId(user) } as AgendasAtendimentoEntity);
+  async createAgendaAtendimento(body: any): Promise<AgendasAtendimentoEntity> {
+    const record = this.agendasAtendimentoRepo.create({ ...stripProtectedFields(body) } as AgendasAtendimentoEntity);
     return this.agendasAtendimentoRepo.save(record);
   }
 
-  async updateAgendaAtendimento(id: number, body: any, user: JwtPayload): Promise<AgendasAtendimentoEntity> {
-    const record = await this.findOneAgendaAtendimento(id, user);
+  async updateAgendaAtendimento(id: number, body: any): Promise<AgendasAtendimentoEntity> {
+    const record = await this.findOneAgendaAtendimento(id);
     Object.assign(record, stripProtectedFields(body));
     return this.agendasAtendimentoRepo.save(record);
   }
 
-  async removeAgendaAtendimento(id: number, user: JwtPayload): Promise<void> {
-    const record = await this.findOneAgendaAtendimento(id, user);
-    await this.agendasAtendimentoRepo.delete({ id: record.id, ...this.tenantWhere(user) });
+  async removeAgendaAtendimento(id: number): Promise<void> {
+    const record = await this.findOneAgendaAtendimento(id);
+    await this.agendasAtendimentoRepo.delete({ id: record.id });
   }
 
   async sendEmailAgendaAtendimento(
@@ -162,13 +151,13 @@ export class AdministrativoService {
     user: JwtPayload,
     body: { destinatario?: string },
   ): Promise<{ success: boolean; message: string }> {
-    const agenda = await this.findOneAgendaAtendimento(id, user);
+    const agenda = await this.findOneAgendaAtendimento(id);
 
     // Busca o email do destinatário: prioriza o campo fornecido, depois busca na tabela de pessoas
     let destinatario = body.destinatario?.trim() || null;
     if (!destinatario && agenda.clienteNome) {
       const pessoa = await this.pessoaRepo.findOne({
-        where: { nome: ILike(`%${agenda.clienteNome}%`), ...this.tenantWhere(user) },
+        where: { nome: ILike(`%${agenda.clienteNome}%`) },
         select: ['email'],
       });
       destinatario = (pessoa as any)?.email || null;
@@ -189,7 +178,7 @@ export class AdministrativoService {
 
     // Busca o email do usuário logado para usar como remetente visível
     const loggedUser = await this.userRepo.findOne({
-      where: { id: user.sub, ...this.tenantWhere(user) },
+      where: { id: user.sub },
       select: ['nome', 'email'],
     });
     const userEmail = loggedUser?.email || smtp.remetente;
@@ -290,13 +279,13 @@ export class AdministrativoService {
     id: number,
     user: JwtPayload,
   ): Promise<{ success: boolean; message: string }> {
-    const agenda = await this.findOneAgendaAtendimento(id, user);
+    const agenda = await this.findOneAgendaAtendimento(id);
 
     // Busca celular do cliente na tabela de pessoas
     let destinatario: string | null = null;
     if (agenda.clienteNome) {
       const pessoa = await this.pessoaRepo.findOne({
-        where: { nome: ILike(`%${agenda.clienteNome}%`), ...this.tenantWhere(user) },
+        where: { nome: ILike(`%${agenda.clienteNome}%`) },
         select: ['celular', 'telefone'],
       });
       const raw: string = (pessoa as any)?.celular || (pessoa as any)?.telefone || '';
@@ -336,33 +325,33 @@ export class AdministrativoService {
 
   // ─── Agenda Geral ──────────────────────────────────────────────────────────
 
-  async findAllAgendaGeral(user: JwtPayload): Promise<AgendaGeralEntity[]> {
+  async findAllAgendaGeral(): Promise<AgendaGeralEntity[]> {
     return this.agendaGeralRepo.find({
-      where: this.tenantWhere(user),
+      where: {},
       order: { createdAt: 'DESC' },
     });
   }
 
-  async findOneAgendaGeral(id: number, user: JwtPayload): Promise<AgendaGeralEntity> {
-    const record = await this.agendaGeralRepo.findOne({ where: { id, ...this.tenantWhere(user) } });
+  async findOneAgendaGeral(id: number): Promise<AgendaGeralEntity> {
+    const record = await this.agendaGeralRepo.findOne({ where: { id } });
     if (!record) throw new NotFoundException('Agenda geral não encontrada');
     return record;
   }
 
-  async createAgendaGeral(body: any, user: JwtPayload): Promise<AgendaGeralEntity> {
-    const record = this.agendaGeralRepo.create({ ...stripProtectedFields(body), tenantId: this.tenantId(user) } as AgendaGeralEntity);
+  async createAgendaGeral(body: any): Promise<AgendaGeralEntity> {
+    const record = this.agendaGeralRepo.create({ ...stripProtectedFields(body) } as AgendaGeralEntity);
     return this.agendaGeralRepo.save(record);
   }
 
-  async updateAgendaGeral(id: number, body: any, user: JwtPayload): Promise<AgendaGeralEntity> {
-    const record = await this.findOneAgendaGeral(id, user);
+  async updateAgendaGeral(id: number, body: any): Promise<AgendaGeralEntity> {
+    const record = await this.findOneAgendaGeral(id);
     Object.assign(record, stripProtectedFields(body));
     return this.agendaGeralRepo.save(record);
   }
 
-  async removeAgendaGeral(id: number, user: JwtPayload): Promise<void> {
-    const record = await this.findOneAgendaGeral(id, user);
-    await this.agendaGeralRepo.delete({ id: record.id, ...this.tenantWhere(user) });
+  async removeAgendaGeral(id: number): Promise<void> {
+    const record = await this.findOneAgendaGeral(id);
+    await this.agendaGeralRepo.delete({ id: record.id });
   }
 
   // ─── Eventos ───────────────────────────────────────────────────────────────
@@ -389,7 +378,7 @@ export class AdministrativoService {
 
   async createEvento(body: any, user: JwtPayload): Promise<EventosEntity> {
     // Qualidata cria feriados no catálogo global; clientes criam eventos próprios.
-    const tenantId = user.isMasterTenant ? null : this.tenantId(user);
+    const tenantId = user.isMasterTenant ? null : tenantIdOf(user);
     const record = this.eventosRepo.create({ ...stripProtectedFields(body), tenantId } as EventosEntity);
     const saved = await this.eventosRepo.save(record);
     await this.repassarFeriadosGlobais(user);
@@ -473,8 +462,8 @@ export class AdministrativoService {
 
   // ─── Atendimentos ──────────────────────────────────────────────────────────
 
-  async findAllAtendimentos(user: JwtPayload, pessoaId?: number, modulo?: string): Promise<AtendimentosEntity[]> {
-    const where: any = this.tenantWhere(user);
+  async findAllAtendimentos(pessoaId?: number, modulo?: string): Promise<AtendimentosEntity[]> {
+    const where: any = {};
     if (pessoaId) where.pessoaId = pessoaId;
     if (modulo) where.modulo = modulo;
     return this.atendimentosRepo.find({
@@ -483,8 +472,8 @@ export class AdministrativoService {
     });
   }
 
-  async findOneAtendimento(id: number, user: JwtPayload): Promise<AtendimentosEntity> {
-    const record = await this.atendimentosRepo.findOne({ where: { id, ...this.tenantWhere(user) } });
+  async findOneAtendimento(id: number): Promise<AtendimentosEntity> {
+    const record = await this.atendimentosRepo.findOne({ where: { id } });
     if (!record) throw new NotFoundException('Atendimento não encontrado');
     return record;
   }
@@ -492,7 +481,6 @@ export class AdministrativoService {
   async createAtendimento(body: any, user: JwtPayload): Promise<AtendimentosEntity> {
     const record = this.atendimentosRepo.create({
       ...stripProtectedFields(body),
-      tenantId: this.tenantId(user),
       userId: user.sub,
     } as AtendimentosEntity);
     return this.atendimentosRepo.save(record);
@@ -506,7 +494,7 @@ export class AdministrativoService {
   }
 
   async updateAtendimento(id: number, body: any, user: JwtPayload): Promise<AtendimentosEntity> {
-    const record = await this.findOneAtendimento(id, user);
+    const record = await this.findOneAtendimento(id);
     if (!this.canEditAtendimento(record, user)) {
       throw new ForbiddenException('Você não tem permissão para editar este atendimento.');
     }
@@ -515,86 +503,86 @@ export class AdministrativoService {
   }
 
   async removeAtendimento(id: number, user: JwtPayload): Promise<void> {
-    const record = await this.findOneAtendimento(id, user);
+    const record = await this.findOneAtendimento(id);
     if (!this.canEditAtendimento(record, user)) {
       throw new ForbiddenException('Você não tem permissão para excluir este atendimento.');
     }
-    await this.atendimentosRepo.delete({ id: record.id, ...this.tenantWhere(user) });
+    await this.atendimentosRepo.delete({ id: record.id });
   }
 
   // ─── Banco de Horas ────────────────────────────────────────────────────────
 
-  async findAllBancoHoras(user: JwtPayload): Promise<BancoHorasEntity[]> {
+  async findAllBancoHoras(): Promise<BancoHorasEntity[]> {
     return this.bancoHorasRepo.find({
-      where: this.tenantWhere(user),
+      where: {},
       order: { createdAt: 'DESC' },
     });
   }
 
-  async findOneBancoHoras(id: number, user: JwtPayload): Promise<BancoHorasEntity> {
-    const record = await this.bancoHorasRepo.findOne({ where: { id, ...this.tenantWhere(user) } });
+  async findOneBancoHoras(id: number): Promise<BancoHorasEntity> {
+    const record = await this.bancoHorasRepo.findOne({ where: { id } });
     if (!record) throw new NotFoundException('Lançamento de banco de horas não encontrado');
     return record;
   }
 
-  async createBancoHoras(body: any, user: JwtPayload): Promise<BancoHorasEntity> {
-    const record = this.bancoHorasRepo.create({ ...stripProtectedFields(body), tenantId: this.tenantId(user) } as BancoHorasEntity);
+  async createBancoHoras(body: any): Promise<BancoHorasEntity> {
+    const record = this.bancoHorasRepo.create({ ...stripProtectedFields(body) } as BancoHorasEntity);
     return this.bancoHorasRepo.save(record);
   }
 
-  async updateBancoHoras(id: number, body: any, user: JwtPayload): Promise<BancoHorasEntity> {
-    const record = await this.findOneBancoHoras(id, user);
+  async updateBancoHoras(id: number, body: any): Promise<BancoHorasEntity> {
+    const record = await this.findOneBancoHoras(id);
     Object.assign(record, stripProtectedFields(body));
     return this.bancoHorasRepo.save(record);
   }
 
-  async removeBancoHoras(id: number, user: JwtPayload): Promise<void> {
-    const record = await this.findOneBancoHoras(id, user);
-    await this.bancoHorasRepo.delete({ id: record.id, ...this.tenantWhere(user) });
+  async removeBancoHoras(id: number): Promise<void> {
+    const record = await this.findOneBancoHoras(id);
+    await this.bancoHorasRepo.delete({ id: record.id });
   }
 
   // ─── Cronômetros ───────────────────────────────────────────────────────────
 
-  async findAllCronometros(user: JwtPayload): Promise<CronometrosEntity[]> {
+  async findAllCronometros(): Promise<CronometrosEntity[]> {
     return this.cronometrosRepo.find({
-      where: this.tenantWhere(user),
+      where: {},
       order: { createdAt: 'DESC' },
     });
   }
 
-  async findOneCronometro(id: number, user: JwtPayload): Promise<CronometrosEntity> {
-    const record = await this.cronometrosRepo.findOne({ where: { id, ...this.tenantWhere(user) } });
+  async findOneCronometro(id: number): Promise<CronometrosEntity> {
+    const record = await this.cronometrosRepo.findOne({ where: { id } });
     if (!record) throw new NotFoundException('Cronômetro não encontrado');
     return record;
   }
 
-  async createCronometro(body: any, user: JwtPayload): Promise<CronometrosEntity> {
-    const record = this.cronometrosRepo.create({ ...stripProtectedFields(body), tenantId: this.tenantId(user) } as CronometrosEntity);
+  async createCronometro(body: any): Promise<CronometrosEntity> {
+    const record = this.cronometrosRepo.create({ ...stripProtectedFields(body) } as CronometrosEntity);
     return this.cronometrosRepo.save(record);
   }
 
-  async updateCronometro(id: number, body: any, user: JwtPayload): Promise<CronometrosEntity> {
-    const record = await this.findOneCronometro(id, user);
+  async updateCronometro(id: number, body: any): Promise<CronometrosEntity> {
+    const record = await this.findOneCronometro(id);
     Object.assign(record, stripProtectedFields(body));
     return this.cronometrosRepo.save(record);
   }
 
-  async removeCronometro(id: number, user: JwtPayload): Promise<void> {
-    const record = await this.findOneCronometro(id, user);
-    await this.cronometrosRepo.delete({ id: record.id, ...this.tenantWhere(user) });
+  async removeCronometro(id: number): Promise<void> {
+    const record = await this.findOneCronometro(id);
+    await this.cronometrosRepo.delete({ id: record.id });
   }
 
   // ─── Tarefas ───────────────────────────────────────────────────────────────
 
-  async findAllTarefas(user: JwtPayload): Promise<TarefasEntity[]> {
+  async findAllTarefas(): Promise<TarefasEntity[]> {
     return this.tarefasRepo.find({
-      where: this.tenantWhere(user),
+      where: {},
       order: { createdAt: 'DESC' },
     });
   }
 
-  async findOneTarefa(id: number, user: JwtPayload): Promise<TarefasEntity> {
-    const record = await this.tarefasRepo.findOne({ where: { id, ...this.tenantWhere(user) } });
+  async findOneTarefa(id: number): Promise<TarefasEntity> {
+    const record = await this.tarefasRepo.findOne({ where: { id } });
     if (!record) throw new NotFoundException('Tarefa não encontrada');
     return record;
   }
@@ -610,7 +598,7 @@ export class AdministrativoService {
 
   async createTarefa(body: any, user: JwtPayload): Promise<TarefasEntity & { _emailWarning?: string }> {
     const clean = { ...this.sanitizeTarefaDates(body), statusKanban: 'novas' };
-    const record = this.tarefasRepo.create({ ...stripProtectedFields(clean), tenantId: this.tenantId(user) } as TarefasEntity);
+    const record = this.tarefasRepo.create({ ...stripProtectedFields(clean) } as TarefasEntity);
     const saved = await this.tarefasRepo.save(record);
     if (saved.executor) {
       const warning = await this.sendEmailNotificacaoTarefa(saved, user);
@@ -621,7 +609,7 @@ export class AdministrativoService {
 
   private async sendEmailNotificacaoTarefa(tarefa: TarefasEntity, user: JwtPayload): Promise<string | null> {
     const executor = await this.userRepo.findOne({
-      where: { nome: ILike(`%${tarefa.executor}%`), ...this.tenantWhere(user) },
+      where: { nome: ILike(`%${tarefa.executor}%`) },
       select: ['nome', 'email'],
     });
     if (!executor?.email) {
@@ -699,41 +687,40 @@ export class AdministrativoService {
     return null;
   }
 
-  async updateTarefa(id: number, body: any, user: JwtPayload): Promise<TarefasEntity> {
-    const record = await this.findOneTarefa(id, user);
+  async updateTarefa(id: number, body: any): Promise<TarefasEntity> {
+    const record = await this.findOneTarefa(id);
     Object.assign(record, this.sanitizeTarefaDates(body));
     return this.tarefasRepo.save(record);
   }
 
-  async removeTarefa(id: number, user: JwtPayload): Promise<void> {
-    const record = await this.findOneTarefa(id, user);
-    await this.tarefasRepo.delete({ id: record.id, ...this.tenantWhere(user) });
+  async removeTarefa(id: number): Promise<void> {
+    const record = await this.findOneTarefa(id);
+    await this.tarefasRepo.delete({ id: record.id });
   }
 
   // ─── Ocorrências de Tarefas ────────────────────────────────────────────────
 
-  async findOcorrenciasByTarefa(tarefaId: number, user: JwtPayload): Promise<TarefasOcorrenciasEntity[]> {
+  async findOcorrenciasByTarefa(tarefaId: number): Promise<TarefasOcorrenciasEntity[]> {
     return this.tarefasOcorrenciasRepo.find({
-      where: { tarefaId, ...this.tenantWhere(user) },
+      where: { tarefaId },
       order: { createdAt: 'ASC' },
     });
   }
 
-  async createOcorrenciaTarefa(tarefaId: number, body: any, user: JwtPayload): Promise<TarefasOcorrenciasEntity> {
-    await this.findOneTarefa(tarefaId, user); // a tarefa precisa ser do mesmo cliente
+  async createOcorrenciaTarefa(tarefaId: number, body: any): Promise<TarefasOcorrenciasEntity> {
+    await this.findOneTarefa(tarefaId); // a tarefa precisa ser do mesmo cliente
     const data = body.dataOcorrencia === '' ? null : body.dataOcorrencia;
     const record = this.tarefasOcorrenciasRepo.create({
       tarefaId,
       dataOcorrencia: data,
       executor: body.executor || null,
       detalhamento: body.detalhamento || null,
-      tenantId: this.tenantId(user),
     } as TarefasOcorrenciasEntity);
     return this.tarefasOcorrenciasRepo.save(record);
   }
 
-  async updateOcorrenciaTarefa(id: number, body: any, user: JwtPayload): Promise<TarefasOcorrenciasEntity> {
-    const record = await this.tarefasOcorrenciasRepo.findOne({ where: { id, ...this.tenantWhere(user) } });
+  async updateOcorrenciaTarefa(id: number, body: any): Promise<TarefasOcorrenciasEntity> {
+    const record = await this.tarefasOcorrenciasRepo.findOne({ where: { id } });
     if (!record) throw new NotFoundException('Ocorrência não encontrada');
     record.dataOcorrencia = body.dataOcorrencia || null;
     record.executor = body.executor || null;
@@ -741,21 +728,21 @@ export class AdministrativoService {
     return this.tarefasOcorrenciasRepo.save(record);
   }
 
-  async removeOcorrenciaTarefa(id: number, user: JwtPayload): Promise<void> {
-    await this.tarefasOcorrenciasRepo.delete({ id, ...this.tenantWhere(user) });
+  async removeOcorrenciaTarefa(id: number): Promise<void> {
+    await this.tarefasOcorrenciasRepo.delete({ id });
   }
 
   // ─── Documentos de Tarefas ─────────────────────────────────────────────────
 
-  async findDocumentosByTarefa(tarefaId: number, user: JwtPayload): Promise<TarefasDocumentosEntity[]> {
+  async findDocumentosByTarefa(tarefaId: number): Promise<TarefasDocumentosEntity[]> {
     return this.tarefasDocumentosRepo.find({
-      where: { tarefaId, ...this.tenantWhere(user) } as any,
+      where: { tarefaId } as any,
       order: { createdAt: 'ASC' },
     });
   }
 
-  async createDocumentoTarefa(tarefaId: number, body: any, file: Express.Multer.File | undefined, user: JwtPayload): Promise<TarefasDocumentosEntity> {
-    await this.findOneTarefa(tarefaId, user); // a tarefa precisa ser do mesmo cliente
+  async createDocumentoTarefa(tarefaId: number, body: any, file: Express.Multer.File | undefined): Promise<TarefasDocumentosEntity> {
+    await this.findOneTarefa(tarefaId); // a tarefa precisa ser do mesmo cliente
     const record = this.tarefasDocumentosRepo.create({
       tarefaId,
       dataRegistro: body.dataRegistro || null,
@@ -763,19 +750,18 @@ export class AdministrativoService {
       descricaoDocumento: body.descricaoDocumento || null,
       arquivoNome: file?.originalname ?? body.arquivoNome ?? null,
       arquivoPath: file ? `/uploads/tarefas/${file.filename}` : null,
-      tenantId: this.tenantId(user),
     } as TarefasDocumentosEntity);
     return this.tarefasDocumentosRepo.save(record);
   }
 
-  async findOneDocumentoTarefa(id: number, user: JwtPayload): Promise<TarefasDocumentosEntity> {
-    const record = await this.tarefasDocumentosRepo.findOne({ where: { id, ...this.tenantWhere(user) } as any });
+  async findOneDocumentoTarefa(id: number): Promise<TarefasDocumentosEntity> {
+    const record = await this.tarefasDocumentosRepo.findOne({ where: { id } as any });
     if (!record) throw new NotFoundException('Documento não encontrado');
     return record;
   }
 
-  async updateDocumentoTarefa(id: number, body: any, file: Express.Multer.File | undefined, user: JwtPayload): Promise<TarefasDocumentosEntity> {
-    const record = await this.tarefasDocumentosRepo.findOne({ where: { id, ...this.tenantWhere(user) } as any });
+  async updateDocumentoTarefa(id: number, body: any, file: Express.Multer.File | undefined): Promise<TarefasDocumentosEntity> {
+    const record = await this.tarefasDocumentosRepo.findOne({ where: { id } as any });
     if (!record) throw new NotFoundException('Documento não encontrado');
     record.dataRegistro = body.dataRegistro || null;
     record.tipoDocumento = body.tipoDocumento || null;
@@ -787,176 +773,174 @@ export class AdministrativoService {
     return this.tarefasDocumentosRepo.save(record);
   }
 
-  async removeDocumentoTarefa(id: number, user: JwtPayload): Promise<void> {
-    await this.tarefasDocumentosRepo.delete({ id, ...this.tenantWhere(user) } as any);
+  async removeDocumentoTarefa(id: number): Promise<void> {
+    await this.tarefasDocumentosRepo.delete({ id } as any);
   }
 
   // ─── Fluxos de Tarefas ─────────────────────────────────────────────────────
 
-  async findAllFluxosTarefas(user: JwtPayload): Promise<FluxosTarefasEntity[]> {
+  async findAllFluxosTarefas(): Promise<FluxosTarefasEntity[]> {
     return this.fluxosTarefasRepo.find({
-      where: this.tenantWhere(user),
+      where: {},
       order: { createdAt: 'DESC' },
     });
   }
 
-  async findOneFluxoTarefa(id: number, user: JwtPayload): Promise<FluxosTarefasEntity> {
-    const record = await this.fluxosTarefasRepo.findOne({ where: { id, ...this.tenantWhere(user) } });
+  async findOneFluxoTarefa(id: number): Promise<FluxosTarefasEntity> {
+    const record = await this.fluxosTarefasRepo.findOne({ where: { id } });
     if (!record) throw new NotFoundException('Fluxo de tarefa não encontrado');
     return record;
   }
 
-  async createFluxoTarefa(body: any, user: JwtPayload): Promise<FluxosTarefasEntity> {
-    const record = this.fluxosTarefasRepo.create({ ...stripProtectedFields(body), tenantId: this.tenantId(user) } as FluxosTarefasEntity);
+  async createFluxoTarefa(body: any): Promise<FluxosTarefasEntity> {
+    const record = this.fluxosTarefasRepo.create({ ...stripProtectedFields(body) } as FluxosTarefasEntity);
     return this.fluxosTarefasRepo.save(record);
   }
 
-  async updateFluxoTarefa(id: number, body: any, user: JwtPayload): Promise<FluxosTarefasEntity> {
-    const record = await this.findOneFluxoTarefa(id, user);
+  async updateFluxoTarefa(id: number, body: any): Promise<FluxosTarefasEntity> {
+    const record = await this.findOneFluxoTarefa(id);
     Object.assign(record, stripProtectedFields(body));
     return this.fluxosTarefasRepo.save(record);
   }
 
-  async removeFluxoTarefa(id: number, user: JwtPayload): Promise<void> {
-    const record = await this.findOneFluxoTarefa(id, user);
-    await this.fluxosTarefasRepo.delete({ id: record.id, ...this.tenantWhere(user) });
+  async removeFluxoTarefa(id: number): Promise<void> {
+    const record = await this.findOneFluxoTarefa(id);
+    await this.fluxosTarefasRepo.delete({ id: record.id });
   }
 
   // ─── Documentos Digitalizados ──────────────────────────────────────────────
 
-  async findAllDocDigitalizados(user: JwtPayload): Promise<DocumentosDigitalizadosEntity[]> {
+  async findAllDocDigitalizados(): Promise<DocumentosDigitalizadosEntity[]> {
     return this.docDigitalizadosRepo.find({
-      where: this.tenantWhere(user),
+      where: {},
       order: { createdAt: 'DESC' },
     });
   }
 
-  async findOneDocDigitalizado(id: number, user: JwtPayload): Promise<DocumentosDigitalizadosEntity> {
-    const record = await this.docDigitalizadosRepo.findOne({ where: { id, ...this.tenantWhere(user) } });
+  async findOneDocDigitalizado(id: number): Promise<DocumentosDigitalizadosEntity> {
+    const record = await this.docDigitalizadosRepo.findOne({ where: { id } });
     if (!record) throw new NotFoundException('Documento digitalizado não encontrado');
     return record;
   }
 
-  async createDocDigitalizado(body: any, user: JwtPayload): Promise<DocumentosDigitalizadosEntity> {
-    const record = this.docDigitalizadosRepo.create({ ...stripProtectedFields(body), tenantId: this.tenantId(user) } as DocumentosDigitalizadosEntity);
+  async createDocDigitalizado(body: any): Promise<DocumentosDigitalizadosEntity> {
+    const record = this.docDigitalizadosRepo.create({ ...stripProtectedFields(body) } as DocumentosDigitalizadosEntity);
     return this.docDigitalizadosRepo.save(record);
   }
 
-  async updateDocDigitalizado(id: number, body: any, user: JwtPayload): Promise<DocumentosDigitalizadosEntity> {
-    const record = await this.findOneDocDigitalizado(id, user);
+  async updateDocDigitalizado(id: number, body: any): Promise<DocumentosDigitalizadosEntity> {
+    const record = await this.findOneDocDigitalizado(id);
     Object.assign(record, stripProtectedFields(body));
     return this.docDigitalizadosRepo.save(record);
   }
 
-  async removeDocDigitalizado(id: number, user: JwtPayload): Promise<void> {
-    const record = await this.findOneDocDigitalizado(id, user);
-    await this.docDigitalizadosRepo.delete({ id: record.id, ...this.tenantWhere(user) });
+  async removeDocDigitalizado(id: number): Promise<void> {
+    const record = await this.findOneDocDigitalizado(id);
+    await this.docDigitalizadosRepo.delete({ id: record.id });
   }
 
   // ─── Documentos Templates ──────────────────────────────────────────────────
 
-  async findAllDocTemplates(user: JwtPayload): Promise<DocumentosTemplatesEntity[]> {
+  async findAllDocTemplates(): Promise<DocumentosTemplatesEntity[]> {
     return this.docTemplatesRepo.find({
-      where: this.tenantWhere(user),
+      where: {},
       order: { createdAt: 'DESC' },
     });
   }
 
-  async findOneDocTemplate(id: number, user: JwtPayload): Promise<DocumentosTemplatesEntity> {
-    const record = await this.docTemplatesRepo.findOne({ where: { id, ...this.tenantWhere(user) } });
+  async findOneDocTemplate(id: number): Promise<DocumentosTemplatesEntity> {
+    const record = await this.docTemplatesRepo.findOne({ where: { id } });
     if (!record) throw new NotFoundException('Template de documento não encontrado');
     return record;
   }
 
-  async createDocTemplate(body: any, user: JwtPayload): Promise<DocumentosTemplatesEntity> {
-    const record = this.docTemplatesRepo.create({ ...stripProtectedFields(body), tenantId: this.tenantId(user) } as DocumentosTemplatesEntity);
+  async createDocTemplate(body: any): Promise<DocumentosTemplatesEntity> {
+    const record = this.docTemplatesRepo.create({ ...stripProtectedFields(body) } as DocumentosTemplatesEntity);
     return this.docTemplatesRepo.save(record);
   }
 
-  async updateDocTemplate(id: number, body: any, user: JwtPayload): Promise<DocumentosTemplatesEntity> {
-    const record = await this.findOneDocTemplate(id, user);
+  async updateDocTemplate(id: number, body: any): Promise<DocumentosTemplatesEntity> {
+    const record = await this.findOneDocTemplate(id);
     Object.assign(record, stripProtectedFields(body));
     return this.docTemplatesRepo.save(record);
   }
 
-  async removeDocTemplate(id: number, user: JwtPayload): Promise<void> {
-    const record = await this.findOneDocTemplate(id, user);
-    await this.docTemplatesRepo.delete({ id: record.id, ...this.tenantWhere(user) });
+  async removeDocTemplate(id: number): Promise<void> {
+    const record = await this.findOneDocTemplate(id);
+    await this.docTemplatesRepo.delete({ id: record.id });
   }
 
   // ─── Documentos Registrados ────────────────────────────────────────────────
 
-  async findAllDocRegistrados(user: JwtPayload): Promise<DocumentosRegistradosEntity[]> {
+  async findAllDocRegistrados(): Promise<DocumentosRegistradosEntity[]> {
     return this.docRegistradosRepo.find({
-      where: this.tenantWhere(user),
+      where: {},
       order: { createdAt: 'DESC' },
     });
   }
 
-  async findOneDocRegistrado(id: number, user: JwtPayload): Promise<DocumentosRegistradosEntity> {
-    const record = await this.docRegistradosRepo.findOne({ where: { id, ...this.tenantWhere(user) } });
+  async findOneDocRegistrado(id: number): Promise<DocumentosRegistradosEntity> {
+    const record = await this.docRegistradosRepo.findOne({ where: { id } });
     if (!record) throw new NotFoundException('Documento registrado não encontrado');
     return record;
   }
 
-  async createDocRegistrado(body: any, user: JwtPayload): Promise<DocumentosRegistradosEntity> {
-    const record = this.docRegistradosRepo.create({ ...stripProtectedFields(body), tenantId: this.tenantId(user) } as DocumentosRegistradosEntity);
+  async createDocRegistrado(body: any): Promise<DocumentosRegistradosEntity> {
+    const record = this.docRegistradosRepo.create({ ...stripProtectedFields(body) } as DocumentosRegistradosEntity);
     return this.docRegistradosRepo.save(record);
   }
 
-  async updateDocRegistrado(id: number, body: any, user: JwtPayload): Promise<DocumentosRegistradosEntity> {
-    const record = await this.findOneDocRegistrado(id, user);
+  async updateDocRegistrado(id: number, body: any): Promise<DocumentosRegistradosEntity> {
+    const record = await this.findOneDocRegistrado(id);
     Object.assign(record, stripProtectedFields(body));
     return this.docRegistradosRepo.save(record);
   }
 
-  async removeDocRegistrado(id: number, user: JwtPayload): Promise<void> {
-    const record = await this.findOneDocRegistrado(id, user);
-    await this.docRegistradosRepo.delete({ id: record.id, ...this.tenantWhere(user) });
+  async removeDocRegistrado(id: number): Promise<void> {
+    const record = await this.findOneDocRegistrado(id);
+    await this.docRegistradosRepo.delete({ id: record.id });
   }
 
   // ─── Configurações de Folha ───────────────────────────────────────────────
 
-  async findAllConfFolhas(user: JwtPayload): Promise<ConfiguracoesFolhaEntity[]> {
+  async findAllConfFolhas(): Promise<ConfiguracoesFolhaEntity[]> {
     return this.confFolhaRepo.find({
-      where: this.tenantWhere(user),
+      where: {},
       order: { nome: 'ASC' },
     });
   }
 
-  async findOneConfFolha(id: number, user: JwtPayload): Promise<ConfiguracoesFolhaEntity> {
-    const record = await this.confFolhaRepo.findOne({ where: { id, ...this.tenantWhere(user) } });
+  async findOneConfFolha(id: number): Promise<ConfiguracoesFolhaEntity> {
+    const record = await this.confFolhaRepo.findOne({ where: { id } });
     if (!record) throw new NotFoundException('Configuração de folha não encontrada');
     return record;
   }
 
-  async createConfFolha(body: any, user: JwtPayload): Promise<ConfiguracoesFolhaEntity> {
-    const record = this.confFolhaRepo.create({ ...stripProtectedFields(body), tenantId: this.tenantId(user) } as ConfiguracoesFolhaEntity);
+  async createConfFolha(body: any): Promise<ConfiguracoesFolhaEntity> {
+    const record = this.confFolhaRepo.create({ ...stripProtectedFields(body) } as ConfiguracoesFolhaEntity);
     return this.confFolhaRepo.save(record);
   }
 
-  async updateConfFolha(id: number, body: any, user: JwtPayload): Promise<ConfiguracoesFolhaEntity> {
-    const record = await this.findOneConfFolha(id, user);
+  async updateConfFolha(id: number, body: any): Promise<ConfiguracoesFolhaEntity> {
+    const record = await this.findOneConfFolha(id);
     Object.assign(record, stripProtectedFields(body));
     return this.confFolhaRepo.save(record);
   }
 
-  async removeConfFolha(id: number, user: JwtPayload): Promise<void> {
-    const record = await this.findOneConfFolha(id, user);
-    await this.confFolhaRepo.delete({ id: record.id, ...this.tenantWhere(user) });
+  async removeConfFolha(id: number): Promise<void> {
+    const record = await this.findOneConfFolha(id);
+    await this.confFolhaRepo.delete({ id: record.id });
   }
 
   // ─── Documentos Unificados ────────────────────────────────────────────────
-  async findAllDocumentosUnificados(user: JwtPayload) {
-    const tenantWhere = this.tenantWhere(user);
-
+  async findAllDocumentosUnificados() {
     const [digitalizados, tarefasDocs, registrados, tarefas, pessoaDocs, pessoas] = await Promise.all([
-      this.docDigitalizadosRepo.find({ where: tenantWhere, order: { createdAt: 'DESC' } }),
-      this.tarefasDocumentosRepo.find({ where: tenantWhere as any, order: { createdAt: 'DESC' } }),
-      this.docRegistradosRepo.find({ where: tenantWhere, order: { createdAt: 'DESC' } }),
-      this.tarefasRepo.find({ where: tenantWhere, select: ['id', 'clienteNome'] }),
-      this.pessoaDocRepo.find({ where: tenantWhere as any, order: { createdAt: 'DESC' } }),
-      this.pessoaRepo.find({ where: tenantWhere as any, select: ['id', 'nome', 'razaoSocial'] }),
+      this.docDigitalizadosRepo.find({ order: { createdAt: 'DESC' } }),
+      this.tarefasDocumentosRepo.find({ order: { createdAt: 'DESC' } }),
+      this.docRegistradosRepo.find({ order: { createdAt: 'DESC' } }),
+      this.tarefasRepo.find({ select: ['id', 'clienteNome'] }),
+      this.pessoaDocRepo.find({ order: { createdAt: 'DESC' } }),
+      this.pessoaRepo.find({ select: ['id', 'nome', 'razaoSocial'] }),
     ]);
 
     const tarefaMap = new Map(tarefas.map(t => [t.id, t.clienteNome]));

@@ -30,8 +30,8 @@ export class WhatsappConfigController {
 
   @Get()
   @ApiOperation({ summary: 'Obter configuração do WhatsApp' })
-  findOne(@CurrentUser() user: JwtPayload) {
-    return this.service.findOne(user);
+  findOne() {
+    return this.service.findOne();
   }
 
   @Put()

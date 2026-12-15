@@ -2,7 +2,6 @@
  * EstruturaOrgEntity — representa um setor/departamento na estrutura organizacional.
  * escritorio_id referencia a tabela escritorios.
  * coordenador_id referencia a tabela users (UUID).
- * tenant_id null indica registro do usuário master.
  */
 import { Column, Entity, CreateDateColumn, UpdateDateColumn, DeleteDateColumn, PrimaryGeneratedColumn } from 'typeorm';
 
@@ -10,9 +9,6 @@ import { Column, Entity, CreateDateColumn, UpdateDateColumn, DeleteDateColumn, P
 export class EstruturaOrgEntity {
   @PrimaryGeneratedColumn()
   id: number;
-
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: false })
-  tenantId: string;
 
   @Column({ name: 'empresa_id', type: 'int', nullable: true })
   empresaId: number | null;

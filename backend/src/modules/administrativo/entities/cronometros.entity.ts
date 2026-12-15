@@ -1,6 +1,5 @@
 /*
  * CronometrosEntity — representa cronômetros de tempo em tarefas.
- * tenant_id null indica registro do usuário master (Qualidata).
  */
 import {
   Column,
@@ -14,9 +13,6 @@ import {
 export class CronometrosEntity {
   @PrimaryGeneratedColumn()
   id: number;
-
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: false })
-  tenantId: string;
 
   @Column({ type: 'timestamptz', nullable: true })
   inicio: Date | null;

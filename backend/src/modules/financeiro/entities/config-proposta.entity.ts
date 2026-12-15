@@ -1,7 +1,7 @@
 /*
- * ConfigPropostaEntity — configuração de numeração de propostas do tenant.
- * Tabela: fin_config_propostas (um registro por tenant)
- * Suporta soft delete via deleted_at e isolamento multi-tenant via tenant_id.
+ * ConfigPropostaEntity — configuração de numeração de propostas do cliente.
+ * Tabela: fin_config_propostas (um registro por cliente)
+ * Suporta soft delete via deleted_at.
  */
 import {
   Column,
@@ -16,9 +16,6 @@ import {
 export class ConfigPropostaEntity {
   @PrimaryGeneratedColumn()
   id: number;
-
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: true })
-  tenantId: string | null;
 
   @Column({ name: 'numero_atual', type: 'varchar', length: 30, default: '1' })
   numeroAtual: string;

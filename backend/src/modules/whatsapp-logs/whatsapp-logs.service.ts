@@ -3,7 +3,6 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { WhatsappLogEntity } from './entities/whatsapp-log.entity';
 import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
-import { tenantIdOf } from 'src/common/tenant';
 
 @Injectable()
 export class WhatsappLogsService {
@@ -11,10 +10,6 @@ export class WhatsappLogsService {
     @InjectRepository(WhatsappLogEntity)
     private readonly repo: Repository<WhatsappLogEntity>,
   ) {}
-
-  private tenantFilter(user: JwtPayload): { tenantId: string } {
-    return { tenantId: tenantIdOf(user) };
-  }
 
   async registrar(opts: {
     user: JwtPayload;
@@ -26,9 +21,7 @@ export class WhatsappLogsService {
     envioAt?: Date | null;
   }): Promise<void> {
     const { user, destinatario, mensagem, arquivo, ocorrencia, solicitacaoAt, envioAt } = opts;
-    const tenantId = tenantIdOf(user);
     const log = this.repo.create({
-      tenantId,
       emitente: user.nome ?? '',
       destinatario,
       mensagem: mensagem ?? null,
@@ -41,21 +34,16 @@ export class WhatsappLogsService {
   }
 
   async findAll(
-    user: JwtPayload,
     page = 1,
     limit = 10,
     search = '',
   ): Promise<{ data: WhatsappLogEntity[]; total: number; page: number; limit: number }> {
-    const tenantId = tenantIdOf(user);
-
     // Para busca, usa query builder para evitar problemas com OR + paginação no TypeORM
     const qb = this.repo.createQueryBuilder('w');
 
-    qb.where('w.tenant_id = :tid', { tid: tenantId });
-
     if (search.trim()) {
       const s = `%${search.trim()}%`;
-      qb.andWhere(
+      qb.where(
         '(w.emitente ILIKE :s OR w.destinatario ILIKE :s OR w.mensagem ILIKE :s OR w.ocorrencia ILIKE :s)',
         { s },
       );

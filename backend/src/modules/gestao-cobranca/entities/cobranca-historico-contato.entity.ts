@@ -12,9 +12,6 @@ export class CobrancaHistoricoContatoEntity {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: true })
-  tenantId: string | null;
-
   @Column({ name: 'cobranca_id', type: 'int' })
   cobrancaId: number;
 

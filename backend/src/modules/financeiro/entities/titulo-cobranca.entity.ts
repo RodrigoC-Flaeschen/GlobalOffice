@@ -1,7 +1,7 @@
 /*
  * TituloCobrancaEntity — títulos de cobrança (faturas) gerados a partir de contratos financeiros.
  * Tabela: fin_titulos_cobranca
- * Suporta soft delete via deleted_at e isolamento multi-tenant via tenant_id.
+ * Suporta soft delete via deleted_at.
  */
 import {
   Column,
@@ -16,9 +16,6 @@ import {
 export class TituloCobrancaEntity {
   @PrimaryGeneratedColumn()
   id: number;
-
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: true })
-  tenantId: string | null;
 
   @Column({ name: 'contrato_id', type: 'int', nullable: true })
   contratoId: number | null;

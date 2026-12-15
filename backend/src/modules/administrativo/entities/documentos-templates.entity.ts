@@ -1,6 +1,5 @@
 /*
  * DocumentosTemplatesEntity — representa templates de documentos para geração.
- * tenant_id null indica registro do usuário master (Qualidata).
  */
 import {
   Column,
@@ -14,9 +13,6 @@ import {
 export class DocumentosTemplatesEntity {
   @PrimaryGeneratedColumn()
   id: number;
-
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: false })
-  tenantId: string;
 
   @Column({ type: 'varchar', length: 300, nullable: true })
   titulo: string | null;

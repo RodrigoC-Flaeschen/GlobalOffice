@@ -14,9 +14,6 @@ export class PropostaItemEntity {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: true })
-  tenantId: string | null;
-
   @Column({ name: 'proposta_id', type: 'int' })
   propostaId: number;
 

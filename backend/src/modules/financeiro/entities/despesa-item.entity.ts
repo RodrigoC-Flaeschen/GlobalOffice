@@ -10,9 +10,6 @@ export class DespesaItemEntity {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: true })
-  tenantId: string | null;
-
   @Column({ name: 'despesa_id', type: 'int' })
   despesaId: number;
 

@@ -1,8 +1,6 @@
 import { Body, Controller, Delete, Get, Param, ParseIntPipe, Post, Put, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { GestaoCobrancaService } from './gestao-cobranca.service';
-import { CurrentUser } from '../auth/decorators/current-user.decorator';
-import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
 import { RequireModule } from '../auth/decorators/require-module.decorator';
 
 @ApiTags('Gestão de Cobrança')
@@ -14,52 +12,50 @@ export class GestaoCobrancaController {
 
   @Get()
   @ApiOperation({ summary: 'Listar unidades de cobrança do tenant' })
-  findAll(@CurrentUser() user: JwtPayload, @Query('clienteId') clienteId?: string) {
-    return this.service.findAllUnidades(user, clienteId ? Number(clienteId) : undefined);
+  findAll(@Query('clienteId') clienteId?: string) {
+    return this.service.findAllUnidades(clienteId ? Number(clienteId) : undefined);
   }
 
   @Get(':id')
   @ApiOperation({ summary: 'Detalhe de uma unidade de cobrança' })
-  findOne(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
-    return this.service.findOneUnidade(id, user);
+  findOne(@Param('id', ParseIntPipe) id: number) {
+    return this.service.findOneUnidade(id);
   }
 
   @Post()
   @ApiOperation({ summary: 'Criar unidade de cobrança' })
-  create(@CurrentUser() user: JwtPayload, @Body() body: Record<string, unknown>) {
-    return this.service.createUnidade(body, user);
+  create(@Body() body: Record<string, unknown>) {
+    return this.service.createUnidade(body);
   }
 
   @Put(':id')
   @ApiOperation({ summary: 'Atualizar unidade de cobrança' })
   update(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: Record<string, unknown>,
   ) {
-    return this.service.updateUnidade(id, body, user);
+    return this.service.updateUnidade(id, body);
   }
 
   @Delete(':id')
   @ApiOperation({ summary: 'Remover unidade de cobrança (soft delete)' })
-  remove(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
-    return this.service.removeUnidade(id, user);
+  remove(@Param('id', ParseIntPipe) id: number) {
+    return this.service.removeUnidade(id);
   }
 
   @Get(':id/contatos')
   @ApiOperation({ summary: 'Listar contatos de uma unidade de cobrança' })
-  findContatos(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
-    return this.service.findContatos(id, user);
+  findContatos(@Param('id', ParseIntPipe) id: number) {
+    return this.service.findContatos(id);
   }
 
   @Post(':id/contatos')
   @ApiOperation({ summary: 'Criar contato para uma unidade de cobrança' })
   createContato(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: Record<string, unknown>,
   ) {
-    return this.service.createContato(id, body, user);
+    return this.service.createContato(id, body);
   }
 
   @Put(':id/contatos/:contatoId')
@@ -67,19 +63,17 @@ export class GestaoCobrancaController {
   updateContato(
     @Param('id', ParseIntPipe) id: number,
     @Param('contatoId', ParseIntPipe) contatoId: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: Record<string, unknown>,
   ) {
-    return this.service.updateContato(id, contatoId, body, user);
+    return this.service.updateContato(id, contatoId, body);
   }
 
   @Delete(':id/contatos/:contatoId')
   @ApiOperation({ summary: 'Remover contato de uma unidade de cobrança' })
   removeContato(
     @Param('id', ParseIntPipe) id: number,
-    @Param('contatoId', ParseIntPipe) contatoId: number,
-    @CurrentUser() user: JwtPayload,
+    @Param('contatoId', ParseIntPipe) contatoId: number
   ) {
-    return this.service.removeContato(id, contatoId, user);
+    return this.service.removeContato(id, contatoId);
   }
 }

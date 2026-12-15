@@ -1,7 +1,7 @@
 /*
- * DespesaEntity — registro de despesas financeiras do tenant.
+ * DespesaEntity — registro de despesas financeiras do cliente.
  * Tabela: fin_despesas
- * Suporta soft delete via deleted_at e isolamento multi-tenant via tenant_id.
+ * Suporta soft delete via deleted_at.
  */
 import {
   Column,
@@ -16,9 +16,6 @@ import {
 export class DespesaEntity {
   @PrimaryGeneratedColumn()
   id: number;
-
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: false })
-  tenantId: string;
 
   @Column({ name: 'data_compra', type: 'date' })
   dataCompra: string;

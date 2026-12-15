@@ -4,9 +4,6 @@ import { secretColumn } from 'src/common/security/secret-box';
 
 @Entity('smtp_configs')
 export class SmtpConfigEntity extends SuperEntity {
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: false })
-  tenantId: string;
-
   @Column({ length: 255, default: '' })
   remetente: string;
 

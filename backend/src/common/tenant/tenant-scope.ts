@@ -1,8 +1,10 @@
 /*
  * Helpers de isolamento multi-tenant usados por todos os services.
  *
- * Regra: toda consulta ou gravação em tabela com tenant_id usa `tenantIdOf(user)`.
- * Não existe mais "tenant_id IS NULL = Qualidata": a Qualidata também é um tenant.
+ * Cada cliente tem o próprio banco: as tabelas de negócio não filtram por cliente.
+ * `tenantIdOf(user)` continua valendo para o que ainda guarda o cliente na linha: o
+ * cadastro central (tenants, módulos contratados), os catálogos com itens globais
+ * (eventos, tabelas) e o login (usuários e perfis).
  */
 import { ForbiddenException } from '@nestjs/common';
 import { JwtPayload } from 'src/modules/auth/interfaces/jwt-payload.interface';

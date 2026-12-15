@@ -42,37 +42,36 @@ export class AdministrativoController {
 
   @Get('agendas-atendimento')
   @ApiOperation({ summary: 'Listar agendas de atendimento do tenant' })
-  findAllAgendasAtendimento(@CurrentUser() user: JwtPayload) {
-    return this.service.findAllAgendasAtendimento(user);
+  findAllAgendasAtendimento() {
+    return this.service.findAllAgendasAtendimento();
   }
 
   @Get('agendas-atendimento/:id')
   @ApiOperation({ summary: 'Detalhe de agenda de atendimento' })
-  findOneAgendaAtendimento(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
-    return this.service.findOneAgendaAtendimento(id, user);
+  findOneAgendaAtendimento(@Param('id', ParseIntPipe) id: number) {
+    return this.service.findOneAgendaAtendimento(id);
   }
 
   @Post('agendas-atendimento')
   @ApiOperation({ summary: 'Criar agenda de atendimento' })
-  createAgendaAtendimento(@CurrentUser() user: JwtPayload, @Body() body: any) {
-    return this.service.createAgendaAtendimento(body, user);
+  createAgendaAtendimento(@Body() body: any) {
+    return this.service.createAgendaAtendimento(body);
   }
 
   @Put('agendas-atendimento/:id')
   @ApiOperation({ summary: 'Atualizar agenda de atendimento' })
   updateAgendaAtendimento(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: any,
   ) {
-    return this.service.updateAgendaAtendimento(id, body, user);
+    return this.service.updateAgendaAtendimento(id, body);
   }
 
   @Delete('agendas-atendimento/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover agenda de atendimento' })
-  removeAgendaAtendimento(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
-    return this.service.removeAgendaAtendimento(id, user);
+  removeAgendaAtendimento(@Param('id', ParseIntPipe) id: number) {
+    return this.service.removeAgendaAtendimento(id);
   }
 
   @Post('agendas-atendimento/:id/whatsapp')
@@ -98,37 +97,36 @@ export class AdministrativoController {
 
   @Get('agenda-geral')
   @ApiOperation({ summary: 'Listar agenda geral do tenant' })
-  findAllAgendaGeral(@CurrentUser() user: JwtPayload) {
-    return this.service.findAllAgendaGeral(user);
+  findAllAgendaGeral() {
+    return this.service.findAllAgendaGeral();
   }
 
   @Get('agenda-geral/:id')
   @ApiOperation({ summary: 'Detalhe de item da agenda geral' })
-  findOneAgendaGeral(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
-    return this.service.findOneAgendaGeral(id, user);
+  findOneAgendaGeral(@Param('id', ParseIntPipe) id: number) {
+    return this.service.findOneAgendaGeral(id);
   }
 
   @Post('agenda-geral')
   @ApiOperation({ summary: 'Criar item na agenda geral' })
-  createAgendaGeral(@CurrentUser() user: JwtPayload, @Body() body: any) {
-    return this.service.createAgendaGeral(body, user);
+  createAgendaGeral(@Body() body: any) {
+    return this.service.createAgendaGeral(body);
   }
 
   @Put('agenda-geral/:id')
   @ApiOperation({ summary: 'Atualizar item da agenda geral' })
   updateAgendaGeral(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: any,
   ) {
-    return this.service.updateAgendaGeral(id, body, user);
+    return this.service.updateAgendaGeral(id, body);
   }
 
   @Delete('agenda-geral/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover item da agenda geral' })
-  removeAgendaGeral(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
-    return this.service.removeAgendaGeral(id, user);
+  removeAgendaGeral(@Param('id', ParseIntPipe) id: number) {
+    return this.service.removeAgendaGeral(id);
   }
 
   // ─── Eventos ───────────────────────────────────────────────────────────────
@@ -172,14 +170,14 @@ export class AdministrativoController {
 
   @Get('atendimentos')
   @ApiOperation({ summary: 'Listar atendimentos do tenant' })
-  findAllAtendimentos(@CurrentUser() user: JwtPayload, @Query('pessoaId') pessoaId?: string, @Query('modulo') modulo?: string) {
-    return this.service.findAllAtendimentos(user, pessoaId ? Number(pessoaId) : undefined, modulo);
+  findAllAtendimentos(@Query('pessoaId') pessoaId?: string, @Query('modulo') modulo?: string) {
+    return this.service.findAllAtendimentos(pessoaId ? Number(pessoaId) : undefined, modulo);
   }
 
   @Get('atendimentos/:id')
   @ApiOperation({ summary: 'Detalhe de atendimento' })
-  findOneAtendimento(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
-    return this.service.findOneAtendimento(id, user);
+  findOneAtendimento(@Param('id', ParseIntPipe) id: number) {
+    return this.service.findOneAtendimento(id);
   }
 
   @Post('atendimentos')
@@ -209,88 +207,86 @@ export class AdministrativoController {
 
   @Get('banco-horas')
   @ApiOperation({ summary: 'Listar lançamentos de banco de horas do tenant' })
-  findAllBancoHoras(@CurrentUser() user: JwtPayload) {
-    return this.service.findAllBancoHoras(user);
+  findAllBancoHoras() {
+    return this.service.findAllBancoHoras();
   }
 
   @Get('banco-horas/:id')
   @ApiOperation({ summary: 'Detalhe de lançamento de banco de horas' })
-  findOneBancoHoras(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
-    return this.service.findOneBancoHoras(id, user);
+  findOneBancoHoras(@Param('id', ParseIntPipe) id: number) {
+    return this.service.findOneBancoHoras(id);
   }
 
   @Post('banco-horas')
   @ApiOperation({ summary: 'Criar lançamento de banco de horas' })
-  createBancoHoras(@CurrentUser() user: JwtPayload, @Body() body: any) {
-    return this.service.createBancoHoras(body, user);
+  createBancoHoras(@Body() body: any) {
+    return this.service.createBancoHoras(body);
   }
 
   @Put('banco-horas/:id')
   @ApiOperation({ summary: 'Atualizar lançamento de banco de horas' })
   updateBancoHoras(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: any,
   ) {
-    return this.service.updateBancoHoras(id, body, user);
+    return this.service.updateBancoHoras(id, body);
   }
 
   @Delete('banco-horas/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover lançamento de banco de horas' })
-  removeBancoHoras(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
-    return this.service.removeBancoHoras(id, user);
+  removeBancoHoras(@Param('id', ParseIntPipe) id: number) {
+    return this.service.removeBancoHoras(id);
   }
 
   // ─── Cronômetros ───────────────────────────────────────────────────────────
 
   @Get('cronometros')
   @ApiOperation({ summary: 'Listar cronômetros do tenant' })
-  findAllCronometros(@CurrentUser() user: JwtPayload) {
-    return this.service.findAllCronometros(user);
+  findAllCronometros() {
+    return this.service.findAllCronometros();
   }
 
   @Get('cronometros/:id')
   @ApiOperation({ summary: 'Detalhe de cronômetro' })
-  findOneCronometro(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
-    return this.service.findOneCronometro(id, user);
+  findOneCronometro(@Param('id', ParseIntPipe) id: number) {
+    return this.service.findOneCronometro(id);
   }
 
   @Post('cronometros')
   @ApiOperation({ summary: 'Criar cronômetro' })
-  createCronometro(@CurrentUser() user: JwtPayload, @Body() body: any) {
-    return this.service.createCronometro(body, user);
+  createCronometro(@Body() body: any) {
+    return this.service.createCronometro(body);
   }
 
   @Put('cronometros/:id')
   @ApiOperation({ summary: 'Atualizar cronômetro' })
   updateCronometro(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: any,
   ) {
-    return this.service.updateCronometro(id, body, user);
+    return this.service.updateCronometro(id, body);
   }
 
   @Delete('cronometros/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover cronômetro' })
-  removeCronometro(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
-    return this.service.removeCronometro(id, user);
+  removeCronometro(@Param('id', ParseIntPipe) id: number) {
+    return this.service.removeCronometro(id);
   }
 
   // ─── Tarefas ───────────────────────────────────────────────────────────────
 
   @Get('tarefas')
   @ApiOperation({ summary: 'Listar tarefas do tenant' })
-  findAllTarefas(@CurrentUser() user: JwtPayload) {
-    return this.service.findAllTarefas(user);
+  findAllTarefas() {
+    return this.service.findAllTarefas();
   }
 
   @Get('tarefas/:id')
   @ApiOperation({ summary: 'Detalhe de tarefa' })
-  findOneTarefa(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
-    return this.service.findOneTarefa(id, user);
+  findOneTarefa(@Param('id', ParseIntPipe) id: number) {
+    return this.service.findOneTarefa(id);
   }
 
   @Post('tarefas')
@@ -303,60 +299,57 @@ export class AdministrativoController {
   @ApiOperation({ summary: 'Atualizar tarefa' })
   updateTarefa(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: any,
   ) {
-    return this.service.updateTarefa(id, body, user);
+    return this.service.updateTarefa(id, body);
   }
 
   @Delete('tarefas/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover tarefa' })
-  removeTarefa(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
-    return this.service.removeTarefa(id, user);
+  removeTarefa(@Param('id', ParseIntPipe) id: number) {
+    return this.service.removeTarefa(id);
   }
 
   // ─── Ocorrências de Tarefas ────────────────────────────────────────────────
 
   @Get('tarefas/:id/ocorrencias')
   @ApiOperation({ summary: 'Listar ocorrências de uma tarefa' })
-  findOcorrencias(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
-    return this.service.findOcorrenciasByTarefa(id, user);
+  findOcorrencias(@Param('id', ParseIntPipe) id: number) {
+    return this.service.findOcorrenciasByTarefa(id);
   }
 
   @Post('tarefas/:id/ocorrencias')
   @ApiOperation({ summary: 'Criar ocorrência para uma tarefa' })
   createOcorrencia(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: any,
   ) {
-    return this.service.createOcorrenciaTarefa(id, body, user);
+    return this.service.createOcorrenciaTarefa(id, body);
   }
 
   @Put('tarefas-ocorrencias/:id')
   @ApiOperation({ summary: 'Atualizar ocorrência' })
   updateOcorrencia(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: any,
   ) {
-    return this.service.updateOcorrenciaTarefa(id, body, user);
+    return this.service.updateOcorrenciaTarefa(id, body);
   }
 
   @Delete('tarefas-ocorrencias/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover ocorrência' })
-  removeOcorrencia(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
-    return this.service.removeOcorrenciaTarefa(id, user);
+  removeOcorrencia(@Param('id', ParseIntPipe) id: number) {
+    return this.service.removeOcorrenciaTarefa(id);
   }
 
   // ─── Documentos de Tarefas ─────────────────────────────────────────────────
 
   @Get('tarefas/:id/documentos')
   @ApiOperation({ summary: 'Listar documentos de uma tarefa' })
-  findDocumentos(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
-    return this.service.findDocumentosByTarefa(id, user);
+  findDocumentos(@Param('id', ParseIntPipe) id: number) {
+    return this.service.findDocumentosByTarefa(id);
   }
 
   @Post('tarefas/:id/documentos')
@@ -367,11 +360,10 @@ export class AdministrativoController {
   )
   createDocumento(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: any,
     @UploadedFile() file: Express.Multer.File,
   ) {
-    return this.service.createDocumentoTarefa(id, body, file, user);
+    return this.service.createDocumentoTarefa(id, body, file);
   }
 
   @Put('tarefas-documentos/:id')
@@ -382,222 +374,215 @@ export class AdministrativoController {
   )
   updateDocumento(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: any,
     @UploadedFile() file: Express.Multer.File,
   ) {
-    return this.service.updateDocumentoTarefa(id, body, file, user);
+    return this.service.updateDocumentoTarefa(id, body, file);
   }
 
   @Get('tarefas-documentos/:id/arquivo')
   @ApiOperation({ summary: 'Baixar o arquivo de um documento de tarefa' })
   async downloadDocumentoTarefa(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Res() res: Response,
   ) {
-    const doc = await this.service.findOneDocumentoTarefa(id, user);
+    const doc = await this.service.findOneDocumentoTarefa(id);
     sendUploadedFile(res, resolveUploadedPath('tarefas', doc.arquivoPath), { nome: doc.arquivoNome, inline: true });
   }
 
   @Delete('tarefas-documentos/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover documento de tarefa' })
-  removeDocumento(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
-    return this.service.removeDocumentoTarefa(id, user);
+  removeDocumento(@Param('id', ParseIntPipe) id: number) {
+    return this.service.removeDocumentoTarefa(id);
   }
 
   // ─── Fluxos de Tarefas ─────────────────────────────────────────────────────
 
   @Get('fluxos-tarefas')
   @ApiOperation({ summary: 'Listar fluxos de tarefas do tenant' })
-  findAllFluxosTarefas(@CurrentUser() user: JwtPayload) {
-    return this.service.findAllFluxosTarefas(user);
+  findAllFluxosTarefas() {
+    return this.service.findAllFluxosTarefas();
   }
 
   @Get('fluxos-tarefas/:id')
   @ApiOperation({ summary: 'Detalhe de fluxo de tarefa' })
-  findOneFluxoTarefa(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
-    return this.service.findOneFluxoTarefa(id, user);
+  findOneFluxoTarefa(@Param('id', ParseIntPipe) id: number) {
+    return this.service.findOneFluxoTarefa(id);
   }
 
   @Post('fluxos-tarefas')
   @ApiOperation({ summary: 'Criar fluxo de tarefa' })
-  createFluxoTarefa(@CurrentUser() user: JwtPayload, @Body() body: any) {
-    return this.service.createFluxoTarefa(body, user);
+  createFluxoTarefa(@Body() body: any) {
+    return this.service.createFluxoTarefa(body);
   }
 
   @Put('fluxos-tarefas/:id')
   @ApiOperation({ summary: 'Atualizar fluxo de tarefa' })
   updateFluxoTarefa(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: any,
   ) {
-    return this.service.updateFluxoTarefa(id, body, user);
+    return this.service.updateFluxoTarefa(id, body);
   }
 
   @Delete('fluxos-tarefas/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover fluxo de tarefa' })
-  removeFluxoTarefa(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
-    return this.service.removeFluxoTarefa(id, user);
+  removeFluxoTarefa(@Param('id', ParseIntPipe) id: number) {
+    return this.service.removeFluxoTarefa(id);
   }
 
   // ─── Documentos Unificados ────────────────────────────────────────────────
 
   @Get('documentos/todos')
   @ApiOperation({ summary: 'Listar todos os documentos unificados do tenant' })
-  findAllDocumentosUnificados(@CurrentUser() user: JwtPayload) {
-    return this.service.findAllDocumentosUnificados(user);
+  findAllDocumentosUnificados() {
+    return this.service.findAllDocumentosUnificados();
   }
 
   // ─── Documentos Digitalizados ──────────────────────────────────────────────
 
   @Get('documentos/digitalizados')
   @ApiOperation({ summary: 'Listar documentos digitalizados do tenant' })
-  findAllDocDigitalizados(@CurrentUser() user: JwtPayload) {
-    return this.service.findAllDocDigitalizados(user);
+  findAllDocDigitalizados() {
+    return this.service.findAllDocDigitalizados();
   }
 
   @Get('documentos/digitalizados/:id')
   @ApiOperation({ summary: 'Detalhe de documento digitalizado' })
-  findOneDocDigitalizado(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
-    return this.service.findOneDocDigitalizado(id, user);
+  findOneDocDigitalizado(@Param('id', ParseIntPipe) id: number) {
+    return this.service.findOneDocDigitalizado(id);
   }
 
   @Post('documentos/digitalizados')
   @ApiOperation({ summary: 'Criar documento digitalizado' })
-  createDocDigitalizado(@CurrentUser() user: JwtPayload, @Body() body: any) {
-    return this.service.createDocDigitalizado(body, user);
+  createDocDigitalizado(@Body() body: any) {
+    return this.service.createDocDigitalizado(body);
   }
 
   @Put('documentos/digitalizados/:id')
   @ApiOperation({ summary: 'Atualizar documento digitalizado' })
   updateDocDigitalizado(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: any,
   ) {
-    return this.service.updateDocDigitalizado(id, body, user);
+    return this.service.updateDocDigitalizado(id, body);
   }
 
   @Delete('documentos/digitalizados/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover documento digitalizado' })
-  removeDocDigitalizado(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
-    return this.service.removeDocDigitalizado(id, user);
+  removeDocDigitalizado(@Param('id', ParseIntPipe) id: number) {
+    return this.service.removeDocDigitalizado(id);
   }
 
   // ─── Documentos Templates ──────────────────────────────────────────────────
 
   @Get('documentos/templates')
   @ApiOperation({ summary: 'Listar templates de documentos do tenant' })
-  findAllDocTemplates(@CurrentUser() user: JwtPayload) {
-    return this.service.findAllDocTemplates(user);
+  findAllDocTemplates() {
+    return this.service.findAllDocTemplates();
   }
 
   @Get('documentos/templates/:id')
   @ApiOperation({ summary: 'Detalhe de template de documento' })
-  findOneDocTemplate(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
-    return this.service.findOneDocTemplate(id, user);
+  findOneDocTemplate(@Param('id', ParseIntPipe) id: number) {
+    return this.service.findOneDocTemplate(id);
   }
 
   @Post('documentos/templates')
   @ApiOperation({ summary: 'Criar template de documento' })
-  createDocTemplate(@CurrentUser() user: JwtPayload, @Body() body: any) {
-    return this.service.createDocTemplate(body, user);
+  createDocTemplate(@Body() body: any) {
+    return this.service.createDocTemplate(body);
   }
 
   @Put('documentos/templates/:id')
   @ApiOperation({ summary: 'Atualizar template de documento' })
   updateDocTemplate(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: any,
   ) {
-    return this.service.updateDocTemplate(id, body, user);
+    return this.service.updateDocTemplate(id, body);
   }
 
   @Delete('documentos/templates/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover template de documento' })
-  removeDocTemplate(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
-    return this.service.removeDocTemplate(id, user);
+  removeDocTemplate(@Param('id', ParseIntPipe) id: number) {
+    return this.service.removeDocTemplate(id);
   }
 
   // ─── Documentos Registrados ────────────────────────────────────────────────
 
   @Get('documentos/registrados')
   @ApiOperation({ summary: 'Listar documentos registrados do tenant' })
-  findAllDocRegistrados(@CurrentUser() user: JwtPayload) {
-    return this.service.findAllDocRegistrados(user);
+  findAllDocRegistrados() {
+    return this.service.findAllDocRegistrados();
   }
 
   @Get('documentos/registrados/:id')
   @ApiOperation({ summary: 'Detalhe de documento registrado' })
-  findOneDocRegistrado(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
-    return this.service.findOneDocRegistrado(id, user);
+  findOneDocRegistrado(@Param('id', ParseIntPipe) id: number) {
+    return this.service.findOneDocRegistrado(id);
   }
 
   @Post('documentos/registrados')
   @ApiOperation({ summary: 'Criar documento registrado' })
-  createDocRegistrado(@CurrentUser() user: JwtPayload, @Body() body: any) {
-    return this.service.createDocRegistrado(body, user);
+  createDocRegistrado(@Body() body: any) {
+    return this.service.createDocRegistrado(body);
   }
 
   @Put('documentos/registrados/:id')
   @ApiOperation({ summary: 'Atualizar documento registrado' })
   updateDocRegistrado(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: any,
   ) {
-    return this.service.updateDocRegistrado(id, body, user);
+    return this.service.updateDocRegistrado(id, body);
   }
 
   @Delete('documentos/registrados/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover documento registrado' })
-  removeDocRegistrado(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
-    return this.service.removeDocRegistrado(id, user);
+  removeDocRegistrado(@Param('id', ParseIntPipe) id: number) {
+    return this.service.removeDocRegistrado(id);
   }
 
   // ─── Configurações de Folha ───────────────────────────────────────────────
 
   @Get('documentos/folhas')
   @ApiOperation({ summary: 'Listar configurações de folha do tenant' })
-  findAllConfFolhas(@CurrentUser() user: JwtPayload) {
-    return this.service.findAllConfFolhas(user);
+  findAllConfFolhas() {
+    return this.service.findAllConfFolhas();
   }
 
   @Get('documentos/folhas/:id')
   @ApiOperation({ summary: 'Detalhe de configuração de folha' })
-  findOneConfFolha(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
-    return this.service.findOneConfFolha(id, user);
+  findOneConfFolha(@Param('id', ParseIntPipe) id: number) {
+    return this.service.findOneConfFolha(id);
   }
 
   @Post('documentos/folhas')
   @ApiOperation({ summary: 'Criar configuração de folha' })
-  createConfFolha(@CurrentUser() user: JwtPayload, @Body() body: any) {
-    return this.service.createConfFolha(body, user);
+  createConfFolha(@Body() body: any) {
+    return this.service.createConfFolha(body);
   }
 
   @Put('documentos/folhas/:id')
   @ApiOperation({ summary: 'Atualizar configuração de folha' })
   updateConfFolha(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: any,
   ) {
-    return this.service.updateConfFolha(id, body, user);
+    return this.service.updateConfFolha(id, body);
   }
 
   @Delete('documentos/folhas/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover configuração de folha' })
-  removeConfFolha(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
-    return this.service.removeConfFolha(id, user);
+  removeConfFolha(@Param('id', ParseIntPipe) id: number) {
+    return this.service.removeConfFolha(id);
   }
 
   // ─── Upload de Arquivo ─────────────────────────────────────────────────────
@@ -621,10 +606,9 @@ export class AdministrativoController {
   @ApiOperation({ summary: 'Baixar o arquivo de um documento digitalizado' })
   async downloadDocDigitalizado(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Res() res: Response,
   ) {
-    const doc = await this.service.findOneDocDigitalizado(id, user);
+    const doc = await this.service.findOneDocDigitalizado(id);
     sendUploadedFile(res, resolveUploadedPath('digitalizados', (doc as any).arquivoPath), {
       nome: (doc as any).arquivoNome,
       inline: true,

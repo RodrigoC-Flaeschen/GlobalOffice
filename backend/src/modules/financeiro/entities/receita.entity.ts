@@ -1,7 +1,7 @@
 /*
- * ReceitaEntity — registro de receitas financeiras do tenant.
+ * ReceitaEntity — registro de receitas financeiras do cliente.
  * Tabela: fin_receitas
- * Suporta soft delete via deleted_at e isolamento multi-tenant via tenant_id.
+ * Suporta soft delete via deleted_at.
  */
 import {
   Column,
@@ -16,9 +16,6 @@ import {
 export class ReceitaEntity {
   @PrimaryGeneratedColumn()
   id: number;
-
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: false })
-  tenantId: string;
 
   @Column({ type: 'date' })
   data: string;

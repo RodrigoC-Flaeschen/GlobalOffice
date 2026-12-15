@@ -6,9 +6,6 @@ export class PessoaEntity extends SuperEntity {
   @Column({ length: 2, default: 'pf' })
   tipo: string;
 
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: false })
-  tenantId: string;
-
   @Column({ length: 200 })
   nome: string;
 

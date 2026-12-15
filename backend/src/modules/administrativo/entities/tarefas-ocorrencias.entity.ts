@@ -5,9 +5,6 @@ export class TarefasOcorrenciasEntity {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: false })
-  tenantId: string;
-
   @Column({ name: 'tarefa_id', type: 'int' })
   tarefaId: number;
 

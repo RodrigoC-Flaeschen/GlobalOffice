@@ -21,20 +21,20 @@ export class PessoasController {
 
   @Get()
   @ApiOperation({ summary: 'Listar pessoas' })
-  findAll(@CurrentUser() user: JwtPayload, @Query() query: Record<string, string>) {
-    return this.service.findAll(user, query);
+  findAll(@Query() query: Record<string, string>) {
+    return this.service.findAll(query);
   }
 
   @Get('count')
   @ApiOperation({ summary: 'Quantidade de pessoas ativas' })
-  count(@CurrentUser() user: JwtPayload) {
-    return this.service.count(user);
+  count() {
+    return this.service.count();
   }
 
   @Get('stats')
   @ApiOperation({ summary: 'Estatísticas de pessoas por tipo' })
-  stats(@CurrentUser() user: JwtPayload) {
-    return this.service.stats(user);
+  stats() {
+    return this.service.stats();
   }
 
   @Get('modulos-stats')
@@ -47,18 +47,17 @@ export class PessoasController {
   @Get('verificar-documento')
   @ApiOperation({ summary: 'Verifica se o CPF/CNPJ já está cadastrado para outra pessoa do cliente' })
   verificarDocumento(
-    @CurrentUser() user: JwtPayload,
     @Query('cpfCnpj') cpfCnpj: string,
     @Query('ignorarId') ignorarId?: string,
   ) {
     const id = ignorarId ? parseInt(ignorarId, 10) : undefined;
-    return this.service.verificarDocumento(user, cpfCnpj ?? '', Number.isFinite(id) ? id : undefined);
+    return this.service.verificarDocumento(cpfCnpj ?? '', Number.isFinite(id) ? id : undefined);
   }
 
   @Get(':id')
   @ApiOperation({ summary: 'Detalhe da pessoa' })
-  findOne(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
-    return this.service.findOne(+id, user);
+  findOne(@Param('id') id: string) {
+    return this.service.findOne(+id);
   }
 
   @Post()
@@ -69,48 +68,48 @@ export class PessoasController {
 
   @Put(':id')
   @ApiOperation({ summary: 'Atualizar pessoa' })
-  update(@Param('id') id: string, @CurrentUser() user: JwtPayload, @Body() body: any) {
-    return this.service.update(+id, user, body);
+  update(@Param('id') id: string, @Body() body: any) {
+    return this.service.update(+id, body);
   }
 
   @Delete(':id')
   @ApiOperation({ summary: 'Desativar pessoa (soft delete)' })
-  remove(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
-    return this.service.remove(+id, user);
+  remove(@Param('id') id: string) {
+    return this.service.remove(+id);
   }
 
   @Patch(':id/reativar')
   @ApiOperation({ summary: 'Reativar pessoa desativada' })
-  reactivate(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
-    return this.service.reactivate(+id, user);
+  reactivate(@Param('id') id: string) {
+    return this.service.reactivate(+id);
   }
 
   // ─── Grupos ───────────────────────────────────────────────────────────────
 
   @Get(':id/grupos')
   @ApiOperation({ summary: 'Listar grupos da pessoa' })
-  listGrupos(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
-    return this.service.listGrupos(+id, user);
+  listGrupos(@Param('id') id: string) {
+    return this.service.listGrupos(+id);
   }
 
   @Post(':id/grupos/:grupoId')
   @ApiOperation({ summary: 'Adicionar pessoa a um grupo' })
-  addGrupo(@Param('id') id: string, @Param('grupoId') grupoId: string, @CurrentUser() user: JwtPayload) {
-    return this.service.addGrupo(+id, +grupoId, user);
+  addGrupo(@Param('id') id: string, @Param('grupoId') grupoId: string) {
+    return this.service.addGrupo(+id, +grupoId);
   }
 
   @Delete(':id/grupos/:grupoId')
   @ApiOperation({ summary: 'Remover pessoa de um grupo' })
-  removeGrupo(@Param('id') id: string, @Param('grupoId') grupoId: string, @CurrentUser() user: JwtPayload) {
-    return this.service.removeGrupo(+id, +grupoId, user);
+  removeGrupo(@Param('id') id: string, @Param('grupoId') grupoId: string) {
+    return this.service.removeGrupo(+id, +grupoId);
   }
 
   // ─── Documentos ───────────────────────────────────────────────────────────
 
   @Get(':id/documentos')
   @ApiOperation({ summary: 'Listar documentos da pessoa' })
-  listDocumentos(@Param('id') id: string, @CurrentUser() user: JwtPayload, @Query('categoria') categoria?: string) {
-    return this.service.listDocumentos(+id, user, categoria);
+  listDocumentos(@Param('id') id: string, @Query('categoria') categoria?: string) {
+    return this.service.listDocumentos(+id, categoria);
   }
 
   @Post(':id/documentos')
@@ -119,11 +118,10 @@ export class PessoasController {
   @UseInterceptors(FileInterceptor('arquivo', documentUploadOptions('documentos')))
   addDocumento(
     @Param('id') id: string,
-    @CurrentUser() user: JwtPayload,
     @Body() body: any,
     @UploadedFile() file?: Express.Multer.File,
   ) {
-    return this.service.addDocumento(+id, user, body, file);
+    return this.service.addDocumento(+id, body, file);
   }
 
   @Patch(':id/documentos/:docId')
@@ -133,21 +131,19 @@ export class PessoasController {
   updateDocumento(
     @Param('id') id: string,
     @Param('docId') docId: string,
-    @CurrentUser() user: JwtPayload,
     @Body() body: any,
     @UploadedFile() file?: Express.Multer.File,
   ) {
-    return this.service.updateDocumento(+id, +docId, user, body, file);
+    return this.service.updateDocumento(+id, +docId, body, file);
   }
 
   @Delete(':id/documentos/:docId')
   @ApiOperation({ summary: 'Remover documento da pessoa' })
   removeDocumento(
     @Param('id') id: string,
-    @Param('docId') docId: string,
-    @CurrentUser() user: JwtPayload,
+    @Param('docId') docId: string
   ) {
-    return this.service.removeDocumento(+id, +docId, user);
+    return this.service.removeDocumento(+id, +docId);
   }
 
   @Get(':id/documentos/:docId/arquivo')
@@ -155,10 +151,9 @@ export class PessoasController {
   async downloadArquivo(
     @Param('id') id: string,
     @Param('docId') docId: string,
-    @CurrentUser() user: JwtPayload,
     @Res() res: Response,
   ) {
-    const { path, mime, nome } = await this.service.getArquivoDocumento(+id, +docId, user);
+    const { path, mime, nome } = await this.service.getArquivoDocumento(+id, +docId);
     sendUploadedFile(res, resolveUploadedPath('documentos', path), { nome, mime });
   }
 
@@ -166,18 +161,17 @@ export class PessoasController {
 
   @Get(':id/contatos')
   @ApiOperation({ summary: 'Listar contatos da pessoa' })
-  listContatos(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
-    return this.service.listContatos(+id, user);
+  listContatos(@Param('id') id: string) {
+    return this.service.listContatos(+id);
   }
 
   @Post(':id/contatos')
   @ApiOperation({ summary: 'Adicionar contato à pessoa' })
   addContato(
     @Param('id') id: string,
-    @CurrentUser() user: JwtPayload,
     @Body() body: any,
   ) {
-    return this.service.addContato(+id, user, body);
+    return this.service.addContato(+id, body);
   }
 
   @Put(':id/contatos/:contatoId')
@@ -185,20 +179,18 @@ export class PessoasController {
   updateContato(
     @Param('id') id: string,
     @Param('contatoId') contatoId: string,
-    @CurrentUser() user: JwtPayload,
     @Body() body: any,
   ) {
-    return this.service.updateContato(+id, +contatoId, user, body);
+    return this.service.updateContato(+id, +contatoId, body);
   }
 
   @Delete(':id/contatos/:contatoId')
   @ApiOperation({ summary: 'Remover contato da pessoa' })
   removeContato(
     @Param('id') id: string,
-    @Param('contatoId') contatoId: string,
-    @CurrentUser() user: JwtPayload,
+    @Param('contatoId') contatoId: string
   ) {
-    return this.service.removeContato(+id, +contatoId, user);
+    return this.service.removeContato(+id, +contatoId);
   }
 
   // ─── Contrato / Módulos ────────────────────────────────────────────────────
@@ -206,8 +198,8 @@ export class PessoasController {
   @Get(':id/contrato')
   @RequireMaster()
   @ApiOperation({ summary: 'Obter configuração de contrato/módulos do cliente' })
-  getContrato(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
-    return this.service.getContrato(+id, user);
+  getContrato(@Param('id') id: string) {
+    return this.service.getContrato(+id);
   }
 
   @Post(':id/contrato')
@@ -215,10 +207,9 @@ export class PessoasController {
   @ApiOperation({ summary: 'Salvar configuração de contrato/módulos do cliente' })
   saveContrato(
     @Param('id') id: string,
-    @CurrentUser() user: JwtPayload,
     @Body() body: any,
   ) {
-    return this.service.saveContrato(+id, user, body);
+    return this.service.saveContrato(+id, body);
   }
 
   @Get('modulos-exclusivos/list')
@@ -245,7 +236,7 @@ export class PessoasController {
   @Post(':id/boas-vindas')
   @RequireMaster()
   @ApiOperation({ summary: 'Enviar e-mail de boas-vindas ao cliente' })
-  sendBoasVindas(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
-    return this.service.sendBoasVindas(+id, user);
+  sendBoasVindas(@Param('id') id: string) {
+    return this.service.sendBoasVindas(+id);
   }
 }

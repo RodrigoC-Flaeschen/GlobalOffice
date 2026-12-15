@@ -1,8 +1,6 @@
 import { Body, Controller, Delete, Get, Param, ParseIntPipe, Post, Put } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { EstoqueService } from './estoque.service';
-import { CurrentUser } from '../auth/decorators/current-user.decorator';
-import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
 import { RequireModule } from '../auth/decorators/require-module.decorator';
 
 @ApiTags('Estoque')
@@ -14,35 +12,34 @@ export class EstoqueController {
 
   @Get()
   @ApiOperation({ summary: 'Listar movimentações de estoque do tenant' })
-  findAll(@CurrentUser() user: JwtPayload) {
-    return this.service.findAllMovimentacoes(user);
+  findAll() {
+    return this.service.findAllMovimentacoes();
   }
 
   @Get(':id')
   @ApiOperation({ summary: 'Detalhe de uma movimentação de estoque' })
-  findOne(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
-    return this.service.findOneMovimentacao(id, user);
+  findOne(@Param('id', ParseIntPipe) id: number) {
+    return this.service.findOneMovimentacao(id);
   }
 
   @Post()
   @ApiOperation({ summary: 'Criar movimentação de estoque' })
-  create(@CurrentUser() user: JwtPayload, @Body() body: Record<string, unknown>) {
-    return this.service.createMovimentacao(body, user);
+  create(@Body() body: Record<string, unknown>) {
+    return this.service.createMovimentacao(body);
   }
 
   @Put(':id')
   @ApiOperation({ summary: 'Atualizar movimentação de estoque' })
   update(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: Record<string, unknown>,
   ) {
-    return this.service.updateMovimentacao(id, body, user);
+    return this.service.updateMovimentacao(id, body);
   }
 
   @Delete(':id')
   @ApiOperation({ summary: 'Remover movimentação de estoque (soft delete)' })
-  remove(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
-    return this.service.removeMovimentacao(id, user);
+  remove(@Param('id', ParseIntPipe) id: number) {
+    return this.service.removeMovimentacao(id);
   }
 }

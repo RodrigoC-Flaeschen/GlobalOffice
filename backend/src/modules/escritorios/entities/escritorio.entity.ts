@@ -1,6 +1,5 @@
 /*
  * EscritorioEntity — representa um escritório no sistema GlobalOffice.
- * tenant_id null indica escritório do usuário master (Qualidata).
  * Soft delete via deleted_at.
  */
 import { Column, Entity, CreateDateColumn, UpdateDateColumn, DeleteDateColumn, PrimaryGeneratedColumn } from 'typeorm';
@@ -9,9 +8,6 @@ import { Column, Entity, CreateDateColumn, UpdateDateColumn, DeleteDateColumn, P
 export class EscritorioEntity {
   @PrimaryGeneratedColumn()
   id: number;
-
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: false })
-  tenantId: string;
 
   @Column({ name: 'empresa_id', type: 'int', nullable: true })
   empresaId: number | null;

@@ -1,12 +1,11 @@
 /*
  * CadastrosService — CRUD genérico para todos os recursos do módulo Cadastros.
  * Cada entidade tem métodos findAll, findOne, create, update, remove.
- * Isolamento multi-tenant aplicado em todas as queries via tenantId do JwtPayload.
+ * Cada cliente tem o próprio banco: as consultas não precisam filtrar por cliente.
  */
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
 import { AdvogadoEntity } from './entities/advogado.entity';
 import { AdvogadoContrarioEntity } from './entities/advogado-contrario.entity';
 import { ImpostoEntity } from './entities/imposto.entity';
@@ -18,7 +17,7 @@ import { FormaPagamentoEntity } from './entities/forma-pagamento.entity';
 import { PlanoContaEntity } from './entities/plano-conta.entity';
 import { GrupoEconomicoIntegranteEntity } from './entities/grupo-economico-integrante.entity';
 import { EstruturaDreEntity } from './entities/estrutura-dre.entity';
-import { stripProtectedFields, tenantIdOf } from 'src/common/tenant';
+import { stripProtectedFields } from 'src/common/tenant';
 
 @Injectable()
 export class CadastrosService {
@@ -57,128 +56,120 @@ export class CadastrosService {
     private readonly estruturaDreRepo: Repository<EstruturaDreEntity>,
   ) {}
 
-  // ─── Helpers ────────────────────────────────────────────────────────────────
-
-  // Sempre um uuid válido (403 se o usuário não tiver tenant). Nunca null: o TypeORM
-  // ignora `where: { tenantId: null }` e retornaria registros de todos os clientes.
-  private tenantWhere(user: JwtPayload): { tenantId: string } {
-    return { tenantId: tenantIdOf(user) };
-  }
-
   // ─── Advogados ──────────────────────────────────────────────────────────────
 
-  findAllAdvogados(user: JwtPayload) {
-    return this.advogadosRepo.find({ where: this.tenantWhere(user), order: { nome: 'ASC' } });
+  findAllAdvogados() {
+    return this.advogadosRepo.find({ order: { nome: 'ASC' } });
   }
 
-  async findOneAdvogado(id: number, user: JwtPayload) {
-    const item = await this.advogadosRepo.findOne({ where: { id, ...this.tenantWhere(user) } });
+  async findOneAdvogado(id: number) {
+    const item = await this.advogadosRepo.findOne({ where: { id } });
     if (!item) throw new NotFoundException('Advogado não encontrado');
     return item;
   }
 
-  createAdvogado(body: Partial<AdvogadoEntity>, user: JwtPayload) {
-    const item = this.advogadosRepo.create({ ...stripProtectedFields(body), tenantId: tenantIdOf(user) });
+  createAdvogado(body: Partial<AdvogadoEntity>) {
+    const item = this.advogadosRepo.create({ ...stripProtectedFields(body) });
     return this.advogadosRepo.save(item);
   }
 
-  async updateAdvogado(id: number, body: Partial<AdvogadoEntity>, user: JwtPayload) {
-    const item = await this.findOneAdvogado(id, user);
+  async updateAdvogado(id: number, body: Partial<AdvogadoEntity>) {
+    const item = await this.findOneAdvogado(id);
     Object.assign(item, stripProtectedFields(body));
     return this.advogadosRepo.save(item);
   }
 
-  async removeAdvogado(id: number, user: JwtPayload) {
-    const item = await this.findOneAdvogado(id, user);
+  async removeAdvogado(id: number) {
+    const item = await this.findOneAdvogado(id);
     await this.advogadosRepo.remove(item);
   }
 
   // ─── Advogados Contrários ──────────────────────────────────────────────────
 
-  findAllAdvContarios(user: JwtPayload) {
-    return this.advContrariosRepo.find({ where: this.tenantWhere(user), order: { nome: 'ASC' } });
+  findAllAdvContarios() {
+    return this.advContrariosRepo.find({ order: { nome: 'ASC' } });
   }
 
-  async findOneAdvContrario(id: number, user: JwtPayload) {
-    const item = await this.advContrariosRepo.findOne({ where: { id, ...this.tenantWhere(user) } });
+  async findOneAdvContrario(id: number) {
+    const item = await this.advContrariosRepo.findOne({ where: { id } });
     if (!item) throw new NotFoundException('Advogado contrário não encontrado');
     return item;
   }
 
-  createAdvContrario(body: Partial<AdvogadoContrarioEntity>, user: JwtPayload) {
-    const item = this.advContrariosRepo.create({ ...stripProtectedFields(body), tenantId: tenantIdOf(user) });
+  createAdvContrario(body: Partial<AdvogadoContrarioEntity>) {
+    const item = this.advContrariosRepo.create({ ...stripProtectedFields(body) });
     return this.advContrariosRepo.save(item);
   }
 
-  async updateAdvContrario(id: number, body: Partial<AdvogadoContrarioEntity>, user: JwtPayload) {
-    const item = await this.findOneAdvContrario(id, user);
+  async updateAdvContrario(id: number, body: Partial<AdvogadoContrarioEntity>) {
+    const item = await this.findOneAdvContrario(id);
     Object.assign(item, stripProtectedFields(body));
     return this.advContrariosRepo.save(item);
   }
 
-  async removeAdvContrario(id: number, user: JwtPayload) {
-    const item = await this.findOneAdvContrario(id, user);
+  async removeAdvContrario(id: number) {
+    const item = await this.findOneAdvContrario(id);
     await this.advContrariosRepo.remove(item);
   }
 
   // ─── Impostos ───────────────────────────────────────────────────────────────
 
-  findAllImpostos(user: JwtPayload) {
-    return this.impostosRepo.find({ where: this.tenantWhere(user), order: { descricao: 'ASC' } });
+  findAllImpostos() {
+    return this.impostosRepo.find({ order: { descricao: 'ASC' } });
   }
 
-  async findOneImposto(id: number, user: JwtPayload) {
-    const item = await this.impostosRepo.findOne({ where: { id, ...this.tenantWhere(user) } });
+  async findOneImposto(id: number) {
+    const item = await this.impostosRepo.findOne({ where: { id } });
     if (!item) throw new NotFoundException('Imposto não encontrado');
     return item;
   }
 
-  createImposto(body: Partial<ImpostoEntity>, user: JwtPayload) {
-    const item = this.impostosRepo.create({ ...stripProtectedFields(body), tenantId: tenantIdOf(user) });
+  createImposto(body: Partial<ImpostoEntity>) {
+    const item = this.impostosRepo.create({ ...stripProtectedFields(body) });
     return this.impostosRepo.save(item);
   }
 
-  async updateImposto(id: number, body: Partial<ImpostoEntity>, user: JwtPayload) {
-    const item = await this.findOneImposto(id, user);
+  async updateImposto(id: number, body: Partial<ImpostoEntity>) {
+    const item = await this.findOneImposto(id);
     Object.assign(item, stripProtectedFields(body));
     return this.impostosRepo.save(item);
   }
 
-  async removeImposto(id: number, user: JwtPayload) {
-    const item = await this.findOneImposto(id, user);
+  async removeImposto(id: number) {
+    const item = await this.findOneImposto(id);
     await this.impostosRepo.remove(item);
   }
 
   // ─── Produtos ───────────────────────────────────────────────────────────────
 
-  findAllProdutos(user: JwtPayload) {
-    return this.produtosRepo.find({ where: this.tenantWhere(user), order: { descricao: 'ASC' } });
+  findAllProdutos() {
+    return this.produtosRepo.find({ order: { descricao: 'ASC' } });
   }
 
-  async findOneProduto(id: number, user: JwtPayload) {
-    const item = await this.produtosRepo.findOne({ where: { id, ...this.tenantWhere(user) } });
+  async findOneProduto(id: number) {
+    const item = await this.produtosRepo.findOne({ where: { id } });
     if (!item) throw new NotFoundException('Produto não encontrado');
     return item;
   }
 
-  createProduto(body: Partial<ProdutoEntity>, user: JwtPayload) {
-    const item = this.produtosRepo.create({ ...stripProtectedFields(body), tenantId: tenantIdOf(user) });
+  createProduto(body: Partial<ProdutoEntity>) {
+    const item = this.produtosRepo.create({ ...stripProtectedFields(body) });
     return this.produtosRepo.save(item);
   }
 
-  async updateProduto(id: number, body: Partial<ProdutoEntity>, user: JwtPayload) {
-    const item = await this.findOneProduto(id, user);
+  async updateProduto(id: number, body: Partial<ProdutoEntity>) {
+    const item = await this.findOneProduto(id);
     Object.assign(item, stripProtectedFields(body));
     return this.produtosRepo.save(item);
   }
 
-  async removeProduto(id: number, user: JwtPayload) {
-    const item = await this.findOneProduto(id, user);
+  async removeProduto(id: number) {
+    const item = await this.findOneProduto(id);
     await this.produtosRepo.remove(item);
   }
 
-  async updateProdutoPhoto(id: number, file: Express.Multer.File, user: JwtPayload) {
-    const item = await this.findOneProduto(id, user);
+  async updateProdutoPhoto(id: number, file: Express.Multer.File) {
+    const item = await this.findOneProduto(id);
     const photoUrl = `/uploads/fotos/${file.filename}`;
     await this.produtosRepo.update(item.id, { photoUrl });
     return { photoUrl };
@@ -186,189 +177,189 @@ export class CadastrosService {
 
   // ─── Serviços ───────────────────────────────────────────────────────────────
 
-  findAllServicos(user: JwtPayload) {
-    return this.servicosRepo.find({ where: this.tenantWhere(user), order: { descricao: 'ASC' } });
+  findAllServicos() {
+    return this.servicosRepo.find({ order: { descricao: 'ASC' } });
   }
 
-  async findOneServico(id: number, user: JwtPayload) {
-    const item = await this.servicosRepo.findOne({ where: { id, ...this.tenantWhere(user) } });
+  async findOneServico(id: number) {
+    const item = await this.servicosRepo.findOne({ where: { id } });
     if (!item) throw new NotFoundException('Serviço não encontrado');
     return item;
   }
 
-  createServico(body: Partial<ServicoEntity>, user: JwtPayload) {
-    const item = this.servicosRepo.create({ ...stripProtectedFields(body), tenantId: tenantIdOf(user) });
+  createServico(body: Partial<ServicoEntity>) {
+    const item = this.servicosRepo.create({ ...stripProtectedFields(body) });
     return this.servicosRepo.save(item);
   }
 
-  async updateServico(id: number, body: Partial<ServicoEntity>, user: JwtPayload) {
-    const item = await this.findOneServico(id, user);
+  async updateServico(id: number, body: Partial<ServicoEntity>) {
+    const item = await this.findOneServico(id);
     Object.assign(item, stripProtectedFields(body));
     return this.servicosRepo.save(item);
   }
 
-  async removeServico(id: number, user: JwtPayload) {
-    const item = await this.findOneServico(id, user);
+  async removeServico(id: number) {
+    const item = await this.findOneServico(id);
     await this.servicosRepo.remove(item);
   }
 
   // ─── Taxas ──────────────────────────────────────────────────────────────────
 
-  findAllTaxas(user: JwtPayload) {
-    return this.taxasRepo.find({ where: this.tenantWhere(user), order: { descricao: 'ASC' } });
+  findAllTaxas() {
+    return this.taxasRepo.find({ order: { descricao: 'ASC' } });
   }
 
-  async findOneTaxa(id: number, user: JwtPayload) {
-    const item = await this.taxasRepo.findOne({ where: { id, ...this.tenantWhere(user) } });
+  async findOneTaxa(id: number) {
+    const item = await this.taxasRepo.findOne({ where: { id } });
     if (!item) throw new NotFoundException('Taxa não encontrada');
     return item;
   }
 
-  createTaxa(body: Partial<TaxaEntity>, user: JwtPayload) {
-    const item = this.taxasRepo.create({ ...stripProtectedFields(body), tenantId: tenantIdOf(user) });
+  createTaxa(body: Partial<TaxaEntity>) {
+    const item = this.taxasRepo.create({ ...stripProtectedFields(body) });
     return this.taxasRepo.save(item);
   }
 
-  async updateTaxa(id: number, body: Partial<TaxaEntity>, user: JwtPayload) {
-    const item = await this.findOneTaxa(id, user);
+  async updateTaxa(id: number, body: Partial<TaxaEntity>) {
+    const item = await this.findOneTaxa(id);
     Object.assign(item, stripProtectedFields(body));
     return this.taxasRepo.save(item);
   }
 
-  async removeTaxa(id: number, user: JwtPayload) {
-    const item = await this.findOneTaxa(id, user);
+  async removeTaxa(id: number) {
+    const item = await this.findOneTaxa(id);
     await this.taxasRepo.remove(item);
   }
 
   // ─── Contas Financeiras ──────────────────────────────────────────────────────
 
-  findAllContas(user: JwtPayload) {
-    return this.contasRepo.find({ where: this.tenantWhere(user), order: { descricao: 'ASC' } });
+  findAllContas() {
+    return this.contasRepo.find({ order: { descricao: 'ASC' } });
   }
 
-  async findOneConta(id: number, user: JwtPayload) {
-    const item = await this.contasRepo.findOne({ where: { id, ...this.tenantWhere(user) } });
+  async findOneConta(id: number) {
+    const item = await this.contasRepo.findOne({ where: { id } });
     if (!item) throw new NotFoundException('Conta financeira não encontrada');
     return item;
   }
 
-  createConta(body: Partial<ContaFinanceiraEntity>, user: JwtPayload) {
-    const item = this.contasRepo.create({ ...stripProtectedFields(body), tenantId: tenantIdOf(user) });
+  createConta(body: Partial<ContaFinanceiraEntity>) {
+    const item = this.contasRepo.create({ ...stripProtectedFields(body) });
     return this.contasRepo.save(item);
   }
 
-  async updateConta(id: number, body: Partial<ContaFinanceiraEntity>, user: JwtPayload) {
-    const item = await this.findOneConta(id, user);
+  async updateConta(id: number, body: Partial<ContaFinanceiraEntity>) {
+    const item = await this.findOneConta(id);
     Object.assign(item, stripProtectedFields(body));
     return this.contasRepo.save(item);
   }
 
-  async removeConta(id: number, user: JwtPayload) {
-    const item = await this.findOneConta(id, user);
+  async removeConta(id: number) {
+    const item = await this.findOneConta(id);
     await this.contasRepo.remove(item);
   }
 
   // ─── Formas de Pagamento ─────────────────────────────────────────────────────
 
-  findAllFormasPgto(user: JwtPayload) {
-    return this.formasPgtoRepo.find({ where: this.tenantWhere(user), order: { descricao: 'ASC' } });
+  findAllFormasPgto() {
+    return this.formasPgtoRepo.find({ order: { descricao: 'ASC' } });
   }
 
-  async findOneFormaPgto(id: number, user: JwtPayload) {
-    const item = await this.formasPgtoRepo.findOne({ where: { id, ...this.tenantWhere(user) } });
+  async findOneFormaPgto(id: number) {
+    const item = await this.formasPgtoRepo.findOne({ where: { id } });
     if (!item) throw new NotFoundException('Forma de pagamento não encontrada');
     return item;
   }
 
-  createFormaPgto(body: Partial<FormaPagamentoEntity>, user: JwtPayload) {
-    const item = this.formasPgtoRepo.create({ ...stripProtectedFields(body), tenantId: tenantIdOf(user) });
+  createFormaPgto(body: Partial<FormaPagamentoEntity>) {
+    const item = this.formasPgtoRepo.create({ ...stripProtectedFields(body) });
     return this.formasPgtoRepo.save(item);
   }
 
-  async updateFormaPgto(id: number, body: Partial<FormaPagamentoEntity>, user: JwtPayload) {
-    const item = await this.findOneFormaPgto(id, user);
+  async updateFormaPgto(id: number, body: Partial<FormaPagamentoEntity>) {
+    const item = await this.findOneFormaPgto(id);
     Object.assign(item, stripProtectedFields(body));
     return this.formasPgtoRepo.save(item);
   }
 
-  async removeFormaPgto(id: number, user: JwtPayload) {
-    const item = await this.findOneFormaPgto(id, user);
+  async removeFormaPgto(id: number) {
+    const item = await this.findOneFormaPgto(id);
     await this.formasPgtoRepo.remove(item);
   }
 
   // ─── Plano de Contas ─────────────────────────────────────────────────────────
 
-  findAllPlanoContas(user: JwtPayload) {
-    return this.planoContasRepo.find({ where: this.tenantWhere(user), order: { indice: 'ASC' } });
+  findAllPlanoContas() {
+    return this.planoContasRepo.find({ order: { indice: 'ASC' } });
   }
 
-  async findOnePlanoConta(id: number, user: JwtPayload) {
-    const item = await this.planoContasRepo.findOne({ where: { id, ...this.tenantWhere(user) } });
+  async findOnePlanoConta(id: number) {
+    const item = await this.planoContasRepo.findOne({ where: { id } });
     if (!item) throw new NotFoundException('Conta do plano não encontrada');
     return item;
   }
 
-  createPlanoConta(body: Partial<PlanoContaEntity>, user: JwtPayload) {
-    const item = this.planoContasRepo.create({ ...stripProtectedFields(body), tenantId: tenantIdOf(user) });
+  createPlanoConta(body: Partial<PlanoContaEntity>) {
+    const item = this.planoContasRepo.create({ ...stripProtectedFields(body) });
     return this.planoContasRepo.save(item);
   }
 
-  async updatePlanoConta(id: number, body: Partial<PlanoContaEntity>, user: JwtPayload) {
-    const item = await this.findOnePlanoConta(id, user);
+  async updatePlanoConta(id: number, body: Partial<PlanoContaEntity>) {
+    const item = await this.findOnePlanoConta(id);
     Object.assign(item, stripProtectedFields(body));
     return this.planoContasRepo.save(item);
   }
 
-  async removePlanoConta(id: number, user: JwtPayload) {
-    const item = await this.findOnePlanoConta(id, user);
+  async removePlanoConta(id: number) {
+    const item = await this.findOnePlanoConta(id);
     await this.planoContasRepo.remove(item);
   }
 
   // ─── Grupo Econômico Integrantes ─────────────────────────────────────────────
 
-  findGrupoIntegrantes(grupoEconomicoId: number, user: JwtPayload) {
+  findGrupoIntegrantes(grupoEconomicoId: number) {
     return this.grupoIntegrantesRepo.find({
-      where: { grupoEconomicoId, ...this.tenantWhere(user) },
+      where: { grupoEconomicoId },
       order: { id: 'ASC' },
     });
   }
 
-  createGrupoIntegrante(body: Partial<GrupoEconomicoIntegranteEntity>, user: JwtPayload) {
-    const item = this.grupoIntegrantesRepo.create({ ...stripProtectedFields(body), tenantId: tenantIdOf(user) });
+  createGrupoIntegrante(body: Partial<GrupoEconomicoIntegranteEntity>) {
+    const item = this.grupoIntegrantesRepo.create({ ...stripProtectedFields(body) });
     return this.grupoIntegrantesRepo.save(item);
   }
 
-  async removeGrupoIntegrante(id: number, user: JwtPayload) {
-    const item = await this.grupoIntegrantesRepo.findOne({ where: { id, ...this.tenantWhere(user) } });
+  async removeGrupoIntegrante(id: number) {
+    const item = await this.grupoIntegrantesRepo.findOne({ where: { id } });
     if (!item) throw new NotFoundException('Integrante não encontrado');
     await this.grupoIntegrantesRepo.remove(item);
   }
 
   // ─── Estrutura DRE ───────────────────────────────────────────────────────────
 
-  findAllEstruturaDre(user: JwtPayload) {
-    return this.estruturaDreRepo.find({ where: this.tenantWhere(user), order: { codigo: 'ASC', descricao: 'ASC' } });
+  findAllEstruturaDre() {
+    return this.estruturaDreRepo.find({ order: { codigo: 'ASC', descricao: 'ASC' } });
   }
 
-  async findOneEstruturaDre(id: number, user: JwtPayload) {
-    const item = await this.estruturaDreRepo.findOne({ where: { id, ...this.tenantWhere(user) } });
+  async findOneEstruturaDre(id: number) {
+    const item = await this.estruturaDreRepo.findOne({ where: { id } });
     if (!item) throw new NotFoundException('Registro não encontrado');
     return item;
   }
 
-  createEstruturaDre(body: Partial<EstruturaDreEntity>, user: JwtPayload) {
-    const item = this.estruturaDreRepo.create({ ...stripProtectedFields(body), tenantId: tenantIdOf(user) });
+  createEstruturaDre(body: Partial<EstruturaDreEntity>) {
+    const item = this.estruturaDreRepo.create({ ...stripProtectedFields(body) });
     return this.estruturaDreRepo.save(item);
   }
 
-  async updateEstruturaDre(id: number, body: Partial<EstruturaDreEntity>, user: JwtPayload) {
-    const item = await this.findOneEstruturaDre(id, user);
+  async updateEstruturaDre(id: number, body: Partial<EstruturaDreEntity>) {
+    const item = await this.findOneEstruturaDre(id);
     Object.assign(item, stripProtectedFields(body));
     return this.estruturaDreRepo.save(item);
   }
 
-  async removeEstruturaDre(id: number, user: JwtPayload) {
-    const item = await this.findOneEstruturaDre(id, user);
+  async removeEstruturaDre(id: number) {
+    const item = await this.findOneEstruturaDre(id);
     await this.estruturaDreRepo.remove(item);
   }
 }

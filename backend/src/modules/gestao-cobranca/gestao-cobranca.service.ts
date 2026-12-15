@@ -19,7 +19,7 @@ import { PessoaGrupoEntity } from '../pessoas/entities/pessoa-grupo.entity';
 import { TabelaItemEntity } from '../tabelas/entities/tabela-item.entity';
 import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
 import { UnidadeImportada } from './importacao-unidades.util';
-import { TenantContext, tenantIdOf, stripProtectedFields } from 'src/common/tenant';
+import { TenantContext, stripProtectedFields } from 'src/common/tenant';
 
 interface LinhaImportacao {
   unidade: string | null;
@@ -57,18 +57,17 @@ export class GestaoCobrancaService {
     private readonly textoNotificacaoRepo: Repository<CobrancaTextoNotificacaoEntity>,
   ) {}
 
-  async findAllTextosNotificacao(user: JwtPayload) {
+  async findAllTextosNotificacao() {
     return this.textoNotificacaoRepo.find({
-      where: { tenantId: tenantIdOf(user), deletedAt: IsNull() } as FindOptionsWhere<CobrancaTextoNotificacaoEntity>,
+      where: { deletedAt: IsNull() } as FindOptionsWhere<CobrancaTextoNotificacaoEntity>,
       order: { id: 'DESC' },
     });
   }
 
-  async createTextoNotificacao(body: Record<string, unknown>, user: JwtPayload) {
+  async createTextoNotificacao(body: Record<string, unknown>) {
     const titulo = (body.titulo as string)?.trim();
     if (!titulo) throw new BadRequestException('Título da configuração é obrigatório');
     const entity = this.textoNotificacaoRepo.create({
-      tenantId: tenantIdOf(user),
       titulo,
       ordemDisparo: body.ordemDisparo != null && body.ordemDisparo !== '' ? Number(body.ordemDisparo) : null,
       numeroRepeticoes: body.numeroRepeticoes != null && body.numeroRepeticoes !== '' ? Number(body.numeroRepeticoes) : null,
@@ -81,9 +80,9 @@ export class GestaoCobrancaService {
     return this.textoNotificacaoRepo.save(entity);
   }
 
-  async updateTextoNotificacao(id: number, body: Record<string, unknown>, user: JwtPayload) {
+  async updateTextoNotificacao(id: number, body: Record<string, unknown>) {
     const entity = await this.textoNotificacaoRepo.findOne({
-      where: { id, tenantId: tenantIdOf(user), deletedAt: IsNull() } as FindOptionsWhere<CobrancaTextoNotificacaoEntity>,
+      where: { id, deletedAt: IsNull() } as FindOptionsWhere<CobrancaTextoNotificacaoEntity>,
     });
     if (!entity) throw new NotFoundException('Configuração não encontrada');
     if (body.titulo !== undefined) {
@@ -101,19 +100,18 @@ export class GestaoCobrancaService {
     return this.textoNotificacaoRepo.save(entity);
   }
 
-  async removeTextoNotificacao(id: number, user: JwtPayload) {
+  async removeTextoNotificacao(id: number) {
     const entity = await this.textoNotificacaoRepo.findOne({
-      where: { id, tenantId: tenantIdOf(user), deletedAt: IsNull() } as FindOptionsWhere<CobrancaTextoNotificacaoEntity>,
+      where: { id, deletedAt: IsNull() } as FindOptionsWhere<CobrancaTextoNotificacaoEntity>,
     });
     if (!entity) throw new NotFoundException('Configuração não encontrada');
     await this.textoNotificacaoRepo.softDelete(id);
     return { success: true };
   }
 
-  async findAllUnidades(user: JwtPayload, clienteId?: number) {
+  async findAllUnidades(clienteId?: number) {
     const unidades = await this.repo.find({
       where: {
-        tenantId: tenantIdOf(user),
         deletedAt: IsNull(),
         ...(clienteId ? { clienteId } : {}),
       } as FindOptionsWhere<UnidadeCobrancaEntity>,
@@ -131,7 +129,6 @@ export class GestaoCobrancaService {
   // com esse nome — usado na importação de inadimplência, quando a
   // planilha traz o nome do proprietário mas não o código da unidade.
   async buscarUnidadesPorNome(
-    user: JwtPayload,
     clienteId: number,
     nomes: string[],
   ): Promise<Record<string, string | null>> {
@@ -145,7 +142,6 @@ export class GestaoCobrancaService {
 
     const unidades = await this.repo.find({
       where: {
-        tenantId: tenantIdOf(user),
         clienteId,
         deletedAt: IsNull(),
       } as FindOptionsWhere<UnidadeCobrancaEntity>,
@@ -192,10 +188,9 @@ export class GestaoCobrancaService {
   // (tabela pessoa_grupos, apontando para o item "Cobrança" cadastrado em
   // Tabelas > Grupos de Clientes) é o que usamos aqui.
 
-  async findClientesCobranca(user: JwtPayload) {
+  async findClientesCobranca() {
     const grupo = await this.tabelaItemRepo.findOne({
       where: {
-        tenantId: tenantIdOf(user),
         tipo: 'grupos-clientes',
         descricao: ILike('%cobran%'),
         deletedAt: IsNull(),
@@ -206,7 +201,6 @@ export class GestaoCobrancaService {
     const vinculos = await this.pessoaGrupoRepo.find({
       where: {
         grupoId: grupo.id,
-        tenantId: tenantIdOf(user),
       } as FindOptionsWhere<PessoaGrupoEntity>,
     });
     const ids = vinculos.map((v) => v.pessoaId);
@@ -223,7 +217,6 @@ export class GestaoCobrancaService {
     const unidades = await this.repo.find({
       where: {
         clienteId: In(ids),
-        tenantId: tenantIdOf(user),
         deletedAt: IsNull(),
       } as FindOptionsWhere<UnidadeCobrancaEntity>,
     });
@@ -249,11 +242,10 @@ export class GestaoCobrancaService {
     }));
   }
 
-  async findOneUnidade(id: number, user: JwtPayload) {
+  async findOneUnidade(id: number) {
     const entity = await this.repo.findOne({
       where: {
         id,
-        tenantId: tenantIdOf(user),
         deletedAt: IsNull(),
       } as FindOptionsWhere<UnidadeCobrancaEntity>,
     });
@@ -261,10 +253,9 @@ export class GestaoCobrancaService {
     return entity;
   }
 
-  async createUnidade(body: Record<string, unknown>, user: JwtPayload) {
+  async createUnidade(body: Record<string, unknown>) {
     const entity = this.repo.create({
       ...(stripProtectedFields(body) as Partial<UnidadeCobrancaEntity>),
-      tenantId: tenantIdOf(user),
     });
     const saved = await this.repo.save(entity);
 
@@ -273,7 +264,6 @@ export class GestaoCobrancaService {
     const nomeContato = (body.nomeContato as string | undefined)?.trim();
     if (nomeContato) {
       const contato = this.contatoRepo.create({
-        tenantId: tenantIdOf(user),
         unidadeId: saved.id,
         nomeContato,
         cpf: (body.cpf as string) || null,
@@ -298,27 +288,25 @@ export class GestaoCobrancaService {
 
   async updateUnidade(
     id: number,
-    body: Record<string, unknown>,
-    user: JwtPayload,
+    body: Record<string, unknown>
   ) {
-    const entity = await this.findOneUnidade(id, user);
+    const entity = await this.findOneUnidade(id);
     Object.assign(entity, stripProtectedFields(body));
     return this.repo.save(entity);
   }
 
-  async removeUnidade(id: number, user: JwtPayload): Promise<void> {
-    await this.findOneUnidade(id, user);
+  async removeUnidade(id: number): Promise<void> {
+    await this.findOneUnidade(id);
     await this.repo.softDelete(id);
   }
 
   // ─── Contatos da Unidade ────────────────────────────────────────────────
 
-  async findContatos(unidadeId: number, user: JwtPayload) {
-    await this.findOneUnidade(unidadeId, user);
+  async findContatos(unidadeId: number) {
+    await this.findOneUnidade(unidadeId);
     return this.contatoRepo.find({
       where: {
         unidadeId,
-        tenantId: tenantIdOf(user),
         deletedAt: IsNull(),
       } as FindOptionsWhere<UnidadeCobrancaContatoEntity>,
       order: { id: 'ASC' },
@@ -327,28 +315,24 @@ export class GestaoCobrancaService {
 
   async createContato(
     unidadeId: number,
-    body: Record<string, unknown>,
-    user: JwtPayload,
+    body: Record<string, unknown>
   ) {
-    await this.findOneUnidade(unidadeId, user);
+    await this.findOneUnidade(unidadeId);
     const entity = this.contatoRepo.create({
       ...(stripProtectedFields(body) as Partial<UnidadeCobrancaContatoEntity>),
       unidadeId,
-      tenantId: tenantIdOf(user),
     });
     return this.contatoRepo.save(entity);
   }
 
   private async findOneContato(
     unidadeId: number,
-    contatoId: number,
-    user: JwtPayload,
+    contatoId: number
   ) {
     const entity = await this.contatoRepo.findOne({
       where: {
         id: contatoId,
         unidadeId,
-        tenantId: tenantIdOf(user),
         deletedAt: IsNull(),
       } as FindOptionsWhere<UnidadeCobrancaContatoEntity>,
     });
@@ -359,27 +343,24 @@ export class GestaoCobrancaService {
   async updateContato(
     unidadeId: number,
     contatoId: number,
-    body: Record<string, unknown>,
-    user: JwtPayload,
+    body: Record<string, unknown>
   ) {
-    const entity = await this.findOneContato(unidadeId, contatoId, user);
+    const entity = await this.findOneContato(unidadeId, contatoId);
     Object.assign(entity, stripProtectedFields(body));
     return this.contatoRepo.save(entity);
   }
 
   async removeContato(
     unidadeId: number,
-    contatoId: number,
-    user: JwtPayload,
+    contatoId: number
   ): Promise<void> {
-    await this.findOneContato(unidadeId, contatoId, user);
+    await this.findOneContato(unidadeId, contatoId);
     await this.contatoRepo.softDelete(contatoId);
   }
 
   // ─── Registros de Cobrança ──────────────────────────────────────────────
 
   async findAllRegistros(
-    user: JwtPayload,
     filtros: {
       unidade?: string;
       status?: string;
@@ -389,7 +370,6 @@ export class GestaoCobrancaService {
     },
   ) {
     const where = {
-      tenantId: tenantIdOf(user),
       deletedAt: IsNull(),
       ...(filtros.status ? { status: filtros.status } : {}),
       ...(filtros.clienteId ? { clienteId: filtros.clienteId } : {}),
@@ -433,11 +413,10 @@ export class GestaoCobrancaService {
     return resultado;
   }
 
-  async findRegistroDaCobranca(cobrancaId: number, user: JwtPayload) {
+  async findRegistroDaCobranca(cobrancaId: number) {
     return this.registroRepo.findOne({
       where: {
         cobrancaId,
-        tenantId: tenantIdOf(user),
         deletedAt: IsNull(),
       } as FindOptionsWhere<RegistroCobrancaEntity>,
       order: { vencimento: 'ASC', id: 'ASC' },
@@ -445,8 +424,7 @@ export class GestaoCobrancaService {
   }
 
   async createRegistroCobranca(
-    body: Record<string, unknown>,
-    user: JwtPayload,
+    body: Record<string, unknown>
   ) {
     if (!body.unidadeCobrancaId)
       throw new BadRequestException('Informe a unidade.');
@@ -461,7 +439,6 @@ export class GestaoCobrancaService {
     const unidade = await this.repo.findOne({
       where: {
         id: unidadeCobrancaId,
-        tenantId: tenantIdOf(user),
         deletedAt: IsNull(),
       } as FindOptionsWhere<UnidadeCobrancaEntity>,
     });
@@ -472,7 +449,7 @@ export class GestaoCobrancaService {
       // Item incluído a partir da tela de Detalhe de uma cobrança específica
       // (ex.: aba "Itens da cobrança") — entra sempre nesse caso, mesmo que
       // ele já esteja encerrado.
-      cobranca = await this.findOneCobranca(Number(body.cobrancaId), user);
+      cobranca = await this.findOneCobranca(Number(body.cobrancaId));
     } else {
       // Fluxo de "Nova Cobrança": se a unidade já tem uma cobrança em aberto,
       // o novo débito entra junto dela (mesma linha na grid) — só cria um
@@ -488,7 +465,6 @@ export class GestaoCobrancaService {
       if (!cobranca) {
         cobranca = await this.cobrancaRepo.save(
           this.cobrancaRepo.create({
-            tenantId: tenantIdOf(user),
             clienteId: unidade.clienteId as number,
             unidadeCobrancaId,
             dataAbertura: hoje,
@@ -501,7 +477,6 @@ export class GestaoCobrancaService {
 
     return this.registroRepo.save(
       this.registroRepo.create({
-        tenantId: tenantIdOf(user),
         unidadeCobrancaId,
         cobrancaId: cobranca.id,
         clienteId: unidade.clienteId,
@@ -516,13 +491,11 @@ export class GestaoCobrancaService {
 
   async updateRegistroCobranca(
     id: number,
-    body: Record<string, unknown>,
-    user: JwtPayload,
+    body: Record<string, unknown>
   ) {
     const registro = await this.registroRepo.findOne({
       where: {
         id,
-        tenantId: tenantIdOf(user),
         deletedAt: IsNull(),
       } as FindOptionsWhere<RegistroCobrancaEntity>,
     });
@@ -552,11 +525,10 @@ export class GestaoCobrancaService {
     return this.registroRepo.save(registro);
   }
 
-  async removeRegistroCobranca(id: number, user: JwtPayload): Promise<void> {
+  async removeRegistroCobranca(id: number): Promise<void> {
     const registro = await this.registroRepo.findOne({
       where: {
         id,
-        tenantId: tenantIdOf(user),
         deletedAt: IsNull(),
       } as FindOptionsWhere<RegistroCobrancaEntity>,
     });
@@ -573,13 +545,11 @@ export class GestaoCobrancaService {
   private static readonly INDICE_CORRECAO_PADRAO = 'INPC';
 
   private async resolverIndiceCorrecao(
-    clienteId: number,
-    user: JwtPayload,
+    clienteId: number
   ): Promise<string> {
     const pessoa = await this.pessoaRepo.findOne({
       where: {
         id: clienteId,
-        tenantId: tenantIdOf(user),
         deletedAt: IsNull(),
       } as FindOptionsWhere<PessoaEntity>,
     });
@@ -687,12 +657,11 @@ export class GestaoCobrancaService {
     };
   }
 
-  async findItensDaCobranca(cobrancaId: number, user: JwtPayload) {
-    const cobranca = await this.findOneCobranca(cobrancaId, user);
+  async findItensDaCobranca(cobrancaId: number) {
+    const cobranca = await this.findOneCobranca(cobrancaId);
     const debitos = await this.registroRepo.find({
       where: {
         cobrancaId,
-        tenantId: tenantIdOf(user),
         deletedAt: IsNull(),
         tipoRegistro: 'debito',
       } as FindOptionsWhere<RegistroCobrancaEntity>,
@@ -735,8 +704,7 @@ export class GestaoCobrancaService {
 
     const hoje = new Date();
     const indiceCorrecao = await this.resolverIndiceCorrecao(
-      cobranca.clienteId,
-      user,
+      cobranca.clienteId
     );
     const fatoresCorrecao = await this.carregarFatoresCorrecao(indiceCorrecao);
     return debitos.map((d) => {
@@ -762,14 +730,12 @@ export class GestaoCobrancaService {
   }
 
   async removeRegistrosCobranca(
-    ids: number[],
-    user: JwtPayload,
+    ids: number[]
   ): Promise<void> {
     if (!ids?.length) return;
     const registros = await this.registroRepo.find({
       where: {
         id: In(ids),
-        tenantId: tenantIdOf(user),
         deletedAt: IsNull(),
       } as FindOptionsWhere<RegistroCobrancaEntity>,
     });
@@ -779,12 +745,11 @@ export class GestaoCobrancaService {
 
   // ─── Negociação de parcelamento ──────────────────────────────────────────
 
-  async findParcelasDaCobranca(cobrancaId: number, user: JwtPayload) {
-    await this.findOneCobranca(cobrancaId, user);
+  async findParcelasDaCobranca(cobrancaId: number) {
+    await this.findOneCobranca(cobrancaId);
     return this.registroRepo.find({
       where: {
         cobrancaId,
-        tenantId: tenantIdOf(user),
         deletedAt: IsNull(),
         tipoRegistro: 'parcela',
       } as FindOptionsWhere<RegistroCobrancaEntity>,
@@ -804,8 +769,7 @@ export class GestaoCobrancaService {
         vencimento?: string;
         quantidade?: number;
       }>;
-    },
-    user: JwtPayload,
+    }
   ) {
     if (!body.cobrancaId) throw new BadRequestException('Informe a cobrança.');
     if (!body.registroIds?.length)
@@ -835,12 +799,11 @@ export class GestaoCobrancaService {
       );
     }
 
-    const cobranca = await this.findOneCobranca(body.cobrancaId, user);
+    const cobranca = await this.findOneCobranca(body.cobrancaId);
     const debitos = await this.registroRepo.find({
       where: {
         id: In(body.registroIds),
         cobrancaId: cobranca.id,
-        tenantId: tenantIdOf(user),
         tipoRegistro: 'debito',
         deletedAt: IsNull(),
       } as FindOptionsWhere<RegistroCobrancaEntity>,
@@ -858,8 +821,7 @@ export class GestaoCobrancaService {
 
     const hoje = new Date();
     const indiceCorrecao = await this.resolverIndiceCorrecao(
-      cobranca.clienteId,
-      user,
+      cobranca.clienteId
     );
     const fatoresCorrecao = await this.carregarFatoresCorrecao(indiceCorrecao);
     const valorDebitos = debitos.reduce(
@@ -881,7 +843,6 @@ export class GestaoCobrancaService {
 
     const negociacao = await this.negociacaoRepo.save(
       this.negociacaoRepo.create({
-        tenantId: tenantIdOf(user),
         cobrancaId: cobranca.id,
         dataNegociacao: hoje.toISOString().slice(0, 10),
         quantidadeParcelas,
@@ -931,7 +892,6 @@ export class GestaoCobrancaService {
 
     const parcelas = parcelasParaCriar.map((p) =>
       this.registroRepo.create({
-        tenantId: tenantIdOf(user),
         unidadeCobrancaId: cobranca.unidadeCobrancaId,
         cobrancaId: cobranca.id,
         clienteId: cobranca.clienteId,
@@ -954,11 +914,10 @@ export class GestaoCobrancaService {
     return negociacao;
   }
 
-  async desfazerNegociacao(id: number, user: JwtPayload): Promise<void> {
+  async desfazerNegociacao(id: number): Promise<void> {
     const negociacao = await this.negociacaoRepo.findOne({
       where: {
         id,
-        tenantId: tenantIdOf(user),
         deletedAt: IsNull(),
       } as FindOptionsWhere<CobrancaNegociacaoEntity>,
     });
@@ -1009,8 +968,7 @@ export class GestaoCobrancaService {
       clienteId?: number;
       clienteNome?: string;
       linhas?: LinhaImportacao[];
-    },
-    user: JwtPayload,
+    }
   ) {
     const clienteId = body.clienteId;
     if (!clienteId)
@@ -1038,7 +996,6 @@ export class GestaoCobrancaService {
 
     const existentes = await this.repo.find({
       where: {
-        tenantId: tenantIdOf(user),
         clienteId,
         deletedAt: IsNull(),
       } as FindOptionsWhere<UnidadeCobrancaEntity>,
@@ -1057,7 +1014,6 @@ export class GestaoCobrancaService {
           (l) => l.unidade.trim().toLowerCase() === codigo.toLowerCase(),
         );
         return this.repo.create({
-          tenantId: tenantIdOf(user),
           clienteId,
           clienteNome,
           identificacaoUnidade: codigo,
@@ -1074,7 +1030,6 @@ export class GestaoCobrancaService {
         .filter((u) => u.nomeContato?.trim())
         .map((u) =>
           this.contatoRepo.create({
-            tenantId: tenantIdOf(user),
             unidadeId: u.id,
             nomeContato: u.nomeContato!.trim(),
             tipoContato: 'Proprietário',
@@ -1144,7 +1099,6 @@ export class GestaoCobrancaService {
       const novasCobrancas = await this.cobrancaRepo.save(
         unidadesSemCobranca.map((unidadeCobrancaId) =>
           this.cobrancaRepo.create({
-            tenantId: tenantIdOf(user),
             clienteId,
             unidadeCobrancaId,
             dataAbertura: hoje,
@@ -1160,7 +1114,6 @@ export class GestaoCobrancaService {
     const registros = linhasNovas.map((l) => {
       const unidade = mapaUnidades.get(l.unidade.trim().toLowerCase())!;
       return this.registroRepo.create({
-        tenantId: tenantIdOf(user),
         unidadeCobrancaId: unidade.id,
         cobrancaId: cobrancaIdPorUnidade.get(unidade.id) ?? null,
         clienteId,
@@ -1189,8 +1142,7 @@ export class GestaoCobrancaService {
       clienteId?: number;
       clienteNome?: string;
       unidades?: UnidadeImportada[];
-    },
-    user: JwtPayload,
+    }
   ) {
     const clienteId = body.clienteId;
     if (!clienteId)
@@ -1211,7 +1163,6 @@ export class GestaoCobrancaService {
 
     const existentes = await this.repo.find({
       where: {
-        tenantId: tenantIdOf(user),
         clienteId,
         deletedAt: IsNull(),
       } as FindOptionsWhere<UnidadeCobrancaEntity>,
@@ -1230,7 +1181,6 @@ export class GestaoCobrancaService {
         );
         const primeiroContato = unidadeRef?.contatos?.[0];
         return this.repo.create({
-          tenantId: tenantIdOf(user),
           clienteId,
           clienteNome,
           identificacaoUnidade: codigo,
@@ -1291,7 +1241,6 @@ export class GestaoCobrancaService {
         jaCadastrados.add(chave);
         novosContatos.push(
           this.contatoRepo.create({
-            tenantId: tenantIdOf(user),
             unidadeId: unidade.id,
             nomeContato: c.nome.trim(),
             cpf: c.cpf,
@@ -1322,13 +1271,11 @@ export class GestaoCobrancaService {
   // ─── Tarefas do cliente ─────────────────────────────────────────────────
 
   async findAllTarefas(
-    user: JwtPayload,
     clienteId: number,
     cobrancaId?: number,
   ) {
     const tarefas = await this.tarefaRepo.find({
       where: {
-        tenantId: tenantIdOf(user),
         clienteId,
         deletedAt: IsNull(),
         ...(cobrancaId ? { cobrancaId } : {}),
@@ -1384,7 +1331,6 @@ export class GestaoCobrancaService {
       throw new BadRequestException('Informe o título da tarefa.');
     const entity = this.tarefaRepo.create({
       ...(stripProtectedFields(body) as Partial<CobrancaTarefaEntity>),
-      tenantId: tenantIdOf(user),
       solicitante: (body.solicitante as string) || user.nome || null,
     });
     return this.tarefaRepo.save(entity);
@@ -1398,8 +1344,7 @@ export class GestaoCobrancaService {
         executor?: string | null;
         prazo?: string | null;
       }[];
-    },
-    user: JwtPayload,
+    }
   ) {
     if (!body.clienteId)
       throw new BadRequestException('Informe o cliente das tarefas.');
@@ -1409,7 +1354,6 @@ export class GestaoCobrancaService {
 
     const entidades = validas.map((t) =>
       this.tarefaRepo.create({
-        tenantId: tenantIdOf(user),
         clienteId: body.clienteId,
         titulo: t.titulo!.trim(),
         executor: t.executor || null,
@@ -1419,11 +1363,10 @@ export class GestaoCobrancaService {
     return this.tarefaRepo.save(entidades);
   }
 
-  private async findOneTarefa(id: number, user: JwtPayload) {
+  private async findOneTarefa(id: number) {
     const entity = await this.tarefaRepo.findOne({
       where: {
         id,
-        tenantId: tenantIdOf(user),
         deletedAt: IsNull(),
       } as FindOptionsWhere<CobrancaTarefaEntity>,
     });
@@ -1433,10 +1376,9 @@ export class GestaoCobrancaService {
 
   async updateTarefa(
     id: number,
-    body: Record<string, unknown>,
-    user: JwtPayload,
+    body: Record<string, unknown>
   ) {
-    const entity = await this.findOneTarefa(id, user);
+    const entity = await this.findOneTarefa(id);
     Object.assign(entity, stripProtectedFields(body));
     // A data de conclusão acompanha a mudança de status — marcada ao
     // concluir, limpa ao reabrir a tarefa.
@@ -1449,17 +1391,16 @@ export class GestaoCobrancaService {
     return this.tarefaRepo.save(entity);
   }
 
-  async removeTarefa(id: number, user: JwtPayload): Promise<void> {
-    await this.findOneTarefa(id, user);
+  async removeTarefa(id: number): Promise<void> {
+    await this.findOneTarefa(id);
     await this.tarefaRepo.softDelete(id);
   }
 
-  async removeTarefasEmLote(ids: number[], user: JwtPayload): Promise<void> {
+  async removeTarefasEmLote(ids: number[]): Promise<void> {
     if (!ids?.length) return;
     const tarefas = await this.tarefaRepo.find({
       where: {
         id: In(ids),
-        tenantId: tenantIdOf(user),
         deletedAt: IsNull(),
       } as FindOptionsWhere<CobrancaTarefaEntity>,
     });
@@ -1470,7 +1411,6 @@ export class GestaoCobrancaService {
   // ─── Cobranças (caso de cobrança de uma unidade) ─────────────────────────
 
   async findAllCobrancas(
-    user: JwtPayload,
     filtros: {
       clienteId?: number;
       busca?: string;
@@ -1481,7 +1421,6 @@ export class GestaoCobrancaService {
     },
   ) {
     const where = {
-      tenantId: tenantIdOf(user),
       deletedAt: IsNull(),
       ...(filtros.clienteId ? { clienteId: filtros.clienteId } : {}),
       ...(filtros.negociacao ? { negociacao: filtros.negociacao } : {}),
@@ -1515,7 +1454,6 @@ export class GestaoCobrancaService {
       ? await this.historicoContatoRepo.find({
           where: {
             cobrancaId: In(cobrancaIds),
-            tenantId: tenantIdOf(user),
             deletedAt: IsNull(),
           } as FindOptionsWhere<CobrancaHistoricoContatoEntity>,
           order: { data: 'DESC', id: 'DESC' },
@@ -1636,13 +1574,12 @@ export class GestaoCobrancaService {
     return resultado;
   }
 
-  async createCobranca(body: Record<string, unknown>, user: JwtPayload) {
+  async createCobranca(body: Record<string, unknown>) {
     if (!body.clienteId) throw new BadRequestException('Informe o cliente.');
     if (!body.unidadeCobrancaId)
       throw new BadRequestException('Informe a unidade.');
     const entity = this.cobrancaRepo.create({
       ...(stripProtectedFields(body) as Partial<CobrancaEntity>),
-      tenantId: tenantIdOf(user),
       dataAbertura:
         (body.dataAbertura as string) || new Date().toISOString().slice(0, 10),
       situacao: (body.situacao as string) || 'aberta',
@@ -1651,11 +1588,10 @@ export class GestaoCobrancaService {
     return this.cobrancaRepo.save(entity);
   }
 
-  private async findOneCobranca(id: number, user: JwtPayload) {
+  private async findOneCobranca(id: number) {
     const entity = await this.cobrancaRepo.findOne({
       where: {
         id,
-        tenantId: tenantIdOf(user),
         deletedAt: IsNull(),
       } as FindOptionsWhere<CobrancaEntity>,
     });
@@ -1665,10 +1601,9 @@ export class GestaoCobrancaService {
 
   async updateCobranca(
     id: number,
-    body: Record<string, unknown>,
-    user: JwtPayload,
+    body: Record<string, unknown>
   ) {
-    const entity = await this.findOneCobranca(id, user);
+    const entity = await this.findOneCobranca(id);
     Object.assign(entity, stripProtectedFields(body));
     if (!entity.negociacao) entity.negociacao = 'sem_acordo';
     return this.cobrancaRepo.save(entity);
@@ -1676,12 +1611,11 @@ export class GestaoCobrancaService {
 
   // ─── Histórico de contatos da cobrança ───────────────────────────────────
 
-  async findAllHistoricoContatos(cobrancaId: number, user: JwtPayload) {
-    await this.findOneCobranca(cobrancaId, user);
+  async findAllHistoricoContatos(cobrancaId: number) {
+    await this.findOneCobranca(cobrancaId);
     return this.historicoContatoRepo.find({
       where: {
         cobrancaId,
-        tenantId: tenantIdOf(user),
         deletedAt: IsNull(),
       } as FindOptionsWhere<CobrancaHistoricoContatoEntity>,
       order: { data: 'DESC', id: 'DESC' },
@@ -1696,9 +1630,8 @@ export class GestaoCobrancaService {
     if (!body.data) throw new BadRequestException('Informe a data do contato.');
     if (!(body.detalhamento as string | undefined)?.trim())
       throw new BadRequestException('Informe o detalhamento do contato.');
-    await this.findOneCobranca(Number(body.cobrancaId), user);
+    await this.findOneCobranca(Number(body.cobrancaId));
     const entity = this.historicoContatoRepo.create({
-      tenantId: tenantIdOf(user),
       cobrancaId: Number(body.cobrancaId),
       data: body.data as string,
       horario: (body.horario as string) || null,
@@ -1706,20 +1639,18 @@ export class GestaoCobrancaService {
       operador: (body.operador as string) || user.nome || null,
     });
     const salvo = await this.historicoContatoRepo.save(entity);
-    await this.atualizarUltimoContato(entity.cobrancaId, user);
+    await this.atualizarUltimoContato(entity.cobrancaId);
     return salvo;
   }
 
   // "Último contato" da cobrança reflete a data mais recente registrada no
   // histórico de contatos — recalculado após criar, editar ou remover.
   private async atualizarUltimoContato(
-    cobrancaId: number,
-    user: JwtPayload,
+    cobrancaId: number
   ): Promise<void> {
     const maisRecente = await this.historicoContatoRepo.findOne({
       where: {
         cobrancaId,
-        tenantId: tenantIdOf(user),
         deletedAt: IsNull(),
       } as FindOptionsWhere<CobrancaHistoricoContatoEntity>,
       order: { data: 'DESC' },
@@ -1730,11 +1661,10 @@ export class GestaoCobrancaService {
     );
   }
 
-  private async findOneHistoricoContato(id: number, user: JwtPayload) {
+  private async findOneHistoricoContato(id: number) {
     const entity = await this.historicoContatoRepo.findOne({
       where: {
         id,
-        tenantId: tenantIdOf(user),
         deletedAt: IsNull(),
       } as FindOptionsWhere<CobrancaHistoricoContatoEntity>,
     });
@@ -1745,22 +1675,21 @@ export class GestaoCobrancaService {
 
   async updateHistoricoContato(
     id: number,
-    body: Record<string, unknown>,
-    user: JwtPayload,
+    body: Record<string, unknown>
   ) {
-    const entity = await this.findOneHistoricoContato(id, user);
+    const entity = await this.findOneHistoricoContato(id);
     if (body.data) entity.data = body.data as string;
     if ('horario' in body) entity.horario = (body.horario as string) || null;
     if (body.detalhamento) entity.detalhamento = body.detalhamento as string;
     if ('operador' in body) entity.operador = (body.operador as string) || null;
     const salvo = await this.historicoContatoRepo.save(entity);
-    await this.atualizarUltimoContato(entity.cobrancaId, user);
+    await this.atualizarUltimoContato(entity.cobrancaId);
     return salvo;
   }
 
-  async removeHistoricoContato(id: number, user: JwtPayload): Promise<void> {
-    const entity = await this.findOneHistoricoContato(id, user);
+  async removeHistoricoContato(id: number): Promise<void> {
+    const entity = await this.findOneHistoricoContato(id);
     await this.historicoContatoRepo.softDelete(id);
-    await this.atualizarUltimoContato(entity.cobrancaId, user);
+    await this.atualizarUltimoContato(entity.cobrancaId);
   }
 }

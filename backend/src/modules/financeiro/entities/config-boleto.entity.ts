@@ -1,7 +1,7 @@
 /*
- * ConfigBoletoEntity — configurações de emissão de boletos (banco/cedente/API) do tenant.
+ * ConfigBoletoEntity — configurações de emissão de boletos (banco/cedente/API) do cliente.
  * Tabela: fin_config_boletos
- * Suporta soft delete via deleted_at e isolamento multi-tenant via tenant_id.
+ * Suporta soft delete via deleted_at.
  */
 import {
   Column,
@@ -16,9 +16,6 @@ import {
 export class ConfigBoletoEntity {
   @PrimaryGeneratedColumn()
   id: number;
-
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: true })
-  tenantId: string | null;
 
   @Column({ type: 'varchar', length: 50, nullable: true })
   modelo: string | null;

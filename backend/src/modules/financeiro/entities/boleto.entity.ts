@@ -1,7 +1,7 @@
 /*
  * BoletoEntity — boletos emitidos/lançados para clientes.
  * Tabela: fin_boletos
- * Suporta soft delete via deleted_at e isolamento multi-tenant via tenant_id.
+ * Suporta soft delete via deleted_at.
  */
 import {
   Column,
@@ -16,9 +16,6 @@ import {
 export class BoletoEntity {
   @PrimaryGeneratedColumn()
   id: number;
-
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: true })
-  tenantId: string | null;
 
   @Column({ name: 'data_emissao', type: 'date' })
   dataEmissao: string;

@@ -1,7 +1,7 @@
 /*
- * ConfigComissaoEntity — percentuais de comissão por vendedor/item do tenant.
+ * ConfigComissaoEntity — percentuais de comissão por vendedor/item do cliente.
  * Tabela: fin_config_comissoes
- * Suporta soft delete via deleted_at e isolamento multi-tenant via tenant_id.
+ * Suporta soft delete via deleted_at.
  */
 import {
   Column,
@@ -16,9 +16,6 @@ import {
 export class ConfigComissaoEntity {
   @PrimaryGeneratedColumn()
   id: number;
-
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: true })
-  tenantId: string | null;
 
   @Column({ name: 'vendedor_id', type: 'int', nullable: true })
   vendedorId: number | null;

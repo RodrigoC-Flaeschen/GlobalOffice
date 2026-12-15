@@ -10,7 +10,6 @@ import { EscritoriosService } from 'src/modules/escritorios/escritorios.service'
 import { EmpresaEntity } from 'src/modules/empresas/entities/empresa.entity';
 import { EscritorioEntity } from 'src/modules/escritorios/entities/escritorio.entity';
 import { CreateEmpresaDto } from 'src/modules/empresas/dto/create-empresa.dto';
-import { JwtPayload } from 'src/modules/auth/interfaces/jwt-payload.interface';
 import { ObjectLiteral, Repository } from 'typeorm';
 
 type Filtro = { sql: string; params?: Record<string, unknown> };
@@ -48,11 +47,6 @@ function repoFalso<T extends ObjectLiteral>(
   return { repo, filtros, save, createQueryBuilder };
 }
 
-const usuario = {
-  sub: 1,
-  tenantId: '11111111-1111-1111-1111-111111111111',
-} as unknown as JwtPayload;
-const TENANT = '11111111-1111-1111-1111-111111111111';
 
 describe('CNPJ único em Empresas e Escritórios', () => {
   it('compara só os números, com ou sem máscara', () => {
@@ -79,15 +73,11 @@ describe('CNPJ único em Empresas e Escritórios', () => {
     );
   });
 
-  it('procura só no cliente logado e ignora o próprio registro', async () => {
+  it('procura pelos números do CNPJ e ignora o próprio registro', async () => {
     const { repo, filtros } = repoFalso<EmpresaEntity>(null);
-    await garantirCnpjUnico(repo, TENANT, '11.222.333/0001-81', () => 'x', 7);
-    expect(filtros[0]).toEqual({
-      sql: 'r.tenant_id = :tenantId',
-      params: { tenantId: TENANT },
-    });
-    expect(filtros[1].params).toEqual({ digitos: '11222333000181' });
-    expect(filtros[2]).toEqual({
+    await garantirCnpjUnico(repo, '11.222.333/0001-81', () => 'x', 7);
+    expect(filtros[0].params).toEqual({ digitos: '11222333000181' });
+    expect(filtros[1]).toEqual({
       sql: 'r.id <> :ignorarId',
       params: { ignorarId: 7 },
     });
@@ -102,8 +92,7 @@ describe('CNPJ único em Empresas e Escritórios', () => {
     const service = new EmpresasService(repo);
     await expect(
       service.create(
-        { razaoSocial: 'Beta', cnpj: '11222333000181' } as CreateEmpresaDto,
-        usuario,
+        { razaoSocial: 'Beta', cnpj: '11222333000181' } as CreateEmpresaDto
       ),
     ).rejects.toThrow(
       new ConflictException(
@@ -120,7 +109,6 @@ describe('CNPJ único em Empresas e Escritórios', () => {
         id: 5,
         razaoSocial: 'Beta',
         cnpj: '11.222.333/0001-81',
-        tenantId: TENANT,
       },
     );
     const service = new EmpresasService(repo);
@@ -129,8 +117,7 @@ describe('CNPJ único em Empresas e Escritórios', () => {
       {
         razaoSocial: 'Beta Nova',
         cnpj: '11.222.333/0001-81',
-      } as CreateEmpresaDto,
-      usuario,
+      } as CreateEmpresaDto
     );
     expect(createQueryBuilder).not.toHaveBeenCalled();
     expect(save).toHaveBeenCalled();
@@ -145,8 +132,7 @@ describe('CNPJ único em Empresas e Escritórios', () => {
     const service = new EscritoriosService(repo);
     await expect(
       service.create(
-        { escritorio: 'Filial', cnpj: '11.222.333/0001-81' },
-        usuario,
+        { escritorio: 'Filial', cnpj: '11.222.333/0001-81' }
       ),
     ).rejects.toThrow('Este CNPJ já está cadastrado para o escritório Matriz.');
     expect(save).not.toHaveBeenCalled();
@@ -156,8 +142,7 @@ describe('CNPJ único em Empresas e Escritórios', () => {
     const { repo, save } = repoFalso<EscritorioEntity>(null);
     const service = new EscritoriosService(repo);
     await service.create(
-      { escritorio: 'Filial', cnpj: '11.222.333/0001-81' },
-      usuario,
+      { escritorio: 'Filial', cnpj: '11.222.333/0001-81' }
     );
     expect(save).toHaveBeenCalled();
   });

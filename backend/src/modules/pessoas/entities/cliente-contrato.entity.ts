@@ -12,9 +12,6 @@ export class ClienteContratoEntity {
   @Column({ name: 'pessoa_id', type: 'int' })
   pessoaId: number;
 
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: false })
-  tenantId: string;
-
   @Column({ name: 'status_contrato', type: 'varchar', default: 'ativo' })
   statusContrato: string;
 

@@ -1,7 +1,7 @@
 /*
  * ExtratoBancarioEntity — linhas do extrato bancário importadas de arquivo OFX.
  * Tabela: fin_extrato_bancario
- * Suporta soft delete via deleted_at e isolamento multi-tenant via tenant_id.
+ * Suporta soft delete via deleted_at.
  */
 import {
   Column,
@@ -16,9 +16,6 @@ import {
 export class ExtratoBancarioEntity {
   @PrimaryGeneratedColumn()
   id: number;
-
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: true })
-  tenantId: string | null;
 
   @Column({ name: 'conta_id', type: 'int', nullable: true })
   contaId: number | null;

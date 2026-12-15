@@ -206,11 +206,11 @@ d('Segurança: permissões, configurações e uploads (e2e)', () => {
       const senha = (res.body.data ?? res.body).senha as string;
       expect(senha).not.toContain('senha-smtp-secreta');
       // guardada criptografada no banco
-      const row = await banco().query(`SELECT senha FROM smtp_configs WHERE tenant_id = $1`, [tenant]);
+      const row = await banco().query(`SELECT senha FROM smtp_configs`);
       expect(row.rows[0].senha.startsWith('enc:v1:')).toBe(true);
       // salvar de novo com a máscara mantém a senha
       await api().put('/api/v1/smtp').set(auth('admin')).send({ ...cfg, senha }).expect(200);
-      const row2 = await banco().query(`SELECT senha FROM smtp_configs WHERE tenant_id = $1`, [tenant]);
+      const row2 = await banco().query(`SELECT senha FROM smtp_configs`);
       expect(row2.rows[0].senha.startsWith('enc:v1:')).toBe(true);
     });
 

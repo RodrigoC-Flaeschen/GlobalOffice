@@ -9,8 +9,7 @@ import { Repository, In } from 'typeorm';
 import { EstruturaOrgEntity } from './entities/estrutura-org.entity';
 import { EscritorioEntity } from '../escritorios/entities/escritorio.entity';
 import { UserEntity } from '../users/entities/user.entity';
-import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
-import { stripProtectedFields, tenantIdOf } from 'src/common/tenant';
+import { stripProtectedFields } from 'src/common/tenant';
 
 @Injectable()
 export class EstruturaOrgService {
@@ -23,12 +22,8 @@ export class EstruturaOrgService {
     private readonly userRepo: Repository<UserEntity>,
   ) {}
 
-  private getTenantWhere(currentUser: JwtPayload): { tenantId: string } {
-    return { tenantId: tenantIdOf(currentUser) };
-  }
-
-  async findAll(currentUser: JwtPayload, empresaId?: number, escritorioId?: number): Promise<any[]> {
-    const where: any = { ...this.getTenantWhere(currentUser) };
+  async findAll(empresaId?: number, escritorioId?: number): Promise<any[]> {
+    const where: any = {};
     if (empresaId) where.empresaId = empresaId;
     if (escritorioId) where.escritorioId = escritorioId;
     const setores = await this.repo.find({ where, order: { setor: 'ASC' } });
@@ -39,7 +34,7 @@ export class EstruturaOrgService {
     const escritorioIds = [...new Set(setores.map((s) => s.escritorioId).filter(Boolean))] as number[];
     const escritorioMap = new Map<number, string>();
     if (escritorioIds.length > 0) {
-      const escritorios = await this.escritorioRepo.find({ where: { id: In(escritorioIds), ...this.getTenantWhere(currentUser) } });
+      const escritorios = await this.escritorioRepo.find({ where: { id: In(escritorioIds) } });
       for (const e of escritorios) {
         escritorioMap.set(e.id, e.escritorio);
       }
@@ -49,7 +44,7 @@ export class EstruturaOrgService {
     const coordenadorIds = [...new Set(setores.map((s) => s.coordenadorId).filter(Boolean))] as string[];
     const coordenadorMap = new Map<string, string>();
     if (coordenadorIds.length > 0) {
-      const users = await this.userRepo.find({ where: { id: In(coordenadorIds), ...this.getTenantWhere(currentUser) } });
+      const users = await this.userRepo.find({ where: { id: In(coordenadorIds) } });
       for (const u of users) {
         coordenadorMap.set(u.id, (u as any).nome || u.login);
       }
@@ -62,18 +57,16 @@ export class EstruturaOrgService {
     }));
   }
 
-  async findOne(id: number, currentUser: JwtPayload): Promise<EstruturaOrgEntity> {
-    const where: any = { id, ...this.getTenantWhere(currentUser) };
+  async findOne(id: number): Promise<EstruturaOrgEntity> {
+    const where: any = { id };
     const entity = await this.repo.findOne({ where });
     if (!entity) throw new NotFoundException('Setor não encontrado');
     return entity;
   }
 
-  async create(body: Partial<EstruturaOrgEntity>, currentUser: JwtPayload): Promise<EstruturaOrgEntity> {
-    const tenantId = tenantIdOf(currentUser);
+  async create(body: Partial<EstruturaOrgEntity>): Promise<EstruturaOrgEntity> {
     const payload: Partial<EstruturaOrgEntity> = {
       ...stripProtectedFields(body),
-      tenantId,
       empresaId: body.empresaId ? Number(body.empresaId) : null,
       escritorioId: body.escritorioId ? Number(body.escritorioId) : null,
       coordenadorId: body.coordenadorId ? String(body.coordenadorId) : null,
@@ -82,8 +75,8 @@ export class EstruturaOrgService {
     return this.repo.save(entity);
   }
 
-  async update(id: number, body: Partial<EstruturaOrgEntity>, currentUser: JwtPayload): Promise<EstruturaOrgEntity> {
-    const entity = await this.findOne(id, currentUser);
+  async update(id: number, body: Partial<EstruturaOrgEntity>): Promise<EstruturaOrgEntity> {
+    const entity = await this.findOne(id);
     const payload: Partial<EstruturaOrgEntity> = {
       ...stripProtectedFields(body),
       escritorioId: body.escritorioId !== undefined ? (body.escritorioId ? Number(body.escritorioId) : null) : entity.escritorioId,
@@ -93,8 +86,8 @@ export class EstruturaOrgService {
     return this.repo.save(entity);
   }
 
-  async remove(id: number, currentUser: JwtPayload): Promise<void> {
-    await this.findOne(id, currentUser);
-    await this.repo.softDelete({ id, ...this.getTenantWhere(currentUser) });
+  async remove(id: number): Promise<void> {
+    await this.findOne(id);
+    await this.repo.softDelete({ id });
   }
 }

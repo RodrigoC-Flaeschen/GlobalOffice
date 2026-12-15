@@ -1,7 +1,7 @@
 /*
  * PropostaEntity — cabeçalho de propostas comerciais.
  * Tabela: fin_propostas
- * Suporta soft delete via deleted_at e isolamento multi-tenant via tenant_id.
+ * Suporta soft delete via deleted_at.
  */
 import {
   Column,
@@ -16,9 +16,6 @@ import {
 export class PropostaEntity {
   @PrimaryGeneratedColumn()
   id: number;
-
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: true })
-  tenantId: string | null;
 
   @Column({ type: 'varchar', length: 30, nullable: true })
   numero: string | null;

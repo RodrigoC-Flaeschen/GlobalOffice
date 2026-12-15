@@ -1,7 +1,7 @@
 /*
- * RascunhoEntity — rascunhos financeiros (pré-lançamentos) do tenant.
+ * RascunhoEntity — rascunhos financeiros (pré-lançamentos) do cliente.
  * Tabela: fin_rascunhos
- * Suporta soft delete via deleted_at e isolamento multi-tenant via tenant_id.
+ * Suporta soft delete via deleted_at.
  */
 import {
   Column,
@@ -16,9 +16,6 @@ import {
 export class RascunhoEntity {
   @PrimaryGeneratedColumn()
   id: number;
-
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: false })
-  tenantId: string;
 
   @Column({ type: 'date' })
   data: string;

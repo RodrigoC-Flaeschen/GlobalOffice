@@ -9,7 +9,7 @@ import { Repository } from 'typeorm';
 import * as nodemailer from 'nodemailer';
 import { smtpTls } from 'src/modules/smtp/smtp-tls';
 import { SmtpConfigEntity } from '../smtp/entities/smtp-config.entity';
-import { MasterTenantService, TenantContext } from 'src/common/tenant';
+import { TenantContext } from 'src/common/tenant';
 
 export interface SendMailOptions {
   to: string | string[];
@@ -25,21 +25,22 @@ export class EmailService {
   constructor(
     @InjectRepository(SmtpConfigEntity)
     private readonly smtpRepo: Repository<SmtpConfigEntity>,
-    private readonly masterTenant: MasterTenantService,
   ) {}
+
+  /** SMTP do banco atual (cada cliente tem o dele; a Qualidata fica no central). */
+  private registro(): Promise<SmtpConfigEntity | null> {
+    return this.smtpRepo.findOne({ where: {}, order: { id: 'ASC' } });
+  }
 
   private async getConfig(tenantId?: string | null): Promise<SmtpConfigEntity | null> {
     if (tenantId) {
-      const tenantConfig = await this.smtpRepo.findOne({ where: { tenantId } });
+      const tenantConfig = await TenantContext.runInTenant(tenantId, () =>
+        this.registro(),
+      );
       if (tenantConfig?.host) return tenantConfig;
     }
-    // Fallback: SMTP da Qualidata (antes gravado com tenant_id NULL).
-    const masterId = await this.masterTenant.getId();
-    if (!masterId) return null;
-    // O SMTP da Qualidata fica no banco central.
-    const masterConfig = await TenantContext.runCentral(() =>
-      this.smtpRepo.findOne({ where: { tenantId: masterId } }),
-    );
+    // Fallback: SMTP da Qualidata, que fica no banco central.
+    const masterConfig = await TenantContext.runCentral(() => this.registro());
     return masterConfig?.host ? masterConfig : null;
   }
 

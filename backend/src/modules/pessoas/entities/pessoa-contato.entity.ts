@@ -12,9 +12,6 @@ export class PessoaContatoEntity extends SuperEntity {
   @Column({ name: 'pessoa_id' })
   pessoaId: number;
 
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: false })
-  tenantId: string;
-
   @Column({ type: 'varchar' })
   nome: string;
 
