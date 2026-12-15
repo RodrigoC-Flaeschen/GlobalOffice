@@ -1,6 +1,7 @@
 /*
  * UsersService — CRUD of users, profiles and permissions.
- * All operations are scoped to tenant_id from JWT unless user is master.
+ * Cada banco tem os usuários e perfis de um só cliente; a Qualidata cria usuário em
+ * outro cliente pelo targetTenantId (gravado no banco desse cliente).
  */
 import { Injectable, NotFoundException, ConflictException, ForbiddenException } from '@nestjs/common';
 import { InjectRepository, InjectDataSource } from '@nestjs/typeorm';
@@ -36,23 +37,17 @@ export class UsersService {
     private readonly dataSource: DataSource,
   ) {}
 
-  private getTenantFilter(currentUser: JwtPayload): { tenantId: string } {
-    return { tenantId: tenantIdOf(currentUser) };
-  }
-
-  /** Impede vincular um usuário a um perfil de acesso de outro cliente. */
-  private async assertProfileInTenant(perfilId: number | null | undefined, tenantId: string) {
+  /** Impede vincular um usuário a um perfil de acesso que não existe neste banco. */
+  private async assertPerfilExiste(perfilId: number | null | undefined) {
     if (perfilId === undefined || perfilId === null) return;
-    const exists = await this.profileRepo.count({ where: { id: perfilId, tenantId } });
+    const exists = await this.profileRepo.count({ where: { id: perfilId } });
     if (!exists) throw new NotFoundException('Perfil não encontrado');
   }
 
   // ---- USERS ----
-  async findAllUsers(currentUser: JwtPayload, pagination: PaginationDto) {
+  async findAllUsers(pagination: PaginationDto) {
     const { page = 1, limit = 20 } = pagination;
-    const where: any = this.getTenantFilter(currentUser);
     const [data, total] = await this.userRepo.findAndCount({
-      where,
       order: { createdAt: 'DESC' },
       skip: (page - 1) * limit,
       take: limit,
@@ -60,12 +55,10 @@ export class UsersService {
     return { data, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } };
   }
 
-  async findOneUser(id: string, currentUser: JwtPayload) {
-    // Sempre no cliente de quem pede. Com um banco por cliente, procurar sem esse filtro
-    // levaria a Qualidata a alterar a cópia antiga do usuário no banco central, e não o
-    // usuário real no banco do cliente (para criar em outro cliente há o targetTenantId).
-    const where: any = { id, tenantId: tenantIdOf(currentUser) };
-    const user = await this.userRepo.findOne({ where });
+  async findOneUser(id: string) {
+    // Sempre no banco do cliente de quem pede (para criar em outro cliente há o
+    // targetTenantId).
+    const user = await this.userRepo.findOne({ where: { id } });
     if (!user) throw new NotFoundException('Usuário não encontrado');
     return user;
   }
@@ -98,20 +91,19 @@ export class UsersService {
     // Usuário de outro cliente (Qualidata criando): grava no banco desse cliente.
     if (tenantId !== tenantIdOf(currentUser)) {
       return TenantContext.runInTenant(tenantId, () =>
-        this.saveNewUser(dto, tenantId, tipo, isController),
+        this.saveNewUser(dto, tipo, isController),
       );
     }
-    return this.saveNewUser(dto, tenantId, tipo, isController);
+    return this.saveNewUser(dto, tipo, isController);
   }
 
   private async saveNewUser(
     dto: CreateUserDto,
-    tenantId: string,
     tipo: UserType,
     isController: boolean,
   ) {
-    await this.assertProfileInTenant(dto.perfilId, tenantId);
-    const existing = await this.userRepo.findOne({ where: { login: dto.login, tenantId } });
+    await this.assertPerfilExiste(dto.perfilId);
+    const existing = await this.userRepo.findOne({ where: { login: dto.login } });
     if (existing) throw new ConflictException('Login já utilizado neste escritório');
 
     const senhaHash = await bcrypt.hash(dto.senha, 12);
@@ -121,7 +113,6 @@ export class UsersService {
       tipo,
       isController,
       senhaHash,
-      tenantId,
       dataExpiracao: dto.dataExpiracao ? new Date(dto.dataExpiracao) : null,
     });
     const saved = await this.userRepo.save(user);
@@ -130,7 +121,7 @@ export class UsersService {
   }
 
   async updateUser(id: string, dto: UpdateUserDto, currentUser: JwtPayload) {
-    const user = await this.findOneUser(id, currentUser);
+    const user = await this.findOneUser(id);
     const { isController: _ic, senha, ...safeDto } = dto as any;
     const resulting = {
       userType: user.tipo,
@@ -138,7 +129,7 @@ export class UsersService {
       perfilId: 'perfilId' in safeDto && safeDto.perfilId !== undefined ? safeDto.perfilId : user.perfilId,
     };
     assertCanUpdateUser(currentUser, { id: user.id, userType: user.tipo, isController: user.isController, perfilId: user.perfilId }, { ...safeDto, senha }, resulting, user as unknown as Record<string, unknown>);
-    await this.assertProfileInTenant(safeDto.perfilId, user.tenantId);
+    await this.assertPerfilExiste(safeDto.perfilId);
     Object.assign(user, stripProtectedFields(safeDto));
     if (dto.dataExpiracao) user.dataExpiracao = new Date(dto.dataExpiracao);
     const novaSenha = typeof senha === 'string' && senha.trim() ? senha.trim() : null;
@@ -154,15 +145,15 @@ export class UsersService {
   }
 
   async removeUser(id: string, currentUser: JwtPayload) {
-    const user = await this.findOneUser(id, currentUser);
+    const user = await this.findOneUser(id);
     if (user.id === currentUser.sub) throw new ForbiddenException('Não é possível excluir o próprio usuário');
     assertCanManageTarget(currentUser, { id: user.id, userType: user.tipo, isController: user.isController, perfilId: user.perfilId });
-    await this.userRepo.softDelete({ id: user.id, tenantId: user.tenantId });
+    await this.userRepo.softDelete({ id: user.id });
     await this.revokeSessions(user.id);
   }
 
   async updatePhoto(id: string, file: Express.Multer.File, currentUser: JwtPayload) {
-    const user = await this.findOneUser(id, currentUser);
+    const user = await this.findOneUser(id);
     if (user.id !== currentUser.sub) {
       assertCanManageTarget(currentUser, { id: user.id, userType: user.tipo, isController: user.isController, perfilId: user.perfilId });
     }
@@ -172,7 +163,7 @@ export class UsersService {
   }
 
   async resetPassword(id: string, newPassword: string, currentUser: JwtPayload) {
-    const user = await this.findOneUser(id, currentUser);
+    const user = await this.findOneUser(id);
     if (user.id === currentUser.sub) {
       throw new ForbiddenException('Para a própria senha use "Trocar senha"');
     }
@@ -182,7 +173,7 @@ export class UsersService {
       .createQueryBuilder()
       .update()
       .set({ senhaHash, trocarSenha: true } as any)
-      .where('id = :id AND tenant_id = :tenantId', { id: user.id, tenantId: user.tenantId })
+      .where('id = :id', { id: user.id })
       .execute();
     await this.revokeSessions(user.id);
   }
@@ -193,39 +184,38 @@ export class UsersService {
   }
 
   // ---- PROFILES ----
-  async findAllProfiles(currentUser: JwtPayload) {
-    return this.profileRepo.find({ where: this.getTenantFilter(currentUser), order: { nome: 'ASC' } });
+  async findAllProfiles() {
+    return this.profileRepo.find({ order: { nome: 'ASC' } });
   }
 
-  async findOneProfile(id: number, currentUser: JwtPayload) {
-    const where: any = { id, tenantId: tenantIdOf(currentUser) };
-    const profile = await this.profileRepo.findOne({ where, relations: ['permissions'] });
+  async findOneProfile(id: number) {
+    const profile = await this.profileRepo.findOne({ where: { id }, relations: ['permissions'] });
     if (!profile) throw new NotFoundException('Perfil não encontrado');
     return profile;
   }
 
   async createProfile(dto: CreateProfileDto, currentUser: JwtPayload) {
     assertCanManageProfiles(currentUser);
-    const profile = this.profileRepo.create({ ...stripProtectedFields(dto), tenantId: tenantIdOf(currentUser) });
+    const profile = this.profileRepo.create(stripProtectedFields(dto));
     return this.profileRepo.save(profile);
   }
 
   async updateProfile(id: number, dto: CreateProfileDto, currentUser: JwtPayload) {
     assertCanManageProfiles(currentUser);
-    const profile = await this.findOneProfile(id, currentUser);
+    const profile = await this.findOneProfile(id);
     Object.assign(profile, stripProtectedFields(dto));
     return this.profileRepo.save(profile);
   }
 
   async removeProfile(id: number, currentUser: JwtPayload) {
     assertCanManageProfiles(currentUser);
-    const profile = await this.findOneProfile(id, currentUser);
-    await this.profileRepo.softDelete({ id: profile.id, tenantId: profile.tenantId });
+    const profile = await this.findOneProfile(id);
+    await this.profileRepo.softDelete({ id: profile.id });
   }
 
   async updatePermissions(profileId: number, dto: UpdatePermissionsDto, currentUser: JwtPayload) {
     assertCanManageProfiles(currentUser);
-    await this.findOneProfile(profileId, currentUser);
+    await this.findOneProfile(profileId);
     const perms = dto.permissions.map((p) =>
       this.permissionRepo.create({ ...p, profileId }),
     );

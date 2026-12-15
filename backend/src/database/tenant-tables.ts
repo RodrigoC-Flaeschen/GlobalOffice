@@ -5,7 +5,7 @@
  */
 import { QueryRunner } from 'typeorm';
 
-/** Tabelas que continuam aceitando tenant_id NULL (catálogos globais). */
+/** Catálogos com itens globais (coluna global), copiados do banco central para cada cliente. */
 export const CATALOG_TABLES = ['eventos', 'tabelas_itens'];
 
 /** Tipos de tabelas_itens que podem ser globais (espelha SYSTEM_GLOBAL_TYPES do TabelasService). */

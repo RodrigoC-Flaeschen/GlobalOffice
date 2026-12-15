@@ -130,20 +130,19 @@ export class TenantProvisioningService {
     // Cada cliente tem o próprio banco: cria (se ainda não existir) e grava o gerente lá.
     await this.tenantDatabases.ensureDatabase(tenantId);
     await TenantContext.runInTenant(tenantId, () =>
-      this.ensureGerenteUserInTenant(tenantId),
+      this.ensureGerenteUserInTenant(),
     );
   }
 
-  private async ensureGerenteUserInTenant(tenantId: string): Promise<void> {
+  private async ensureGerenteUserInTenant(): Promise<void> {
     const existing = await this.userRepo.findOne({
-      where: { tenantId, login: 'gerente' },
+      where: { login: 'gerente' },
       withDeleted: false,
     });
     if (existing) return;
     const senhaHash = await bcrypt.hash('123456', 10);
     await this.userRepo.save(
       this.userRepo.create({
-        tenantId,
         nome: 'Gerente',
         login: 'gerente',
         senhaHash,

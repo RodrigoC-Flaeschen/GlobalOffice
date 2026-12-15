@@ -1,7 +1,7 @@
 /*
  * AdministrativoService — CRUD para todos os 11 recursos do módulo Administrativo.
  * Cada cliente tem o próprio banco: as consultas não precisam filtrar por cliente.
- * Exceção: eventos com tenant_id NULL são o catálogo global de feriados nacionais,
+ * Exceção: eventos com global = true são o catálogo de feriados nacionais,
  * visível para todos e editável apenas pela Qualidata.
  *
  * Nota: o cast explícito `as Entity` nos métodos create() é necessário pois
@@ -10,7 +10,7 @@
  */
 import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, IsNull, ILike } from 'typeorm';
+import { Repository, ILike } from 'typeorm';
 import { Cron } from '@nestjs/schedule';
 import * as nodemailer from 'nodemailer';
 import { smtpTls } from 'src/modules/smtp/smtp-tls';
@@ -20,7 +20,7 @@ import { PessoaEntity } from '../pessoas/entities/pessoa.entity';
 import { PessoaDocumentoEntity } from '../pessoas/entities/pessoa-documento.entity';
 import { UserEntity } from '../users/entities/user.entity';
 import { WhatsappConfigService } from '../whatsapp-config/whatsapp-config.service';
-import { TenantContext, TenantDatabaseService, stripProtectedFields, tenantIdOf } from 'src/common/tenant';
+import { TenantContext, TenantDatabaseService, stripProtectedFields } from 'src/common/tenant';
 
 import { AgendasAtendimentoEntity } from './entities/agendas-atendimento.entity';
 import { AgendaGeralEntity } from './entities/agenda-geral.entity';
@@ -108,11 +108,12 @@ export class AdministrativoService {
   }
 
   /**
-   * Eventos: catálogo com itens globais (tenant_id NULL, feriados administrados pela
-   * Qualidata) e itens do próprio cliente (tenant_id preenchido).
+   * Eventos: catálogo com itens globais (global = true, feriados administrados pela
+   * Qualidata) e itens do próprio cliente. A Qualidata mexe só nos globais; o cliente,
+   * só nos dele.
    */
-  private eventoWhere(user: JwtPayload): { tenantId: string | ReturnType<typeof IsNull> } {
-    return user.isMasterTenant ? { tenantId: IsNull() } : { tenantId: tenantIdOf(user) };
+  private eventoWhere(user: JwtPayload): { global: boolean } {
+    return { global: !!user.isMasterTenant };
   }
 
   // ─── Agendas de Atendimento ────────────────────────────────────────────────
@@ -358,12 +359,9 @@ export class AdministrativoService {
 
   async findAllEventos(user: JwtPayload): Promise<EventosEntity[]> {
     // Ordena por mês (posição 4) depois por dia (posição 1) no formato dd/mm
+    // O cliente vê os dele e os globais; a Qualidata administra só os globais.
     const qb = this.eventosRepo.createQueryBuilder('e');
-    if (user.isMasterTenant) {
-      qb.where('e.tenant_id IS NULL');
-    } else {
-      qb.where('(e.tenant_id = :tid OR e.tenant_id IS NULL)', { tid: tenantIdOf(user) });
-    }
+    if (user.isMasterTenant) qb.where('e.global');
     return qb
       .orderBy("SUBSTRING(e.dia FROM 4 FOR 2)", 'ASC')
       .addOrderBy("SUBSTRING(e.dia FROM 1 FOR 2)", 'ASC')
@@ -378,8 +376,10 @@ export class AdministrativoService {
 
   async createEvento(body: any, user: JwtPayload): Promise<EventosEntity> {
     // Qualidata cria feriados no catálogo global; clientes criam eventos próprios.
-    const tenantId = user.isMasterTenant ? null : tenantIdOf(user);
-    const record = this.eventosRepo.create({ ...stripProtectedFields(body), tenantId } as EventosEntity);
+    const record = this.eventosRepo.create({
+      ...stripProtectedFields(body),
+      global: !!user.isMasterTenant,
+    } as EventosEntity);
     const saved = await this.eventosRepo.save(record);
     await this.repassarFeriadosGlobais(user);
     return saved;
@@ -453,7 +453,7 @@ export class AdministrativoService {
         .createQueryBuilder()
         .update(EventosEntity)
         .set({ dia: novoDia })
-        .where('tenant_id IS NULL AND evento = :evento', { evento: f.evento })
+        .where('global AND evento = :evento', { evento: f.evento })
         .execute();
     }
     // Feriados globais: banco central → banco de cada cliente.

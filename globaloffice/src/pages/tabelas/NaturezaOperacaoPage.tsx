@@ -18,7 +18,8 @@ import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 interface NaturezaItem {
   id: number;
   descricao: string;
-  tenantId?: string | null;
+  /** Item global (feriado nacional, tabela fiscal), mantido pela Qualidata. */
+  global?: boolean;
 }
 
 const NaturezaOperacaoPage: React.FC = () => {
@@ -185,7 +186,7 @@ const NaturezaOperacaoPage: React.FC = () => {
                       <td className={tdIdCls}><IdBadge id={item.id} /></td>
                       <td className={tdAcoesCls}>
                         <div className="flex items-center justify-end gap-2">
-                          {item.tenantId === null || item.tenantId === undefined ? (
+                          {item.global ? (
                             <span className="flex items-center gap-1 text-xs text-gray-400 dark:text-gray-500 px-1.5" title="Registro do sistema — não editável">
                               <Lock size={13} /> Sistema
                             </span>

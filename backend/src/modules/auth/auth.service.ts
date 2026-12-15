@@ -132,7 +132,6 @@ export class AuthService {
       .createQueryBuilder('u')
       .addSelect('u.senhaHash')
       .where('LOWER(u.login) = LOWER(:login)', { login: dto.login })
-      .andWhere('u.tenantId = :tenantId', { tenantId: tenant.id })
       .andWhere('u.deletedAt IS NULL')
       .getOne();
     if (!user) {
@@ -158,8 +157,8 @@ export class AuthService {
       user.trocarSenha = true;
     }
 
-    // 2FA check — only for non-master users that have a tenantId and an email
-    if (!isMasterTenant && user.tenantId && user.email) {
+    // 2FA check — only for non-master users that have an email
+    if (!isMasterTenant && user.email) {
       if (tenant.autenticacao2FA) {
         const code = String(randomInt(100000, 1000000));
         const token = withTenantPrefix(tenant.id, randomBytes(32).toString('hex'));
@@ -177,7 +176,7 @@ export class AuthService {
         await this.emailService.send({
           to: user.email,
           subject: 'Código de verificação — Global Office',
-          tenantId: user.tenantId,
+          tenantId: tenant.id,
           html: `
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
               <div style="background: #0d1f3d; padding: 30px; text-align: center;">
@@ -212,10 +211,11 @@ export class AuthService {
   /** Gera o token de acesso e o de renovação (guardado só como impressão digital). */
   private async issueSession(user: UserEntity, isMasterTenant: boolean, modules: string[]) {
     const trocarSenha = !!user.trocarSenha;
+    const tenantId = this.tenantAtual();
     const payload: JwtPayload = {
       sub: user.id,
       nome: user.nome,
-      tenantId: user.tenantId ?? null,
+      tenantId,
       userType: user.tipo as 'gerente' | 'operador',
       isMasterTenant,
       perfilId: user.perfilId ?? null,
@@ -228,7 +228,7 @@ export class AuthService {
 
     const accessToken = this.jwtService.sign(payload);
     const refreshToken = withTenantPrefix(
-      user.tenantId,
+      tenantId,
       randomBytes(64).toString('hex'),
     );
 
@@ -238,7 +238,7 @@ export class AuthService {
     await this.refreshTokenRepo.save(
       this.refreshTokenRepo.create({ userId: user.id, token: hashToken(refreshToken), expiresAt }),
     );
-    const cliente = await this.tenantDoUsuario(user);
+    const cliente = await this.tenantDoUsuario();
 
     return {
       accessToken,
@@ -248,7 +248,7 @@ export class AuthService {
         name: user.nome,
         userType: user.tipo,
         isMasterTenant,
-        tenantId: user.tenantId,
+        tenantId,
         // Nome do cliente (escritório) mostrado no topo da tela.
         clienteNome: cliente?.nome ?? null,
         isController: user.isController,
@@ -320,10 +320,19 @@ export class AuthService {
     }
   }
 
+  /**
+   * Cliente do banco em uso: cada banco tem os usuários de um só cliente (no central, os
+   * da Qualidata). O login, a renovação e o token escolhem esse banco pelo cliente.
+   */
+  private tenantAtual(): string | null {
+    return TenantContext.current()?.tenantId ?? null;
+  }
+
   /** Cadastro do cliente (banco central). Cliente excluído volta null. */
-  private async tenantDoUsuario(user: UserEntity): Promise<TenantEntity | null> {
-    if (!user.tenantId) return null;
-    return TenantContext.runCentral(() => this.tenantRepo.findOne({ where: { id: user.tenantId! } }));
+  private async tenantDoUsuario(): Promise<TenantEntity | null> {
+    const id = this.tenantAtual();
+    if (!id) return null;
+    return TenantContext.runCentral(() => this.tenantRepo.findOne({ where: { id } }));
   }
 
   async verify2FA(twoFAToken: string, code: string) {
@@ -364,11 +373,12 @@ export class AuthService {
       throw new UnauthorizedException('Usuário não encontrado ou inativo');
     }
 
-    const isMasterTenant = await this.checkIsMasterTenant(user.tenantId);
-    await this.assertPodeAcessar(user, await this.tenantDoUsuario(user), isMasterTenant);
+    const tenantId = this.tenantAtual();
+    const isMasterTenant = await this.checkIsMasterTenant(tenantId);
+    await this.assertPodeAcessar(user, await this.tenantDoUsuario(), isMasterTenant);
     let modules: string[] = [];
-    if (!isMasterTenant && user.tenantId) {
-      modules = await this.activeModules(user.tenantId);
+    if (!isMasterTenant && tenantId) {
+      modules = await this.activeModules(tenantId);
     }
 
     return this.issueSession(user, isMasterTenant, modules);
@@ -393,7 +403,6 @@ export class AuthService {
         const found = await this.userRepo
           .createQueryBuilder('u')
           .where('LOWER(u.login) = LOWER(:login)', { login: dto.login })
-          .andWhere('u.tenantId = :tenantId', { tenantId })
           .andWhere('u.deletedAt IS NULL')
           .getOne();
         if (!found || !found.email) return null;
@@ -471,24 +480,25 @@ export class AuthService {
     const user = await this.userRepo.findOne({ where: { id: tokenRecord.userId } });
     if (!user || !user.isActive) throw new UnauthorizedException('Usuário inativo');
 
-    const isMasterTenant = await this.checkIsMasterTenant(user.tenantId);
+    const tenantId = this.tenantAtual();
+    const isMasterTenant = await this.checkIsMasterTenant(tenantId);
     // As mesmas regras do login: usuário bloqueado, vencido, fora do horário ou cliente
     // suspenso/excluído não renova a sessão (antes valia por até 30 dias).
     try {
-      await this.assertPodeAcessar(user, await this.tenantDoUsuario(user), isMasterTenant);
+      await this.assertPodeAcessar(user, await this.tenantDoUsuario(), isMasterTenant);
     } catch (e) {
       await this.refreshTokenRepo.delete({ id: tokenRecord.id } as any);
       throw new UnauthorizedException((e as Error).message);
     }
     let modules: string[] = [];
-    if (!isMasterTenant && user.tenantId) {
-      modules = await this.activeModules(user.tenantId);
+    if (!isMasterTenant && tenantId) {
+      modules = await this.activeModules(tenantId);
     }
 
     const payload: JwtPayload = {
       sub: user.id,
       nome: user.nome,
-      tenantId: user.tenantId ?? null,
+      tenantId,
       userType: user.tipo as 'gerente' | 'operador',
       isMasterTenant,
       perfilId: user.perfilId ?? null,
@@ -513,13 +523,14 @@ export class AuthService {
     const user = await this.userRepo.findOne({ where: { id: userId } });
     if (!user) throw new UnauthorizedException('Usuário não encontrado');
 
-    const isMasterTenant = await this.checkIsMasterTenant(user.tenantId);
+    const tenantId = this.tenantAtual();
+    const isMasterTenant = await this.checkIsMasterTenant(tenantId);
     let modules: string[] = [];
-    if (!isMasterTenant && user.tenantId) {
-      modules = await this.activeModules(user.tenantId);
+    if (!isMasterTenant && tenantId) {
+      modules = await this.activeModules(tenantId);
     }
 
-    const cliente = await this.tenantDoUsuario(user);
+    const cliente = await this.tenantDoUsuario();
 
     return {
       id: user.id,
@@ -527,7 +538,7 @@ export class AuthService {
       email: user.email,
       userType: user.tipo,
       isMasterTenant,
-      tenantId: user.tenantId,
+      tenantId,
       // Nome do cliente (escritório) mostrado no topo da tela.
       clienteNome: cliente?.nome ?? null,
       isController: user.isController,
@@ -568,8 +579,9 @@ export class AuthService {
     await this.refreshTokenRepo.delete({ userId: user.id });
     user.trocarSenha = false;
 
-    const isMasterTenant = await this.checkIsMasterTenant(user.tenantId);
-    const modules = !isMasterTenant && user.tenantId ? await this.activeModules(user.tenantId) : [];
+    const tenantId = this.tenantAtual();
+    const isMasterTenant = await this.checkIsMasterTenant(tenantId);
+    const modules = !isMasterTenant && tenantId ? await this.activeModules(tenantId) : [];
     return this.issueSession(user, isMasterTenant, modules);
   }
 

@@ -12,8 +12,9 @@
 -- Senha do usuário abaixo: Teste@123
 -- ============================================================================
 
-INSERT INTO users (id, tenant_id, nome, login, email, senha_hash, tipo, is_controller, is_active) VALUES
-  ('00000000-0000-4000-b000-000000000001', 'd95450ea-1d7e-4117-813a-8dd9024b68a7',
+-- O banco central só tem usuários da Qualidata.
+INSERT INTO users (id, nome, login, email, senha_hash, tipo, is_controller, is_active) VALUES
+  ('00000000-0000-4000-b000-000000000001',
    'Master Homologação', 'homologacao', NULL,
    '$2b$10$wl52I9Gp.S39VwwzR27zsu/xz.8TGMJXsW2PtfCVTUDjjhSmMNMsG', 'gerente', true, true)
 ON CONFLICT (id) DO NOTHING;

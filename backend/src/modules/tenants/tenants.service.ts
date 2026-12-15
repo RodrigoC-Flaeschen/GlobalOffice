@@ -53,7 +53,6 @@ export class TenantsService {
     // Cria usuário padrão Gerente para o primeiro acesso do cliente (no banco do cliente)
     const senhaHash = await bcrypt.hash('123456', 10);
     const gerenteUser = this.userRepo.create({
-      tenantId: saved.id,
       nome: 'Gerente',
       login: 'gerente',
       senhaHash,

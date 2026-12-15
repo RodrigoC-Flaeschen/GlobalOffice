@@ -101,8 +101,8 @@ d('Um banco de dados para cada cliente (e2e)', () => {
       const c = await dbOf(t.id);
       try {
         await c.query(
-          `INSERT INTO users (tenant_id, nome, login, senha_hash, tipo, is_active, is_controller) VALUES ($1, 'Gerente', 'gerente', $2, 'gerente', true, true)`,
-          [t.id, hash],
+          `INSERT INTO users (nome, login, senha_hash, tipo, is_active, is_controller) VALUES ('Gerente', 'gerente', $1, 'gerente', true, true)`,
+          [hash],
         );
         await c.query(
           `INSERT INTO fin_receitas (data, total_liquido) VALUES ('2026-01-01', 321)`,
@@ -110,8 +110,8 @@ d('Um banco de dados para cada cliente (e2e)', () => {
         // Usuário ainda com a senha inicial: precisa trocar no primeiro acesso.
         if (nome === 'E2E Banco A') {
           await c.query(
-            `INSERT INTO users (tenant_id, nome, login, senha_hash, tipo, is_active, is_controller) VALUES ($1, 'Novato', 'novato', $2, 'gerente', true, true)`,
-            [t.id, await bcrypt.hash('123456', 10)],
+            `INSERT INTO users (nome, login, senha_hash, tipo, is_active, is_controller) VALUES ('Novato', 'novato', $1, 'gerente', true, true)`,
+            [await bcrypt.hash('123456', 10)],
           );
         }
       } finally {
@@ -266,6 +266,28 @@ d('Um banco de dados para cada cliente (e2e)', () => {
       .expect(201);
   });
 
+  it('catálogo: o cliente vê os itens globais, cria os dele e não altera os globais', async () => {
+    const auth = { Authorization: `Bearer ${tokenA}` };
+    const lista = await api().get('/api/v1/tabelas/cfop').set(auth).expect(200);
+    const itens = (lista.body.data ?? lista.body) as { id: number; global: boolean }[];
+    const global = itens.find((i) => i.global);
+    expect(global).toBeDefined();
+
+    // Item novo é sempre do cliente, mesmo que o corpo peça global.
+    const criado = await api()
+      .post('/api/v1/tabelas/cfop')
+      .set(auth)
+      .send({ descricao: 'CFOP E2E do cliente', codigo: '9999', global: true })
+      .expect(201);
+    expect((criado.body.data ?? criado.body).global).toBe(false);
+
+    await api()
+      .put(`/api/v1/tabelas/cfop/${global!.id}`)
+      .set(auth)
+      .send({ descricao: 'Alterado pelo cliente' })
+      .expect(403);
+  });
+
   it('a checagem de módulos continua valendo (lida no banco central)', async () => {
     await api()
       .get('/api/v1/financeiro/receitas')
@@ -338,16 +360,12 @@ d('Um banco de dados para cada cliente (e2e)', () => {
   });
 
   it('a Qualidata entra e renova a sessão usando o banco central', async () => {
-    const master = (
-      await central.query(
-        `SELECT id FROM tenants WHERE regexp_replace(cnpj, '[^0-9]', '', 'g') = '26481887000170'`,
-      )
-    ).rows[0].id as string;
+    // No banco central só há usuários da Qualidata.
     const userId = (
       await central.query(
-        `INSERT INTO users (tenant_id, nome, login, senha_hash, tipo, is_active, is_controller)
-         VALUES ($1, 'E2E Master', 'e2e-master', $2, 'gerente', true, true) RETURNING id`,
-        [master, await bcrypt.hash(SENHA, 10)],
+        `INSERT INTO users (nome, login, senha_hash, tipo, is_active, is_controller)
+         VALUES ('E2E Master', 'e2e-master', $1, 'gerente', true, true) RETURNING id`,
+        [await bcrypt.hash(SENHA, 10)],
       )
     ).rows[0].id as string;
     try {

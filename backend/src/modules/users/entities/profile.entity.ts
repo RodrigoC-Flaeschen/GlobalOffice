@@ -4,9 +4,6 @@ import { PermissionEntity } from './permission.entity';
 
 @Entity('profiles')
 export class ProfileEntity extends SuperWithSoftDeleteEntity {
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: false })
-  tenantId: string;
-
   @Column({ length: 100 })
   nome: string;
 

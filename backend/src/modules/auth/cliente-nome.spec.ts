@@ -1,13 +1,12 @@
 import { TenantContext } from 'src/common/tenant';
 import { AuthService } from './auth.service';
-import { UserEntity } from '../users/entities/user.entity';
 import { TenantEntity } from '../tenants/entities/tenant.entity';
 
 /**
- * Nome do cliente mostrado no topo da tela: vem do cadastro central do cliente.
- * Quando o usuário não tem cliente (ou o cliente foi excluído), volta vazio.
+ * Nome do cliente mostrado no topo da tela: vem do cadastro central do cliente do banco
+ * em uso (o cliente do token). Sem cliente (ou cliente excluído), volta vazio.
  */
-type BuscaCliente = (user: Partial<UserEntity>) => Promise<TenantEntity | null>;
+type BuscaCliente = () => Promise<TenantEntity | null>;
 
 function servicoCom(clientes: Partial<TenantEntity>[]) {
   const consultas: { central: boolean }[] = [];
@@ -26,25 +25,27 @@ function servicoCom(clientes: Partial<TenantEntity>[]) {
 }
 
 describe('Nome do cliente no topo da tela', () => {
-  it('traz o cadastro do cliente do usuário, lendo do banco central', async () => {
+  it('traz o cadastro do cliente em uso, lendo do banco central', async () => {
     const { buscar, consultas } = servicoCom([
       { id: 't1', nome: 'Escritório Alfa' },
     ]);
-    const cliente = await buscar({ tenantId: 't1' });
+    const cliente = await TenantContext.runInTenant('t1', () => buscar());
     expect(cliente?.nome).toBe('Escritório Alfa');
     expect(consultas).toEqual([{ central: true }]);
   });
 
-  it('usuário sem cliente não consulta nada e volta vazio', async () => {
+  it('sem cliente em uso não consulta nada e volta vazio', async () => {
     const { buscar, tenantRepo } = servicoCom([
       { id: 't1', nome: 'Escritório Alfa' },
     ]);
-    await expect(buscar({ tenantId: null })).resolves.toBeNull();
+    await expect(buscar()).resolves.toBeNull();
     expect(tenantRepo.findOne).not.toHaveBeenCalled();
   });
 
   it('cliente excluído ou não encontrado volta vazio', async () => {
     const { buscar } = servicoCom([{ id: 't1', nome: 'Escritório Alfa' }]);
-    await expect(buscar({ tenantId: 'outro' })).resolves.toBeNull();
+    await expect(
+      TenantContext.runInTenant('outro', () => buscar()),
+    ).resolves.toBeNull();
   });
 });
