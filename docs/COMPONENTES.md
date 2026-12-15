@@ -12,6 +12,16 @@ Toda tela nova usa estes componentes e utilitários, em vez de montar a sua pró
 - **Menu lateral**: fundo `bg-menu` (os logos do menu foram feitos para ele).
 - **Rótulos de campo**: `labelCls` (12 px, letra normal: "Data de vencimento"). Nada de rótulo em caixa alta.
 - **Fontes miúdas**: `text-2xs` (10 px), `text-3xs` (9 px), `text-theme-xs` (11 px). Nada de `text-[10px]`.
+- **Camadas (o que fica na frente)**: uma escala só, no `@theme`. Nada de `z-[999]` ou `zIndex: 9999`.
+
+  | Classe | Valor | Para quê |
+  |---|---|---|
+  | `z-suspenso` | 30 | listas suspensas e balões dentro da tela |
+  | `z-fundo-menu` | 40 | fundo escuro do menu no celular |
+  | `z-menu` | 50 | menu lateral |
+  | `z-topo` | 60 | cabeçalho |
+  | `z-janela` | 100 | janelas (`Janela` soma 10 a cada janela aberta por cima de outra) |
+  | `z-aviso` | 1000 | avisos (toast) e o aviso de sessão expirada |
 
 ## Formatação (`utils/formatar.ts`)
 
@@ -54,6 +64,11 @@ devolver uma Promise, a janela mostra "Excluindo…" e trava os botões até ter
 ```
 
 ## Formulários
+
+- **Rótulo ligado ao campo**: todo `<label>` tem `htmlFor` e o campo tem o mesmo `id`
+  (`<arquivo>-<rótulo>`, ex.: `taxas-descricao`). Assim clicar no rótulo leva ao campo e o leitor de
+  tela fala o nome do campo. O `utils/acessibilidade.ts` continua como rede de segurança, mas tela nova
+  liga no próprio código.
 
 - **Erro junto do campo** (`hooks/useErrosCampos.ts`):
   ```tsx
