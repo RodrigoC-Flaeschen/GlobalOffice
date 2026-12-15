@@ -80,6 +80,23 @@ devolver uma Promise, a janela mostra "Excluindo…" e trava os botões até ter
   título e `text-right tabular-nums` na célula.
 - **Datas**: sempre `<DateInput>` (dd/mm/aaaa), nunca `<input type="date">` solto.
 
+## Por módulo
+
+- **Totais no topo** (`components/ui/CartoesTotais.tsx` + `utils/totaisFinanceiros.ts`): quadros de Total,
+  Recebido/Pago, A receber/A pagar e Vencido nas consultas de Receitas e Despesas. Seguem os filtros e a
+  busca; títulos cancelados não entram. A API manda por título `totalAberto` e `totalVencido`.
+- **Nota fiscal** (`components/ui/StatusNotaFiscal.tsx`): um status só (Emitida, Pendente, Com erro,
+  Cancelada), calculado de `transmitida` + `situacao`. Aceita `aoReenviar` para mostrar o botão
+  "Reenviar" quando a tela souber reenviar (hoje o envio à prefeitura/SEFAZ ainda não existe).
+- **Prazos** (`components/ui/SemaforoPrazo.tsx`): Vencido (vermelho), Vence hoje (laranja), próximos 7
+  dias (amarelo) e No prazo (verde), sempre com texto. Já usado nas tarefas e no Kanban.
+- **Kanban**: cada cartão tem "Mover para…" (lista de colunas), que funciona no celular e pelo teclado.
+- **Padrão do Jurídico** (pronto para quando as telas forem criadas):
+  - `components/juridico/NumeroProcesso.tsx`: número do processo com máscara do CNJ e botão de copiar;
+    vai no topo da tela do processo e nas listas.
+  - `components/juridico/LinhaDoTempo.tsx`: andamentos do mais novo para o mais antigo.
+  - Prazos com `SemaforoPrazo`; audiências na agenda já existente, com data e responsável.
+
 ## Formulários
 
 - **Rótulo ligado ao campo**: todo `<label>` tem `htmlFor` e o campo tem o mesmo `id`
