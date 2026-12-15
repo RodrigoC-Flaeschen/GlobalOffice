@@ -26,6 +26,10 @@ import { cor } from "../../../styles/cores";
 import { EsqueletoFormulario, EsqueletoTabela } from "../../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
+import { useErrosCampos, campoComErroCls } from "../../../hooks/useErrosCampos";
+import { MensagemCampo } from "../../../components/ui/MensagemCampo";
+import { cn } from "../../../utils";
+import { emailValido } from "../../../utils/formatar";
 
 interface Pessoa {
   id: number | string;
@@ -270,6 +274,8 @@ const CadastroPessoasPage: React.FC = () => {
   const [cepLoadingPj, setCepLoadingPj] = useState(false);
   const [cpfError, setCpfError] = useState("");
   const [cnpjError, setCnpjError] = useState("");
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
   const [busca, setBusca] = useState("");
   const [toast, setToast] = useState<{type: 'success'|'error'|'info'; msg: string} | null>(null);
   const [gruposClientesList, setGruposClientesList] = useState<{id: number; descricao: string}[]>([]);
@@ -590,6 +596,7 @@ const CadastroPessoasPage: React.FC = () => {
     setModalOpen(false);
     setEditing(null);
     setFormError("");
+    campos.limparTodos();
   };
 
   const checarDocumentoRepetido = async (documento: string, setErro: (m: string) => void) => {
@@ -602,6 +609,11 @@ const CadastroPessoasPage: React.FC = () => {
     e.preventDefault();
     // Evita gravar duas vezes com clique duplo em Salvar.
     if (salvandoRef.current) return;
+    // Confere os campos obrigatórios antes de enviar: o erro aparece no próprio campo.
+    const tudoCerto = activeTab === "pf"
+      ? campos.validar({ cpf: cpfError || undefined, nome: !pf.nome.trim() && "Informe o nome.", email: !emailValido(pf.email) && "E-mail inválido. Ex.: nome@dominio.com" })
+      : campos.validar({ cnpj: cnpjError || undefined, razaoSocial: !pj.razaoSocial.trim() && "Informe a razão social.", email: !emailValido(pj.email) && "E-mail inválido. Ex.: contato@empresa.com" });
+    if (!tudoCerto) return;
     salvandoRef.current = true;
     setSaving(true);
     setFormError("");
@@ -631,7 +643,14 @@ const CadastroPessoasPage: React.FC = () => {
         }
       }
     } catch (err: any) {
-      setFormError(err?.response?.data?.message || "Erro ao salvar. Tente novamente.");
+      const msg = err?.response?.data?.message || "Erro ao salvar. Tente novamente.";
+      // Documento repetido: a mensagem vai para o campo de CPF/CNPJ.
+      if (typeof msg === "string" && /\b(CPF|CNPJ)\b/.test(msg)) {
+        const campo = activeTab === "pf" ? "cpf" : "cnpj";
+        (campo === "cpf" ? setCpfError : setCnpjError)(msg);
+        campos.marcar(campo, msg);
+      }
+      setFormError(msg);
     } finally {
       salvandoRef.current = false;
       setSaving(false);
@@ -1725,7 +1744,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
               </button>
             </div>
 
-            <form onSubmit={handleSave} className="p-6 space-y-5">
+            <form onSubmit={handleSave} noValidate className="p-6 space-y-5">
               {formError && (
                 <div className="bg-red-50 dark:bg-red-900/20 text-red-600 text-sm rounded-xl p-3">{formError}</div>
               )}
@@ -1762,9 +1781,12 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                         onChange={(e) => { setCpfError(""); setPf((p) => ({ ...p, cpf: maskCpf(e.target.value) })); }}
                         onBlur={() => { if (pf.cpf.replace(/\D/g,"").length === 11 && !validarCpf(pf.cpf)) setCpfError("CPF inválido"); else void checarDocumentoRepetido(pf.cpf, setCpfError); }}
                         placeholder="000.000.000-00"
-                        className={inputCls + (cpfError ? " border-red-500 focus:ring-red-400" : "")}
+                        data-campo="cpf"
+                        aria-invalid={cpfError ? true : undefined}
+                        aria-describedby={cpfError ? "erro-campo-cpf" : undefined}
+                        className={cn(inputCls, cpfError && campoComErroCls)}
                       />
-                      {cpfError && <span className="text-2xs text-red-500 mt-0.5 block">{cpfError}</span>}
+                      <MensagemCampo id="erro-campo-cpf" mensagem={cpfError} />
                     </div>
                     <div className="w-52">
                       <label className={labelCls}>Classificação</label>
@@ -1792,7 +1814,8 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                   <div className="flex flex-wrap gap-3">
                     <div className="flex-1">
                       <label className={labelCls}>Nome *</label>
-                      <input required value={pf.nome} onChange={(e) => setPf((p) => ({ ...p, nome: e.target.value }))} placeholder="Nome completo" className={inputCls} />
+                      <input required value={pf.nome} onChange={(e) => setPf((p) => ({ ...p, nome: e.target.value }))} placeholder="Nome completo" {...campos.props("nome")} className={campos.cls("nome", inputCls)} />
+                      <MensagemCampo campos={campos} nome="nome" />
                     </div>
                     <div className="w-36">
                       <label className={labelCls}>Tratamento</label>
@@ -1872,7 +1895,8 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                   <div className="flex flex-wrap gap-3">
                     <div className="w-[328px]">
                       <label className={labelCls}>eMail</label>
-                      <input type="email" value={pf.email} onChange={(e) => setPf((p) => ({ ...p, email: e.target.value }))} placeholder="email@dominio.com" className={inputCls} />
+                      <input type="email" value={pf.email} onChange={(e) => setPf((p) => ({ ...p, email: e.target.value }))} placeholder="email@dominio.com" {...campos.props("email")} className={campos.cls("email", inputCls)} />
+                      <MensagemCampo campos={campos} nome="email" />
                     </div>
                     <div className="w-40">
                       <label className={labelCls}>Estado Civil</label>
@@ -2028,9 +2052,12 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                         onChange={(e) => { setCnpjError(""); setPj((p) => ({ ...p, cnpj: maskCnpj(e.target.value) })); }}
                         onBlur={() => { if (pj.cnpj.replace(/\D/g,"").length === 14 && !validarCnpj(pj.cnpj)) setCnpjError("CNPJ inválido"); else void checarDocumentoRepetido(pj.cnpj, setCnpjError); }}
                         placeholder="00.000.000/0000-00"
-                        className={inputCls + (cnpjError ? " border-red-500 focus:ring-red-400" : "")}
+                        data-campo="cnpj"
+                        aria-invalid={cnpjError ? true : undefined}
+                        aria-describedby={cnpjError ? "erro-campo-cnpj" : undefined}
+                        className={cn(inputCls, cnpjError && campoComErroCls)}
                       />
-                      {cnpjError && <span className="text-2xs text-red-500 mt-0.5 block">{cnpjError}</span>}
+                      <MensagemCampo id="erro-campo-cnpj" mensagem={cnpjError} />
                     </div>
                     <div className="ml-auto flex items-center gap-4 pb-1">
                       <label className="flex items-center gap-1.5 cursor-pointer">
@@ -2087,7 +2114,8 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                   <div className="flex flex-wrap gap-3">
                     <div className="flex-[2]">
                       <label className={labelCls}>Razão Social *</label>
-                      <input required value={pj.razaoSocial} onChange={(e) => setPj((p) => ({ ...p, razaoSocial: e.target.value }))} className={inputCls} />
+                      <input required value={pj.razaoSocial} onChange={(e) => setPj((p) => ({ ...p, razaoSocial: e.target.value }))} {...campos.props("razaoSocial")} className={campos.cls("razaoSocial", inputCls)} />
+                      <MensagemCampo campos={campos} nome="razaoSocial" />
                     </div>
                     <div className="flex-1">
                       <label className={labelCls}>Fantasia</label>
@@ -2159,7 +2187,8 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                   <div className="flex flex-wrap gap-3">
                     <div className="flex-1">
                       <label className={labelCls}>eMail</label>
-                      <input type="email" value={pj.email} onChange={(e) => setPj((p) => ({ ...p, email: e.target.value }))} placeholder="email@empresa.com" className={inputCls} />
+                      <input type="email" value={pj.email} onChange={(e) => setPj((p) => ({ ...p, email: e.target.value }))} placeholder="email@empresa.com" {...campos.props("email")} className={campos.cls("email", inputCls)} />
+                      <MensagemCampo campos={campos} nome="email" />
                     </div>
                     <div className="flex-1">
                       <label className={labelCls}>Site</label>

@@ -35,6 +35,8 @@ import { formatarData as fmtDate, formatarMoeda as fmtMoney } from "../../../uti
 import { Janela } from "../../../components/ui/Janela";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
+import { useErrosCampos } from "../../../hooks/useErrosCampos";
+import { MensagemCampo } from "../../../components/ui/MensagemCampo";
 
 interface Receita {
   id: number;
@@ -64,6 +66,8 @@ export default function QuitacaoReceitasPage() {
   const [saving, setSaving] = useState(false);
 
   const { toast, showToast } = useToast();
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
 
   const load = useCallback(() => {
     setLoading(true);
@@ -101,19 +105,16 @@ export default function QuitacaoReceitasPage() {
       valorRecebido: item.totalLiquido != null ? String(item.totalLiquido) : "",
       conta: "",
     });
+    campos.limparTodos();
     setQuitarOpen(true);
   };
 
   const handleQuitar = async () => {
     if (!quitarItem) return;
-    if (!quitarForm.dataRecebimento) {
-      showToast("error", "A data de recebimento é obrigatória.");
-      return;
-    }
-    if (!quitarForm.valorRecebido) {
-      showToast("error", "O valor recebido é obrigatório.");
-      return;
-    }
+    if (!campos.validar({
+      dataRecebimento: !quitarForm.dataRecebimento && "Informe a data do recebimento.",
+      valorRecebido: !quitarForm.valorRecebido && "Informe o valor recebido.",
+    })) return;
     setSaving(true);
     try {
       await api.put(`/v1/financeiro/receitas/${quitarItem.id}`, {
@@ -246,10 +247,12 @@ export default function QuitacaoReceitasPage() {
                 <label className={labelCls}>Data Recebimento *</label>
                 <DateInput
                   value={quitarForm.dataRecebimento}
+                  {...campos.props("dataRecebimento")} className={campos.cls("dataRecebimento", inputCls)}
                   onChange={(e) =>
                     setQuitarForm((prev) => ({ ...prev, dataRecebimento: e.target.value }))
                   }
                 />
+                <MensagemCampo campos={campos} nome="dataRecebimento" />
               </div>
 
               <div>
@@ -258,13 +261,14 @@ export default function QuitacaoReceitasPage() {
                   type="number"
                   step="0.01"
                   min="0"
-                  className={inputCls + " text-right"}
+                  {...campos.props("valorRecebido")} className={campos.cls("valorRecebido", inputCls + " text-right")}
                   value={quitarForm.valorRecebido}
                   onChange={(e) =>
                     setQuitarForm((prev) => ({ ...prev, valorRecebido: e.target.value }))
                   }
                   placeholder="0,00"
                 />
+                <MensagemCampo campos={campos} nome="valorRecebido" />
               </div>
 
               <div>

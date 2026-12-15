@@ -19,6 +19,9 @@ import { Janela } from "../../../components/ui/Janela";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
+import { useErrosCampos, type ErrosCampos } from "../../../hooks/useErrosCampos";
+import { MensagemCampo } from "../../../components/ui/MensagemCampo";
+import { emailValido } from "../../../utils/formatar";
 
 interface Empresa {
   id: number | string;
@@ -104,10 +107,21 @@ const FormField: React.FC<{
   type?: string;
   placeholder?: string;
   required?: boolean;
-}> = ({ label, value, onChange, type = "text", placeholder = "", required = false }) => (
+  /** Liga o campo aos erros de preenchimento (borda em destaque e mensagem abaixo). */
+  campo?: { nome: string; erros: ErrosCampos };
+}> = ({ label, value, onChange, type = "text", placeholder = "", required = false, campo }) => (
   <div>
     <label className={labelCls}>{label}{required && " *"}</label>
-    <input type={type} required={required} value={value} onChange={onChange} placeholder={placeholder} className={inputCls} />
+    <input
+      type={type}
+      required={required}
+      value={value}
+      onChange={onChange}
+      placeholder={placeholder}
+      {...(campo ? campo.erros.props(campo.nome) : {})}
+      className={campo ? campo.erros.cls(campo.nome, inputCls) : inputCls}
+    />
+    {campo && <MensagemCampo campos={campo.erros} nome={campo.nome} />}
   </div>
 );
 
@@ -121,6 +135,8 @@ const EmpresasPage: React.FC = () => {
   const [section, setSection] = useState<Section>("identificacao");
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
   const [busca, setBusca] = useState("");
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [cepLoading, setCepLoading] = useState(false);
@@ -208,7 +224,7 @@ const EmpresasPage: React.FC = () => {
     setForm(emptyForm);
     setLogoPreview(null);
     setSection("identificacao");
-    setFormError("");
+    setFormError(""); campos.limparTodos();
     setModalOpen(true);
   };
 
@@ -223,7 +239,7 @@ const EmpresasPage: React.FC = () => {
     setForm(picked);
     setLogoPreview(item.logomarca || null);
     setSection("identificacao");
-    setFormError("");
+    setFormError(""); campos.limparTodos();
     setModalOpen(true);
   };
 
@@ -231,18 +247,28 @@ const EmpresasPage: React.FC = () => {
     setModalOpen(false);
     setEditing(null);
     setLogoPreview(null);
-    setFormError("");
+    setFormError(""); campos.limparTodos();
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.razaoSocial?.trim()) {
-      setFormError("Razão Social é obrigatória.");
+      campos.marcar("razaoSocial", "Razão Social é obrigatória.");
       setSection("identificacao");
       return;
     }
+    if (!emailValido(form.emailFinanceiro)) {
+      campos.marcar("emailFinanceiro", "E-mail inválido. Ex.: financeiro@empresa.com");
+      setSection("regime");
+      return;
+    }
+    if (!emailValido(form.emailContador)) {
+      campos.marcar("emailContador", "E-mail inválido. Ex.: contador@escritorio.com");
+      setSection("contador");
+      return;
+    }
     setSaving(true);
-    setFormError("");
+    setFormError(""); campos.limparTodos();
     try {
       if (editing) {
         await api.put(`/v1/empresas/${editing.id}`, form);
@@ -421,7 +447,7 @@ const EmpresasPage: React.FC = () => {
               ))}
             </div>
 
-            <form onSubmit={handleSave} className="p-6 space-y-4">
+            <form onSubmit={handleSave} noValidate className="p-6 space-y-4">
               {formError && (
                 <div className="bg-red-50 dark:bg-red-900/20 text-red-600 text-sm rounded-xl p-3">{formError}</div>
               )}
@@ -472,7 +498,7 @@ const EmpresasPage: React.FC = () => {
                   {/* Linha 2: Razão Social (maior) + Nome Fantasia (menor) */}
                   <div className="grid grid-cols-3 gap-4">
                     <div className="col-span-2">
-                      <FormField label="Razão Social" value={form.razaoSocial || ""} onChange={set("razaoSocial")} placeholder="Razão Social da empresa" required />
+                      <FormField label="Razão Social" value={form.razaoSocial || ""} onChange={set("razaoSocial")} placeholder="Razão Social da empresa" required campo={{ nome: "razaoSocial", erros: campos }} />
                     </div>
                     <div>
                       <FormField label="Nome de Fantasia" value={form.fantasia || ""} onChange={set("fantasia")} placeholder="Nome fantasia" />
@@ -549,7 +575,7 @@ const EmpresasPage: React.FC = () => {
                   {/* Linha 7: Email Financeiro + Telefone */}
                   <div className="flex gap-4">
                     <div className="flex-1">
-                      <FormField label="eMail Financeiro" value={form.emailFinanceiro || ""} onChange={set("emailFinanceiro")} type="email" placeholder="financeiro@empresa.com" />
+                      <FormField label="eMail Financeiro" value={form.emailFinanceiro || ""} onChange={set("emailFinanceiro")} type="email" placeholder="financeiro@empresa.com" campo={{ nome: "emailFinanceiro", erros: campos }} />
                     </div>
                     <div className="w-36 flex-shrink-0">
                       <label className={labelCls}>Telefone</label>
@@ -613,7 +639,7 @@ const EmpresasPage: React.FC = () => {
                   {/* Linha 1: Email (flex-1) + CNPJ (fixo proporcional) */}
                   <div className="flex gap-4">
                     <div className="flex-1">
-                      <FormField label="eMail do contador" value={form.emailContador || ""} onChange={set("emailContador")} type="email" placeholder="contador@escritorio.com" />
+                      <FormField label="eMail do contador" value={form.emailContador || ""} onChange={set("emailContador")} type="email" placeholder="contador@escritorio.com" campo={{ nome: "emailContador", erros: campos }} />
                     </div>
                     <div className="w-44 flex-shrink-0">
                       <label className={labelCls}>CNPJ do contador</label>

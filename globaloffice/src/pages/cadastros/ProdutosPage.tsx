@@ -19,6 +19,8 @@ import { Janela } from "../../components/ui/Janela";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 import { ListaVazia } from "../../components/ui/ListaVazia";
+import { useErrosCampos } from "../../hooks/useErrosCampos";
+import { MensagemCampo } from "../../components/ui/MensagemCampo";
 
 interface Produto {
   id: number;
@@ -87,6 +89,8 @@ export default function ProdutosPage() {
   const [form, setForm] = useState(emptyForm());
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
   const [busca, setBusca] = useState("");
 
   const [planoContasOpts, setPlanoContasOpts] = useState<TabelaItem[]>([]);
@@ -185,7 +189,7 @@ export default function ProdutosPage() {
     (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
       setForm(prev => ({ ...prev, [field]: e.target.value }));
 
-  const openNew = () => { setEditing(null); setForm(emptyForm()); setFormError(""); setPhotoFile(null); setPhotoPreview(""); setModalOpen(true); };
+  const openNew = () => { setEditing(null); setForm(emptyForm()); setFormError(""); campos.limparTodos(); setPhotoFile(null); setPhotoPreview(""); setModalOpen(true); };
 
   const openEdit = (item: Produto) => {
     setEditing(item);
@@ -221,15 +225,15 @@ export default function ProdutosPage() {
     });
     setPhotoFile(null);
     setPhotoPreview(item.photoUrl ? resolvePhotoUrl(item.photoUrl) : "");
-    setFormError(""); setModalOpen(true);
+    setFormError(""); campos.limparTodos(); setModalOpen(true);
   };
 
   const closeModal = () => setModalOpen(false);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.descricao.trim()) { setFormError("Descrição é obrigatória."); return; }
-    setSaving(true); setFormError("");
+    if (!form.descricao.trim()) { campos.marcar("descricao", "Descrição é obrigatória."); return; }
+    setSaving(true); setFormError(""); campos.limparTodos();
     try {
       const n = (v: string) => v !== "" ? parseFloat(v) : null;
       const payload = {
@@ -447,7 +451,8 @@ export default function ProdutosPage() {
                 <div className="flex gap-3">
                   <div className="flex-1">
                     <label className={labelCls}>Descrição</label>
-                    <input value={form.descricao} onChange={setF("descricao")} placeholder="Descrição do produto" className={inputCls} />
+                    <input value={form.descricao} onChange={setF("descricao")} placeholder="Descrição do produto" {...campos.props("descricao")} className={campos.cls("descricao", inputCls)} />
+                    <MensagemCampo campos={campos} nome="descricao" />
                   </div>
                   <div className="flex-1">
                     {sel("planoContas", "Plano de Contas", planoContasOpts)}

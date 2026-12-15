@@ -20,6 +20,8 @@ import { Janela } from "../../components/ui/Janela";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 import { ListaVazia } from "../../components/ui/ListaVazia";
+import { useErrosCampos } from "../../hooks/useErrosCampos";
+import { MensagemCampo } from "../../components/ui/MensagemCampo";
 
 interface AdvContrario {
   id: number;
@@ -88,6 +90,8 @@ export default function AdvogadoContrarioPage() {
   const [form, setForm] = useState(emptyForm());
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
   const [busca, setBusca] = useState("");
   const [aba, setAba] = useState<Aba>("principal");
   const [especialidadesOpts, setEspecialidadesOpts] = useState<TabelaItem[]>([]);
@@ -142,7 +146,7 @@ export default function AdvogadoContrarioPage() {
   const openNew = () => {
     setEditing(null);
     setForm(emptyForm());
-    setFormError("");
+    setFormError(""); campos.limparTodos();
     setAba("principal");
     setModalOpen(true);
   };
@@ -180,7 +184,7 @@ export default function AdvogadoContrarioPage() {
       telefone: item.telefone ?? "",
       email: item.email ?? "",
     });
-    setFormError("");
+    setFormError(""); campos.limparTodos();
     setAba("principal");
     setModalOpen(true);
   };
@@ -189,8 +193,8 @@ export default function AdvogadoContrarioPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.nome.trim()) { setFormError("Nome é obrigatório."); setAba("principal"); return; }
-    setSaving(true); setFormError("");
+    if (!form.nome.trim()) { campos.marcar("nome", "Nome é obrigatório."); setAba("principal"); return; }
+    setSaving(true); setFormError(""); campos.limparTodos();
     try {
       const payload = {
         ...form,
@@ -357,7 +361,8 @@ export default function AdvogadoContrarioPage() {
                     <div className="grid grid-cols-12 gap-3">
                       <div className="col-span-5">
                         <label className={labelCls}>Nome</label>
-                        <input value={form.nome} onChange={setF("nome")} placeholder="Nome completo" className={inputCls} />
+                        <input value={form.nome} onChange={setF("nome")} placeholder="Nome completo" {...campos.props("nome")} className={campos.cls("nome", inputCls)} />
+                        <MensagemCampo campos={campos} nome="nome" />
                       </div>
                       <div className="col-span-2">
                         <label className={labelCls}>OAB</label>

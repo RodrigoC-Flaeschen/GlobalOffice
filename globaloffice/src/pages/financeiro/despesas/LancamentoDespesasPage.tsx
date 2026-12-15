@@ -61,6 +61,8 @@ import { Janela } from "../../../components/ui/Janela";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
+import { useErrosCampos } from "../../../hooks/useErrosCampos";
+import { MensagemCampo } from "../../../components/ui/MensagemCampo";
 
 interface Despesa {
   id: number;
@@ -173,6 +175,8 @@ export default function LancamentoDespesasPage() {
   const [form, setForm] = useState(emptyHeaderForm());
   const [savingHeader, setSavingHeader] = useState(false);
   const [formError, setFormError] = useState("");
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
   const [busca, setBusca] = useState("");
   const [filtroFornecedor, setFiltroFornecedor] = useState("");
   const [filtroVencimentoDe, setFiltroVencimentoDe] = useState("");
@@ -417,7 +421,7 @@ export default function LancamentoDespesasPage() {
   // já são gravados imediatamente por suas próprias ações nesse caso).
   const handleSalvarCabecalho = async () => {
     if (!form.dataCompra) {
-      setFormError("A data da compra é obrigatória.");
+      campos.marcar("dataCompra", "Informe a data da compra.");
       return;
     }
     setFormError("");
@@ -1289,9 +1293,11 @@ export default function LancamentoDespesasPage() {
                       <label className={labelCls}>Data da Compra *</label>
                       <DateInput
                         value={form.dataCompra}
+                        {...campos.props("dataCompra")} className={campos.cls("dataCompra", inputCls)}
                         onChange={(e) => set("dataCompra", e.target.value)}
                         placeholder="dd/mm/aaaa"
                       />
+                      <MensagemCampo campos={campos} nome="dataCompra" />
                     </div>
                     <div>
                       <label className={labelCls}>Escritório</label>

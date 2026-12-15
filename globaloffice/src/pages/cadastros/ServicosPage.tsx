@@ -19,6 +19,8 @@ import { Janela } from "../../components/ui/Janela";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 import { ListaVazia } from "../../components/ui/ListaVazia";
+import { useErrosCampos } from "../../hooks/useErrosCampos";
+import { MensagemCampo } from "../../components/ui/MensagemCampo";
 
 interface Servico {
   id: number;
@@ -117,6 +119,8 @@ export default function ServicosPage() {
   const [form, setForm] = useState(emptyForm());
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
   const [busca, setBusca] = useState("");
 
   const [planoContasOpts, setPlanoContasOpts] = useState<TabelaItem[]>([]);
@@ -184,7 +188,7 @@ export default function ServicosPage() {
     (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
       setForm(prev => ({ ...prev, [field]: e.target.value }));
 
-  const openNew = () => { setEditing(null); setForm(emptyForm()); setFormError(""); setModalOpen(true); };
+  const openNew = () => { setEditing(null); setForm(emptyForm()); setFormError(""); campos.limparTodos(); setModalOpen(true); };
 
   const openEdit = (item: Servico) => {
     setEditing(item);
@@ -220,15 +224,15 @@ export default function ServicosPage() {
       codigoContabil: item.codigoContabil ?? "",
       historicoPadrao: item.historicoPadrao ?? "",
     });
-    setFormError(""); setModalOpen(true);
+    setFormError(""); campos.limparTodos(); setModalOpen(true);
   };
 
   const closeModal = () => setModalOpen(false);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.descricao.trim()) { setFormError("Descrição é obrigatória."); return; }
-    setSaving(true); setFormError("");
+    if (!form.descricao.trim()) { campos.marcar("descricao", "Descrição é obrigatória."); return; }
+    setSaving(true); setFormError(""); campos.limparTodos();
     try {
       const n = (v: string) => v !== "" ? parseFloat(v.replace(",", ".")) : null;
       const payload = {
@@ -426,7 +430,8 @@ export default function ServicosPage() {
                 <div className="flex gap-3">
                   <div className="flex-1">
                     <label className={labelCls}>Descrição</label>
-                    <input value={form.descricao} onChange={setF("descricao")} placeholder="Descrição do serviço" className={inputCls} />
+                    <input value={form.descricao} onChange={setF("descricao")} placeholder="Descrição do serviço" {...campos.props("descricao")} className={campos.cls("descricao", inputCls)} />
+                    <MensagemCampo campos={campos} nome="descricao" />
                   </div>
                   <div className="w-64">
                     {sel("planoContas", "Plano de Contas", planoContasOpts)}

@@ -24,6 +24,8 @@ import { Janela } from "../../components/ui/Janela";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 import { ListaVazia } from "../../components/ui/ListaVazia";
+import { useErrosCampos } from "../../hooks/useErrosCampos";
+import { MensagemCampo } from "../../components/ui/MensagemCampo";
 
 interface ContaFinanceira {
   id: number;
@@ -67,6 +69,8 @@ export default function ContasFinanceirasPage() {
   const [form, setForm] = useState(empty());
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
   const [busca, setBusca] = useState("");
   const { toast, showToast } = useToast();
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
@@ -100,7 +104,7 @@ export default function ContasFinanceirasPage() {
 
   const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
 
-  const openNew = () => { setEditing(null); setForm(empty()); setFormError(""); setModalOpen(true); };
+  const openNew = () => { setEditing(null); setForm(empty()); setFormError(""); campos.limparTodos(); setModalOpen(true); };
   const openEdit = (item: ContaFinanceira) => {
     setEditing(item);
     const keys = Object.keys(empty()) as Array<keyof ReturnType<typeof empty>>;
@@ -113,14 +117,14 @@ export default function ContasFinanceirasPage() {
       picked.saldoInicial = Number(item.saldoInicial).toFixed(2).replace(".", ",");
     }
     setForm(picked);
-    setFormError(""); setModalOpen(true);
+    setFormError(""); campos.limparTodos(); setModalOpen(true);
   };
   const closeModal = () => setModalOpen(false);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.descricao.trim()) { setFormError("Descrição é obrigatória."); return; }
-    setSaving(true); setFormError("");
+    if (!form.descricao.trim()) { campos.marcar("descricao", "Descrição é obrigatória."); return; }
+    setSaving(true); setFormError(""); campos.limparTodos();
     try {
       const saldoStr = form.saldoInicial.replace(/\./g, "").replace(",", ".");
       const payload = {
@@ -258,7 +262,8 @@ export default function ContasFinanceirasPage() {
                 <div className="flex gap-3">
                   <div className="flex-1">
                     <label className={labelCls}>Nome da conta *</label>
-                    <input autoFocus value={form.descricao} onChange={f("descricao")} placeholder="Ex: Conta Corrente Bradesco" className={inputCls} />
+                    <input autoFocus value={form.descricao} onChange={f("descricao")} placeholder="Ex: Conta Corrente Bradesco" {...campos.props("descricao")} className={campos.cls("descricao", inputCls)} />
+                    <MensagemCampo campos={campos} nome="descricao" />
                   </div>
                   <div className="w-44">
                     <label className={labelCls}>Classificação</label>

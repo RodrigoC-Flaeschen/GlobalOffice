@@ -19,6 +19,8 @@ import { Janela } from "../../../components/ui/Janela";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
+import { useErrosCampos } from "../../../hooks/useErrosCampos";
+import { MensagemCampo } from "../../../components/ui/MensagemCampo";
 
 interface Empresa {
   id: number;
@@ -60,6 +62,8 @@ const EstruturaOrgPage: React.FC = () => {
   const [form, setForm] = useState({ escritorioId: "", setor: "", sigla: "", coordenadorId: "" });
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
   const [busca, setBusca] = useState("");
   const [empresas, setEmpresas] = useState<Empresa[]>([]);
   const [empresaSelecionada, setEmpresaSelecionada] = useState<Empresa | null>(null);
@@ -126,7 +130,7 @@ const EstruturaOrgPage: React.FC = () => {
   const openCreate = () => {
     setEditing(null);
     setForm({ escritorioId: "", setor: "", sigla: "", coordenadorId: "" });
-    setFormError("");
+    setFormError(""); campos.limparTodos();
     setModalOpen(true);
   };
 
@@ -138,24 +142,24 @@ const EstruturaOrgPage: React.FC = () => {
       sigla: item.sigla || "",
       coordenadorId: String(item.coordenadorId || ""),
     });
-    setFormError("");
+    setFormError(""); campos.limparTodos();
     setModalOpen(true);
   };
 
   const closeModal = () => {
     setModalOpen(false);
     setEditing(null);
-    setFormError("");
+    setFormError(""); campos.limparTodos();
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.escritorioId || !form.setor.trim()) {
-      setFormError("Escritório e Setor são obrigatórios.");
-      return;
-    }
+    if (!campos.validar({
+      escritorioId: !form.escritorioId && "Escolha o escritório.",
+      setor: !form.setor.trim() && "Informe o nome do setor.",
+    })) return;
     setSaving(true);
-    setFormError("");
+    setFormError(""); campos.limparTodos();
     try {
       const payload = { ...form, empresaId: empresaSelecionada?.id ?? null };
       if (editing) {
@@ -331,18 +335,19 @@ const EstruturaOrgPage: React.FC = () => {
                 <X size={20} />
               </button>
             </div>
-            <form onSubmit={handleSave} className="p-6 space-y-4">
+            <form onSubmit={handleSave} noValidate className="p-6 space-y-4">
               {formError && (
                 <div className="bg-red-50 dark:bg-red-900/20 text-red-600 text-sm rounded-xl p-3">{formError}</div>
               )}
               <div>
                 <label className={labelCls}>Escritório *</label>
-                <select value={form.escritorioId} onChange={(e) => setForm((p) => ({ ...p, escritorioId: e.target.value }))} className={inputCls}>
+                <select value={form.escritorioId} onChange={(e) => setForm((p) => ({ ...p, escritorioId: e.target.value }))} {...campos.props("escritorioId")} className={campos.cls("escritorioId", inputCls)}>
                   <option value="">Selecione o escritório</option>
                   {escritoriosFiltrados.map((e) => (
                     <option key={e.id} value={String(e.id)}>{e.escritorio}</option>
                   ))}
                 </select>
+                <MensagemCampo campos={campos} nome="escritorioId" />
                 {escritoriosFiltrados.length === 0 && (
                   <p className="text-xs text-amber-600 mt-1">Nenhum escritório cadastrado para esta empresa.</p>
                 )}
@@ -350,7 +355,8 @@ const EstruturaOrgPage: React.FC = () => {
               <div className="grid grid-cols-12 gap-3">
                 <div className="col-span-8">
                   <label className={labelCls}>Setor *</label>
-                  <input required value={form.setor} onChange={(e) => setForm((p) => ({ ...p, setor: e.target.value }))} placeholder="Nome do setor" className={inputCls} />
+                  <input required value={form.setor} onChange={(e) => setForm((p) => ({ ...p, setor: e.target.value }))} placeholder="Nome do setor" {...campos.props("setor")} className={campos.cls("setor", inputCls)} />
+                  <MensagemCampo campos={campos} nome="setor" />
                 </div>
                 <div className="col-span-4">
                   <label className={labelCls}>Sigla</label>

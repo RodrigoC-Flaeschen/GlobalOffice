@@ -34,6 +34,8 @@ import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { useErrosCampos } from "../../hooks/useErrosCampos";
+import { MensagemCampo } from "../../components/ui/MensagemCampo";
 
 interface Template {
   id: number;
@@ -157,6 +159,8 @@ export default function EditorDocumentosPage() {
     links?.forEach(a => a.setAttribute("target", "_blank"));
   };
   const { toast, showToast } = useToast();
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
   const loadData = useCallback(() => {
@@ -189,7 +193,7 @@ export default function EditorDocumentosPage() {
     setEditing(null);
     setTitulo("");
     setConfiguracaoFolhaId("");
-    setModalOpen(true);
+    campos.limparTodos(); setModalOpen(true);
     setTimeout(() => {
       if (editorRef.current) editorRef.current.innerHTML = "";
     }, 50);
@@ -199,7 +203,7 @@ export default function EditorDocumentosPage() {
     setEditing(t);
     setTitulo(t.titulo);
     setConfiguracaoFolhaId(t.configuracaoFolhaId ? String(t.configuracaoFolhaId) : "");
-    setModalOpen(true);
+    campos.limparTodos(); setModalOpen(true);
     setTimeout(() => {
       if (editorRef.current) editorRef.current.innerHTML = htmlSeguroTrecho(t.conteudo);
     }, 50);
@@ -220,7 +224,7 @@ export default function EditorDocumentosPage() {
   };
 
   const handleSave = async () => {
-    if (!titulo.trim()) { showToast("error", "Título é obrigatório"); return; }
+    if (!titulo.trim()) { campos.marcar("titulo", "Informe o título do documento."); return; }
     const conteudo = editorRef.current?.innerHTML ?? "";
     const payload = {
       titulo,
@@ -355,7 +359,8 @@ export default function EditorDocumentosPage() {
               <div className="flex flex-wrap items-end gap-3">
                 <div className="flex-1 min-w-[200px]">
                   <label className={labelCls}>Título do documento <span className="text-red-500">*</span></label>
-                  <input className={inputCls} value={titulo} onChange={(e) => setTitulo(e.target.value)} />
+                  <input {...campos.props("titulo")} className={campos.cls("titulo", inputCls)} value={titulo} onChange={(e) => setTitulo(e.target.value)} />
+                  <MensagemCampo campos={campos} nome="titulo" />
                 </div>
                 <div className="min-w-[200px]">
                   <label className={labelCls}>Configuração da folha</label>

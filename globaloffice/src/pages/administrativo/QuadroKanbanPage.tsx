@@ -27,6 +27,8 @@ import { FileDropZone } from "../../components/ui/FileDropZone";
 import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { useErrosCampos } from "../../hooks/useErrosCampos";
+import { MensagemCampo } from "../../components/ui/MensagemCampo";
 
 /* ── Types ── */
 interface TarefaKanban {
@@ -169,6 +171,8 @@ export default function QuadroKanbanPage() {
   const [periodoDe, setPeriodoDe] = useState("");
   const [periodoAte, setPeriodoAte] = useState("");
   const { toast, showToast } = useToast();
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
 
   // Modal state
   const [modalOpen, setModalOpen] = useState(false);
@@ -274,7 +278,7 @@ export default function QuadroKanbanPage() {
   const openNew = () => {
     resetModal();
     setForm({ ...emptyForm, dataSolicitacao: today() });
-    setModalOpen(true);
+    campos.limparTodos(); setModalOpen(true);
   };
 
   const openEdit = async (t: TarefaKanban) => {
@@ -288,7 +292,7 @@ export default function QuadroKanbanPage() {
       void _id;
       setForm({ ...emptyForm, ...rest });
       setModalTab('registro');
-      setModalOpen(true);
+      campos.limparTodos(); setModalOpen(true);
       api.get(`/v1/administrativo/tarefas/${t.id}/ocorrencias`)
         .then(r => setOcorrencias(Array.isArray(r.data) ? r.data : (r.data.data ?? [])))
         .catch(() => {});
@@ -301,7 +305,7 @@ export default function QuadroKanbanPage() {
   };
 
   const handleSave = async () => {
-    if (!form.clienteNome.trim()) { showToast("error", "Cliente é obrigatório"); return; }
+    if (!form.clienteNome.trim()) { campos.marcar("clienteNome", "Informe o cliente da tarefa."); return; }
     setSaving(true);
     try {
       if (editing) {
@@ -454,7 +458,8 @@ export default function QuadroKanbanPage() {
                           onChange={(e) => { setFrm("clienteNome", e.target.value); buscarClientes(e.target.value); }}
                           onFocus={() => { if (clienteSugestoes.length > 0) setClienteSugestoesOpen(true); }}
                           onBlur={() => setTimeout(() => setClienteSugestoesOpen(false), 150)}
-                          className={inputCls + " w-full"} placeholder="Digite o nome do cliente..." autoComplete="off" />
+                          {...campos.props("clienteNome")} className={campos.cls("clienteNome", inputCls + " w-full")} placeholder="Digite o nome do cliente..." autoComplete="off" />
+                        <MensagemCampo campos={campos} nome="clienteNome" />
                         {clienteSugestoesOpen && clienteSugestoes.length > 0 && (
                           <ul className="absolute z-50 left-0 right-0 top-full mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg max-h-48 overflow-y-auto text-sm">
                             {clienteSugestoes.map((nome, i) => (

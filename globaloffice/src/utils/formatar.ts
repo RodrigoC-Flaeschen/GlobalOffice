@@ -73,3 +73,7 @@ export function formatarMesAno(m: string | null | undefined): string {
   const [ano, mes] = m.split("-");
   return mes && ano ? `${mes}/${ano}` : VAZIO;
 }
+
+/** Confere o formato de um e-mail (algo@dominio.tld). Vazio é aceito: quem exige é o campo obrigatório. */
+export const emailValido = (v: string | null | undefined): boolean =>
+  !v || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());

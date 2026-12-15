@@ -15,6 +15,9 @@ import { Pagination } from '../common/Pagination';
 import { Toast } from '../common/Toast';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { ListaVazia } from '../ui/ListaVazia';
+import { MensagemCampo } from '../ui/MensagemCampo';
+import { campoComErroCls } from '../../hooks/useErrosCampos';
+import { cn } from '../../utils';
 import { EsqueletoTabela } from "../ui/Esqueleto";
 import { ErroCarregamento } from "../ui/ErroCarregamento";
 
@@ -169,12 +172,12 @@ export const SimpleTableCrud: React.FC<Props> = ({ title, apiPath, itemLabel, fe
               value={descricao}
               onChange={(e) => { setDescricao(e.target.value); setFormError(""); }}
               placeholder={isEditing ? `Editar ${itemLabel.toLowerCase()}...` : `Digite a descrição ${feminine ? "da nova" : "do novo"} ${itemLabel.toLowerCase()}...`}
-              className={`${inputCls} ${isEditing ? "border-brand-400 ring-1 ring-brand-400 dark:border-brand-500 dark:ring-brand-500" : ""}`}
+              className={cn(inputCls, isEditing && "border-brand-400 ring-1 ring-brand-400 dark:border-brand-500 dark:ring-brand-500", formError && campoComErroCls)}
               disabled={saving}
+              aria-invalid={formError ? true : undefined}
+              aria-describedby={formError ? "erro-campo-descricao" : undefined}
             />
-            {formError && (
-              <p className="text-xs text-red-500 mt-1">{formError}</p>
-            )}
+            <MensagemCampo id="erro-campo-descricao" mensagem={formError} />
           </div>
 
           <button

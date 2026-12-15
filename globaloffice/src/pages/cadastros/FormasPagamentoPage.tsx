@@ -23,6 +23,8 @@ import { Janela } from "../../components/ui/Janela";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 import { ListaVazia } from "../../components/ui/ListaVazia";
+import { useErrosCampos } from "../../hooks/useErrosCampos";
+import { MensagemCampo } from "../../components/ui/MensagemCampo";
 
 interface FormaPagamento {
   id: number;
@@ -54,6 +56,8 @@ export default function FormasPagamentoPage() {
   const [form, setForm] = useState(empty());
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
   const [busca, setBusca] = useState("");
   const [modelosBoleto] = useState<TabelaItem[]>([]);
   const { toast, showToast } = useToast();
@@ -87,7 +91,7 @@ export default function FormasPagamentoPage() {
 
   const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
 
-  const openNew = () => { setEditing(null); setForm(empty()); setFormError(""); setModalOpen(true); };
+  const openNew = () => { setEditing(null); setForm(empty()); setFormError(""); campos.limparTodos(); setModalOpen(true); };
   const openEdit = (item: FormaPagamento) => {
     setEditing(item);
     setForm({
@@ -97,14 +101,14 @@ export default function FormasPagamentoPage() {
       prazoPrimeiraParcela: String(item.prazoPrimeiraParcela ?? 0),
       modeloBoleto: item.modeloBoleto ?? "",
     });
-    setFormError(""); setModalOpen(true);
+    setFormError(""); campos.limparTodos(); setModalOpen(true);
   };
   const closeModal = () => setModalOpen(false);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.descricao.trim()) { setFormError("Descrição é obrigatória."); return; }
-    setSaving(true); setFormError("");
+    if (!form.descricao.trim()) { campos.marcar("descricao", "Descrição é obrigatória."); return; }
+    setSaving(true); setFormError(""); campos.limparTodos();
     try {
       const payload = {
         opcao: form.opcao, permiteDesconto: form.permiteDesconto, descricao: form.descricao.trim(),
@@ -269,7 +273,8 @@ export default function FormasPagamentoPage() {
                   <div className="flex gap-3">
                     <div className="flex-1">
                       <label className={labelCls}>Descrição *</label>
-                      <input value={form.descricao} onChange={f("descricao")} placeholder="Ex: Cartão de Crédito" className={inputCls} />
+                      <input value={form.descricao} onChange={f("descricao")} placeholder="Ex: Cartão de Crédito" {...campos.props("descricao")} className={campos.cls("descricao", inputCls)} />
+                      <MensagemCampo campos={campos} nome="descricao" />
                     </div>
                     <div className="w-36">
                       <label className={labelCls}>Abreviatura</label>

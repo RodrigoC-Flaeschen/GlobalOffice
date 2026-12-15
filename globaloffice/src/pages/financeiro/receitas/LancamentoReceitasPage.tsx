@@ -61,6 +61,8 @@ import { Janela } from "../../../components/ui/Janela";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
+import { useErrosCampos } from "../../../hooks/useErrosCampos";
+import { MensagemCampo } from "../../../components/ui/MensagemCampo";
 
 interface Receita {
   id: number;
@@ -213,6 +215,8 @@ export default function LancamentoReceitasPage() {
   const [form, setForm] = useState(emptyHeaderForm());
   const [savingHeader, setSavingHeader] = useState(false);
   const [formError, setFormError] = useState("");
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
   const [busca, setBusca] = useState("");
   const [filtroCliente, setFiltroCliente] = useState("");
   const [filtroVencimentoDe, setFiltroVencimentoDe] = useState("");
@@ -531,7 +535,7 @@ export default function LancamentoReceitasPage() {
   // já são gravados imediatamente por suas próprias ações nesse caso).
   const handleSalvarCabecalho = async () => {
     if (!form.data) {
-      setFormError("A data é obrigatória.");
+      campos.marcar("data", "Informe a data da venda.");
       return;
     }
     setFormError("");
@@ -1590,9 +1594,11 @@ export default function LancamentoReceitasPage() {
                       <label className={labelCls}>Data da Venda *</label>
                       <DateInput
                         value={form.data}
+                        {...campos.props("data")} className={campos.cls("data", inputCls)}
                         onChange={(e) => set("data", e.target.value)}
                         placeholder="dd/mm/aaaa"
                       />
+                      <MensagemCampo campos={campos} nome="data" />
                     </div>
                     <div>
                       <label className={labelCls}>Escritório</label>

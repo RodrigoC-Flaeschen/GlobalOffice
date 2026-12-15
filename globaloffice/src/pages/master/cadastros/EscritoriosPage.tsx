@@ -18,6 +18,9 @@ import { Janela } from "../../../components/ui/Janela";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
+import { useErrosCampos } from "../../../hooks/useErrosCampos";
+import { MensagemCampo } from "../../../components/ui/MensagemCampo";
+import { emailValido } from "../../../utils/formatar";
 
 interface Empresa {
   id: number;
@@ -74,6 +77,8 @@ const EscritoriosPage: React.FC = () => {
   const [form, setForm] = useState<Omit<Escritorio, "id">>(emptyForm);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
   const [busca, setBusca] = useState("");
   const [cepLoading, setCepLoading] = useState(false);
   const [empresas, setEmpresas] = useState<Empresa[]>([]);
@@ -161,31 +166,35 @@ const EscritoriosPage: React.FC = () => {
   const openCreate = () => {
     setEditing(null);
     setForm({ ...emptyForm, empresaId: empresaSelecionada?.id ?? null });
-    setFormError("");
+    setFormError(""); campos.limparTodos();
     setModalOpen(true);
   };
 
   const openEdit = (item: Escritorio) => {
     setEditing(item);
     setForm({ ...emptyForm, ...item });
-    setFormError("");
+    setFormError(""); campos.limparTodos();
     setModalOpen(true);
   };
 
   const closeModal = () => {
     setModalOpen(false);
     setEditing(null);
-    setFormError("");
+    setFormError(""); campos.limparTodos();
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.escritorio.trim()) {
-      setFormError("Nome do escritório é obrigatório.");
+      campos.marcar("escritorio", "Nome do escritório é obrigatório.");
+      return;
+    }
+    if (!emailValido(form.email)) {
+      campos.marcar("email", "E-mail inválido. Ex.: email@escritorio.com");
       return;
     }
     setSaving(true);
-    setFormError("");
+    setFormError(""); campos.limparTodos();
     try {
       const payload = { ...form, empresaId: empresaSelecionada?.id ?? null };
       if (editing) {
@@ -370,7 +379,7 @@ const EscritoriosPage: React.FC = () => {
                 <X size={20} />
               </button>
             </div>
-            <form onSubmit={handleSave} className="p-6 space-y-4">
+            <form onSubmit={handleSave} noValidate className="p-6 space-y-4">
               {formError && (
                 <div className="bg-red-50 dark:bg-red-900/20 text-red-600 text-sm rounded-xl p-3">{formError}</div>
               )}
@@ -378,7 +387,8 @@ const EscritoriosPage: React.FC = () => {
               {/* Nome */}
               <div>
                 <label className={labelCls}>Nome do Escritório *</label>
-                <input required value={form.escritorio} onChange={setField("escritorio")} placeholder="Nome do escritório" className={inputCls} />
+                <input required value={form.escritorio} onChange={setField("escritorio")} placeholder="Nome do escritório" {...campos.props("escritorio")} className={campos.cls("escritorio", inputCls)} />
+                <MensagemCampo campos={campos} nome="escritorio" />
               </div>
 
               {/* CNPJ | Inscrição Estadual | Inscrição Municipal */}
@@ -486,7 +496,8 @@ const EscritoriosPage: React.FC = () => {
                 </div>
                 <div>
                   <label className={labelCls}>eMail</label>
-                  <input type="email" value={form.email || ''} onChange={setField("email")} placeholder="email@escritorio.com" className={inputCls} />
+                  <input type="email" value={form.email || ''} onChange={setField("email")} placeholder="email@escritorio.com" {...campos.props("email")} className={campos.cls("email", inputCls)} />
+                  <MensagemCampo campos={campos} nome="email" />
                 </div>
               </div>
               <div className="flex gap-3 pt-2">

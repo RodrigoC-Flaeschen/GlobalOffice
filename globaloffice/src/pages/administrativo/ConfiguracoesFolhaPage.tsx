@@ -25,6 +25,8 @@ import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { useErrosCampos } from "../../hooks/useErrosCampos";
+import { MensagemCampo } from "../../components/ui/MensagemCampo";
 
 interface ConfigFolha {
   id: number;
@@ -231,6 +233,8 @@ export default function ConfiguracoesFolhaPage() {
   const imgCabecalhoRef = useRef<HTMLInputElement>(null);
   const imgRodapeRef = useRef<HTMLInputElement>(null);
   const { toast, showToast } = useToast();
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
   const loadData = useCallback(() => {
@@ -254,7 +258,7 @@ export default function ConfiguracoesFolhaPage() {
   const setF = <K extends keyof ConfigFolha>(k: K, v: ConfigFolha[K]) =>
     setForm((p) => ({ ...p, [k]: v }));
 
-  const openNew = () => { setForm(emptyForm()); setModalOpen(true); };
+  const openNew = () => { setForm(emptyForm()); campos.limparTodos(); setModalOpen(true); };
 
   const openEdit = (item: ConfigFolha) => {
     setForm({
@@ -269,13 +273,13 @@ export default function ConfiguracoesFolhaPage() {
       rodapeImg: item.rodapeImg ?? "",
       rodapeImgAltura: item.rodapeImgAltura ?? DEFAULT_SIZES.rodapeImgAltura,
     });
-    setModalOpen(true);
+    campos.limparTodos(); setModalOpen(true);
   };
 
   const closeModal = () => setModalOpen(false);
 
   const handleSave = async () => {
-    if (!form.nome.trim()) { showToast("error", "Nome é obrigatório"); return; }
+    if (!form.nome.trim()) { campos.marcar("nome", "Informe o nome da configuração."); return; }
     const payload = {
       nome: form.nome,
       marcaDagua: form.marcaDagua || null,
@@ -437,9 +441,10 @@ export default function ConfiguracoesFolhaPage() {
                 {/* Nome */}
                 <div>
                   <label className={labelCls}>Nome da configuração <span className="text-red-500">*</span></label>
-                  <input className={inputCls} value={form.nome}
+                  <input {...campos.props("nome")} className={campos.cls("nome", inputCls)} value={form.nome}
                     onChange={(e) => setF("nome", e.target.value)}
                     placeholder="Ex: Papel Timbrado, CONFIDENCIAL..." />
+                  <MensagemCampo campos={campos} nome="nome" />
                 </div>
 
                 {/* Cabeçalho */}

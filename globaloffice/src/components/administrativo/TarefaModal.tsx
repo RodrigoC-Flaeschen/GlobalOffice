@@ -30,6 +30,8 @@ import { Pencil, Trash2, Loader2, X, Search, Eye } from "lucide-react";
 import { DateInput } from "../../components/ui/DateInput";
 import { FileDropZone } from "../../components/ui/FileDropZone";
 import { Janela } from "../ui/Janela";
+import { useErrosCampos } from "../../hooks/useErrosCampos";
+import { MensagemCampo } from "../ui/MensagemCampo";
 
 // ─── Tipos ───────────────────────────────────────────────────────────────────
 
@@ -139,6 +141,8 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
   const [documentoEditingId, setDocumentoEditingId] = useState<number | null>(null);
 
   const { toast, showToast } = useToast();
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
 
   // ── Carrega opções dos dropdowns uma única vez ──
   useEffect(() => {
@@ -224,7 +228,7 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
 
   // ── Salvar tarefa ──
   const handleSave = async () => {
-    if (!form.clienteNome.trim()) { showToast("error", "Cliente é obrigatório"); return; }
+    if (!form.clienteNome.trim()) { campos.marcar("clienteNome", "Informe o cliente da tarefa."); return; }
     setSaving(true);
     try {
       if (tarefa) {
@@ -311,10 +315,11 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
                       onChange={(e) => { setFrm("clienteNome", e.target.value); buscarClientes(e.target.value); }}
                       onFocus={() => { if (clienteSugestoes.length > 0) setClienteSugestoesOpen(true); }}
                       onBlur={() => setTimeout(() => setClienteSugestoesOpen(false), 150)}
-                      className={inputCls + " w-full"}
+                      {...campos.props("clienteNome")} className={campos.cls("clienteNome", inputCls + " w-full")}
                       placeholder="Digite o nome do cliente..."
                       autoComplete="off"
                     />
+                    <MensagemCampo campos={campos} nome="clienteNome" />
                     {clienteSugestoesOpen && clienteSugestoes.length > 0 && (
                       <ul className="absolute z-50 left-0 right-0 top-full mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg max-h-48 overflow-y-auto text-sm">
                         {clienteSugestoes.map((nome, i) => (

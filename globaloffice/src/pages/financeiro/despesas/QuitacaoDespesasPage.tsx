@@ -37,6 +37,8 @@ import { Janela } from "../../../components/ui/Janela";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
+import { useErrosCampos } from "../../../hooks/useErrosCampos";
+import { MensagemCampo } from "../../../components/ui/MensagemCampo";
 
 interface Despesa {
   id: number;
@@ -67,6 +69,8 @@ export default function QuitacaoDespesasPage() {
   const [quitarForm, setQuitarForm] = useState(emptyQuitarForm());
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
 
   const { toast, showToast } = useToast();
 
@@ -105,18 +109,15 @@ export default function QuitacaoDespesasPage() {
     setQuitarItem(item);
     setQuitarForm(emptyQuitarForm());
     setFormError("");
+    campos.limparTodos();
     setQuitarOpen(true);
   };
 
   const handleQuitar = async () => {
-    if (!quitarForm.dataPagamento) {
-      setFormError("A data de pagamento é obrigatória.");
-      return;
-    }
-    if (!quitarForm.valorPago) {
-      setFormError("O valor pago é obrigatório.");
-      return;
-    }
+    if (!campos.validar({
+      dataPagamento: !quitarForm.dataPagamento && "Informe a data do pagamento.",
+      valorPago: !quitarForm.valorPago && "Informe o valor pago.",
+    })) return;
     if (!quitarItem) return;
 
     setFormError("");
@@ -270,9 +271,11 @@ export default function QuitacaoDespesasPage() {
                 <label className={labelCls}>Data de Pagamento *</label>
                 <DateInput
                   value={quitarForm.dataPagamento}
+                  {...campos.props("dataPagamento")} className={campos.cls("dataPagamento", inputCls)}
                   onChange={e => setField("dataPagamento", e.target.value)}
                   placeholder="dd/mm/aaaa"
                 />
+                <MensagemCampo campos={campos} nome="dataPagamento" />
               </div>
 
               <div>
@@ -283,9 +286,10 @@ export default function QuitacaoDespesasPage() {
                   step="0.01"
                   value={quitarForm.valorPago}
                   onChange={(e) => setField("valorPago", e.target.value)}
-                  className={inputCls + " text-right"}
+                  {...campos.props("valorPago")} className={campos.cls("valorPago", inputCls + " text-right")}
                   placeholder="0,00"
                 />
+                <MensagemCampo campos={campos} nome="valorPago" />
               </div>
 
               <div>

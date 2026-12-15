@@ -23,6 +23,8 @@ import { Janela } from "../../components/ui/Janela";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 import { ListaVazia } from "../../components/ui/ListaVazia";
+import { useErrosCampos } from "../../hooks/useErrosCampos";
+import { MensagemCampo } from "../../components/ui/MensagemCampo";
 
 interface PlanoConta {
   id: number;
@@ -51,6 +53,8 @@ export default function PlanoContasPage() {
   const [form, setForm] = useState(empty());
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
   const [busca, setBusca] = useState("");
   const { toast, showToast } = useToast();
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
@@ -84,7 +88,7 @@ export default function PlanoContasPage() {
 
   const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
 
-  const openNew = () => { setEditing(null); setForm(empty()); setFormError(""); setModalOpen(true); };
+  const openNew = () => { setEditing(null); setForm(empty()); setFormError(""); campos.limparTodos(); setModalOpen(true); };
   const openEdit = (item: PlanoConta) => {
     setEditing(item);
     setForm({
@@ -92,14 +96,14 @@ export default function PlanoContasPage() {
       nome: item.nome, nivel: item.nivel != null ? String(item.nivel) : "1",
       contaMaeId: item.contaMaeId != null ? String(item.contaMaeId) : "",
     });
-    setFormError(""); setModalOpen(true);
+    setFormError(""); campos.limparTodos(); setModalOpen(true);
   };
   const closeModal = () => setModalOpen(false);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.nome.trim()) { setFormError("Nome da Conta é obrigatório."); return; }
-    setSaving(true); setFormError("");
+    if (!form.nome.trim()) { campos.marcar("nome", "Nome da Conta é obrigatório."); return; }
+    setSaving(true); setFormError(""); campos.limparTodos();
     try {
       const payload = {
         opcao: form.opcao, tipo: form.tipo, indice: form.indice || null, nome: form.nome.trim(),
@@ -275,7 +279,8 @@ export default function PlanoContasPage() {
                   </div>
                   <div className="flex-1">
                     <label className={labelCls}>Nome da Conta *</label>
-                    <input value={form.nome} onChange={f("nome")} placeholder="Nome da conta" className={inputCls} />
+                    <input value={form.nome} onChange={f("nome")} placeholder="Nome da conta" {...campos.props("nome")} className={campos.cls("nome", inputCls)} />
+                    <MensagemCampo campos={campos} nome="nome" />
                   </div>
                   <div className="w-28">
                     <label className={labelCls}>Nível</label>

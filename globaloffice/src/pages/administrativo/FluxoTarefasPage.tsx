@@ -25,6 +25,8 @@ import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { useErrosCampos } from "../../hooks/useErrosCampos";
+import { MensagemCampo } from "../../components/ui/MensagemCampo";
 
 interface TarefaVinculada {
   localId: number;
@@ -73,6 +75,8 @@ export default function FluxoTarefasPage() {
   const [optsSetor, setOptsSetor] = useState<string[]>([]);
   const [optsClassificacao, setOptsClassificacao] = useState<string[]>([]);
   const { toast, showToast } = useToast();
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
   const pick = (res: { data: unknown }, field: string): string[] => {
@@ -120,7 +124,7 @@ export default function FluxoTarefasPage() {
     setTarefaForm(emptyTarefaForm);
     setNextLocalId(1);
     setActiveTab("Identificação do Fluxo");
-    setModalOpen(true);
+    campos.limparTodos(); setModalOpen(true);
   };
 
   const openEdit = async (item: FluxoTarefa) => {
@@ -130,7 +134,7 @@ export default function FluxoTarefasPage() {
     setTarefaForm(emptyTarefaForm);
     setEditingTarefaId(null);
     setActiveTab("Identificação do Fluxo");
-    setModalOpen(true);
+    campos.limparTodos(); setModalOpen(true);
     try {
       const res = await api.get(`/v1/administrativo/fluxos-tarefas/${item.id}`);
       const full: FluxoTarefa = res.data?.data ?? res.data;
@@ -150,7 +154,7 @@ export default function FluxoTarefasPage() {
   };
 
   const handleSave = async () => {
-    if (!form.titulo.trim()) { showToast("error", "Título é obrigatório"); return; }
+    if (!form.titulo.trim()) { campos.marcar("titulo", "Informe o título do fluxo."); return; }
     setSaving(true);
     const payload = { ...form, tarefasVinculadas };
     try {
@@ -335,7 +339,8 @@ export default function FluxoTarefasPage() {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                   <div className="sm:col-span-3">
                     <label className={labelCls}>Título <span className="text-red-500">*</span></label>
-                    <input className={inputCls} value={form.titulo} onChange={(e) => setF("titulo", e.target.value)} placeholder="Título do fluxo" />
+                    <input {...campos.props("titulo")} className={campos.cls("titulo", inputCls)} value={form.titulo} onChange={(e) => setF("titulo", e.target.value)} placeholder="Título do fluxo" />
+                    <MensagemCampo campos={campos} nome="titulo" />
                   </div>
                   <div>
                     <label className={labelCls}>Classificação</label>

@@ -29,6 +29,8 @@ import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { useErrosCampos } from "../../hooks/useErrosCampos";
+import { MensagemCampo } from "../../components/ui/MensagemCampo";
 
 const API_BASE = (import.meta.env.VITE_API_URL ?? "http://localhost:3000/api").replace(/\/api$/, "");
 
@@ -126,6 +128,8 @@ export default function DocumentosDigitalizadosPage() {
   const modalClienteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { toast, showToast } = useToast();
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
   const loadData = useCallback(() => {
@@ -217,7 +221,7 @@ export default function DocumentosDigitalizadosPage() {
 
   const handleSave = async () => {
     if (!docForm.pessoaId) { showToast("error", "Selecione um cliente"); return; }
-    if (!docForm.nome.trim()) { showToast("error", "Nome do documento é obrigatório"); return; }
+    if (!docForm.nome.trim()) { campos.marcar("nome", "Informe o nome do documento."); return; }
     setSaving(true);
     try {
       const fd = new FormData();
@@ -288,7 +292,7 @@ export default function DocumentosDigitalizadosPage() {
           <button className={btnSecondaryCls} onClick={limparFiltros}>
             <Eraser size={15} /> Apagar Filtros
           </button>
-          <button onClick={() => setModalOpen(true)} className={btnPrimaryCls}>
+          <button onClick={() => { campos.limparTodos(); setModalOpen(true); }} className={btnPrimaryCls}>
             <Plus size={16} /> Novo
           </button>
         </div>
@@ -382,7 +386,7 @@ export default function DocumentosDigitalizadosPage() {
               ) : erroCarga ? (
                 <ErroCarregamento comoLinha colunas={6} aoTentarDeNovo={() => loadData()} />
               ) : paginatedItems.length === 0 ? (
-                <ListaVazia comoLinha colunas={6} titulo="Nenhum documento digitalizado" acao={{ rotulo: "Cadastrar documento", aoClicar: () => setModalOpen(true) }} filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
+                <ListaVazia comoLinha colunas={6} titulo="Nenhum documento digitalizado" acao={{ rotulo: "Cadastrar documento", aoClicar: () => { campos.limparTodos(); setModalOpen(true); } }} filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
               ) : (
                 paginatedItems.map((item) => {
                   const downloadUrl = buildDownloadUrl(item.arquivoPath);
@@ -494,8 +498,9 @@ export default function DocumentosDigitalizadosPage() {
               <div className="grid grid-cols-[10fr_7fr_7fr] gap-3">
                 <div>
                   <label className={labelCls}>Nome</label>
-                  <input className={inputCls} placeholder="Nome do documento"
+                  <input {...campos.props("nome")} className={campos.cls("nome", inputCls)} placeholder="Nome do documento"
                     value={docForm.nome} onChange={e => setDocForm(f => ({ ...f, nome: e.target.value }))} />
+                  <MensagemCampo campos={campos} nome="nome" />
                 </div>
                 <div>
                   <label className={labelCls}>Tipo de Documento</label>
