@@ -104,6 +104,10 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
     if (owner) {
       const ids = [tenantA, tenantB].filter(Boolean);
       await owner.query(
+        `DELETE FROM fin_receitas_parcelas WHERE tenant_id = ANY($1::uuid[])`,
+        [ids],
+      );
+      await owner.query(
         `DELETE FROM fin_receitas WHERE tenant_id = ANY($1::uuid[])`,
         [ids],
       );
@@ -366,6 +370,43 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
       expect(res.body.message).toBe(
         'Este CNPJ já está cadastrado para a empresa E2E Empresa Alfa.',
       );
+    });
+
+    it('Consulta de Receitas: cada título traz o recebido, o em aberto e o vencido', async () => {
+      const id = (
+        await owner.query(
+          `INSERT INTO fin_receitas (tenant_id, data, total_liquido) VALUES ($1, '2026-01-01', 600) RETURNING id`,
+          [tenantA],
+        )
+      ).rows[0].id;
+      const parcela = (
+        n: number,
+        valor: number,
+        venc: string,
+        status: string,
+        recebido: number | null,
+      ) =>
+        owner.query(
+          `INSERT INTO fin_receitas_parcelas (tenant_id, receita_id, numero_parcela, valor, vencimento, status, valor_recebido)
+           VALUES ($1, $2, $3, $4, ${venc}, $5, $6)`,
+          [tenantA, id, n, valor, status, recebido],
+        );
+      await parcela(1, 100, 'CURRENT_DATE - 10', 'quitado', 100);
+      await parcela(2, 200, 'CURRENT_DATE - 1', 'aberto', null);
+      await parcela(3, 300, 'CURRENT_DATE + 5', 'aberto', null);
+
+      const res = await api()
+        .get('/api/v1/financeiro/receitas')
+        .set('Authorization', `Bearer ${tokenA}`)
+        .expect(200);
+      const titulo = (res.body.data ?? res.body).find(
+        (r: { id: number }) => r.id === id,
+      );
+      expect(titulo).toMatchObject({
+        totalRecebido: 100,
+        totalAberto: 500,
+        totalVencido: 200,
+      });
     });
 
     it('B não vê as receitas de A na listagem', async () => {

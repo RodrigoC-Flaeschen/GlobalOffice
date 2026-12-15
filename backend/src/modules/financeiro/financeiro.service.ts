@@ -236,6 +236,12 @@ export class FinanceiroService {
           WHERE p.receita_id = r.id AND p.deleted_at IS NULL AND p.status = 'aberto') AS vencimento`,
         `(SELECT COALESCE(SUM(p.valor_recebido), 0) FROM fin_receitas_parcelas p
           WHERE p.receita_id = r.id AND p.deleted_at IS NULL) AS total_recebido`,
+        // Totais do topo da consulta: o que falta receber e o que já venceu sem receber.
+        `(SELECT COALESCE(SUM(p.valor), 0) FROM fin_receitas_parcelas p
+          WHERE p.receita_id = r.id AND p.deleted_at IS NULL AND p.status = 'aberto') AS total_aberto`,
+        `(SELECT COALESCE(SUM(p.valor), 0) FROM fin_receitas_parcelas p
+          WHERE p.receita_id = r.id AND p.deleted_at IS NULL AND p.status = 'aberto'
+            AND p.vencimento < CURRENT_DATE) AS total_vencido`,
       ])
       .where('r.tenant_id = :tenantId', { tenantId: tenantIdOf(user) })
       .andWhere('r.deleted_at IS NULL');
@@ -275,6 +281,8 @@ export class FinanceiroService {
       tipoDocumento: r.tipo_documento as string,
       vencimento: r.vencimento as string | null,
       totalRecebido: Number(r.total_recebido ?? 0),
+      totalAberto: Number(r.total_aberto ?? 0),
+      totalVencido: Number(r.total_vencido ?? 0),
     };
   }
 
@@ -761,6 +769,14 @@ export class FinanceiroService {
         'cc.descricao AS "centroCusto"',
         `(SELECT MIN(p.vencimento) FROM fin_despesas_parcelas p
           WHERE p.despesa_id = d.id AND p.deleted_at IS NULL AND p.status = 'aberto') AS vencimento`,
+        // Totais do topo da consulta: pago, a pagar e vencido sem pagar.
+        `(SELECT COALESCE(SUM(p.valor_pago), 0) FROM fin_despesas_parcelas p
+          WHERE p.despesa_id = d.id AND p.deleted_at IS NULL) AS total_pago`,
+        `(SELECT COALESCE(SUM(p.valor), 0) FROM fin_despesas_parcelas p
+          WHERE p.despesa_id = d.id AND p.deleted_at IS NULL AND p.status = 'aberto') AS total_aberto`,
+        `(SELECT COALESCE(SUM(p.valor), 0) FROM fin_despesas_parcelas p
+          WHERE p.despesa_id = d.id AND p.deleted_at IS NULL AND p.status = 'aberto'
+            AND p.vencimento < CURRENT_DATE) AS total_vencido`,
       ])
       .where('d.tenant_id = :tenantId', { tenantId: tenantIdOf(user) })
       .andWhere('d.deleted_at IS NULL');
@@ -783,6 +799,9 @@ export class FinanceiroService {
       observacoes: r.observacoes as string | null,
       anexoNome: r.anexo_nome as string | null,
       vencimento: r.vencimento as string | null,
+      totalPago: Number(r.total_pago ?? 0),
+      totalAberto: Number(r.total_aberto ?? 0),
+      totalVencido: Number(r.total_vencido ?? 0),
     };
   }
 
