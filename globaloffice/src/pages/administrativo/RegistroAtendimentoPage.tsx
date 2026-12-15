@@ -442,13 +442,17 @@ export default function RegistroAtendimentoPage() {
       askConfirm({
         message: "Deseja excluir este registro?",
         onConfirm: async () => {
-          closeDialog();
+          // A janela só fecha no fim, mostrando o andamento enquanto grava.
           try {
-            await api.delete(`/v1/pessoas/${id}`);
-            setPessoas((prev) => prev.filter((p) => p.id !== id));
-            showToast("success", "Registro excluído com sucesso");
-          } catch {
-            showToast("error", "Erro ao excluir registro");
+            try {
+              await api.delete(`/v1/pessoas/${id}`);
+              setPessoas((prev) => prev.filter((p) => p.id !== id));
+              showToast("success", "Registro excluído com sucesso");
+            } catch {
+              showToast("error", "Erro ao excluir registro");
+            }
+          } finally {
+            closeDialog();
           }
         },
       });
@@ -511,13 +515,17 @@ export default function RegistroAtendimentoPage() {
     askConfirm({
       message: "Deseja excluir este atendimento?",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/administrativo/atendimentos/${a.id}`);
-          if (selectedCliente) carregarAtendimentos(selectedCliente.id);
-          showToast("success", "Atendimento excluído.");
-        } catch {
-          showToast("error", "Erro ao excluir.");
+          try {
+            await api.delete(`/v1/administrativo/atendimentos/${a.id}`);
+            if (selectedCliente) carregarAtendimentos(selectedCliente.id);
+            showToast("success", "Atendimento excluído.");
+          } catch {
+            showToast("error", "Erro ao excluir.");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -584,13 +592,17 @@ export default function RegistroAtendimentoPage() {
     askConfirm({
       message: "Deseja excluir este atendimento?",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/administrativo/atendimentos/${a.id}`);
-          if (selectedCliente) carregarAtendimentosFinanceiros(selectedCliente.id);
-          showToast("success", "Atendimento excluído.");
-        } catch {
-          showToast("error", "Erro ao excluir.");
+          try {
+            await api.delete(`/v1/administrativo/atendimentos/${a.id}`);
+            if (selectedCliente) carregarAtendimentosFinanceiros(selectedCliente.id);
+            showToast("success", "Atendimento excluído.");
+          } catch {
+            showToast("error", "Erro ao excluir.");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -684,14 +696,18 @@ export default function RegistroAtendimentoPage() {
     askConfirm({
       message: "Deseja excluir este documento?",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/pessoas/${selectedCliente.id}/documentos/${docId}`);
-          carregarDocumentos(selectedCliente.id);
-          carregarDocumentosFinanceiros(selectedCliente.id);
-          showToast("success", "Documento excluído.");
-        } catch {
-          showToast("error", "Erro ao excluir o documento.");
+          try {
+            await api.delete(`/v1/pessoas/${selectedCliente.id}/documentos/${docId}`);
+            carregarDocumentos(selectedCliente.id);
+            carregarDocumentosFinanceiros(selectedCliente.id);
+            showToast("success", "Documento excluído.");
+          } catch {
+            showToast("error", "Erro ao excluir o documento.");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });

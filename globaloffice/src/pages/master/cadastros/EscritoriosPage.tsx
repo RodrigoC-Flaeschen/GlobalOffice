@@ -75,7 +75,7 @@ const EscritoriosPage: React.FC = () => {
   const [empresas, setEmpresas] = useState<Empresa[]>([]);
   const [empresaSelecionada, setEmpresaSelecionada] = useState<Empresa | null>(null);
   const { toast, showToast } = useToast();
-  const [confirmDialog, setConfirmDialog] = useState<{ open: boolean; label: string; onConfirm: () => void }>({
+  const [confirmDialog, setConfirmDialog] = useState<{ open: boolean; label: string; onConfirm: () => void | Promise<unknown> }>({
     open: false, label: "", onConfirm: () => {},
   });
 
@@ -204,13 +204,17 @@ const EscritoriosPage: React.FC = () => {
       open: true,
       label: item.escritorio,
       onConfirm: async () => {
-        setConfirmDialog((prev) => ({ ...prev, open: false }));
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/escritorios/${item.id}`);
-          if (empresaSelecionada) load(empresaSelecionada.id);
-          showToast('success', `"${item.escritorio}" excluído com sucesso!`);
-        } catch {
-          showToast('error', 'Erro ao excluir. Tente novamente.');
+          try {
+            await api.delete(`/v1/escritorios/${item.id}`);
+            if (empresaSelecionada) load(empresaSelecionada.id);
+            showToast('success', `"${item.escritorio}" excluído com sucesso!`);
+          } catch {
+            showToast('error', 'Erro ao excluir. Tente novamente.');
+          }
+        } finally {
+          setConfirmDialog((prev) => ({ ...prev, open: false }));
         }
       },
     });

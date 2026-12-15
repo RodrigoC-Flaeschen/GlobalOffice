@@ -236,13 +236,17 @@ export default function LancamentoAtividadesPage() {
       askConfirm({
         message: "Deseja excluir este registro?",
         onConfirm: async () => {
-          closeDialog();
+          // A janela só fecha no fim, mostrando o andamento enquanto grava.
           try {
-            await api.delete(`/v1/administrativo/banco-horas/${id}`);
-            setItems((prev) => prev.filter((b) => b.id !== id));
-            showToast("success", "Registro excluído com sucesso");
-          } catch {
-            showToast("error", "Erro ao excluir registro");
+            try {
+              await api.delete(`/v1/administrativo/banco-horas/${id}`);
+              setItems((prev) => prev.filter((b) => b.id !== id));
+              showToast("success", "Registro excluído com sucesso");
+            } catch {
+              showToast("error", "Erro ao excluir registro");
+            }
+          } finally {
+            closeDialog();
           }
         },
       });

@@ -13,6 +13,7 @@ import { api } from "../../services/api";
 import { abrirDocumentoTarefa } from "../../utils/arquivoProtegido";
 import { useAuthContext } from "../../context/AuthContext";
 import { useToast } from "../../hooks/useToast";
+import { useAcaoUnica } from "../../hooks/useAcaoUnica";
 import { Toast } from "../../components/common/Toast";
 import { DateInput } from "../../components/ui/DateInput";
 import { FileDropZone } from "../../components/ui/FileDropZone";
@@ -920,6 +921,9 @@ const AgendaUnificadaPage: React.FC = () => {
   const [tarefaOcorrenciaForm, setTarefaOcorrenciaForm] = useState({ ...emptyOcorrencia });
   const [tarefaOcorrenciaSearch, setTarefaOcorrenciaSearch] = useState('');
   const [tarefaOcorrenciaEditingId, setTarefaOcorrenciaEditingId] = useState<number | null>(null);
+  // Travam os botões Adicionar/Gravar enquanto gravam (sem gravação duplicada por clique duplo).
+  const gravacaoOcorrencia = useAcaoUnica();
+  const gravacaoDocumento = useAcaoUnica();
 
   // Documentos da tarefa
   const emptyDocumento = { dataRegistro: '', tipoDocumento: '', descricaoDocumento: '', arquivo: null as File | null, arquivoNome: '' };
@@ -1903,7 +1907,7 @@ const AgendaUnificadaPage: React.FC = () => {
                       <div className="flex-1" />
                       <div className="flex items-center gap-2 shrink-0">
                         <button type="button" onClick={() => { setTarefaOcorrenciaForm({ dataOcorrencia: '', executor: '', detalhamento: '' }); setTarefaOcorrenciaEditingId(null); }} className={btnSecondaryCls}>Cancelar</button>
-                        <button type="button" onClick={async () => {
+                        <button type="button" disabled={gravacaoOcorrencia.ocupado} onClick={() => gravacaoOcorrencia.executar(async () => {
                           if (!tarefaOcorrenciaForm.dataOcorrencia || !tarefaOcorrenciaForm.detalhamento.trim()) return;
                           if (editingTarefaId !== null) {
                             try {
@@ -1925,7 +1929,7 @@ const AgendaUnificadaPage: React.FC = () => {
                             }
                           }
                           setTarefaOcorrenciaForm({ dataOcorrencia: '', executor: '', detalhamento: '' });
-                        }} className={btnPrimaryCls}>{tarefaOcorrenciaEditingId ? 'Gravar' : 'Adicionar'}</button>
+                        })} className={btnPrimaryCls}>{tarefaOcorrenciaEditingId ? 'Gravar' : 'Adicionar'}</button>
                       </div>
                     </div>
                     <div>
@@ -1996,7 +2000,7 @@ const AgendaUnificadaPage: React.FC = () => {
                       <div className="flex-1" />
                       <div className="flex items-center gap-2 shrink-0">
                         <button type="button" onClick={() => { setTarefaDocumentoForm({ dataRegistro: '', tipoDocumento: '', descricaoDocumento: '', arquivo: null, arquivoNome: '' }); setTarefaDocumentoEditingId(null); if (tarefaDocumentoFileRef.current) tarefaDocumentoFileRef.current.value = ''; }} className={btnSecondaryCls}>Cancelar</button>
-                        <button type="button" onClick={async () => {
+                        <button type="button" disabled={gravacaoDocumento.ocupado} onClick={() => gravacaoDocumento.executar(async () => {
                           if (!tarefaDocumentoForm.dataRegistro || !tarefaDocumentoForm.arquivoNome) return;
                           if (editingTarefaId !== null) {
                             try {
@@ -2024,7 +2028,7 @@ const AgendaUnificadaPage: React.FC = () => {
                           }
                           setTarefaDocumentoForm({ dataRegistro: '', tipoDocumento: '', descricaoDocumento: '', arquivo: null, arquivoNome: '' });
                           if (tarefaDocumentoFileRef.current) tarefaDocumentoFileRef.current.value = '';
-                        }} className={btnPrimaryCls}>{tarefaDocumentoEditingId ? 'Gravar' : 'Adicionar'}</button>
+                        })} className={btnPrimaryCls}>{tarefaDocumentoEditingId ? 'Gravar' : 'Adicionar'}</button>
                       </div>
                     </div>
                     <div className="w-1/2">

@@ -306,13 +306,17 @@ export default function ConfiguracoesFolhaPage() {
     askConfirm({
       message: "Deseja excluir esta configuração de folha?",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/administrativo/documentos/folhas/${id}`);
-          setItems((prev) => prev.filter((i) => i.id !== id));
-          showToast("success", "Configuração excluída");
-        } catch {
-          showToast("error", "Erro ao excluir");
+          try {
+            await api.delete(`/v1/administrativo/documentos/folhas/${id}`);
+            setItems((prev) => prev.filter((i) => i.id !== id));
+            showToast("success", "Configuração excluída");
+          } catch {
+            showToast("error", "Erro ao excluir");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });

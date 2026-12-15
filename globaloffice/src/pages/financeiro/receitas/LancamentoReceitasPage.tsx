@@ -613,13 +613,17 @@ export default function LancamentoReceitasPage() {
       confirmLabel: "Excluir",
       variant: "danger",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/financeiro/receitas/${item.id}`);
-          showToast("success", "Receita excluída.");
-          load();
-        } catch {
-          showToast("error", "Erro ao excluir receita.");
+          try {
+            await api.delete(`/v1/financeiro/receitas/${item.id}`);
+            showToast("success", "Receita excluída.");
+            load();
+          } catch {
+            showToast("error", "Erro ao excluir receita.");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -632,13 +636,17 @@ export default function LancamentoReceitasPage() {
       confirmLabel: "Quitar",
       variant: "primary",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.put(`/v1/financeiro/receitas/${item.id}/quitar`);
-          showToast("success", "Receita quitada.");
-          load();
-        } catch {
-          showToast("error", "Erro ao quitar receita.");
+          try {
+            await api.put(`/v1/financeiro/receitas/${item.id}/quitar`);
+            showToast("success", "Receita quitada.");
+            load();
+          } catch {
+            showToast("error", "Erro ao quitar receita.");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -651,13 +659,17 @@ export default function LancamentoReceitasPage() {
       confirmLabel: "Estornar",
       variant: "danger",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.put(`/v1/financeiro/receitas/${item.id}/estornar`);
-          showToast("success", "Quitação estornada.");
-          load();
-        } catch {
-          showToast("error", "Erro ao estornar receita.");
+          try {
+            await api.put(`/v1/financeiro/receitas/${item.id}/estornar`);
+            showToast("success", "Quitação estornada.");
+            load();
+          } catch {
+            showToast("error", "Erro ao estornar receita.");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -886,16 +898,20 @@ export default function LancamentoReceitasPage() {
       confirmLabel: "Remover",
       variant: "danger",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/financeiro/receitas/itens/${item.id}`);
-          await loadItens(editing.id);
-          const res = await api.get(`/v1/financeiro/receitas/${editing.id}`);
-          const atualizado: Receita = res.data?.data ?? res.data;
-          setEditing(atualizado);
-          showToast("success", "Item removido.");
-        } catch {
-          showToast("error", "Erro ao remover item.");
+          try {
+            await api.delete(`/v1/financeiro/receitas/itens/${item.id}`);
+            await loadItens(editing.id);
+            const res = await api.get(`/v1/financeiro/receitas/${editing.id}`);
+            const atualizado: Receita = res.data?.data ?? res.data;
+            setEditing(atualizado);
+            showToast("success", "Item removido.");
+          } catch {
+            showToast("error", "Erro ao remover item.");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -1049,13 +1065,17 @@ export default function LancamentoReceitasPage() {
       confirmLabel: "Estornar",
       variant: "danger",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.put(`/v1/financeiro/parcelas-receita/${p.id}/estornar`);
-          await loadParcelas(editing.id);
-          showToast("success", "Parcela estornada.");
-        } catch {
-          showToast("error", "Erro ao estornar parcela.");
+          try {
+            await api.put(`/v1/financeiro/parcelas-receita/${p.id}/estornar`);
+            await loadParcelas(editing.id);
+            showToast("success", "Parcela estornada.");
+          } catch {
+            showToast("error", "Erro ao estornar parcela.");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });

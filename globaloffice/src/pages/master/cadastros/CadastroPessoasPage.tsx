@@ -636,13 +636,17 @@ const CadastroPessoasPage: React.FC = () => {
     askConfirm({
       message: 'Deseja excluir esse registro?',
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/pessoas/${item.id}`);
-          load();
-          showToast('success', `"${item.nome}" foi desativado com sucesso.`);
-        } catch {
-          showToast('error', 'Erro ao desativar o registro. Tente novamente.');
+          try {
+            await api.delete(`/v1/pessoas/${item.id}`);
+            load();
+            showToast('success', `"${item.nome}" foi desativado com sucesso.`);
+          } catch {
+            showToast('error', 'Erro ao desativar o registro. Tente novamente.');
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -655,13 +659,17 @@ const CadastroPessoasPage: React.FC = () => {
       confirmLabel: 'Reativar',
       variant: 'warning',
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.patch(`/v1/pessoas/${item.id}/reativar`);
-          load();
-          showToast('success', `"${item.nome}" foi reativado com sucesso!`);
-        } catch {
-          showToast('error', 'Erro ao reativar o registro. Tente novamente.');
+          try {
+            await api.patch(`/v1/pessoas/${item.id}/reativar`);
+            load();
+            showToast('success', `"${item.nome}" foi reativado com sucesso!`);
+          } catch {
+            showToast('error', 'Erro ao reativar o registro. Tente novamente.');
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -765,13 +773,17 @@ const CadastroPessoasPage: React.FC = () => {
     askConfirm({
       message: 'Deseja excluir esse documento?',
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/pessoas/${documentosModal.pessoa.id}/documentos/${docId}`);
-          setDocumentosModal(m => m ? { ...m, docs: m.docs.filter(d => d.id !== docId) } : m);
-          showToast('success', 'Documento removido.');
-        } catch {
-          showToast('error', 'Erro ao remover o documento.');
+          try {
+            await api.delete(`/v1/pessoas/${documentosModal.pessoa.id}/documentos/${docId}`);
+            setDocumentosModal(m => m ? { ...m, docs: m.docs.filter(d => d.id !== docId) } : m);
+            showToast('success', 'Documento removido.');
+          } catch {
+            showToast('error', 'Erro ao remover o documento.');
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -901,13 +913,17 @@ const CadastroPessoasPage: React.FC = () => {
     askConfirm({
       message: 'Deseja excluir esse contato?',
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/pessoas/${contatosModal.pessoa!.id}/contatos/${contatoId}`);
-          setContatos(prev => prev.filter(c => c.id !== contatoId));
-          showToast('success', 'Contato removido.');
-        } catch {
-          showToast('error', 'Erro ao remover o contato.');
+          try {
+            await api.delete(`/v1/pessoas/${contatosModal.pessoa!.id}/contatos/${contatoId}`);
+            setContatos(prev => prev.filter(c => c.id !== contatoId));
+            showToast('success', 'Contato removido.');
+          } catch {
+            showToast('error', 'Erro ao remover o contato.');
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -925,16 +941,20 @@ const CadastroPessoasPage: React.FC = () => {
       confirmLabel: 'Enviar',
       variant: 'warning',
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          const res = await api.post(`/v1/pessoas/${item.id}/boas-vindas`);
-          const msg = res.data?.data?.message ?? res.data?.message ?? 'E-mail de boas-vindas enviado!';
-          setToast({ type: 'success', msg });
-        } catch (err: any) {
-          const errMsg = err?.response?.data?.message || 'Erro ao enviar e-mail de boas-vindas.';
-          setToast({ type: 'error', msg: errMsg });
+          try {
+            const res = await api.post(`/v1/pessoas/${item.id}/boas-vindas`);
+            const msg = res.data?.data?.message ?? res.data?.message ?? 'E-mail de boas-vindas enviado!';
+            setToast({ type: 'success', msg });
+          } catch (err: any) {
+            const errMsg = err?.response?.data?.message || 'Erro ao enviar e-mail de boas-vindas.';
+            setToast({ type: 'error', msg: errMsg });
+          }
+          setTimeout(() => setToast(null), 5000);
+        } finally {
+          closeDialog();
         }
-        setTimeout(() => setToast(null), 5000);
       },
     });
   };

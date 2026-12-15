@@ -128,13 +128,17 @@ export default function FormasPagamentoPage() {
     askConfirm({
       message: `Excluir forma de pagamento "${item.descricao}"?`,
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/cadastros/formas-pagamento/${item.id}`);
-          showToast("success", "Excluída com sucesso!");
-          load();
-        } catch {
-          showToast("error", "Erro ao excluir. Tente novamente.");
+          try {
+            await api.delete(`/v1/cadastros/formas-pagamento/${item.id}`);
+            showToast("success", "Excluída com sucesso!");
+            load();
+          } catch {
+            showToast("error", "Erro ao excluir. Tente novamente.");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });

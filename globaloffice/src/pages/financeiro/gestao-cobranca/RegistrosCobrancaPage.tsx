@@ -471,13 +471,17 @@ export default function RegistrosCobrancaPage() {
       confirmLabel: "Encerrar",
       variant: "danger",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.put(`/v1/gestao-cobranca/cobrancas/${c.id}`, { situacao: "encerrada" });
-          showToast("success", "Cobrança encerrada com sucesso!");
-          loadCobrancas();
-        } catch (err) {
-          showToast("error", getErrorMessage(err));
+          try {
+            await api.put(`/v1/gestao-cobranca/cobrancas/${c.id}`, { situacao: "encerrada" });
+            showToast("success", "Cobrança encerrada com sucesso!");
+            loadCobrancas();
+          } catch (err) {
+            showToast("error", getErrorMessage(err));
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -664,13 +668,17 @@ export default function RegistrosCobrancaPage() {
       confirmLabel: "Excluir",
       variant: "danger",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/gestao-cobranca/unidades/${unidadeId}/contatos/${c.id}`);
-          showToast("success", "Contato excluído com sucesso!");
-          loadContatos(unidadeId);
-        } catch (err) {
-          showToast("error", getErrorMessage(err));
+          try {
+            await api.delete(`/v1/gestao-cobranca/unidades/${unidadeId}/contatos/${c.id}`);
+            showToast("success", "Contato excluído com sucesso!");
+            loadContatos(unidadeId);
+          } catch (err) {
+            showToast("error", getErrorMessage(err));
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -795,13 +803,17 @@ export default function RegistrosCobrancaPage() {
       confirmLabel: "Excluir",
       variant: "danger",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/gestao-cobranca/tarefas/${t.id}`);
-          showToast("success", "Tarefa excluída com sucesso!");
-          loadTarefas();
-        } catch (err) {
-          showToast("error", getErrorMessage(err));
+          try {
+            await api.delete(`/v1/gestao-cobranca/tarefas/${t.id}`);
+            showToast("success", "Tarefa excluída com sucesso!");
+            loadTarefas();
+          } catch (err) {
+            showToast("error", getErrorMessage(err));
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -856,14 +868,18 @@ export default function RegistrosCobrancaPage() {
       confirmLabel: "Excluir",
       variant: "danger",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.post("/v1/gestao-cobranca/tarefas/excluir-lote", { ids });
-          showToast("success", "Tarefas excluídas com sucesso!");
-          setSelecionadosTarefas(new Set());
-          loadTarefas();
-        } catch (err) {
-          showToast("error", getErrorMessage(err));
+          try {
+            await api.post("/v1/gestao-cobranca/tarefas/excluir-lote", { ids });
+            showToast("success", "Tarefas excluídas com sucesso!");
+            setSelecionadosTarefas(new Set());
+            loadTarefas();
+          } catch (err) {
+            showToast("error", getErrorMessage(err));
+          }
+        } finally {
+          closeDialog();
         }
       },
     });

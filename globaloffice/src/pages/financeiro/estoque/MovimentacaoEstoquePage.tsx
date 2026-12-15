@@ -287,13 +287,17 @@ export default function MovimentacaoEstoquePage() {
       confirmLabel: "Excluir",
       variant: "danger",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/estoque/movimentacoes/${item.id}`);
-          showToast("success", "Movimentação excluída.");
-          load();
-        } catch (err) {
-          showToast("error", getErrorMessage(err));
+          try {
+            await api.delete(`/v1/estoque/movimentacoes/${item.id}`);
+            showToast("success", "Movimentação excluída.");
+            load();
+          } catch (err) {
+            showToast("error", getErrorMessage(err));
+          }
+        } finally {
+          closeDialog();
         }
       },
     });

@@ -14,6 +14,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { api } from "../../services/api";
 import { abrirDocumentoTarefa } from "../../utils/arquivoProtegido";
 import { useToast } from "../../hooks/useToast";
+import { useAcaoUnica } from "../../hooks/useAcaoUnica";
 import { Toast } from "../common/Toast";
 import { IdBadge } from "../common/IdBadge";
 import {
@@ -126,6 +127,9 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
   const [ocorrenciaForm, setOcorrenciaForm] = useState({ ...emptyOcorrencia });
   const [ocorrenciaSearch, setOcorrenciaSearch] = useState("");
   const [ocorrenciaEditingId, setOcorrenciaEditingId] = useState<number | null>(null);
+  // Travam os botões Adicionar/Gravar enquanto gravam (sem gravação duplicada por clique duplo).
+  const gravacaoOcorrencia = useAcaoUnica();
+  const gravacaoDocumento = useAcaoUnica();
 
   // Documentos
   const [documentos, setDocumentos] = useState<Documento[]>([]);
@@ -496,7 +500,7 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
                       </button>
                       <button
                         type="button"
-                        onClick={async () => {
+                        disabled={gravacaoOcorrencia.ocupado} onClick={() => gravacaoOcorrencia.executar(async () => {
                           if (!ocorrenciaForm.dataOcorrencia || !ocorrenciaForm.detalhamento.trim()) return;
                           if (tarefa) {
                             try {
@@ -518,7 +522,7 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
                             }
                           }
                           setOcorrenciaForm({ ...emptyOcorrencia });
-                        }}
+                        })}
                         className={btnPrimaryCls}
                       >
                         {ocorrenciaEditingId ? "Gravar" : "Adicionar"}
@@ -655,7 +659,7 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
                       </button>
                       <button
                         type="button"
-                        onClick={async () => {
+                        disabled={gravacaoDocumento.ocupado} onClick={() => gravacaoDocumento.executar(async () => {
                           if (!documentoForm.dataRegistro || !documentoForm.arquivoNome) return;
                           if (tarefa) {
                             try {
@@ -687,7 +691,7 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
                           }
                           setDocumentoForm({ ...emptyDocumento });
                           if (documentoFileRef.current) documentoFileRef.current.value = "";
-                        }}
+                        })}
                         className={btnPrimaryCls}
                       >
                         {documentoEditingId ? "Gravar" : "Adicionar"}

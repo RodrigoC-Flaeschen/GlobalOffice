@@ -102,13 +102,17 @@ const RegistroEventosPage: React.FC = () => {
     askConfirm({
       message: "Confirmar exclusão do evento?",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/administrativo/eventos/${id}`);
-          showToast("success", "Evento excluído");
-          load();
-        } catch {
-          showToast("error", "Erro ao excluir evento");
+          try {
+            await api.delete(`/v1/administrativo/eventos/${id}`);
+            showToast("success", "Evento excluído");
+            load();
+          } catch {
+            showToast("error", "Erro ao excluir evento");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });

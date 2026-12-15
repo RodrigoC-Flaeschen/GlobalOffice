@@ -237,21 +237,25 @@ export default function DocumentosDigitalizadosPage() {
     askConfirm({
       message: "Deseja excluir este documento?",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          if (item.origem === "Cliente" && item.pessoaId) {
-            await api.delete(`/v1/pessoas/${item.pessoaId}/documentos/${item.rawId}`);
-          } else if (item.origem === "Tarefa") {
-            await api.delete(`/v1/administrativo/tarefas-documentos/${item.rawId}`);
-          } else if (item.origem === "Registrado") {
-            await api.delete(`/v1/administrativo/documentos/registrados/${item.rawId}`);
-          } else {
-            await api.delete(`/v1/administrativo/documentos/digitalizados/${item.rawId}`);
+          try {
+            if (item.origem === "Cliente" && item.pessoaId) {
+              await api.delete(`/v1/pessoas/${item.pessoaId}/documentos/${item.rawId}`);
+            } else if (item.origem === "Tarefa") {
+              await api.delete(`/v1/administrativo/tarefas-documentos/${item.rawId}`);
+            } else if (item.origem === "Registrado") {
+              await api.delete(`/v1/administrativo/documentos/registrados/${item.rawId}`);
+            } else {
+              await api.delete(`/v1/administrativo/documentos/digitalizados/${item.rawId}`);
+            }
+            setItems((prev) => prev.filter((i) => i.id !== item.id));
+            showToast("success", "Documento excluído");
+          } catch {
+            showToast("error", "Erro ao excluir");
           }
-          setItems((prev) => prev.filter((i) => i.id !== item.id));
-          showToast("success", "Documento excluído");
-        } catch {
-          showToast("error", "Erro ao excluir");
+        } finally {
+          closeDialog();
         }
       },
     });

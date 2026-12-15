@@ -180,13 +180,17 @@ const AgendaGeralPage: React.FC = () => {
     askConfirm({
       message: "Confirmar exclusão?",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/administrativo/agenda-geral/${id}`);
-          showToast("success", "Excluído com sucesso");
-          load();
-        } catch {
-          showToast("error", "Erro ao excluir");
+          try {
+            await api.delete(`/v1/administrativo/agenda-geral/${id}`);
+            showToast("success", "Excluído com sucesso");
+            load();
+          } catch {
+            showToast("error", "Erro ao excluir");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -197,16 +201,20 @@ const AgendaGeralPage: React.FC = () => {
     askConfirm({
       message: `Excluir ${selectedIds.size} registro(s) selecionado(s)?`,
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          for (const id of Array.from(selectedIds)) {
-            await api.delete(`/v1/administrativo/agenda-geral/${id}`);
+          try {
+            for (const id of Array.from(selectedIds)) {
+              await api.delete(`/v1/administrativo/agenda-geral/${id}`);
+            }
+            showToast("success", "Registros excluídos");
+            setSelectedIds(new Set());
+            load();
+          } catch {
+            showToast("error", "Erro ao excluir registros");
           }
-          showToast("success", "Registros excluídos");
-          setSelectedIds(new Set());
-          load();
-        } catch {
-          showToast("error", "Erro ao excluir registros");
+        } finally {
+          closeDialog();
         }
       },
     });

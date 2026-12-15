@@ -310,13 +310,17 @@ export default function UnidadesCobrancaPage() {
       confirmLabel: "Excluir",
       variant: "danger",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/gestao-cobranca/unidades/${item.id}`);
-          showToast("success", "Unidade excluída com sucesso!");
-          load();
-        } catch (err) {
-          showToast("error", getErrorMessage(err));
+          try {
+            await api.delete(`/v1/gestao-cobranca/unidades/${item.id}`);
+            showToast("success", "Unidade excluída com sucesso!");
+            load();
+          } catch (err) {
+            showToast("error", getErrorMessage(err));
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -462,13 +466,17 @@ export default function UnidadesCobrancaPage() {
       confirmLabel: "Excluir",
       variant: "danger",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/gestao-cobranca/unidades/${unidadeId}/contatos/${c.id}`);
-          showToast("success", "Contato excluído com sucesso!");
-          loadContatos(unidadeId);
-        } catch (err) {
-          showToast("error", getErrorMessage(err));
+          try {
+            await api.delete(`/v1/gestao-cobranca/unidades/${unidadeId}/contatos/${c.id}`);
+            showToast("success", "Contato excluído com sucesso!");
+            loadContatos(unidadeId);
+          } catch (err) {
+            showToast("error", getErrorMessage(err));
+          }
+        } finally {
+          closeDialog();
         }
       },
     });

@@ -128,12 +128,16 @@ const TabelasCorrecaoPage: React.FC = () => {
     askConfirm({
       message: `Excluir registro de ${fmtDate(item.data)}?`,
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/tabelas/tabelas-correcao/${item.id}`);
-          load();
-        } catch {
-          setError("Não foi possível excluir o registro. Tente de novo.");
+          try {
+            await api.delete(`/v1/tabelas/tabelas-correcao/${item.id}`);
+            load();
+          } catch {
+            setError("Não foi possível excluir o registro. Tente de novo.");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });

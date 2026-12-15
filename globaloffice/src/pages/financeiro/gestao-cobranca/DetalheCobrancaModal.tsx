@@ -134,7 +134,7 @@ interface ConfirmOptions {
   message: string;
   confirmLabel?: string;
   variant?: "danger" | "warning" | "primary";
-  onConfirm: () => void;
+  onConfirm: () => void | Promise<unknown>;
 }
 
 interface DetalheCobrancaModalProps {
@@ -249,14 +249,18 @@ export function DetalheCobrancaModal({
       confirmLabel: "Remover",
       variant: "danger",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/gestao-cobranca/registros/${it.id}`);
-          showToast("success", "Item removido com sucesso!");
-          loadItens();
-          onSaved();
-        } catch (err) {
-          showToast("error", getErrorMessage(err));
+          try {
+            await api.delete(`/v1/gestao-cobranca/registros/${it.id}`);
+            showToast("success", "Item removido com sucesso!");
+            loadItens();
+            onSaved();
+          } catch (err) {
+            showToast("error", getErrorMessage(err));
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -298,15 +302,19 @@ export function DetalheCobrancaModal({
       confirmLabel: "Excluir",
       variant: "danger",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.post("/v1/gestao-cobranca/registros/excluir-lote", { ids: Array.from(selecionados) });
-          showToast("success", "Itens excluídos com sucesso!");
-          setSelecionados(new Set());
-          loadItens();
-          onSaved();
-        } catch (err) {
-          showToast("error", getErrorMessage(err));
+          try {
+            await api.post("/v1/gestao-cobranca/registros/excluir-lote", { ids: Array.from(selecionados) });
+            showToast("success", "Itens excluídos com sucesso!");
+            setSelecionados(new Set());
+            loadItens();
+            onSaved();
+          } catch (err) {
+            showToast("error", getErrorMessage(err));
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -393,15 +401,19 @@ export function DetalheCobrancaModal({
       confirmLabel: "Desfazer",
       variant: "danger",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/gestao-cobranca/negociacoes/${negociacaoId}`);
-          showToast("success", "Negociação desfeita com sucesso!");
-          loadItens();
-          loadParcelas();
-          onSaved();
-        } catch (err) {
-          showToast("error", getErrorMessage(err));
+          try {
+            await api.delete(`/v1/gestao-cobranca/negociacoes/${negociacaoId}`);
+            showToast("success", "Negociação desfeita com sucesso!");
+            loadItens();
+            loadParcelas();
+            onSaved();
+          } catch (err) {
+            showToast("error", getErrorMessage(err));
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -607,14 +619,18 @@ export function DetalheCobrancaModal({
       confirmLabel: "Remover",
       variant: "danger",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/gestao-cobranca/historico-contatos/${h.id}`);
-          showToast("success", "Registro removido com sucesso!");
-          loadHistorico();
-          onSaved();
-        } catch (err) {
-          showToast("error", getErrorMessage(err));
+          try {
+            await api.delete(`/v1/gestao-cobranca/historico-contatos/${h.id}`);
+            showToast("success", "Registro removido com sucesso!");
+            loadHistorico();
+            onSaved();
+          } catch (err) {
+            showToast("error", getErrorMessage(err));
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -660,13 +676,17 @@ export function DetalheCobrancaModal({
       confirmLabel: "Excluir",
       variant: "danger",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/gestao-cobranca/tarefas/${t.id}`);
-          showToast("success", "Tarefa excluída com sucesso!");
-          loadTarefasCobranca();
-        } catch (err) {
-          showToast("error", getErrorMessage(err));
+          try {
+            await api.delete(`/v1/gestao-cobranca/tarefas/${t.id}`);
+            showToast("success", "Tarefa excluída com sucesso!");
+            loadTarefasCobranca();
+          } catch (err) {
+            showToast("error", getErrorMessage(err));
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -706,14 +726,18 @@ export function DetalheCobrancaModal({
       confirmLabel: "Excluir",
       variant: "danger",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.post("/v1/gestao-cobranca/tarefas/excluir-lote", { ids: Array.from(selecionadosTarefas) });
-          showToast("success", "Tarefas excluídas com sucesso!");
-          setSelecionadosTarefas(new Set());
-          loadTarefasCobranca();
-        } catch (err) {
-          showToast("error", getErrorMessage(err));
+          try {
+            await api.post("/v1/gestao-cobranca/tarefas/excluir-lote", { ids: Array.from(selecionadosTarefas) });
+            showToast("success", "Tarefas excluídas com sucesso!");
+            setSelecionadosTarefas(new Set());
+            loadTarefasCobranca();
+          } catch (err) {
+            showToast("error", getErrorMessage(err));
+          }
+        } finally {
+          closeDialog();
         }
       },
     });

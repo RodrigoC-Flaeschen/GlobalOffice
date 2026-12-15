@@ -122,7 +122,7 @@ const EmpresasPage: React.FC = () => {
   const [cepLoading, setCepLoading] = useState(false);
   const logoRef = useRef<HTMLInputElement>(null);
   const { toast, showToast } = useToast();
-  const [confirmDialog, setConfirmDialog] = useState<{ open: boolean; label: string; onConfirm: () => void }>({
+  const [confirmDialog, setConfirmDialog] = useState<{ open: boolean; label: string; onConfirm: () => void | Promise<unknown> }>({
     open: false, label: "", onConfirm: () => {},
   });
 
@@ -260,13 +260,17 @@ const EmpresasPage: React.FC = () => {
       open: true,
       label: item.razaoSocial,
       onConfirm: async () => {
-        setConfirmDialog((prev) => ({ ...prev, open: false }));
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/empresas/${item.id}`);
-          load();
-          showToast('success', `"${item.razaoSocial}" excluída com sucesso!`);
-        } catch {
-          showToast('error', 'Erro ao excluir. Tente novamente.');
+          try {
+            await api.delete(`/v1/empresas/${item.id}`);
+            load();
+            showToast('success', `"${item.razaoSocial}" excluída com sucesso!`);
+          } catch {
+            showToast('error', 'Erro ao excluir. Tente novamente.');
+          }
+        } finally {
+          setConfirmDialog((prev) => ({ ...prev, open: false }));
         }
       },
     });

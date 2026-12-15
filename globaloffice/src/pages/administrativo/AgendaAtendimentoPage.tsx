@@ -430,13 +430,17 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
     askConfirm({
       message: "Confirmar exclusão?",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/administrativo/agendas-atendimento/${id}`);
-          showToast("success", "Excluído com sucesso");
-          load();
-        } catch {
-          showToast("error", "Erro ao excluir");
+          try {
+            await api.delete(`/v1/administrativo/agendas-atendimento/${id}`);
+            showToast("success", "Excluído com sucesso");
+            load();
+          } catch {
+            showToast("error", "Erro ao excluir");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -505,15 +509,19 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
       confirmLabel: "Sim, notificar",
       variant: "primary",
       onConfirm: async () => {
-        closeDialog();
-        setLoadingWaMsgId(item.id);
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          const res = await api.post<{ message: string }>(`/v1/administrativo/agendas-atendimento/${item.id}/whatsapp`, {});
-          showToast("success", res.data.message ?? "Mensagem WhatsApp enviada com sucesso!");
-        } catch (err: any) {
-          showToast("error", err?.response?.data?.message ?? "Erro ao enviar mensagem WhatsApp");
+          setLoadingWaMsgId(item.id);
+          try {
+            const res = await api.post<{ message: string }>(`/v1/administrativo/agendas-atendimento/${item.id}/whatsapp`, {});
+            showToast("success", res.data.message ?? "Mensagem WhatsApp enviada com sucesso!");
+          } catch (err: any) {
+            showToast("error", err?.response?.data?.message ?? "Erro ao enviar mensagem WhatsApp");
+          } finally {
+            setLoadingWaMsgId(null);
+          }
         } finally {
-          setLoadingWaMsgId(null);
+          closeDialog();
         }
       },
     });
@@ -571,25 +579,29 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
       variant: "primary",
       onCancel: () => setSelectedIds(new Set()),
       onConfirm: async () => {
-        closeDialog();
-        setConfirmandoMassa(true);
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await Promise.all(
-            idsParaConfirmar.map(id =>
-              api.put(`/v1/administrativo/agendas-atendimento/${id}`, {
-                confirmado: true,
-                confirmadoEm: new Date().toISOString(),
-                confirmadoPor: user?.name ?? "",
-              })
-            )
-          );
-          showToast("success", `${idsParaConfirmar.length} atendimento${idsParaConfirmar.length !== 1 ? "s" : ""} confirmado${idsParaConfirmar.length !== 1 ? "s" : ""} com sucesso!`);
-          setSelectedIds(new Set());
-          load();
-        } catch {
-          showToast("error", "Erro ao confirmar os atendimentos. Tente novamente.");
+          setConfirmandoMassa(true);
+          try {
+            await Promise.all(
+              idsParaConfirmar.map(id =>
+                api.put(`/v1/administrativo/agendas-atendimento/${id}`, {
+                  confirmado: true,
+                  confirmadoEm: new Date().toISOString(),
+                  confirmadoPor: user?.name ?? "",
+                })
+              )
+            );
+            showToast("success", `${idsParaConfirmar.length} atendimento${idsParaConfirmar.length !== 1 ? "s" : ""} confirmado${idsParaConfirmar.length !== 1 ? "s" : ""} com sucesso!`);
+            setSelectedIds(new Set());
+            load();
+          } catch {
+            showToast("error", "Erro ao confirmar os atendimentos. Tente novamente.");
+          } finally {
+            setConfirmandoMassa(false);
+          }
         } finally {
-          setConfirmandoMassa(false);
+          closeDialog();
         }
       },
     });
@@ -602,17 +614,21 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
       confirmLabel: "Confirmar atendimento",
       variant: "primary",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.put(`/v1/administrativo/agendas-atendimento/${id}`, {
-            confirmado: true,
-            confirmadoEm: new Date().toISOString(),
-            confirmadoPor: user?.name ?? "",
-          });
-          showToast("success", "Atendimento confirmado");
-          load();
-        } catch {
-          showToast("error", "Erro ao confirmar");
+          try {
+            await api.put(`/v1/administrativo/agendas-atendimento/${id}`, {
+              confirmado: true,
+              confirmadoEm: new Date().toISOString(),
+              confirmadoPor: user?.name ?? "",
+            });
+            showToast("success", "Atendimento confirmado");
+            load();
+          } catch {
+            showToast("error", "Erro ao confirmar");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });

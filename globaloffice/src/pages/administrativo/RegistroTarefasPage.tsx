@@ -117,13 +117,17 @@ export default function RegistroTarefasPage() {
     askConfirm({
       message: "Deseja excluir esta tarefa?",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/administrativo/tarefas/${id}`);
-          setTarefas((prev) => prev.filter((t) => t.id !== id));
-          showToast("success", "Tarefa excluída");
-        } catch {
-          showToast("error", "Erro ao excluir");
+          try {
+            await api.delete(`/v1/administrativo/tarefas/${id}`);
+            setTarefas((prev) => prev.filter((t) => t.id !== id));
+            showToast("success", "Tarefa excluída");
+          } catch {
+            showToast("error", "Erro ao excluir");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });

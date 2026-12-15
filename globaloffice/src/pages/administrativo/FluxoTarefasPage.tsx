@@ -202,13 +202,17 @@ export default function FluxoTarefasPage() {
     askConfirm({
       message: "Deseja excluir este fluxo?",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/administrativo/fluxos-tarefas/${id}`);
-          setItems((prev) => prev.filter((i) => i.id !== id));
-          showToast("success", "Fluxo excluído");
-        } catch {
-          showToast("error", "Erro ao excluir");
+          try {
+            await api.delete(`/v1/administrativo/fluxos-tarefas/${id}`);
+            setItems((prev) => prev.filter((i) => i.id !== id));
+            showToast("success", "Fluxo excluído");
+          } catch {
+            showToast("error", "Erro ao excluir");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });

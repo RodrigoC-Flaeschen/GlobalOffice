@@ -113,15 +113,19 @@ export const SimpleTableCrud: React.FC<Props> = ({ title, apiPath, itemLabel, fe
 
   const confirmDelete = async () => {
     const item = confirmDialog.item;
-    setConfirmDialog({ open: false, item: null });
-    if (!item) return;
+    // A janela só fecha no fim, mostrando o andamento enquanto grava.
     try {
-      await api.delete(`${apiPath}/${item.id}`);
-      if (editingItem?.id === item.id) cancelEdit();
-      load();
-      showToast('success', `"${item.descricao}" excluído com sucesso!`);
-    } catch {
-      showToast('error', 'Erro ao excluir. Tente novamente.');
+      if (!item) return;
+      try {
+        await api.delete(`${apiPath}/${item.id}`);
+        if (editingItem?.id === item.id) cancelEdit();
+        load();
+        showToast('success', `"${item.descricao}" excluído com sucesso!`);
+      } catch {
+        showToast('error', 'Erro ao excluir. Tente novamente.');
+      }
+    } finally {
+      setConfirmDialog({ open: false, item: null });
     }
   };
 

@@ -229,36 +229,40 @@ export default function CronometrosPage() {
       confirmLabel: "Finalizar",
       variant: "warning",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          const tempo = computeTempo(c);
-          const agora = new Date().toISOString();
+          try {
+            const tempo = computeTempo(c);
+            const agora = new Date().toISOString();
 
-          // Cria lançamento em banco-horas com os dados do cronômetro
-          await api.post("/v1/administrativo/banco-horas", {
-            data: agora.slice(0, 10),
-            processo: c.processo ?? "",
-            clienteNome: c.clienteNome ?? "",
-            executor: user?.name ?? "",
-            area: c.area ?? "",
-            tarefa: c.tarefa ?? "",
-            setor: c.setor ?? "",
-            tipoCobranca: c.tipoCobranca ?? "",
-            tabelaHonorarios: c.tabelaHonorarios ?? "",
-            valorDiferenciado: c.valorDiferenciado ?? 0,
-            detalhamento: c.detalhamento ?? "",
-            inicio: c.inicio,
-            fim: agora,
-            tempoTotal: tempo,
-            cobrar: false,
-          });
+            // Cria lançamento em banco-horas com os dados do cronômetro
+            await api.post("/v1/administrativo/banco-horas", {
+              data: agora.slice(0, 10),
+              processo: c.processo ?? "",
+              clienteNome: c.clienteNome ?? "",
+              executor: user?.name ?? "",
+              area: c.area ?? "",
+              tarefa: c.tarefa ?? "",
+              setor: c.setor ?? "",
+              tipoCobranca: c.tipoCobranca ?? "",
+              tabelaHonorarios: c.tabelaHonorarios ?? "",
+              valorDiferenciado: c.valorDiferenciado ?? 0,
+              detalhamento: c.detalhamento ?? "",
+              inicio: c.inicio,
+              fim: agora,
+              tempoTotal: tempo,
+              cobrar: false,
+            });
 
-          // Remove o cronômetro da lista
-          await api.delete(`/v1/administrativo/cronometros/${c.id}`);
-          setItems((prev) => prev.filter((item) => item.id !== c.id));
-          showToast("success", "Cronômetro finalizado e salvo em Lançamento de Atividades");
-        } catch {
-          showToast("error", "Erro ao finalizar cronômetro");
+            // Remove o cronômetro da lista
+            await api.delete(`/v1/administrativo/cronometros/${c.id}`);
+            setItems((prev) => prev.filter((item) => item.id !== c.id));
+            showToast("success", "Cronômetro finalizado e salvo em Lançamento de Atividades");
+          } catch {
+            showToast("error", "Erro ao finalizar cronômetro");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -295,13 +299,17 @@ export default function CronometrosPage() {
       confirmLabel: "Excluir",
       variant: "danger",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/administrativo/cronometros/${c.id}`);
-          setItems((prev) => prev.filter((item) => item.id !== c.id));
-          showToast("success", "Cronômetro excluído");
-        } catch {
-          showToast("error", "Erro ao excluir cronômetro");
+          try {
+            await api.delete(`/v1/administrativo/cronometros/${c.id}`);
+            setItems((prev) => prev.filter((item) => item.id !== c.id));
+            showToast("success", "Cronômetro excluído");
+          } catch {
+            showToast("error", "Erro ao excluir cronômetro");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });

@@ -146,13 +146,17 @@ export default function TaxasPage() {
     askConfirm({
       message: `Excluir taxa "${item.descricao}"?`,
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/cadastros/taxas/${item.id}`);
-          showToast("success", "Taxa excluída com sucesso!");
-          load();
-        } catch {
-          showToast("error", "Erro ao excluir. Tente novamente.");
+          try {
+            await api.delete(`/v1/cadastros/taxas/${item.id}`);
+            showToast("success", "Taxa excluída com sucesso!");
+            load();
+          } catch {
+            showToast("error", "Erro ao excluir. Tente novamente.");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });

@@ -11,6 +11,7 @@ import { HTML5Backend } from "react-dnd-html5-backend";
 import { api } from "../../services/api";
 import { abrirDocumentoTarefa } from "../../utils/arquivoProtegido";
 import { useToast } from "../../hooks/useToast";
+import { useAcaoUnica } from "../../hooks/useAcaoUnica";
 import { Toast } from "../../components/common/Toast";
 import { IdBadge } from "../../components/common/IdBadge";
 import {
@@ -193,6 +194,9 @@ export default function QuadroKanbanPage() {
   const [ocorrenciaForm, setOcorrenciaForm] = useState(emptyOcorrencia);
   const [ocorrenciaSearch, setOcorrenciaSearch] = useState('');
   const [ocorrenciaEditingId, setOcorrenciaEditingId] = useState<number | null>(null);
+  // Travam os botões Adicionar/Gravar enquanto gravam (sem gravação duplicada por clique duplo).
+  const gravacaoOcorrencia = useAcaoUnica();
+  const gravacaoDocumento = useAcaoUnica();
 
   // Documentos
   const [documentos, setDocumentos] = useState<Documento[]>([]);
@@ -572,7 +576,7 @@ export default function QuadroKanbanPage() {
                         <div className="flex-1" />
                         <div className="flex items-center gap-2 shrink-0">
                           <button type="button" onClick={() => { setOcorrenciaForm({ ...emptyOcorrencia }); setOcorrenciaEditingId(null); }} className={btnSecondaryCls}>Cancelar</button>
-                          <button type="button" onClick={async () => {
+                          <button type="button" disabled={gravacaoOcorrencia.ocupado} onClick={() => gravacaoOcorrencia.executar(async () => {
                             if (!ocorrenciaForm.dataOcorrencia || !ocorrenciaForm.detalhamento.trim()) return;
                             if (editing) {
                               try {
@@ -594,7 +598,7 @@ export default function QuadroKanbanPage() {
                               }
                             }
                             setOcorrenciaForm({ ...emptyOcorrencia });
-                          }} className={btnPrimaryCls}>{ocorrenciaEditingId ? 'Gravar' : 'Adicionar'}</button>
+                          })} className={btnPrimaryCls}>{ocorrenciaEditingId ? 'Gravar' : 'Adicionar'}</button>
                         </div>
                       </div>
                       <div>
@@ -667,7 +671,7 @@ export default function QuadroKanbanPage() {
                         <div className="flex-1" />
                         <div className="flex items-center gap-2 shrink-0">
                           <button type="button" onClick={() => { setDocumentoForm({ ...emptyDocumento }); setDocumentoEditingId(null); if (documentoFileRef.current) documentoFileRef.current.value = ''; }} className={btnSecondaryCls}>Cancelar</button>
-                          <button type="button" onClick={async () => {
+                          <button type="button" disabled={gravacaoDocumento.ocupado} onClick={() => gravacaoDocumento.executar(async () => {
                             if (!documentoForm.dataRegistro || !documentoForm.arquivoNome) return;
                             if (editing) {
                               try {
@@ -695,7 +699,7 @@ export default function QuadroKanbanPage() {
                             }
                             setDocumentoForm({ ...emptyDocumento });
                             if (documentoFileRef.current) documentoFileRef.current.value = '';
-                          }} className={btnPrimaryCls}>{documentoEditingId ? 'Gravar' : 'Adicionar'}</button>
+                          })} className={btnPrimaryCls}>{documentoEditingId ? 'Gravar' : 'Adicionar'}</button>
                         </div>
                       </div>
 

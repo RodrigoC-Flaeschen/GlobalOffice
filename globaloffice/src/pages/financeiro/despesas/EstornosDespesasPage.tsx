@@ -88,13 +88,17 @@ export default function EstornosDespesasPage() {
       confirmLabel: "Estornar",
       variant: "warning",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.put(`/v1/financeiro/despesas/${item.id}`, { status: "aberto" });
-          showToast("success", "Despesa estornada com sucesso.");
-          load();
-        } catch {
-          showToast("error", "Erro ao estornar despesa.");
+          try {
+            await api.put(`/v1/financeiro/despesas/${item.id}`, { status: "aberto" });
+            showToast("success", "Despesa estornada com sucesso.");
+            load();
+          } catch {
+            showToast("error", "Erro ao estornar despesa.");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });

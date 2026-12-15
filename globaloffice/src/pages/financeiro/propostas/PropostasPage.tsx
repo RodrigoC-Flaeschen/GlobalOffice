@@ -390,13 +390,17 @@ export default function PropostasPage() {
     askConfirm({
       message: `Excluir a proposta ${p.numero ?? p.id}?`,
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/financeiro/propostas/${p.id}`);
-          showToast("success", "Proposta excluída com sucesso.");
-          await loadPropostas();
-        } catch (err) {
-          showToast("error", getErrorMessage(err));
+          try {
+            await api.delete(`/v1/financeiro/propostas/${p.id}`);
+            showToast("success", "Proposta excluída com sucesso.");
+            await loadPropostas();
+          } catch (err) {
+            showToast("error", getErrorMessage(err));
+          }
+        } finally {
+          closeDialog();
         }
       },
     });

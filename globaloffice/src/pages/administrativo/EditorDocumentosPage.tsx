@@ -245,13 +245,17 @@ export default function EditorDocumentosPage() {
     askConfirm({
       message: "Deseja excluir este template?",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/administrativo/documentos/templates/${id}`);
-          setItems((prev) => prev.filter((i) => i.id !== id));
-          showToast("success", "Template excluído");
-        } catch {
-          showToast("error", "Erro ao excluir");
+          try {
+            await api.delete(`/v1/administrativo/documentos/templates/${id}`);
+            setItems((prev) => prev.filter((i) => i.id !== id));
+            showToast("success", "Template excluído");
+          } catch {
+            showToast("error", "Erro ao excluir");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });

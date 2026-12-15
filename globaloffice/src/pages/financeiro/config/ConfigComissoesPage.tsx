@@ -209,13 +209,17 @@ export default function ConfigComissoesPage() {
     askConfirm({
       message: `Excluir a configuração de comissão de "${item.vendedorNome ?? "vendedor sem nome"}"${item.itemDescricao ? " para o item \"" + item.itemDescricao + "\"" : ""}?`,
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/financeiro/config/comissoes/${item.id}`);
-          showToast("success", "Configuração excluída com sucesso!");
-          load();
-        } catch {
-          showToast("error", "Erro ao excluir. Tente novamente.");
+          try {
+            await api.delete(`/v1/financeiro/config/comissoes/${item.id}`);
+            showToast("success", "Configuração excluída com sucesso!");
+            load();
+          } catch {
+            showToast("error", "Erro ao excluir. Tente novamente.");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });

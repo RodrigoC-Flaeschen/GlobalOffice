@@ -572,13 +572,17 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
     askConfirm({
       message: `Excluir o boleto de "${b.cliente || "cliente sem nome"}" no valor de ${fmtCurrency(b.valor)}?`,
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/financeiro/boletos/${b.id}`);
-          showToast("success", "Boleto excluído com sucesso!");
-          loadBoletos();
-        } catch {
-          showToast("error", "Erro ao excluir boleto. Tente novamente.");
+          try {
+            await api.delete(`/v1/financeiro/boletos/${b.id}`);
+            showToast("success", "Boleto excluído com sucesso!");
+            loadBoletos();
+          } catch {
+            showToast("error", "Erro ao excluir boleto. Tente novamente.");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });

@@ -768,7 +768,7 @@ export const UsuariosPage: React.FC = () => {
     ),
     [atalhosMap, modulosAtalho]
   );
-  const [confirmDialog, setConfirmDialog] = useState<{ open: boolean; label: string; onConfirm: () => void }>({
+  const [confirmDialog, setConfirmDialog] = useState<{ open: boolean; label: string; onConfirm: () => void | Promise<unknown> }>({
     open: false, label: "", onConfirm: () => {},
   });
 
@@ -976,13 +976,17 @@ export const UsuariosPage: React.FC = () => {
       open: true,
       label: user.nome,
       onConfirm: async () => {
-        setConfirmDialog((prev) => ({ ...prev, open: false }));
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await usersService.remove(user.id);
-          loadUsers();
-          showToast('success', `"${user.nome}" excluído com sucesso!`);
-        } catch (err) {
-          showToast('error', getErrorMessage(err) || 'Erro ao excluir. Tente novamente.');
+          try {
+            await usersService.remove(user.id);
+            loadUsers();
+            showToast('success', `"${user.nome}" excluído com sucesso!`);
+          } catch (err) {
+            showToast('error', getErrorMessage(err) || 'Erro ao excluir. Tente novamente.');
+          }
+        } finally {
+          setConfirmDialog((prev) => ({ ...prev, open: false }));
         }
       },
     });

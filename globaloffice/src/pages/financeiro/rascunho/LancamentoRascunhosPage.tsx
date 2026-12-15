@@ -33,6 +33,7 @@ import {
 } from "../../../styles/form";
 import { api } from "../../../services/api";
 import { useToast } from "../../../hooks/useToast";
+import { useAcaoUnica } from "../../../hooks/useAcaoUnica";
 import { usePagination } from "../../../hooks/usePagination";
 import { useConfirmDialog } from "../../../hooks/useConfirmDialog";
 import { Toast } from "../../../components/common/Toast";
@@ -389,7 +390,9 @@ export default function LancamentoRascunhosPage() {
 
   const abrirEditarParcela = (p: RascunhoParcela) => setEditandoParcela(p);
 
-  const handleSalvarEdicaoParcela = async () => {
+  // Trava o "Salvar parcela" enquanto grava.
+  const gravacaoParcela = useAcaoUnica();
+  const handleSalvarEdicaoParcela = () => gravacaoParcela.executar(async () => {
     if (!editandoParcela) return;
     if (editandoParcela.id <= 0) {
       setParcelas((prev) => prev.map((p) => (p.id === editandoParcela.id ? editandoParcela : p)));
@@ -403,7 +406,7 @@ export default function LancamentoRascunhosPage() {
     } catch {
       showToast("error", "Erro ao editar parcela.");
     }
-  };
+  });
 
   const handleRemoverParcela = async (p: RascunhoParcela) => {
     if (p.id <= 0) {
@@ -994,7 +997,7 @@ export default function LancamentoRascunhosPage() {
                         onChange={(e) => setEditandoParcela((p) => p && { ...p, valor: Number(e.target.value) })}
                       />
                     </div>
-                    <button className={btnPrimaryCls} onClick={handleSalvarEdicaoParcela}>Salvar parcela</button>
+                    <button className={btnPrimaryCls} disabled={gravacaoParcela.ocupado} onClick={handleSalvarEdicaoParcela}>Salvar parcela</button>
                     <button className={btnSecondaryCls} onClick={() => setEditandoParcela(null)}>Cancelar</button>
                   </div>
                 )}

@@ -266,13 +266,17 @@ export default function ConfigBoletosPage() {
     askConfirm({
       message: `Excluir a configuração do banco "${item.numeroBanco}${item.banco ? " — " + item.banco : ""}"?`,
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/financeiro/config/boletos/${item.id}`);
-          showToast("success", "Configuração excluída com sucesso!");
-          load();
-        } catch {
-          showToast("error", "Erro ao excluir. Tente novamente.");
+          try {
+            await api.delete(`/v1/financeiro/config/boletos/${item.id}`);
+            showToast("success", "Configuração excluída com sucesso!");
+            load();
+          } catch {
+            showToast("error", "Erro ao excluir. Tente novamente.");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });

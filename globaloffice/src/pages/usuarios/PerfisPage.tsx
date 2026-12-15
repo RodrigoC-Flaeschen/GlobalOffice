@@ -696,7 +696,7 @@ export const PerfisPage: React.FC = () => {
   const [formError, setFormError] = useState("");
   const [busca, setBusca] = useState("");
   const { toast, showToast } = useToast();
-  const [confirmDialog, setConfirmDialog] = useState<{ open: boolean; label: string; onConfirm: () => void }>({
+  const [confirmDialog, setConfirmDialog] = useState<{ open: boolean; label: string; onConfirm: () => void | Promise<unknown> }>({
     open: false, label: "", onConfirm: () => {},
   });
 
@@ -764,13 +764,17 @@ export const PerfisPage: React.FC = () => {
       open: true,
       label: profile.nome,
       onConfirm: async () => {
-        setConfirmDialog((prev) => ({ ...prev, open: false }));
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await profilesService.remove(profile.id);
-          loadProfiles();
-          showToast('success', `"${profile.nome}" excluído com sucesso!`);
-        } catch (err) {
-          showToast('error', getErrorMessage(err) || 'Erro ao excluir. Tente novamente.');
+          try {
+            await profilesService.remove(profile.id);
+            loadProfiles();
+            showToast('success', `"${profile.nome}" excluído com sucesso!`);
+          } catch (err) {
+            showToast('error', getErrorMessage(err) || 'Erro ao excluir. Tente novamente.');
+          }
+        } finally {
+          setConfirmDialog((prev) => ({ ...prev, open: false }));
         }
       },
     });

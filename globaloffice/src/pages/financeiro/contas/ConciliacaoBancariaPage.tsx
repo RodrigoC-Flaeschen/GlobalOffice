@@ -118,17 +118,21 @@ export default function ConciliacaoBancariaPage() {
       confirmLabel: "Apagar",
       variant: "danger",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete("/v1/financeiro/conciliacao/extrato");
-          setContaId("");
-          setArquivo(null);
-          setOfxInfo(null);
-          setConciliacaoFiltro("todos");
-          setExtrato([]);
-          showToast("success", "Campos e lançamentos do extrato apagados.");
-        } catch (err) {
-          showToast("error", getErrorMessage(err));
+          try {
+            await api.delete("/v1/financeiro/conciliacao/extrato");
+            setContaId("");
+            setArquivo(null);
+            setOfxInfo(null);
+            setConciliacaoFiltro("todos");
+            setExtrato([]);
+            showToast("success", "Campos e lançamentos do extrato apagados.");
+          } catch (err) {
+            showToast("error", getErrorMessage(err));
+          }
+        } finally {
+          closeDialog();
         }
       },
     });

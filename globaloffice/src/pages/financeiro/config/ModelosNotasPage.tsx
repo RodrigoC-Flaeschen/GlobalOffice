@@ -133,13 +133,17 @@ export default function ModelosNotasPage() {
       confirmLabel: "Excluir",
       variant: "danger",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/financeiro/config/modelos-notas/${m.id}`);
-          showToast("success", "Modelo excluído.");
-          load();
-        } catch {
-          showToast("error", "Erro ao excluir modelo.");
+          try {
+            await api.delete(`/v1/financeiro/config/modelos-notas/${m.id}`);
+            showToast("success", "Modelo excluído.");
+            load();
+          } catch {
+            showToast("error", "Erro ao excluir modelo.");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
