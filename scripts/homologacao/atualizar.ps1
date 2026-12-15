@@ -28,12 +28,14 @@ if (-not (Test-Path $pastaDados)) { New-Item -ItemType Directory -Path $pastaDad
 
 # Mantém o log pequeno: acima de 1 MB vira atualizacao.log.1
 if ((Test-Path $log) -and ((Get-Item $log).Length -gt 1MB)) {
-    Move-Item -Force $log "$log.1"
+    Move-Item -Force $log "$log.1" -ErrorAction SilentlyContinue
 }
 
 function Escrever([string]$texto) {
     $linha = '{0}  {1}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $texto
-    Add-Content -Path $log -Value $linha -Encoding UTF8
+    # O log pode estar ocupado pela outra atualização (atalho e tarefa ao mesmo tempo):
+    # nesse caso a linha só não vai para o arquivo, sem mostrar erro.
+    Add-Content -Path $log -Value $linha -Encoding UTF8 -ErrorAction SilentlyContinue
     if (-not $Automatico) { Write-Host $texto }
 }
 
@@ -76,7 +78,7 @@ $trava = New-Object System.Threading.Mutex($false, 'Local\GlobalOfficeAtualizaca
 $peguei = $false
 try { $peguei = $trava.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $peguei = $true }
 if (-not $peguei) {
-    Escrever 'Outra atualização já está em andamento. Nada a fazer agora.'
+    Escrever 'Outra atualização (a automática) já está em andamento. Espere alguns minutos e rode de novo.'
     exit 0
 }
 
