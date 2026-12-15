@@ -40,6 +40,7 @@ import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
 import { Janela } from "../../../components/ui/Janela";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
 import { cor } from "../../../styles/cores";
+import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 
 interface Despesa {
   id: number;
@@ -658,9 +659,7 @@ export default function ConsultaDespesasPage() {
       {/* Table */}
       <div className={tableCardCls}>
         {loading ? (
-          <div className="flex items-center justify-center py-16 text-gray-400">
-            <Loader2 size={28} className="animate-spin" />
-          </div>
+          <EsqueletoTabela colunas={7} />
         ) : (
           <>
             <div className="overflow-x-auto">
@@ -779,9 +778,7 @@ export default function ConsultaDespesasPage() {
                 </h3>
                 <div className={tableCardCls}>
                   {detailItensLoading ? (
-                    <div className="flex items-center justify-center py-8 text-gray-400">
-                      <Loader2 size={20} className="animate-spin" />
-                    </div>
+                    <EsqueletoTabela linhas={3} colunas={4} />
                   ) : (
                     <div className="overflow-x-auto">
                       <table className="w-full">
@@ -819,9 +816,7 @@ export default function ConsultaDespesasPage() {
                 </h3>
                 <div className={tableCardCls}>
                   {detailParcelasLoading ? (
-                    <div className="flex items-center justify-center py-8 text-gray-400">
-                      <Loader2 size={20} className="animate-spin" />
-                    </div>
+                    <EsqueletoTabela linhas={3} colunas={7} />
                   ) : (
                     <div className="overflow-x-auto">
                       <table className="w-full">

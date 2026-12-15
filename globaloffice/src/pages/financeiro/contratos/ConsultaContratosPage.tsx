@@ -31,10 +31,11 @@ import { Toast } from "../../../components/common/Toast";
 import { Pagination } from "../../../components/common/Pagination";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { DateInput } from "../../../components/ui/DateInput";
-import { Loader2, Search, X, Eye } from "lucide-react";
+import { Search, X, Eye } from "lucide-react";
 import { formatarData as fmtDate, formatarMoeda as fmtMoney } from "../../../utils/formatar";
 import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
 import { Janela } from "../../../components/ui/Janela";
+import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 
 interface Contrato {
   id: number;
@@ -187,11 +188,7 @@ export default function ConsultaContratosPage() {
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
-                <tr>
-                  <td colSpan={7} className="text-center py-12">
-                    <Loader2 size={24} className="animate-spin text-gray-400 mx-auto" />
-                  </td>
-                </tr>
+                <EsqueletoTabela comoLinhas colunas={7} />
               ) : paginatedItems.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="text-center py-12">

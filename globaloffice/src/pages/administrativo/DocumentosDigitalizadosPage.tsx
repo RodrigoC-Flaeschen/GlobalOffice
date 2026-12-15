@@ -27,6 +27,7 @@ import { DateInput } from "../../components/ui/DateInput";
 import { FileDropZone } from "../../components/ui/FileDropZone";
 import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 
 const API_BASE = (import.meta.env.VITE_API_URL ?? "http://localhost:3000/api").replace(/\/api$/, "");
 
@@ -374,7 +375,7 @@ export default function DocumentosDigitalizadosPage() {
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
-                <tr><td colSpan={6} className="text-center py-10"><Loader2 size={20} className="animate-spin mx-auto text-gray-400" /></td></tr>
+                <EsqueletoTabela comoLinhas colunas={6} />
               ) : paginatedItems.length === 0 ? (
                 <ListaVazia comoLinha colunas={6} titulo="Nenhum documento encontrado" />
               ) : (

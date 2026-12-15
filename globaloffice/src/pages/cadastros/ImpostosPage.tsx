@@ -16,6 +16,7 @@ import { Pagination } from "../../components/common/Pagination";
 import { IdBadge } from "../../components/common/IdBadge";
 import { formatarNumero as formatCurrency } from "../../utils/formatar";
 import { Janela } from "../../components/ui/Janela";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 
 interface Imposto {
   id: number;
@@ -184,7 +185,7 @@ export default function ImpostosPage() {
 
       <div className={tableCardCls}>
         {loading ? (
-          <div className="flex items-center justify-center py-16"><Loader2 className="animate-spin text-gray-400" size={32} /></div>
+          <EsqueletoTabela colunas={6} />
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Receipt size={48} className="mb-4" /><p className="text-lg font-medium">Nenhum imposto cadastrado</p></div>
         ) : filtered.length === 0 ? (

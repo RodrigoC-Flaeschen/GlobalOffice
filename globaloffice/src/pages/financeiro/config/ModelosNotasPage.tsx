@@ -27,6 +27,7 @@ import { Toast } from "../../../components/common/Toast";
 import { ConfirmDialog } from "../../../components/common/ConfirmDialog";
 import { Janela } from "../../../components/ui/Janela";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
+import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 
 interface ModeloNota {
   id: number;
@@ -199,11 +200,7 @@ export default function ModelosNotasPage() {
             </thead>
             <tbody className="divide-y divide-gray-50 dark:divide-gray-700">
               {loading ? (
-                <tr>
-                  <td colSpan={4} className="text-center py-8">
-                    <Loader2 className="w-5 h-5 animate-spin text-gray-400 mx-auto" />
-                  </td>
-                </tr>
+                <EsqueletoTabela comoLinhas colunas={4} />
               ) : filtered.length === 0 ? (
                 <ListaVazia comoLinha colunas={4} titulo="Nenhum modelo encontrado" />
               ) : (

@@ -17,11 +17,12 @@ import {
   thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
   fmtDate,
 } from "../../styles/form";
-import { Plus, Pencil, Trash2, Loader2, X, Search, Eraser } from "lucide-react";
+import { Plus, Pencil, Trash2, X, Search, Eraser } from "lucide-react";
 import { DateInput } from "../../components/ui/DateInput";
 import { TarefaModal } from "../../components/administrativo/TarefaModal";
 import type { Tarefa } from "../../components/administrativo/TarefaModal";
 import { ListaVazia } from "../../components/ui/ListaVazia";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 
 const getRowCls = (situacao: string) => {
   if (situacao === "atrasada")
@@ -230,7 +231,7 @@ export default function RegistroTarefasPage() {
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
-                <tr><td colSpan={9} className="text-center py-10"><Loader2 size={20} className="animate-spin mx-auto text-gray-400" /></td></tr>
+                <EsqueletoTabela comoLinhas colunas={9} />
               ) : paginatedItems.length === 0 ? (
                 <ListaVazia comoLinha colunas={9} titulo="Nenhum registro encontrado" />
               ) : (

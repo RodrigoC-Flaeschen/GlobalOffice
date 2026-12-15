@@ -20,13 +20,14 @@ import {
   thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
   fmtDate,
 } from "../../styles/form";
-import { Pencil, Trash2, Loader2, Search, X, Printer, FileText, Eraser } from "lucide-react";
+import { Pencil, Trash2, Search, X, Printer, FileText, Eraser } from "lucide-react";
 import { DateInput } from "../../components/ui/DateInput";
 import { TarefaModal } from "../../components/administrativo/TarefaModal";
 import { htmlSeguro } from "../../utils/htmlSeguro";
 import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { cor } from "../../styles/cores";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 
 interface Tarefa {
   id: number;
@@ -535,7 +536,7 @@ td{padding:5px 8px;border:1px solid ${cor.gray200};vertical-align:top}tr:nth-chi
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
-                <tr><td colSpan={10} className="text-center py-10"><Loader2 size={20} className="animate-spin mx-auto text-gray-400" /></td></tr>
+                <EsqueletoTabela comoLinhas colunas={10} />
               ) : paginatedItems.length === 0 ? (
                 <ListaVazia comoLinha colunas={10} titulo="Nenhum registro encontrado" />
               ) : (

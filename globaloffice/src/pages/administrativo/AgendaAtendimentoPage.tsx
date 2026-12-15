@@ -31,6 +31,7 @@ import { htmlSeguro } from "../../utils/htmlSeguro";
 import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { cor } from "../../styles/cores";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 
 interface AgendaAtendimento {
   id: number;
@@ -800,7 +801,7 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
           </thead>
           <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
             {loading ? (
-              <tr><td colSpan={10} className="py-8 text-center text-gray-400"><Loader2 size={24} className="mx-auto animate-spin" /></td></tr>
+              <EsqueletoTabela comoLinhas colunas={10} />
             ) : paginatedItems.length === 0 ? (
               <ListaVazia comoLinha colunas={10} titulo="Nenhum registro encontrado" />
             ) : paginatedItems.map(item => (

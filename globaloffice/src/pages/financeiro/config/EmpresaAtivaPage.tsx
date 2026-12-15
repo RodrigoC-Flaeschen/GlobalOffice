@@ -20,7 +20,8 @@ import { usePagination } from "../../../hooks/usePagination";
 import { Toast } from "../../../components/common/Toast";
 import { Pagination } from "../../../components/common/Pagination";
 import { IdBadge } from "../../../components/common/IdBadge";
-import { Loader2, Search, X, Info } from "lucide-react";
+import { Search, X, Info } from "lucide-react";
+import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 
 interface Empresa {
   id: number;
@@ -122,11 +123,7 @@ export default function EmpresaAtivaPage() {
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
-                <tr>
-                  <td colSpan={6} className="text-center py-12">
-                    <Loader2 size={24} className="animate-spin text-gray-400 mx-auto" />
-                  </td>
-                </tr>
+                <EsqueletoTabela comoLinhas colunas={6} />
               ) : paginatedItems.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="text-center py-12">

@@ -16,6 +16,7 @@ import { Pagination } from "../../components/common/Pagination";
 import { IdBadge } from "../../components/common/IdBadge";
 import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 
 interface GrupoEconomico {
   id: number | string;
@@ -246,7 +247,7 @@ const GruposEconomicosPage: React.FC = () => {
 
       <div className={tableCardCls}>
         {loading ? (
-          <div className="flex items-center justify-center py-16"><Loader2 className="animate-spin text-gray-400" size={32} /></div>
+          <EsqueletoTabela colunas={3} />
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-gray-400"><List size={48} className="mb-4" /><p className="text-lg font-medium">Nenhum grupo econômico cadastrado</p></div>
         ) : filtered.length === 0 ? (

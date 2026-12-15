@@ -24,10 +24,11 @@ import { Toast } from "../../../components/common/Toast";
 import { ConfirmDialog } from "../../../components/common/ConfirmDialog";
 import { Pagination } from "../../../components/common/Pagination";
 import { IdBadge } from "../../../components/common/IdBadge";
-import { RotateCcw, Loader2, Search, X } from "lucide-react";
+import { RotateCcw, Search, X } from "lucide-react";
 import { formatarData as fmtDate, formatarMoeda as fmtMoney } from "../../../utils/formatar";
 import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
+import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 
 interface Despesa {
   id: number;
@@ -142,9 +143,7 @@ export default function EstornosDespesasPage() {
       {/* Table */}
       <div className={tableCardCls}>
         {loading ? (
-          <div className="flex items-center justify-center py-16 text-gray-400">
-            <Loader2 size={28} className="animate-spin" />
-          </div>
+          <EsqueletoTabela colunas={7} />
         ) : (
           <>
             <div className="overflow-x-auto">

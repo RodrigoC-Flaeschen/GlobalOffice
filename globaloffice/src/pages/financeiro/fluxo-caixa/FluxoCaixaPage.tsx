@@ -29,6 +29,7 @@ import { DateInput } from "../../../components/ui/DateInput";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { TrendingUp, Loader2, Eraser, BarChart2, Search, X, Eye } from "lucide-react";
 import { formatarMesAno as fmtMes, formatarMoeda as fmtMoney } from "../../../utils/formatar";
+import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 
 interface FluxoMes {
   mes: string;
@@ -225,11 +226,7 @@ export default function FluxoCaixaPage() {
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
-                <tr>
-                  <td colSpan={6} className="py-12 text-center">
-                    <Loader2 size={24} className="animate-spin mx-auto text-gray-400" />
-                  </td>
-                </tr>
+                <EsqueletoTabela comoLinhas colunas={6} />
               ) : filtered.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-12 text-center">

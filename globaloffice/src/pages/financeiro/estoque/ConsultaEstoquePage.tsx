@@ -19,6 +19,7 @@ import { htmlSeguro } from "../../../utils/htmlSeguro";
 import { formatarData as fmtDate } from "../../../utils/formatar";
 import { Janela } from "../../../components/ui/Janela";
 import { cor } from "../../../styles/cores";
+import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 
 const normalizar = (s: string) =>
   s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -446,9 +447,7 @@ export default function ConsultaEstoquePage() {
 
       <div className={tableCardCls}>
         {loading ? (
-          <div className="flex items-center justify-center py-16 text-gray-400">
-            <Loader2 size={28} className="animate-spin" />
-          </div>
+          <EsqueletoTabela colunas={7} />
         ) : (
         <table className="w-full">
           <thead className="bg-gray-50 dark:bg-gray-700/50">

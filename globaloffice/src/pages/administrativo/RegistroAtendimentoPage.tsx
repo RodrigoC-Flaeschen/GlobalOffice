@@ -26,6 +26,7 @@ import { DateInput } from "../../components/ui/DateInput";
 import { FileDropZone } from "../../components/ui/FileDropZone";
 import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 
 interface ProcessoRow {
   id: number;
@@ -834,11 +835,7 @@ export default function RegistroAtendimentoPage() {
                     </thead>
                     <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
                       {loading ? (
-                        <tr>
-                          <td colSpan={8} className="text-center py-10">
-                            <Loader2 size={20} className="animate-spin mx-auto text-gray-400" />
-                          </td>
-                        </tr>
+                        <EsqueletoTabela comoLinhas colunas={8} />
                       ) : paginatedItems.length === 0 ? (
                         <ListaVazia comoLinha colunas={8} titulo="Nenhum registro encontrado" />
                       ) : (

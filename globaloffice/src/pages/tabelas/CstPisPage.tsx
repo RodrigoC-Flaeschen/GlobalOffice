@@ -8,6 +8,7 @@ import { IdBadge } from "../../components/common/IdBadge";
 import { Pagination } from "../../components/common/Pagination";
 import { Toast } from "../../components/common/Toast";
 import { ConfirmDialog } from "../../components/common/ConfirmDialog";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 
 interface CstItem {
   id: number;
@@ -164,7 +165,7 @@ const CstPisPage: React.FC = () => {
 
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
         {isLoading ? (
-          <div className="flex items-center justify-center py-16"><Loader2 className="animate-spin text-gray-400" size={32} /></div>
+          <EsqueletoTabela colunas={4} />
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
             <List size={48} className="mb-4" />

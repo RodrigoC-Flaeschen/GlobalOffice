@@ -5,8 +5,9 @@
  */
 
 import React, { useState, useEffect } from "react";
-import { Loader2, Wifi } from "lucide-react";
+import { Wifi } from "lucide-react";
 import { api } from '../../../services/api';
+import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 
 const ConexoesAtivasPage: React.FC = () => {
   const [conexoes, setConexoes] = useState<number>(0);
@@ -38,9 +39,7 @@ const ConexoesAtivasPage: React.FC = () => {
 
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-6 max-w-sm">
         {loading ? (
-          <div className="flex items-center justify-center py-8">
-            <Loader2 className="animate-spin text-gray-400" size={28} />
-          </div>
+          <EsqueletoTabela colunas={5} />
         ) : (
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 bg-brand-100 dark:bg-brand-900/20 rounded-2xl flex items-center justify-center">

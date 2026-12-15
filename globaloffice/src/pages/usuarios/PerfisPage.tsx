@@ -17,6 +17,7 @@ import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { Pagination } from '../../components/common/Pagination';
 import { useAuthContext } from '../../context/AuthContext';
 import { Janela } from "../../components/ui/Janela";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 
 type ModalMode = null | "create" | "edit" | "permissions";
 
@@ -842,9 +843,7 @@ export const PerfisPage: React.FC = () => {
 
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
         {isLoading ? (
-          <div className="flex items-center justify-center py-16">
-            <Loader2 className="animate-spin text-gray-400" size={32} />
-          </div>
+          <EsqueletoTabela colunas={3} />
         ) : profiles.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
             <Shield size={48} className="mb-4" />

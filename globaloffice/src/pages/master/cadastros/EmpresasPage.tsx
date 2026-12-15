@@ -16,6 +16,7 @@ import { Toast } from '../../../components/common/Toast';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 import { Pagination } from '../../../components/common/Pagination';
 import { Janela } from "../../../components/ui/Janela";
+import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 
 interface Empresa {
   id: number | string;
@@ -326,7 +327,7 @@ const EmpresasPage: React.FC = () => {
 
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
         {loading ? (
-          <div className="flex items-center justify-center py-16"><Loader2 className="animate-spin text-gray-400" size={32} /></div>
+          <EsqueletoTabela colunas={3} />
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
             <Building2 size={48} className="mb-4" />

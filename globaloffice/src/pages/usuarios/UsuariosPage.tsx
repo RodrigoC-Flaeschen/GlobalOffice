@@ -18,6 +18,7 @@ import { Pagination } from '../../components/common/Pagination';
 import { inputCls as sharedInputCls, selectCls, labelCls as sharedLabelCls, maskCpf, maskPhone, iconBtnCls, iconBtnDangerCls, fieldErrorCls } from '../../styles/form';
 import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 
 type ModalMode = null | "create" | "edit";
 
@@ -1054,9 +1055,7 @@ export const UsuariosPage: React.FC = () => {
 
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
         {isLoading ? (
-          <div className="flex items-center justify-center py-16">
-            <Loader2 className="animate-spin text-gray-400" size={32} />
-          </div>
+          <EsqueletoTabela colunas={7} />
         ) : users.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
             <Users size={48} className="mb-4" />

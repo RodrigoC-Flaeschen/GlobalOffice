@@ -17,6 +17,7 @@ import { Toast } from '../../../components/common/Toast';
 import { htmlSeguro } from "../../../utils/htmlSeguro";
 import { Janela } from "../../../components/ui/Janela";
 import { cor } from "../../../styles/cores";
+import { EsqueletoFormulario, EsqueletoTabela } from "../../../components/ui/Esqueleto";
 
 interface Pessoa {
   id: number | string;
@@ -777,9 +778,7 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
       {/* Results */}
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
         {loading ? (
-          <div className="flex items-center justify-center py-16">
-            <Loader2 className="animate-spin text-gray-400" size={32} />
-          </div>
+          <EsqueletoTabela colunas={3} />
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
             <Users size={48} className="mb-4" />
@@ -853,9 +852,7 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
               </button>
             </div>
             {detalheLoading ? (
-              <div className="flex items-center justify-center py-16">
-                <Loader2 className="animate-spin text-gray-400" size={32} />
-              </div>
+              <EsqueletoFormulario campos={8} />
             ) : (
               <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
                 <div><span className={labelCls}>Nome / Razão Social</span><p className="text-sm text-gray-700 dark:text-gray-300 mt-0.5">{(detalhe.nome as string) || "—"}</p></div>

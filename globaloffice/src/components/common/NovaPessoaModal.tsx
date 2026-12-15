@@ -7,6 +7,7 @@ import { api } from "../../services/api";
 import { useAuth } from "../../hooks/useAuth";
 import { verificarDocumentoRepetido } from "../../utils/documentoPessoa";
 import { Janela } from "../ui/Janela";
+import { EsqueletoFormulario } from "../ui/Esqueleto";
 
 interface PfForm {
   tipoCliente: boolean; tipoFornecedor: boolean; tipoVendedor: boolean;
@@ -283,9 +284,7 @@ export function NovaPessoaModal({ open, onClose, onSaved, pessoaId }: NovaPessoa
         </div>
 
         {loadingData && (
-          <div className="flex items-center justify-center py-10 gap-2 text-sm text-gray-500">
-            <Loader2 size={18} className="animate-spin text-brand-500" /> Carregando dados...
-          </div>
+          <EsqueletoFormulario campos={8} />
         )}
 
         {!loadingData && (<>

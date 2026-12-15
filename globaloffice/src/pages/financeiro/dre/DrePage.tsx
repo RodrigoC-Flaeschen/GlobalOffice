@@ -16,6 +16,7 @@ import { Toast } from "../../../components/common/Toast";
 import { DateInput } from "../../../components/ui/DateInput";
 import { FileText, Loader2 } from "lucide-react";
 import { formatarMoeda as fmtMoney } from "../../../utils/formatar";
+import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 
 interface DreLinhaRaw {
   classificacao_id: string | null;
@@ -151,11 +152,7 @@ export default function DrePage() {
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
-                <tr>
-                  <td colSpan={2} className="py-8 text-center">
-                    <Loader2 size={20} className="animate-spin mx-auto text-gray-400" />
-                  </td>
-                </tr>
+                <EsqueletoTabela comoLinhas colunas={2} />
               ) : data.receitas.length === 0 ? (
                 <tr>
                   <td colSpan={2} className="py-8 text-center">
@@ -203,11 +200,7 @@ export default function DrePage() {
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
-                <tr>
-                  <td colSpan={2} className="py-8 text-center">
-                    <Loader2 size={20} className="animate-spin mx-auto text-gray-400" />
-                  </td>
-                </tr>
+                <EsqueletoTabela comoLinhas colunas={2} />
               ) : data.despesas.length === 0 ? (
                 <tr>
                   <td colSpan={2} className="py-8 text-center">

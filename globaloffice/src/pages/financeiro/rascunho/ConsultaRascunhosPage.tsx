@@ -35,13 +35,14 @@ import { Toast } from "../../../components/common/Toast";
 import { Pagination } from "../../../components/common/Pagination";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { DateInput } from "../../../components/ui/DateInput";
-import { Eye, Loader2, Search, X, Eraser, Printer, FileText, SlidersHorizontal } from "lucide-react";
+import { Eye, Search, X, Eraser, Printer, FileText, SlidersHorizontal } from "lucide-react";
 import { htmlSeguro } from "../../../utils/htmlSeguro";
 import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
 import { formatarMoeda as fmtMoney } from "../../../utils/formatar";
 import { Janela } from "../../../components/ui/Janela";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
 import { cor } from "../../../styles/cores";
+import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 
 interface Rascunho {
   id: number;
@@ -379,11 +380,7 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
-                <tr>
-                  <td colSpan={7} className="py-12 text-center">
-                    <Loader2 size={24} className="animate-spin mx-auto text-gray-400" />
-                  </td>
-                </tr>
+                <EsqueletoTabela comoLinhas colunas={7} />
               ) : paginatedItems.length === 0 ? (
                 <ListaVazia comoLinha colunas={7} titulo="Nenhum rascunho encontrado" />
               ) : (

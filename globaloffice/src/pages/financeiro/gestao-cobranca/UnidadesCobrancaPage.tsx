@@ -35,6 +35,7 @@ import { ConfirmDialog } from "../../../components/common/ConfirmDialog";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { Janela } from "../../../components/ui/Janela";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
+import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 
 const UF_ESTADOS = [
   "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG",
@@ -572,11 +573,7 @@ export default function UnidadesCobrancaPage() {
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
-                <tr>
-                  <td colSpan={5} className="text-center py-8">
-                    <Loader2 size={22} className="animate-spin text-gray-400 mx-auto" />
-                  </td>
-                </tr>
+                <EsqueletoTabela comoLinhas colunas={5} />
               ) : filtered.length === 0 ? (
                 <ListaVazia comoLinha colunas={5} titulo="Nenhuma unidade encontrada" />
               ) : (

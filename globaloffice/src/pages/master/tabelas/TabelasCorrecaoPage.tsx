@@ -13,6 +13,7 @@ import { useConfirmDialog } from '../../../hooks/useConfirmDialog';
 import { IdBadge } from '../../../components/common/IdBadge';
 import { usePagination } from '../../../hooks/usePagination';
 import { Pagination } from '../../../components/common/Pagination';
+import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 
 interface RegistroCorrecao {
   id: number | string;
@@ -248,7 +249,7 @@ const TabelasCorrecaoPage: React.FC = () => {
       {/* Tabela de registros */}
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
         {loading ? (
-          <div className="flex items-center justify-center py-16"><Loader2 className="animate-spin text-gray-400" size={32} /></div>
+          <EsqueletoTabela colunas={3} />
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
             <Table2 size={48} className="mb-4" />

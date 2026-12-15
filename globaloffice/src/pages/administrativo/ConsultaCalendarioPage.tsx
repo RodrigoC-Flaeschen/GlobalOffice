@@ -6,7 +6,7 @@
  */
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { Pencil, Loader2, Search, Filter, Printer, Eraser } from "lucide-react";
+import { Pencil, Search, Filter, Printer, Eraser } from "lucide-react";
 import { api } from "../../services/api";
 import { useToast } from "../../hooks/useToast";
 import { usePagination } from "../../hooks/usePagination";
@@ -21,6 +21,7 @@ import {
 } from "../../styles/form";
 import { IdBadge } from "../../components/common/IdBadge";
 import { ListaVazia } from "../../components/ui/ListaVazia";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 
 interface EventoCalendario {
   id: number;
@@ -222,7 +223,7 @@ const ConsultaCalendarioPage: React.FC = () => {
           </thead>
           <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
             {loading ? (
-              <tr><td colSpan={9} className="py-8 text-center text-gray-400"><Loader2 size={24} className="mx-auto animate-spin" /></td></tr>
+              <EsqueletoTabela comoLinhas colunas={9} />
             ) : paginatedItems.length === 0 ? (
               <ListaVazia comoLinha colunas={9} titulo="Nenhum registro encontrado" />
             ) : paginatedItems.map((item, idx) => (

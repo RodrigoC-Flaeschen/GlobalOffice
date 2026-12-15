@@ -39,6 +39,7 @@ import {
 import { Play, Pause, Square, Timer, Plus, Loader2, X, Search, Pencil, Trash2, RotateCcw } from "lucide-react";
 import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 
 interface Cronometro {
   id: number;
@@ -424,11 +425,7 @@ export default function CronometrosPage() {
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
-                <tr>
-                  <td colSpan={7} className="text-center py-10">
-                    <Loader2 size={20} className="animate-spin mx-auto text-gray-400" />
-                  </td>
-                </tr>
+                <EsqueletoTabela comoLinhas colunas={7} />
               ) : paginatedItems.length === 0 ? (
                 <ListaVazia comoLinha colunas={7} titulo="Nenhum cronômetro encontrado" />
               ) : (

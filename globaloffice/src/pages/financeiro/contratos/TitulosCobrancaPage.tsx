@@ -36,6 +36,7 @@ import { Toast } from "../../../components/common/Toast";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { formatarMoeda as fmtMoney } from "../../../utils/formatar";
 import { Janela } from "../../../components/ui/Janela";
+import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 
 interface OpcaoSelect {
   id: number;
@@ -384,7 +385,7 @@ export default function TitulosCobrancaPage() {
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
-                <tr><td colSpan={7} className="text-center py-8"><Loader2 className="animate-spin text-gray-400 mx-auto" size={22} /></td></tr>
+                <EsqueletoTabela comoLinhas colunas={7} />
               ) : filtered.length === 0 ? (
                 <tr><td colSpan={7} className={tdCls + " text-center py-8"}>Nenhum título encontrado.</td></tr>
               ) : (

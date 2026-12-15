@@ -35,6 +35,7 @@ import { CheckCircle, Loader2, Search, X } from "lucide-react";
 import { formatarData as fmtDate, formatarMoeda as fmtMoney } from "../../../utils/formatar";
 import { Janela } from "../../../components/ui/Janela";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
+import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 
 interface Despesa {
   id: number;
@@ -175,9 +176,7 @@ export default function QuitacaoDespesasPage() {
       {/* Table */}
       <div className={tableCardCls}>
         {loading ? (
-          <div className="flex items-center justify-center py-16 text-gray-400">
-            <Loader2 size={28} className="animate-spin" />
-          </div>
+          <EsqueletoTabela colunas={6} />
         ) : (
           <>
             <div className="overflow-x-auto">

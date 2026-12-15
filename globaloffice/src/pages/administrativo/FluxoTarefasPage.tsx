@@ -23,6 +23,7 @@ import {
 import { Plus, Pencil, Trash2, Loader2, Search, X } from "lucide-react";
 import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 
 interface TarefaVinculada {
   localId: number;
@@ -266,7 +267,7 @@ export default function FluxoTarefasPage() {
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
-                <tr><td colSpan={6} className="text-center py-10"><Loader2 size={20} className="animate-spin mx-auto text-gray-400" /></td></tr>
+                <EsqueletoTabela comoLinhas colunas={6} />
               ) : paginatedItems.length === 0 ? (
                 <ListaVazia comoLinha colunas={6} titulo="Nenhum registro encontrado" />
               ) : (

@@ -15,6 +15,7 @@ import { Pagination } from '../common/Pagination';
 import { Toast } from '../common/Toast';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { ListaVazia } from '../ui/ListaVazia';
+import { EsqueletoTabela } from "../ui/Esqueleto";
 
 interface SimpleItem {
   id: number | string;
@@ -217,9 +218,7 @@ export const SimpleTableCrud: React.FC<Props> = ({ title, apiPath, itemLabel, fe
       {/* Tabela */}
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
         {isLoading ? (
-          <div className="flex items-center justify-center py-16">
-            <Loader2 className="animate-spin text-gray-400" size={32} />
-          </div>
+          <EsqueletoTabela colunas={3} />
         ) : items.length === 0 ? (
           <ListaVazia
             icone={<List size={36} strokeWidth={1.5} />}

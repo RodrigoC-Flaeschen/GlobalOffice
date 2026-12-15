@@ -59,6 +59,7 @@ import { formatarData as fmtDate, formatarMoeda as fmtMoney } from "../../../uti
 import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
 import { Janela } from "../../../components/ui/Janela";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
+import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 
 interface Receita {
   id: number;
@@ -1281,9 +1282,7 @@ export default function LancamentoReceitasPage() {
       {/* Table */}
       <div className={tableCardCls}>
         {loading ? (
-          <div className="flex items-center justify-center py-16 text-gray-400">
-            <Loader2 size={28} className="animate-spin" />
-          </div>
+          <EsqueletoTabela colunas={8} />
         ) : (
           <>
             <div className="overflow-x-auto">
@@ -1762,9 +1761,7 @@ export default function LancamentoReceitasPage() {
 
                     <div className={tableCardCls}>
                       {itensLoading ? (
-                        <div className="flex items-center justify-center py-10 text-gray-400">
-                          <Loader2 size={24} className="animate-spin" />
-                        </div>
+                        <EsqueletoTabela linhas={3} colunas={8} />
                       ) : (
                         <>
                           <table className="w-full">
@@ -1945,9 +1942,7 @@ export default function LancamentoReceitasPage() {
 
                     <div className={tableCardCls}>
                       {parcelasLoading ? (
-                        <div className="flex items-center justify-center py-10 text-gray-400">
-                          <Loader2 size={24} className="animate-spin" />
-                        </div>
+                        <EsqueletoTabela linhas={3} colunas={8} />
                       ) : (
                         <>
                           <table className="w-full">
@@ -2142,9 +2137,7 @@ export default function LancamentoReceitasPage() {
                 </h3>
                 <div className={tableCardCls}>
                   {detailItensLoading ? (
-                    <div className="flex items-center justify-center py-8 text-gray-400">
-                      <Loader2 size={20} className="animate-spin" />
-                    </div>
+                    <EsqueletoTabela linhas={3} colunas={6} />
                   ) : (
                     <div className="overflow-x-auto">
                       <table className="w-full">
@@ -2186,9 +2179,7 @@ export default function LancamentoReceitasPage() {
                 </h3>
                 <div className={tableCardCls}>
                   {detailParcelasLoading ? (
-                    <div className="flex items-center justify-center py-8 text-gray-400">
-                      <Loader2 size={20} className="animate-spin" />
-                    </div>
+                    <EsqueletoTabela linhas={3} colunas={6} />
                   ) : (
                     <div className="overflow-x-auto">
                       <table className="w-full">
