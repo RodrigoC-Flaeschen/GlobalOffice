@@ -18,6 +18,7 @@ import { api } from "../../../services/api";
 import { htmlSeguro } from "../../../utils/htmlSeguro";
 import { formatarData as fmtDate } from "../../../utils/formatar";
 import { Janela } from "../../../components/ui/Janela";
+import { cor } from "../../../styles/cores";
 
 const normalizar = (s: string) =>
   s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -54,14 +55,14 @@ const tipoLabel: Record<MovTipo, string> = {
 };
 
 const RELATORIO_CSS = `*{box-sizing:border-box;margin:0;padding:0}html{background-color:#fff;color-scheme:light}body{font-family:Arial,sans-serif;font-size:12px;color:#222;padding:28px;background-color:#fff}
-.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:12px;border-bottom:2px solid #1a56db}
-.system-name{font-size:22px;font-weight:800;color:#1a56db;letter-spacing:-0.5px}
+.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:12px;border-bottom:2px solid ${cor.brand600}}
+.system-name{font-size:22px;font-weight:800;color:${cor.brand600};letter-spacing:-0.5px}
 .report-title{font-size:16px;font-weight:600;color:#333;margin-bottom:6px}.report-count{font-size:13px;color:#555}
-.filtros{background:#f0f4ff;border:1px solid #c7d2fe;border-radius:4px;padding:6px 10px;margin-bottom:14px;font-size:10px;color:#374151}
+.filtros{background:${cor.brand25};border:1px solid ${cor.brand200};border-radius:4px;padding:6px 10px;margin-bottom:14px;font-size:10px;color:${cor.gray700}}
 table{width:100%;border-collapse:collapse;margin-top:4px;font-size:11px}
-th{background:#f3f4f6;text-align:left;padding:5px 8px;font-size:9px;text-transform:uppercase;color:#666;border:1px solid #ddd}
-td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fafafa}
-.total-row td{font-weight:800;background:#eff6ff}
+th{background:${cor.gray100};text-align:left;padding:5px 8px;font-size:9px;text-transform:uppercase;color:#666;border:1px solid #ddd}
+td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{background:${cor.gray50}}
+.total-row td{font-weight:800;background:${cor.brand50}}
 .footer{margin-top:24px;font-size:10px;color:#bbb;text-align:right;border-top:1px solid #eee;padding-top:8px}
 @media print{body{padding:0}}`;
 
@@ -186,7 +187,7 @@ export default function ConsultaEstoquePage() {
       ? `<div class="filtros"><strong>Filtros:</strong> ${filtrosAtivos.join(" · ")}</div>`
       : "";
 
-    const depositoHtml = `<div style="background:#1a56db;color:#fff;font-weight:800;font-size:13px;padding:8px 12px;border-radius:4px;margin-bottom:14px">Depósito: ${filtroDeposito || "Todos"}</div>`;
+    const depositoHtml = `<div style="background:${cor.brand600};color:#fff;font-weight:800;font-size:13px;padding:8px 12px;border-radius:4px;margin-bottom:14px">Depósito: ${filtroDeposito || "Todos"}</div>`;
 
     let tituloRelatorio: string;
     let bodyHtml: string;

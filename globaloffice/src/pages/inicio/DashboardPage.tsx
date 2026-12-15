@@ -300,7 +300,7 @@ const ClientDashboard: React.FC = () => {
                   <div>
                     <span className="block text-xs font-medium text-gray-700 dark:text-gray-200 whitespace-nowrap">{label}</span>
                     {modulo && (
-                      <span className="block text-[10px] text-gray-400 dark:text-gray-500 whitespace-nowrap">{modulo}</span>
+                      <span className="block text-2xs text-gray-400 dark:text-gray-500 whitespace-nowrap">{modulo}</span>
                     )}
                   </div>
                 </Link>

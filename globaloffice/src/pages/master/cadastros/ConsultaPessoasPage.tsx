@@ -16,6 +16,7 @@ import { useToast } from '../../../hooks/useToast';
 import { Toast } from '../../../components/common/Toast';
 import { htmlSeguro } from "../../../utils/htmlSeguro";
 import { Janela } from "../../../components/ui/Janela";
+import { cor } from "../../../styles/cores";
 
 interface Pessoa {
   id: number | string;
@@ -378,14 +379,14 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
 *{box-sizing:border-box;margin:0;padding:0}
 html{background-color:#fff;color-scheme:light}
 body{font-family:Arial,sans-serif;font-size:12px;color:#222;padding:28px;background-color:#fff}
-.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:12px;border-bottom:2px solid #1a56db}
-.system-name{font-size:22px;font-weight:800;color:#1a56db;letter-spacing:-0.5px}
+.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:12px;border-bottom:2px solid ${cor.brand600}}
+.system-name{font-size:22px;font-weight:800;color:${cor.brand600};letter-spacing:-0.5px}
 .header-date{font-size:10px;color:#888}
 .report-title{font-size:16px;font-weight:600;color:#333;margin-bottom:3px}
 .report-count{font-size:11px;color:#888;margin-bottom:12px}
 table{width:100%;border-collapse:collapse;margin-top:4px;font-size:11px}
-th{background:#f3f4f6;text-align:left;padding:5px 8px;font-size:9px;text-transform:uppercase;color:#666;border:1px solid #ddd}
-td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fafafa}
+th{background:${cor.gray100};text-align:left;padding:5px 8px;font-size:9px;text-transform:uppercase;color:#666;border:1px solid #ddd}
+td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{background:${cor.gray50}}
 .footer{margin-top:24px;font-size:10px;color:#bbb;text-align:right;border-top:1px solid #eee;padding-top:8px}
 </style></head><body>
   <div class="header-bar"><div class="system-name">GlobalOffice</div><div class="header-date">${now}</div></div>
@@ -498,16 +499,16 @@ body{font-family:Arial,sans-serif;background-color:#fff}
 html{background-color:#fff;color-scheme:light}
 body{font-family:Arial,sans-serif;font-size:12px;color:#222;padding:28px;background-color:#fff}
 .page-break{page-break-before:always;padding-top:28px}
-.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:12px;border-bottom:2px solid #1a56db}
-.system-name{font-size:22px;font-weight:800;color:#1a56db;letter-spacing:-0.5px}
+.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:12px;border-bottom:2px solid ${cor.brand600}}
+.system-name{font-size:22px;font-weight:800;color:${cor.brand600};letter-spacing:-0.5px}
 .header-date{font-size:10px;color:#888}
 h1{font-size:17px;color:#111;margin-bottom:3px}.subtitle{font-size:11px;color:#888;margin-bottom:12px}
-.tipos{margin-bottom:14px}.badge{display:inline-block;background:#e0e7ff;color:#3730a3;border-radius:9999px;padding:2px 9px;font-size:10px;font-weight:700;margin-right:4px}
+.tipos{margin-bottom:14px}.badge{display:inline-block;background:${cor.brand100};color:${cor.brand800};border-radius:9999px;padding:2px 9px;font-size:10px;font-weight:700;margin-right:4px}
 h2{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#555;border-bottom:1px solid #ddd;padding-bottom:4px;margin:18px 0 10px}
 .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px 16px;margin-bottom:4px}
 .field label{font-size:9px;font-weight:700;text-transform:uppercase;color:#999;display:block;margin-bottom:2px}.field span{font-size:12px;color:#222}
-table{width:100%;border-collapse:collapse;margin-top:6px;font-size:11px}th{background:#f3f4f6;text-align:left;padding:5px 8px;font-size:9px;text-transform:uppercase;color:#666;border:1px solid #ddd}
-td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fafafa}
+table{width:100%;border-collapse:collapse;margin-top:6px;font-size:11px}th{background:${cor.gray100};text-align:left;padding:5px 8px;font-size:9px;text-transform:uppercase;color:#666;border:1px solid #ddd}
+td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{background:${cor.gray50}}
 .empty{color:#aaa;font-style:italic;font-size:11px;margin-top:6px}
 .footer{margin-top:28px;font-size:10px;color:#bbb;text-align:right;border-top:1px solid #eee;padding-top:8px}
 </style></head><body>${corpos}</body></html>`;
@@ -813,7 +814,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                         {BADGES_CONFIG.filter(b => item[b.key]).length === 0
                           ? <span className="text-sm text-gray-400">—</span>
                           : BADGES_CONFIG.filter(b => item[b.key]).map(b => (
-                            <span key={b.key} title={b.title} className={`inline-flex items-center justify-center min-w-[22px] h-[22px] px-1 rounded-full text-[10px] font-bold ${b.color}`}>
+                            <span key={b.key} title={b.title} className={`inline-flex items-center justify-center min-w-[22px] h-[22px] px-1 rounded-full text-2xs font-bold ${b.color}`}>
                               {b.label}
                             </span>
                           ))
@@ -873,7 +874,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                     {BADGES_CONFIG.filter(b => (detalhe as Record<string, unknown>)[b.key]).length === 0
                       ? <span className="text-sm text-gray-400">—</span>
                       : BADGES_CONFIG.filter(b => (detalhe as Record<string, unknown>)[b.key]).map(b => (
-                        <span key={b.key} title={b.title} className={`inline-flex items-center justify-center min-w-[22px] h-[22px] px-1 rounded-full text-[10px] font-bold ${b.color}`}>
+                        <span key={b.key} title={b.title} className={`inline-flex items-center justify-center min-w-[22px] h-[22px] px-1 rounded-full text-2xs font-bold ${b.color}`}>
                           {b.label}
                         </span>
                       ))

@@ -209,7 +209,7 @@ const EstruturaOrgPage: React.FC = () => {
           {/* Seletor de empresa */}
           {empresas.length > 0 && (
             <div className="flex flex-col items-end gap-0.5">
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-brand-600 dark:text-brand-400">
+              <span className="text-2xs font-semibold uppercase tracking-wide text-brand-600 dark:text-brand-400">
                 Selecione a empresa para trabalhar
               </span>
               <div className="relative">

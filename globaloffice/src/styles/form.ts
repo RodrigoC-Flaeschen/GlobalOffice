@@ -5,7 +5,7 @@
  *
  * ATENÇÃO: o html raiz tem font-size: 90% (index.css).
  * Isso reduz todas as fontes rem em 10% automaticamente.
- * Classes px fixas (ex: text-[10px]) NÃO são afetadas pelo root font-size.
+ * Classes px fixas (ex: text-2xs) NÃO são afetadas pelo root font-size.
  */
 
 // ─── Inputs & Labels ──────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ export const inputCls =
 export const selectCls = inputCls;
 
 export const labelCls =
-  "block text-[10px] font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1";
+  "block text-2xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1";
 
 export const textareaCls = inputCls + " resize-y min-h-[72px]";
 
@@ -112,7 +112,7 @@ export const checkLabelCls =
 
 // ─── Campo de erro inline ─────────────────────────────────────────────────────
 
-export const fieldErrorCls = "text-[10px] text-red-500 mt-0.5 block";
+export const fieldErrorCls = "text-2xs text-red-500 mt-0.5 block";
 
 // ─── Alerta de erro no formulário ─────────────────────────────────────────────
 

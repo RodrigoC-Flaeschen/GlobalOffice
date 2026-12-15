@@ -22,6 +22,7 @@ import { FileDropZone } from '../../../components/ui/FileDropZone';
 import { htmlSeguro } from "../../../utils/htmlSeguro";
 import { verificarDocumentoRepetido } from "../../../utils/documentoPessoa";
 import { Janela } from "../../../components/ui/Janela";
+import { cor } from "../../../styles/cores";
 
 interface Pessoa {
   id: number | string;
@@ -957,15 +958,15 @@ const CadastroPessoasPage: React.FC = () => {
     const now = new Date().toLocaleString('pt-BR');
     const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"/><title>Cadastro: ${p.nome||p.razaoSocial||''}</title>
 <style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:Arial,sans-serif;font-size:12px;color:#222;padding:28px}
-.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:12px;border-bottom:2px solid #1a56db}
-.system-name{font-size:22px;font-weight:800;color:#1a56db;letter-spacing:-0.5px}
+.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:12px;border-bottom:2px solid ${cor.brand600}}
+.system-name{font-size:22px;font-weight:800;color:${cor.brand600};letter-spacing:-0.5px}
 h1{font-size:17px;color:#111;margin-bottom:3px}.subtitle{font-size:11px;color:#888;margin-bottom:12px}
-.tipos{margin-bottom:14px}.badge{display:inline-block;background:#e0e7ff;color:#3730a3;border-radius:9999px;padding:2px 9px;font-size:10px;font-weight:700;margin-right:4px}
+.tipos{margin-bottom:14px}.badge{display:inline-block;background:${cor.brand100};color:${cor.brand800};border-radius:9999px;padding:2px 9px;font-size:10px;font-weight:700;margin-right:4px}
 h2{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#555;border-bottom:1px solid #ddd;padding-bottom:4px;margin:18px 0 10px}
 .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px 16px;margin-bottom:4px}
 .field label{font-size:9px;font-weight:700;text-transform:uppercase;color:#999;display:block;margin-bottom:2px}.field span{font-size:12px;color:#222}
-table{width:100%;border-collapse:collapse;margin-top:6px;font-size:11px}th{background:#f3f4f6;text-align:left;padding:5px 8px;font-size:9px;text-transform:uppercase;color:#666;border:1px solid #ddd}
-td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fafafa}
+table{width:100%;border-collapse:collapse;margin-top:6px;font-size:11px}th{background:${cor.gray100};text-align:left;padding:5px 8px;font-size:9px;text-transform:uppercase;color:#666;border:1px solid #ddd}
+td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{background:${cor.gray50}}
 .empty{color:#aaa;font-style:italic;font-size:11px;margin-top:6px}
 .footer{margin-top:28px;font-size:10px;color:#bbb;text-align:right;border-top:1px solid #eee;padding-top:8px}
 </style></head><body>
@@ -1199,7 +1200,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                         {TIPO_BADGES.filter(t => item[t.key] && (t.key !== 'tipoParteAdversa' || hasJuridico)).length === 0
                           ? <span className="text-sm text-gray-400">—</span>
                           : TIPO_BADGES.filter(t => item[t.key] && (t.key !== 'tipoParteAdversa' || hasJuridico)).map(t => (
-                            <span key={t.key} title={t.title} className={`inline-flex items-center justify-center min-w-[22px] h-[22px] px-1 rounded-full text-[10px] font-bold ${t.color}`}>
+                            <span key={t.key} title={t.title} className={`inline-flex items-center justify-center min-w-[22px] h-[22px] px-1 rounded-full text-2xs font-bold ${t.color}`}>
                               {t.label}
                             </span>
                           ))
@@ -1440,7 +1441,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
               {/* Linha 3: CEP + Endereço + UF */}
               <div className="grid grid-cols-8 gap-3 mb-3">
                 <div className="col-span-2">
-                  <label className={labelCls}>CEP {cepContatoLoading && <span className="text-brand-500 normal-case text-[9px]">buscando...</span>}</label>
+                  <label className={labelCls}>CEP {cepContatoLoading && <span className="text-brand-500 normal-case text-3xs">buscando...</span>}</label>
                   <input
                     value={contatoForm.cep}
                     onChange={e => setContatoForm(f => ({ ...f, cep: maskCep(e.target.value) }))}
@@ -1698,7 +1699,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
 
               {/* Tipo — sempre visível em ambas as abas */}
               <div>
-                <label className="block text-[10px] font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">Tipo</label>
+                <label className="block text-2xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">Tipo</label>
                 <div className="flex flex-wrap gap-4">
                   {([
                     ["Cliente", "tipoCliente"],
@@ -1730,7 +1731,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                         placeholder="000.000.000-00"
                         className={inputCls + (cpfError ? " border-red-500 focus:ring-red-400" : "")}
                       />
-                      {cpfError && <span className="text-[10px] text-red-500 mt-0.5 block">{cpfError}</span>}
+                      {cpfError && <span className="text-2xs text-red-500 mt-0.5 block">{cpfError}</span>}
                     </div>
                     <div className="w-52">
                       <label className={labelCls}>Classificação</label>
@@ -1996,7 +1997,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                         placeholder="00.000.000/0000-00"
                         className={inputCls + (cnpjError ? " border-red-500 focus:ring-red-400" : "")}
                       />
-                      {cnpjError && <span className="text-[10px] text-red-500 mt-0.5 block">{cnpjError}</span>}
+                      {cnpjError && <span className="text-2xs text-red-500 mt-0.5 block">{cnpjError}</span>}
                     </div>
                     <div className="ml-auto flex items-center gap-4 pb-1">
                       <label className="flex items-center gap-1.5 cursor-pointer">
@@ -2115,7 +2116,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                     <div className="w-32">
                       <label className={labelCls + " flex items-center gap-1"}>
                         CNAE
-                        <a href="https://cnae.ibge.gov.br/" target="_blank" rel="noopener noreferrer" title="Consulta CNAE" className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-brand-500 text-white text-[9px] font-bold hover:bg-brand-600 transition flex-shrink-0">?</a>
+                        <a href="https://cnae.ibge.gov.br/" target="_blank" rel="noopener noreferrer" title="Consulta CNAE" className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-brand-500 text-white text-3xs font-bold hover:bg-brand-600 transition flex-shrink-0">?</a>
                       </label>
                       <input value={pj.cnae} onChange={(e) => setPj((p) => ({ ...p, cnae: e.target.value }))} placeholder="0000-0/00" className={inputCls} />
                     </div>
@@ -2259,7 +2260,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                 const tiposAtivos = TIPO_BADGES.filter(b => p[b.key]);
                 const field = (label: string, value: string | null | undefined) => (
                   <div>
-                    <p className="text-[9px] font-bold uppercase tracking-wide text-gray-400 mb-0.5">{label}</p>
+                    <p className="text-3xs font-bold uppercase tracking-wide text-gray-400 mb-0.5">{label}</p>
                     <p className="text-sm text-gray-800 dark:text-white">{value || '—'}</p>
                   </div>
                 );
@@ -2268,7 +2269,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                     {/* Identificação */}
                     <div>
                       <div className="flex items-center gap-2 mb-3">
-                        <h3 className="text-[10px] font-bold uppercase tracking-widest text-gray-400">Dados Gerais</h3>
+                        <h3 className="text-2xs font-bold uppercase tracking-widest text-gray-400">Dados Gerais</h3>
                         <div className="flex-1 h-px bg-gray-100 dark:bg-gray-700" />
                       </div>
                       <div className="grid grid-cols-3 gap-4">
@@ -2297,7 +2298,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                     {/* Endereço */}
                     <div>
                       <div className="flex items-center gap-2 mb-3">
-                        <h3 className="text-[10px] font-bold uppercase tracking-widest text-gray-400">Endereço</h3>
+                        <h3 className="text-2xs font-bold uppercase tracking-widest text-gray-400">Endereço</h3>
                         <div className="flex-1 h-px bg-gray-100 dark:bg-gray-700" />
                       </div>
                       <div className="grid grid-cols-3 gap-4">
@@ -2314,7 +2315,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                     {isPj && (p.representante || p.cargo) && (
                       <div>
                         <div className="flex items-center gap-2 mb-3">
-                          <h3 className="text-[10px] font-bold uppercase tracking-widest text-gray-400">Representante</h3>
+                          <h3 className="text-2xs font-bold uppercase tracking-widest text-gray-400">Representante</h3>
                           <div className="flex-1 h-px bg-gray-100 dark:bg-gray-700" />
                         </div>
                         <div className="grid grid-cols-3 gap-4">
@@ -2328,7 +2329,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                     {/* Contatos */}
                     <div>
                       <div className="flex items-center gap-2 mb-3">
-                        <h3 className="text-[10px] font-bold uppercase tracking-widest text-gray-400">Contatos</h3>
+                        <h3 className="text-2xs font-bold uppercase tracking-widest text-gray-400">Contatos</h3>
                         <div className="flex-1 h-px bg-gray-100 dark:bg-gray-700" />
                       </div>
                       {printModal.contatos.length === 0 ? (
@@ -2338,7 +2339,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                           <table className="w-full text-xs">
                             <thead className="bg-gray-50 dark:bg-gray-700">
                               <tr>{['Nome','Tipo','Financeiro','E-mail','Telefone','Celular'].map(h => (
-                                <th key={h} className="px-3 py-2 text-left text-[10px] font-semibold text-gray-500 uppercase tracking-wider">{h}</th>
+                                <th key={h} className="px-3 py-2 text-left text-2xs font-semibold text-gray-500 uppercase tracking-wider">{h}</th>
                               ))}</tr>
                             </thead>
                             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
@@ -2408,12 +2409,12 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                   {/* Contrato */}
                   <div>
                     <div className="flex items-center gap-2 mb-3">
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">Contrato</p>
+                      <p className="text-2xs font-bold uppercase tracking-widest text-gray-400">Contrato</p>
                       <div className="flex-1 h-px bg-gray-100 dark:bg-gray-700" />
                     </div>
                     <div className="flex gap-4 items-start">
                       <div className="flex-1">
-                        <label className="block text-[10px] font-semibold text-gray-500 uppercase tracking-wide mb-1">Status do Contrato</label>
+                        <label className="block text-2xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Status do Contrato</label>
                         <select
                           value={contratoForm.statusContrato}
                           onChange={e => setContratoForm(f => ({ ...f, statusContrato: e.target.value }))}
@@ -2427,7 +2428,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                       </div>
                       {contratoForm.statusContrato === 'trial' && (
                         <div className="w-48">
-                          <label className="block text-[10px] font-semibold text-gray-500 uppercase tracking-wide mb-1">Dias de Trial</label>
+                          <label className="block text-2xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Dias de Trial</label>
                           <input
                             type="number"
                             min="1"
@@ -2436,7 +2437,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                             placeholder="Ex: 30"
                             className={inputCls}
                           />
-                          <p className="text-[10px] text-gray-400 mt-1">Após esse prazo, o acesso será suspenso automaticamente.</p>
+                          <p className="text-2xs text-gray-400 mt-1">Após esse prazo, o acesso será suspenso automaticamente.</p>
                         </div>
                       )}
                     </div>
@@ -2445,7 +2446,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                   {/* Módulos Principais */}
                   <div>
                     <div className="flex items-center gap-2 mb-3">
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">Sistemas Principais</p>
+                      <p className="text-2xs font-bold uppercase tracking-widest text-gray-400">Sistemas Principais</p>
                       <div className="flex-1 h-px bg-gray-100 dark:bg-gray-700" />
                     </div>
                     <div className="space-y-3">
@@ -2493,7 +2494,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                         </label>
                         {contratoForm.modJuridico && (
                           <div className="px-3 pb-3 bg-purple-50 dark:bg-purple-900/10 border-t border-purple-100 dark:border-purple-800">
-                            <label className="block text-[10px] font-semibold text-purple-600 uppercase tracking-wide mb-1 mt-2">Quantidade de Processos Contratados</label>
+                            <label className="block text-2xs font-semibold text-purple-600 uppercase tracking-wide mb-1 mt-2">Quantidade de Processos Contratados</label>
                             <input
                               type="number"
                               min="1"
@@ -2526,7 +2527,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                   {/* Módulos Exclusivos */}
                   <div>
                     <div className="flex items-center gap-2 mb-3">
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">Módulos Exclusivos</p>
+                      <p className="text-2xs font-bold uppercase tracking-widest text-gray-400">Módulos Exclusivos</p>
                       <div className="flex-1 h-px bg-gray-100 dark:bg-gray-700" />
                     </div>
                     {modulosExclusivosList.length > 0 && (

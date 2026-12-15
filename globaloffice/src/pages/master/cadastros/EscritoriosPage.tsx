@@ -237,7 +237,7 @@ const EscritoriosPage: React.FC = () => {
         <div className="flex items-center gap-3">
           {/* Seletor de empresa — sempre visível */}
           <div className="flex flex-col items-end gap-0.5">
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-brand-600 dark:text-brand-400">
+            <span className="text-2xs font-semibold uppercase tracking-wide text-brand-600 dark:text-brand-400">
               Empresa
             </span>
             {empresas.length > 0 ? (
@@ -404,7 +404,7 @@ const EscritoriosPage: React.FC = () => {
               <div className="grid grid-cols-12 gap-3">
                 <div className="col-span-2">
                   <label className={labelCls}>
-                    CEP {cepLoading && <span className="text-brand-500 normal-case text-[9px]">buscando...</span>}
+                    CEP {cepLoading && <span className="text-brand-500 normal-case text-3xs">buscando...</span>}
                   </label>
                   <input
                     value={form.cep || ''}
@@ -462,7 +462,7 @@ const EscritoriosPage: React.FC = () => {
                       target="_blank"
                       rel="noopener noreferrer"
                       title="Consultar tabela CNAE no IBGE"
-                      className="flex items-center justify-center w-4 h-4 rounded-full bg-brand-500 text-white text-[10px] font-bold leading-none hover:bg-brand-700 transition"
+                      className="flex items-center justify-center w-4 h-4 rounded-full bg-brand-500 text-white text-2xs font-bold leading-none hover:bg-brand-700 transition"
                     >
                       ?
                     </a>

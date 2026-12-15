@@ -292,7 +292,7 @@ const UserForm: React.FC<UserFormProps> = ({
         <div className="col-span-4 flex items-center gap-3 justify-end">
           <div className="flex flex-col items-end">
             <label className={labelCls}>Foto do usuário</label>
-            <label className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-dashed border-brand-400 text-brand-600 dark:text-brand-400 text-[10px] font-medium cursor-pointer hover:bg-brand-50 dark:hover:bg-brand-900/20 transition">
+            <label className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-dashed border-brand-400 text-brand-600 dark:text-brand-400 text-2xs font-medium cursor-pointer hover:bg-brand-50 dark:hover:bg-brand-900/20 transition">
               <span>📷 Selecionar imagem</span>
               <input type="file" accept="image/*" className="hidden" onChange={handlePhotoChange} />
             </label>
@@ -443,7 +443,7 @@ const UserForm: React.FC<UserFormProps> = ({
         <span className="text-xs font-semibold uppercase tracking-widest text-gray-400 dark:text-gray-500 whitespace-nowrap">Configuração de acesso</span>
         <div className="flex-1 border-t border-gray-300 dark:border-gray-600" />
         {isOperadorSelf && (
-          <span className="text-[10px] text-amber-500 font-medium whitespace-nowrap">Somente o Gerente pode alterar</span>
+          <span className="text-2xs text-amber-500 font-medium whitespace-nowrap">Somente o Gerente pode alterar</span>
         )}
       </div>
 
@@ -651,7 +651,7 @@ const UserForm: React.FC<UserFormProps> = ({
           )}
         </div>
         {form.pessoaId && (
-          <p className="text-[10px] text-brand-600 mt-0.5">ID vinculado: {form.pessoaId}</p>
+          <p className="text-2xs text-brand-600 mt-0.5">ID vinculado: {form.pessoaId}</p>
         )}
       </div>
 

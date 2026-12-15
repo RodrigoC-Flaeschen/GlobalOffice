@@ -926,19 +926,19 @@ export default function RegistroAtendimentoPage() {
                 <div className="bg-brand-50 dark:bg-brand-900/20 border border-brand-100 dark:border-brand-800 rounded-xl p-4">
                   <div className="grid grid-cols-4 gap-x-6 text-sm">
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Cliente</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Cliente</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.nome}</span>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">CPF/CNPJ</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">CPF/CNPJ</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.cpfCnpj}</span>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Senha Meu INSS</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Senha Meu INSS</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.senhaInss || "—"}</span>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Nº do Beneficiário</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Nº do Beneficiário</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.noBeneficiario || "—"}</span>
                     </div>
                   </div>
@@ -1074,19 +1074,19 @@ export default function RegistroAtendimentoPage() {
                 <div className="bg-brand-50 dark:bg-brand-900/20 border border-brand-100 dark:border-brand-800 rounded-xl p-4">
                   <div className="grid grid-cols-4 gap-x-6 text-sm">
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Cliente</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Cliente</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.nome}</span>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">CPF/CNPJ</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">CPF/CNPJ</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.cpfCnpj}</span>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Senha Meu INSS</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Senha Meu INSS</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.senhaInss || "—"}</span>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Nº do Beneficiário</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Nº do Beneficiário</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.noBeneficiario || "—"}</span>
                     </div>
                   </div>
@@ -1189,19 +1189,19 @@ export default function RegistroAtendimentoPage() {
                 <div className="bg-brand-50 dark:bg-brand-900/20 border border-brand-100 dark:border-brand-800 rounded-xl p-4">
                   <div className="grid grid-cols-4 gap-x-6 text-sm">
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Cliente</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Cliente</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.nome}</span>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">CPF/CNPJ</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">CPF/CNPJ</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.cpfCnpj}</span>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Senha Meu INSS</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Senha Meu INSS</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.senhaInss || "—"}</span>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Nº do Beneficiário</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Nº do Beneficiário</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.noBeneficiario || "—"}</span>
                     </div>
                   </div>
@@ -1293,19 +1293,19 @@ export default function RegistroAtendimentoPage() {
                 <div className="bg-brand-50 dark:bg-brand-900/20 border border-brand-100 dark:border-brand-800 rounded-xl p-4">
                   <div className="grid grid-cols-4 gap-x-6 text-sm">
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Cliente</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Cliente</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.nome}</span>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">CPF/CNPJ</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">CPF/CNPJ</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.cpfCnpj}</span>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Senha Meu INSS</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Senha Meu INSS</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.senhaInss || "—"}</span>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Nº do Beneficiário</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Nº do Beneficiário</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.noBeneficiario || "—"}</span>
                     </div>
                   </div>
@@ -1396,19 +1396,19 @@ export default function RegistroAtendimentoPage() {
                 <div className="bg-brand-50 dark:bg-brand-900/20 border border-brand-100 dark:border-brand-800 rounded-xl p-4">
                   <div className="grid grid-cols-4 gap-x-6 text-sm">
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Cliente</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Cliente</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.nome}</span>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">CPF/CNPJ</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">CPF/CNPJ</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.cpfCnpj}</span>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Senha Meu INSS</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Senha Meu INSS</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.senhaInss || "—"}</span>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Nº do Beneficiário</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Nº do Beneficiário</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.noBeneficiario || "—"}</span>
                     </div>
                   </div>
@@ -1523,19 +1523,19 @@ export default function RegistroAtendimentoPage() {
                 <div className="bg-brand-50 dark:bg-brand-900/20 border border-brand-100 dark:border-brand-800 rounded-xl p-4">
                   <div className="grid grid-cols-4 gap-x-6 text-sm">
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Cliente</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Cliente</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.nome}</span>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">CPF/CNPJ</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">CPF/CNPJ</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.cpfCnpj}</span>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Senha Meu INSS</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Senha Meu INSS</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.senhaInss || "—"}</span>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Nº do Beneficiário</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Nº do Beneficiário</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.noBeneficiario || "—"}</span>
                     </div>
                   </div>
@@ -1810,7 +1810,7 @@ export default function RegistroAtendimentoPage() {
                       <span className="text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
                         Agenda do Executor — {agendaForm.executor}{agendaForm.data ? ` | ${fmtDate(agendaForm.data)}` : ""}
                       </span>
-                      <span className="text-[10px] text-gray-400">{rows.length} registro(s)</span>
+                      <span className="text-2xs text-gray-400">{rows.length} registro(s)</span>
                     </div>
                     <div className="max-h-40 overflow-y-auto">
                       <table className="w-full text-xs">
@@ -1835,7 +1835,7 @@ export default function RegistroAtendimentoPage() {
                               <td className="px-2 py-1.5 text-gray-700 dark:text-gray-300">{it.clienteNome}</td>
                               <td className="px-2 py-1.5 text-gray-700 dark:text-gray-300">{it.tipo}</td>
                               <td className="px-2 py-1.5">
-                                <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${it.fonte === "Atendimento" ? "bg-brand-100 text-brand-700 dark:bg-brand-900/30 dark:text-brand-300" : "bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300"}`}>
+                                <span className={`text-2xs font-semibold px-1.5 py-0.5 rounded ${it.fonte === "Atendimento" ? "bg-brand-100 text-brand-700 dark:bg-brand-900/30 dark:text-brand-300" : "bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300"}`}>
                                   {it.fonte}
                                 </span>
                               </td>

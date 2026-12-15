@@ -26,6 +26,7 @@ import { TarefaModal } from "../../components/administrativo/TarefaModal";
 import { htmlSeguro } from "../../utils/htmlSeguro";
 import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
+import { cor } from "../../styles/cores";
 
 interface Tarefa {
   id: number;
@@ -180,25 +181,25 @@ export default function ConsultaTarefasPage() {
       : "";
 
     const css = `*{box-sizing:border-box;margin:0;padding:0}html{background:#fff;color-scheme:light}body{font-family:Arial,sans-serif;font-size:12px;color:#222;padding:28px;background:#fff}
-.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:12px;border-bottom:2px solid #1a56db}
-.system-name{font-size:22px;font-weight:800;color:#1a56db;letter-spacing:-0.5px}
+.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:12px;border-bottom:2px solid ${cor.brand600}}
+.system-name{font-size:22px;font-weight:800;color:${cor.brand600};letter-spacing:-0.5px}
 .report-title{font-size:16px;font-weight:600;color:#333;margin-bottom:6px}.report-count{font-size:13px;color:#555}
-.filtros{background:#f0f4ff;border:1px solid #c7d2fe;border-radius:4px;padding:6px 10px;margin-bottom:14px;font-size:10px;color:#374151}
+.filtros{background:${cor.brand25};border:1px solid ${cor.brand200};border-radius:4px;padding:6px 10px;margin-bottom:14px;font-size:10px;color:${cor.gray700}}
 h2{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#555;border-bottom:1px solid #ddd;padding-bottom:4px;margin:14px 0 8px}
 .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px 16px;margin-bottom:4px}
 .field label{font-size:9px;font-weight:700;text-transform:uppercase;color:#999;display:block;margin-bottom:2px}.field span{font-size:12px;color:#222}
 .detalhe{font-size:11px;color:#333;white-space:pre-wrap;margin-bottom:4px}
-.card{border:1px solid #e5e7eb;border-radius:6px;padding:14px 16px;margin-bottom:14px;break-inside:avoid}
+.card{border:1px solid ${cor.gray200};border-radius:6px;padding:14px 16px;margin-bottom:14px;break-inside:avoid}
 .card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .card-title{font-size:15px;font-weight:700;color:#111}
 .badge{display:inline-block;border-radius:9999px;padding:2px 10px;font-size:10px;font-weight:700}
-.badge-andamento{background:#dbeafe;color:#1d4ed8}.badge-concluida{background:#dcfce7;color:#166534}.badge-atrasada{background:#fee2e2;color:#991b1b}
-.group{margin-bottom:22px;break-inside:avoid}.group-header{display:flex;align-items:center;gap:10px;margin-bottom:8px;padding-bottom:6px;border-bottom:2px solid #1a56db}
-.group-title{font-size:13px;font-weight:700;color:#111}.group-meta{font-size:10px;color:#888;background:#f3f4f6;border-radius:9999px;padding:1px 8px}
-.total-row td{font-weight:700;background:#eef2ff!important;border-top:2px solid #6366f1}
+.badge-andamento{background:${cor.brand100};color:${cor.brand600}}.badge-concluida{background:${cor.success100};color:${cor.success800}}.badge-atrasada{background:${cor.error100};color:${cor.error800}}
+.group{margin-bottom:22px;break-inside:avoid}.group-header{display:flex;align-items:center;gap:10px;margin-bottom:8px;padding-bottom:6px;border-bottom:2px solid ${cor.brand600}}
+.group-title{font-size:13px;font-weight:700;color:#111}.group-meta{font-size:10px;color:#888;background:${cor.gray100};border-radius:9999px;padding:1px 8px}
+.total-row td{font-weight:700;background:${cor.brand50}!important;border-top:2px solid ${cor.brand500}}
 table{width:100%;border-collapse:collapse;font-size:11px}
-th{background:#f3f4f6;text-align:left;padding:5px 8px;font-size:9px;text-transform:uppercase;color:#666;border:1px solid #ddd}
-td{padding:5px 8px;border:1px solid #e5e7eb;vertical-align:top}tr:nth-child(even) td{background:#fafafa}
+th{background:${cor.gray100};text-align:left;padding:5px 8px;font-size:9px;text-transform:uppercase;color:#666;border:1px solid #ddd}
+td{padding:5px 8px;border:1px solid ${cor.gray200};vertical-align:top}tr:nth-child(even) td{background:${cor.gray50}}
 .footer{margin-top:24px;font-size:10px;color:#bbb;text-align:right;border-top:1px solid #eee;padding-top:8px}
 @media print{body{padding:0}.card{page-break-inside:avoid}.group{page-break-inside:avoid}}`;
 

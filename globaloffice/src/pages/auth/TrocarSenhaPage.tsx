@@ -9,6 +9,7 @@ import { Navigate, useNavigate } from "react-router";
 import { Eye, EyeOff } from "lucide-react";
 import { useAuth } from "../../hooks/useAuth";
 import { getErrorMessage } from "../../services/api";
+import { cor } from "../../styles/cores";
 
 const REGRA = "Escolha a senha que quiser, só não pode ser a senha inicial.";
 
@@ -103,7 +104,7 @@ export const TrocarSenhaPage: React.FC = () => {
   return (
     <main
       className="min-h-screen flex items-center justify-center px-4"
-      style={{ background: "linear-gradient(135deg, #0a1628 0%, #0d1f3d 50%, #112244 100%)" }}
+      style={{ background: `linear-gradient(135deg, ${cor.brand950} 0%, ${cor.brand900} 50%, ${cor.brand900} 100%)` }}
     >
       <div className="w-full max-w-md">
         <div className="flex justify-center mb-8">

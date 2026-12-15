@@ -858,7 +858,7 @@ export default function LancamentoRascunhosPage() {
                           onMouseDown={() => selecionarItemCatalogo(c)}
                         >
                           <span>{c.descricao}</span>
-                          <span className="text-[10px] text-gray-400">{c.origem}</span>
+                          <span className="text-2xs text-gray-400">{c.origem}</span>
                         </li>
                       ))}
                     </ul>

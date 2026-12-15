@@ -456,7 +456,7 @@ const EmpresasPage: React.FC = () => {
                           </button>
                         )}
                       </div>
-                      <span className="text-[10px] text-gray-400 cursor-pointer" onClick={() => logoRef.current?.click()}>{logoPreview ? "Alterar logo" : "Logomarca"}</span>
+                      <span className="text-2xs text-gray-400 cursor-pointer" onClick={() => logoRef.current?.click()}>{logoPreview ? "Alterar logo" : "Logomarca"}</span>
                       <input ref={logoRef} type="file" accept="image/*" className="hidden" onChange={handleLogoChange} />
                     </div>
                   </div>
@@ -482,7 +482,7 @@ const EmpresasPage: React.FC = () => {
                     <div className="w-36 flex-shrink-0">
                       <label className={`${labelCls} flex items-center gap-1`}>
                         CNAE
-                        <a href="https://cnae.ibge.gov.br/" target="_blank" rel="noopener noreferrer" title="Consulta CNAE" className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-brand-500 text-white text-[9px] font-bold hover:bg-brand-600 transition flex-shrink-0">?</a>
+                        <a href="https://cnae.ibge.gov.br/" target="_blank" rel="noopener noreferrer" title="Consulta CNAE" className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-brand-500 text-white text-3xs font-bold hover:bg-brand-600 transition flex-shrink-0">?</a>
                       </label>
                       <input
                         type="text"
@@ -499,7 +499,7 @@ const EmpresasPage: React.FC = () => {
                     <div className="w-32 flex-shrink-0">
                       <div>
                         <label className={labelCls}>
-                          CEP {cepLoading && <span className="text-brand-500 normal-case text-[9px]">buscando...</span>}
+                          CEP {cepLoading && <span className="text-brand-500 normal-case text-3xs">buscando...</span>}
                         </label>
                         <input
                           type="text"

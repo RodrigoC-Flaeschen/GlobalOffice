@@ -415,7 +415,7 @@ export default function ProdutosPage() {
                   <div className="flex-1 flex items-center gap-3 justify-end">
                     <div className="flex flex-col items-end">
                       <label className={labelCls}>Foto do produto</label>
-                      <label className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-dashed border-brand-400 text-brand-600 dark:text-brand-400 text-[10px] font-medium cursor-pointer hover:bg-brand-50 dark:hover:bg-brand-900/20 transition">
+                      <label className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-dashed border-brand-400 text-brand-600 dark:text-brand-400 text-2xs font-medium cursor-pointer hover:bg-brand-50 dark:hover:bg-brand-900/20 transition">
                         <span>📷 Selecionar imagem</span>
                         <input type="file" accept="image/*" className="hidden" onChange={handlePhotoChange} />
                       </label>

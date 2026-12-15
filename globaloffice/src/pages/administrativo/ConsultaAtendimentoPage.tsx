@@ -24,6 +24,7 @@ import { DateInput } from "../../components/ui/DateInput";
 import { htmlSeguro } from "../../utils/htmlSeguro";
 import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
+import { cor } from "../../styles/cores";
 
 interface Atendimento {
   id: number;
@@ -178,25 +179,25 @@ export default function ConsultaAtendimentoPage() {
       : "";
 
     const cssBase = `*{box-sizing:border-box;margin:0;padding:0}html{background-color:#fff;color-scheme:light}body{font-family:Arial,sans-serif;font-size:12px;color:#222;padding:28px;background-color:#fff}
-.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:12px;border-bottom:2px solid #1a56db}
-.system-name{font-size:22px;font-weight:800;color:#1a56db;letter-spacing:-0.5px}
+.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:12px;border-bottom:2px solid ${cor.brand600}}
+.system-name{font-size:22px;font-weight:800;color:${cor.brand600};letter-spacing:-0.5px}
 .report-title{font-size:16px;font-weight:600;color:#333;margin-bottom:6px}.report-count{font-size:13px;color:#555}
-.filtros{background:#f0f4ff;border:1px solid #c7d2fe;border-radius:4px;padding:6px 10px;margin-bottom:14px;font-size:10px;color:#374151}
+.filtros{background:${cor.brand25};border:1px solid ${cor.brand200};border-radius:4px;padding:6px 10px;margin-bottom:14px;font-size:10px;color:${cor.gray700}}
 .group{margin-bottom:22px;break-inside:avoid}
-.group-header{display:flex;align-items:center;gap:10px;margin-bottom:8px;padding-bottom:6px;border-bottom:2px solid #1a56db}
+.group-header{display:flex;align-items:center;gap:10px;margin-bottom:8px;padding-bottom:6px;border-bottom:2px solid ${cor.brand600}}
 .group-title{font-size:14px;font-weight:700;color:#111}
-.group-count{font-size:10px;color:#888;background:#f3f4f6;border-radius:9999px;padding:1px 8px}
+.group-count{font-size:10px;color:#888;background:${cor.gray100};border-radius:9999px;padding:1px 8px}
 table{width:100%;border-collapse:collapse;font-size:11px}
-th{background:#f3f4f6;text-align:left;padding:5px 8px;font-size:9px;text-transform:uppercase;color:#666;border:1px solid #ddd}
-td{padding:5px 8px;border:1px solid #e5e7eb;vertical-align:top}tr:nth-child(even) td{background:#fafafa}
+th{background:${cor.gray100};text-align:left;padding:5px 8px;font-size:9px;text-transform:uppercase;color:#666;border:1px solid #ddd}
+td{padding:5px 8px;border:1px solid ${cor.gray200};vertical-align:top}tr:nth-child(even) td{background:${cor.gray50}}
 .detalhe{font-size:10px;color:#555;white-space:pre-wrap;margin-top:2px}
-.card{border:1px solid #e5e7eb;border-radius:5px;padding:10px 12px;margin-bottom:8px;break-inside:avoid}
+.card{border:1px solid ${cor.gray200};border-radius:5px;padding:10px 12px;margin-bottom:8px;break-inside:avoid}
 .card-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px 14px}
 .field label{font-size:9px;font-weight:700;text-transform:uppercase;color:#999;display:block;margin-bottom:1px}.field span{font-size:11px;color:#222}
 .footer{margin-top:24px;font-size:10px;color:#bbb;text-align:right;border-top:1px solid #eee;padding-top:8px}
-.badge-fin{display:inline-block;background:#1e40af;color:#fff;font-size:10px;font-weight:700;border-radius:3px;padding:2px 7px;vertical-align:middle;letter-spacing:.04em}
-.th-fin{background:#1e40af;color:#fff;text-align:center;padding:5px 8px;font-size:9px;text-transform:uppercase;border:1px solid #1e3a8a;width:42px}
-.td-fin{text-align:center;vertical-align:middle;padding:5px 8px;border:1px solid #e5e7eb}
+.badge-fin{display:inline-block;background:${cor.brand700};color:#fff;font-size:10px;font-weight:700;border-radius:3px;padding:2px 7px;vertical-align:middle;letter-spacing:.04em}
+.th-fin{background:${cor.brand700};color:#fff;text-align:center;padding:5px 8px;font-size:9px;text-transform:uppercase;border:1px solid ${cor.brand800};width:42px}
+.td-fin{text-align:center;vertical-align:middle;padding:5px 8px;border:1px solid ${cor.gray200}}
 @media print{body{padding:0}.group{page-break-inside:avoid}}`;
 
     const showFinBadge = filters.modulo === "todos" || filters.modulo === "financeiro";

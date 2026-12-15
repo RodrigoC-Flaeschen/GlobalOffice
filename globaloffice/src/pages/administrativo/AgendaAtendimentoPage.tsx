@@ -30,6 +30,7 @@ import {
 import { htmlSeguro } from "../../utils/htmlSeguro";
 import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
+import { cor } from "../../styles/cores";
 
 interface AgendaAtendimento {
   id: number;
@@ -301,23 +302,23 @@ const AgendaAtendimentoPage: React.FC = () => {
       </tr>`).join("");
 
     const cssBase = `*{box-sizing:border-box;margin:0;padding:0}html{background-color:#fff;color-scheme:light}body{font-family:Arial,sans-serif;font-size:12px;color:#222;padding:28px;background-color:#fff}
-.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:12px;border-bottom:2px solid #1a56db}
-.system-name{font-size:22px;font-weight:800;color:#1a56db;letter-spacing:-0.5px}
+.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:12px;border-bottom:2px solid ${cor.brand600}}
+.system-name{font-size:22px;font-weight:800;color:${cor.brand600};letter-spacing:-0.5px}
 .report-title{font-size:16px;font-weight:600;color:#333;margin-bottom:6px}.report-count{font-size:13px;color:#555}
-.filtros{background:#f0f4ff;border:1px solid #c7d2fe;border-radius:4px;padding:6px 10px;margin-bottom:14px;font-size:10px;color:#374151}
+.filtros{background:${cor.brand25};border:1px solid ${cor.brand200};border-radius:4px;padding:6px 10px;margin-bottom:14px;font-size:10px;color:${cor.gray700}}
 h2{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#555;border-bottom:1px solid #ddd;padding-bottom:4px;margin:14px 0 8px}
 .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px 16px;margin-bottom:4px}
 .field label{font-size:9px;font-weight:700;text-transform:uppercase;color:#999;display:block;margin-bottom:2px}.field span{font-size:12px;color:#222}
 .detalhe{font-size:11px;color:#333;white-space:pre-wrap;margin-bottom:4px}
-.card{border:1px solid #e5e7eb;border-radius:6px;padding:14px 16px;margin-bottom:14px;break-inside:avoid}
+.card{border:1px solid ${cor.gray200};border-radius:6px;padding:14px 16px;margin-bottom:14px;break-inside:avoid}
 .card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .card-title{font-size:15px;font-weight:700;color:#111}
 .badge{display:inline-block;border-radius:9999px;padding:2px 10px;font-size:10px;font-weight:700}
-.badge-ok{background:#d1fae5;color:#065f46}.badge-pend{background:#fee2e2;color:#991b1b}
+.badge-ok{background:${cor.success100};color:${cor.success800}}.badge-pend{background:${cor.error100};color:${cor.error800}}
 table{width:100%;border-collapse:collapse;margin-top:4px;font-size:11px}
-th{background:#f3f4f6;text-align:left;padding:5px 8px;font-size:9px;text-transform:uppercase;color:#666;border:1px solid #ddd}
-td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fafafa}
-.sim{color:#15803d;font-weight:bold}.nao{color:#b91c1c}
+th{background:${cor.gray100};text-align:left;padding:5px 8px;font-size:9px;text-transform:uppercase;color:#666;border:1px solid #ddd}
+td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{background:${cor.gray50}}
+.sim{color:${cor.success700};font-weight:bold}.nao{color:${cor.error700}}
 .footer{margin-top:24px;font-size:10px;color:#bbb;text-align:right;border-top:1px solid #eee;padding-top:8px}
 @media print{body{padding:0}}`;
 
@@ -925,7 +926,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                   >
                     <CalendarPlus size={16} />
                     {datasAdicionais.length > 0 && (
-                      <span className="absolute -top-1.5 -right-1.5 bg-brand-600 text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
+                      <span className="absolute -top-1.5 -right-1.5 bg-brand-600 text-white text-2xs font-bold rounded-full w-4 h-4 flex items-center justify-center">
                         {datasAdicionais.length}
                       </span>
                     )}
@@ -1031,7 +1032,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                       <span className="text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
                         Agenda do Executor — {form.executor}
                       </span>
-                      <span className="text-[10px] text-gray-400">{agendaEx.length} registro(s)</span>
+                      <span className="text-2xs text-gray-400">{agendaEx.length} registro(s)</span>
                     </div>
                     <div className="max-h-40 overflow-y-auto">
                       <table className="w-full text-xs">

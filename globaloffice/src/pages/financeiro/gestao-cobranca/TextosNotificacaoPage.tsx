@@ -245,7 +245,7 @@ export default function TextosNotificacaoPage() {
                 value={form.numeroRepeticoes}
                 onChange={(e) => setField("numeroRepeticoes", e.target.value.replace(/\D/g, ""))}
               />
-              <span className="ml-2 text-[10px] text-gray-400">X = Indefinido.</span>
+              <span className="ml-2 text-2xs text-gray-400">X = Indefinido.</span>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">

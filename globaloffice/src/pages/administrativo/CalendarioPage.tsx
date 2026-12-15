@@ -21,6 +21,7 @@ import { Toast } from "../../components/common/Toast";
 import {
   inputCls, labelCls, selectCls, btnPrimaryCls, btnSecondaryCls,
 } from "../../styles/form";
+import { cor } from "../../styles/cores";
 
 interface CalendarEvent {
   id: string;
@@ -62,18 +63,18 @@ const CalendarioPage: React.FC = () => {
         title: `${a.clienteNome} - ${a.assunto}`,
         start: `${a.data}T${a.horaInicio}`,
         end: `${a.data}T${a.horaFim}`,
-        color: "#3B82F6",
+        color: cor.brand500,
       }));
 
       const eventsGeral: CalendarEvent[] = geralItems.map((g: {
         id: number; compromisso: string; clienteNome: string; data: string; horaInicio: string; cor: string;
       }) => {
-        let color = "#8B5CF6";
-        if (g.cor === "Vermelho") color = "#EF4444";
-        else if (g.cor === "Verde") color = "#22C55E";
-        else if (g.cor === "Azul") color = "#3B82F6";
-        else if (g.cor === "Amarelo") color = "#EAB308";
-        else if (g.cor === "Laranja") color = "#F97316";
+        let color = cor.purple500;
+        if (g.cor === "Vermelho") color = cor.error500;
+        else if (g.cor === "Verde") color = cor.success500;
+        else if (g.cor === "Azul") color = cor.brand500;
+        else if (g.cor === "Amarelo") color = cor.warning400;
+        else if (g.cor === "Laranja") color = cor.orange500;
         return {
           id: `g${g.id}`,
           title: g.compromisso + (g.clienteNome ? ` - ${g.clienteNome}` : ""),

@@ -35,6 +35,9 @@ layer(base);
   --text-theme-sm--line-height: 18px;
   --text-theme-xs: 11px;
   --text-theme-xs--line-height: 16px;
+  /* Textos miúdos (rótulos de campo, contadores, observações). Em px: não encolhem com o font-size 90% da raiz. */
+  --text-2xs: 10px;
+  --text-3xs: 9px;
 
   --color-current: currentColor;
   --color-transparent: transparent;
@@ -133,6 +136,9 @@ layer(base);
   --color-warning-800: #93370d;
   --color-warning-900: #7a2e0e;
   --color-warning-950: #4e1d09;
+
+  /* Fundo do menu lateral: os logos do menu (aberto e recolhido) foram feitos para ele. */
+  --color-menu: #1e293b;
 
   --color-theme-pink-500: #ee46bc;
 
@@ -314,7 +320,7 @@ layer(base);
 }
 
 .dark .custom-scrollbar::-webkit-scrollbar-thumb {
-  background-color: #344054;
+  background-color: var(--color-gray-700);
 }
 
 @layer utilities {
@@ -363,7 +369,7 @@ layer(base);
   @apply !p-0;
 }
 .apexcharts-tooltip-title {
-  @apply !mb-0 !border-b-0 !bg-transparent !p-0 !text-[10px] !leading-4 !text-gray-800 dark:!text-white/90;
+  @apply !mb-0 !border-b-0 !bg-transparent !p-0 !text-2xs !leading-4 !text-gray-800 dark:!text-white/90;
 }
 .apexcharts-tooltip-text {
   @apply !text-theme-xs !text-gray-700 dark:!text-white/90;
@@ -525,7 +531,7 @@ span.flatpickr-weekday,
   @apply !bg-none;
 }
 .flatpickr-day.inRange {
-  box-shadow: -5px 0 0 #f9fafb, 5px 0 0 #f9fafb !important;
+  box-shadow: -5px 0 0 var(--color-gray-50), 5px 0 0 var(--color-gray-50) !important;
   @apply dark:!shadow-datepicker;
 }
 .flatpickr-day.inRange,
@@ -566,13 +572,13 @@ span.flatpickr-weekday,
 .flatpickr-day.selected.nextMonthDay,
 .flatpickr-day.startRange.nextMonthDay,
 .flatpickr-day.endRange.nextMonthDay {
-  background: #465fff;
+  background: var(--color-brand-500);
   @apply !border-brand-500 !bg-brand-500 hover:!border-brand-500 hover:!bg-brand-500;
 }
 .flatpickr-day.selected.startRange + .endRange:not(:nth-child(7n + 1)),
 .flatpickr-day.startRange.startRange + .endRange:not(:nth-child(7n + 1)),
 .flatpickr-day.endRange.startRange + .endRange:not(:nth-child(7n + 1)) {
-  box-shadow: -10px 0 0 #465fff;
+  box-shadow: -10px 0 0 var(--color-brand-500);
 }
 
 .flatpickr-months .flatpickr-prev-month svg,
@@ -700,32 +706,32 @@ span.flatpickr-weekday,
 
 /* ── FullCalendar List View — dark mode ─────────────────────────────────── */
 .dark .fc-list-table {
-  border-color: #374151 !important;
+  border-color: var(--color-gray-700) !important;
 }
 .dark .fc-list-day-cushion {
-  background-color: #1f2937 !important;
+  background-color: var(--color-gray-800) !important;
 }
 .dark .fc-list-day-text,
 .dark .fc-list-day-side-text {
-  color: #d1d5db !important;
+  color: var(--color-gray-300) !important;
 }
 .dark .fc-list-event:hover td {
-  background-color: #374151 !important;
+  background-color: var(--color-gray-700) !important;
 }
 .dark .fc-list-event td {
-  background-color: #111827 !important;
-  border-color: #374151 !important;
-  color: #e5e7eb !important;
+  background-color: var(--color-gray-900) !important;
+  border-color: var(--color-gray-700) !important;
+  color: var(--color-gray-200) !important;
 }
 .dark .fc-list-event-time {
-  color: #9ca3af !important;
+  color: var(--color-gray-400) !important;
 }
 .dark .fc-list-empty {
-  background-color: #111827 !important;
-  color: #6b7280 !important;
+  background-color: var(--color-gray-900) !important;
+  color: var(--color-gray-500) !important;
 }
 .dark .fc-list-table a {
-  color: #93c5fd !important;
+  color: var(--color-brand-300) !important;
 }
 .fc-list-event-time {
   display: none !important;

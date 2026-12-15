@@ -600,7 +600,7 @@ export default function LancamentoAtividadesPage() {
                   </div>
 
                   <div className="pb-1.5 self-end whitespace-nowrap">
-                    <span className="text-[10px] font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Tempo Total: </span>
+                    <span className="text-2xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Tempo Total: </span>
                     <span className="text-sm font-mono tracking-widest text-gray-800 dark:text-white">{form.tempoTotal ?? ""}</span>
                   </div>
 

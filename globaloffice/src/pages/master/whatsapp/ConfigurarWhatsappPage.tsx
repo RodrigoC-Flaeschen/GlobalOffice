@@ -271,7 +271,7 @@ const ConfigurarWhatsappPage: React.FC = () => {
                   Arraste um arquivo até aqui ou{" "}
                   <span className="text-brand-600 font-medium">clique para selecionar</span>
                 </span>
-                <span className="text-[10px] text-gray-400">PDF, imagem, vídeo e outros</span>
+                <span className="text-2xs text-gray-400">PDF, imagem, vídeo e outros</span>
                 <input
                   ref={fileInputRef}
                   type="file"

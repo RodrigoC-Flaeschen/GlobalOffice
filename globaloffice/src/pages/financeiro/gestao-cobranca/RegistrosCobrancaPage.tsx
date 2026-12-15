@@ -1753,7 +1753,7 @@ export default function RegistrosCobrancaPage() {
               <div className="grid grid-cols-12 gap-3">
                 <div className="col-span-2">
                   <label className={labelCls}>
-                    CEP {cepContatoLoading && <span className="text-brand-500 normal-case text-[9px]">buscando...</span>}
+                    CEP {cepContatoLoading && <span className="text-brand-500 normal-case text-3xs">buscando...</span>}
                   </label>
                   <input
                     type="text"

@@ -25,6 +25,7 @@ import {
 } from "../../styles/form";
 import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
+import { cor } from "../../styles/cores";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -54,11 +55,11 @@ interface AtividadeUnificada {
 const TIPO_CONFIG: Record<TipoAtividade, {
   label: string; singular: string; color: string; bg: string; textColor: string;
 }> = {
-  atendimento: { label: "Atendimentos", singular: "Atendimento", color: "#3b82f6", bg: "#dbeafe", textColor: "#1e40af" },
-  compromisso: { label: "Compromissos", singular: "Compromisso", color: "#8b5cf6", bg: "#ede9fe", textColor: "#5b21b6" },
-  tarefa:      { label: "Tarefas",      singular: "Tarefa",      color: "#22c55e", bg: "#dcfce7", textColor: "#166534" },
-  audiencia:   { label: "Audiências",   singular: "Audiência",   color: "#f97316", bg: "#ffedd5", textColor: "#c2410c" },
-  prazo:       { label: "Prazos",       singular: "Prazo",       color: "#ef4444", bg: "#fee2e2", textColor: "#991b1b" },
+  atendimento: { label: "Atendimentos", singular: "Atendimento", color: cor.brand500, bg: cor.brand100, textColor: cor.brand700 },
+  compromisso: { label: "Compromissos", singular: "Compromisso", color: cor.purple500, bg: cor.purple100, textColor: cor.purple800 },
+  tarefa:      { label: "Tarefas",      singular: "Tarefa",      color: cor.success500, bg: cor.success100, textColor: cor.success800 },
+  audiencia:   { label: "Audiências",   singular: "Audiência",   color: cor.orange500, bg: cor.orange100, textColor: cor.orange700 },
+  prazo:       { label: "Prazos",       singular: "Prazo",       color: cor.error500, bg: cor.error100, textColor: cor.error800 },
 };
 
 const ALL_TIPOS: TipoAtividade[] = ["atendimento", "compromisso", "tarefa", "audiencia", "prazo"];
@@ -481,7 +482,7 @@ const NovoAtendimentoModal: React.FC<{
                 >
                   <CalendarPlus size={16} />
                   {datasAdicionais.length > 0 && (
-                    <span className="absolute -top-1.5 -right-1.5 bg-blue-600 text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">{datasAdicionais.length}</span>
+                    <span className="absolute -top-1.5 -right-1.5 bg-blue-600 text-white text-2xs font-bold rounded-full w-4 h-4 flex items-center justify-center">{datasAdicionais.length}</span>
                   )}
                 </button>
               </div>
@@ -592,7 +593,7 @@ const NovoAtendimentoModal: React.FC<{
                 <span className="text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
                   Agenda do Executor — {form.executor}
                 </span>
-                <span className="text-[10px] text-gray-400">{agendaExRows.length} registro(s)</span>
+                <span className="text-2xs text-gray-400">{agendaExRows.length} registro(s)</span>
               </div>
               <div className="max-h-40 overflow-y-auto">
                 <table className="w-full text-xs">
@@ -1548,9 +1549,9 @@ const AgendaUnificadaPage: React.FC = () => {
               <button
                 onClick={openNovoAtendimento}
                 className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-white text-sm font-medium transition"
-                style={{ backgroundColor: "#3b82f6" }}
-                onMouseEnter={e => (e.currentTarget.style.backgroundColor = "#2563eb")}
-                onMouseLeave={e => (e.currentTarget.style.backgroundColor = "#3b82f6")}
+                style={{ backgroundColor: cor.brand500 }}
+                onMouseEnter={e => (e.currentTarget.style.backgroundColor = cor.brand500)}
+                onMouseLeave={e => (e.currentTarget.style.backgroundColor = cor.brand500)}
               >
                 <CalendarPlus size={16} /> Atendimento
               </button>
@@ -1560,9 +1561,9 @@ const AgendaUnificadaPage: React.FC = () => {
               <button
                 onClick={openNovaTarefa}
                 className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-white text-sm font-medium transition"
-                style={{ backgroundColor: "#22c55e" }}
-                onMouseEnter={e => (e.currentTarget.style.backgroundColor = "#16a34a")}
-                onMouseLeave={e => (e.currentTarget.style.backgroundColor = "#22c55e")}
+                style={{ backgroundColor: cor.success500 }}
+                onMouseEnter={e => (e.currentTarget.style.backgroundColor = cor.success600)}
+                onMouseLeave={e => (e.currentTarget.style.backgroundColor = cor.success500)}
               >
                 <ClipboardList size={16} /> Tarefa
               </button>
@@ -1572,18 +1573,18 @@ const AgendaUnificadaPage: React.FC = () => {
               <button
                 onClick={() => showToast("error", "Módulo Audiências em desenvolvimento")}
                 className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-white text-sm font-medium transition"
-                style={{ backgroundColor: "#f97316" }}
-                onMouseEnter={e => (e.currentTarget.style.backgroundColor = "#ea6c0a")}
-                onMouseLeave={e => (e.currentTarget.style.backgroundColor = "#f97316")}
+                style={{ backgroundColor: cor.orange500 }}
+                onMouseEnter={e => (e.currentTarget.style.backgroundColor = cor.orange600)}
+                onMouseLeave={e => (e.currentTarget.style.backgroundColor = cor.orange500)}
               >
                 <Scale size={16} /> Audiência
               </button>
               <button
                 onClick={() => showToast("error", "Módulo Prazos em desenvolvimento")}
                 className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-white text-sm font-medium transition"
-                style={{ backgroundColor: "#ef4444" }}
-                onMouseEnter={e => (e.currentTarget.style.backgroundColor = "#dc2626")}
-                onMouseLeave={e => (e.currentTarget.style.backgroundColor = "#ef4444")}
+                style={{ backgroundColor: cor.error500 }}
+                onMouseEnter={e => (e.currentTarget.style.backgroundColor = cor.error600)}
+                onMouseLeave={e => (e.currentTarget.style.backgroundColor = cor.error500)}
               >
                 <AlarmClock size={16} /> Prazo
               </button>
@@ -1698,10 +1699,10 @@ const AgendaUnificadaPage: React.FC = () => {
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium border-2 transition-all"
                 style={active
                   ? { borderColor: cfg.color, backgroundColor: cfg.bg, color: cfg.textColor }
-                  : { borderColor: "#d1d5db", backgroundColor: "transparent", color: "#9ca3af" }
+                  : { borderColor: cor.gray300, backgroundColor: "transparent", color: cor.gray400 }
                 }
               >
-                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: active ? cfg.color : "#d1d5db" }} />
+                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: active ? cfg.color : cor.gray300 }} />
                 {cfg.label}
               </button>
             );

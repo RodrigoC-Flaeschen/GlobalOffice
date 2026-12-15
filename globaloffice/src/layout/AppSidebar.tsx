@@ -76,7 +76,7 @@ const SubGroupSection: React.FC<{
       <button
         onClick={onToggle}
         className={`w-full flex items-center justify-between px-3 py-1.5 rounded-lg text-sm font-semibold transition
-          ${hasActive ? "text-brand-400" : "text-gray-200 hover:text-white"}
+          ${hasActive ? "text-brand-300" : "text-gray-200 hover:text-white"}
           hover:bg-white/5
         `}
       >
@@ -170,7 +170,7 @@ const AppSidebar: React.FC = () => {
       )}
 
       <aside
-        className={`fixed top-0 left-0 h-screen z-50 flex flex-col bg-[#1e293b] transition-all duration-300
+        className={`fixed top-0 left-0 h-screen z-50 flex flex-col bg-menu transition-all duration-300
           ${isExpanded || isHovered ? "w-[270px]" : "w-[64px]"}
           ${isMobileOpen ? "translate-x-0" : "-translate-x-full xl:translate-x-0"}
         `}
@@ -221,7 +221,7 @@ const AppSidebar: React.FC = () => {
                       className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition
                         ${
                           isParentActive(item)
-                            ? "bg-brand-600/20 text-brand-400"
+                            ? "bg-brand-600/20 text-brand-300"
                             : "text-gray-300 hover:bg-white/10 hover:text-white"
                         }
                       `}

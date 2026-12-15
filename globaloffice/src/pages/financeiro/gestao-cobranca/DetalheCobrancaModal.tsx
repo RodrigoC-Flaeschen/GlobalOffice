@@ -34,7 +34,7 @@ const maskHorario = (v: string): string => {
 // Colunas compactas — usadas só na grade de Itens da cobrança (17 colunas).
 // Cabeçalhos quebram linha em vez de forçar rolagem horizontal.
 const thItemCls =
-  "px-1.5 py-2 text-[10px] font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide text-left align-bottom leading-tight";
+  "px-1.5 py-2 text-2xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide text-left align-bottom leading-tight";
 const tdItemCls = "px-1.5 py-2 text-xs text-gray-500 dark:text-gray-400";
 
 const DETALHE_TABS = ["Cobrança", "Itens da cobrança", "Parcelas - Principal", "Histórico de contatos", "Tarefas"] as const;
@@ -991,7 +991,7 @@ export function DetalheCobrancaModal({
                             />
                           </div>
                           <div className="flex flex-col justify-end h-full">
-                            <label className="block text-[10px] font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Qtd</label>
+                            <label className="block text-2xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Qtd</label>
                           </div>
                         </div>
                       </div>

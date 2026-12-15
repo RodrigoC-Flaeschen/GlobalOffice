@@ -166,7 +166,7 @@ function PagePreview({ form, onCabecalhoChange, onRodapeChange, onMarcaChange }:
             )}
 
             {/* Texto de exemplo do corpo */}
-            <p className="text-gray-300 text-[10px] leading-5 select-none">
+            <p className="text-gray-300 text-2xs leading-5 select-none">
               Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
               Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
               Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.
@@ -175,7 +175,7 @@ function PagePreview({ form, onCabecalhoChange, onRodapeChange, onMarcaChange }:
             {/* Marca d'água — zona editável de texto (com pointer-events) */}
             {form.marcaDagua !== null && form.marcaDagua !== undefined && (
               <div className="mt-4">
-                <span className="text-[10px] text-gray-400 block mb-1">Texto da marca d'água:</span>
+                <span className="text-2xs text-gray-400 block mb-1">Texto da marca d'água:</span>
                 <div
                   ref={marcaRef}
                   contentEditable
@@ -210,7 +210,7 @@ function PagePreview({ form, onCabecalhoChange, onRodapeChange, onMarcaChange }:
           </div>
         </div>
       </div>
-      <p className="text-[11px] text-gray-400 mt-2 text-center">
+      <p className="text-theme-xs text-gray-400 mt-2 text-center">
         Clique no cabeçalho, rodapé ou texto da marca d'água para editar diretamente
       </p>
     </div>

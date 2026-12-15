@@ -1632,7 +1632,7 @@ export default function LancamentoReceitasPage() {
                                   }}
                                 >
                                   <span>{s.codigo ? `${s.codigo} - ${s.descricao}` : s.descricao}</span>
-                                  <span className="text-[10px] text-gray-400 shrink-0">{s.origem}</span>
+                                  <span className="text-2xs text-gray-400 shrink-0">{s.origem}</span>
                                 </li>
                               ))}
                             </ul>
@@ -1879,7 +1879,7 @@ export default function LancamentoReceitasPage() {
                         </div>
                       </div>
                       {quitacaoForm.parcelaId && (
-                        <p className="text-[11px] text-gray-400 mt-1">Quitando a parcela selecionada na grid abaixo.</p>
+                        <p className="text-theme-xs text-gray-400 mt-1">Quitando a parcela selecionada na grid abaixo.</p>
                       )}
                     </div>
 
@@ -1958,7 +1958,7 @@ export default function LancamentoReceitasPage() {
                                     <td className={tdIdCls}>{p.id > 0 ? <IdBadge id={p.id} /> : "—"}</td>
                                     <td className={tdAcoesCls}>
                                       {p.id <= 0 ? (
-                                        <span className="text-[11px] text-gray-400">—</span>
+                                        <span className="text-theme-xs text-gray-400">—</span>
                                       ) : (
                                         <div className="flex items-center justify-center gap-1">
                                           {p.status === "aberto" ? (

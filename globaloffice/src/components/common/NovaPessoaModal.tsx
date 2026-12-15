@@ -304,7 +304,7 @@ export function NovaPessoaModal({ open, onClose, onSaved, pessoaId }: NovaPessoa
 
           {/* Tipo */}
           <div>
-            <label className="block text-[10px] font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">Tipo</label>
+            <label className="block text-2xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">Tipo</label>
             <div className="flex flex-wrap gap-4">
               {([
                 ["Cliente", "tipoCliente"],
@@ -329,7 +329,7 @@ export function NovaPessoaModal({ open, onClose, onSaved, pessoaId }: NovaPessoa
                 <div className="w-32">
                   <label className={labelCls}>CPF</label>
                   <input value={pf.cpf} onChange={(e) => { setCpfError(""); setPf((p) => ({ ...p, cpf: maskCpf(e.target.value) })); }} onBlur={() => { if (pf.cpf.replace(/\D/g,"").length === 11 && !validarCpf(pf.cpf)) setCpfError("CPF inválido"); else void checarDocumentoRepetido(pf.cpf, setCpfError); }} placeholder="000.000.000-00" className={inputCls + (cpfError ? " border-red-500 focus:ring-red-400" : "")} />
-                  {cpfError && <span className="text-[10px] text-red-500 mt-0.5 block">{cpfError}</span>}
+                  {cpfError && <span className="text-2xs text-red-500 mt-0.5 block">{cpfError}</span>}
                 </div>
                 <div className="w-52">
                   <label className={labelCls}>Classificação</label>
@@ -469,7 +469,7 @@ export function NovaPessoaModal({ open, onClose, onSaved, pessoaId }: NovaPessoa
                 <div className="w-52">
                   <label className={labelCls}>CNPJ</label>
                   <input value={pj.cnpj} onChange={(e) => { setCnpjError(""); setPj((p) => ({ ...p, cnpj: maskCnpj(e.target.value) })); }} onBlur={() => { if (pj.cnpj.replace(/\D/g,"").length === 14 && !validarCnpj(pj.cnpj)) setCnpjError("CNPJ inválido"); else void checarDocumentoRepetido(pj.cnpj, setCnpjError); }} placeholder="00.000.000/0000-00" className={inputCls + (cnpjError ? " border-red-500 focus:ring-red-400" : "")} />
-                  {cnpjError && <span className="text-[10px] text-red-500 mt-0.5 block">{cnpjError}</span>}
+                  {cnpjError && <span className="text-2xs text-red-500 mt-0.5 block">{cnpjError}</span>}
                 </div>
                 <div className="ml-auto flex items-center gap-4 pb-1">
                   <label className="flex items-center gap-1.5 cursor-pointer">
@@ -535,7 +535,7 @@ export function NovaPessoaModal({ open, onClose, onSaved, pessoaId }: NovaPessoa
                   </select>
                 </div>
                 <div className="w-32">
-                  <label className={labelCls + " flex items-center gap-1"}>CNAE <a href="https://cnae.ibge.gov.br/" target="_blank" rel="noopener noreferrer" title="Consulta CNAE" className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-brand-500 text-white text-[9px] font-bold hover:bg-brand-600 transition flex-shrink-0">?</a></label>
+                  <label className={labelCls + " flex items-center gap-1"}>CNAE <a href="https://cnae.ibge.gov.br/" target="_blank" rel="noopener noreferrer" title="Consulta CNAE" className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-brand-500 text-white text-3xs font-bold hover:bg-brand-600 transition flex-shrink-0">?</a></label>
                   <input value={pj.cnae} onChange={(e) => setPj((p) => ({ ...p, cnae: e.target.value }))} placeholder="0000-0/00" className={inputCls} />
                 </div>
               </div>
