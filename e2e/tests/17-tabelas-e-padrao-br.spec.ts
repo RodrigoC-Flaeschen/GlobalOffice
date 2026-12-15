@@ -111,4 +111,31 @@ test.describe('Tabelas e padrão brasileiro', () => {
     await cnpj.blur();
     await expect(janela.getByText('Este CNPJ já está cadastrado para a empresa Alfa Advogados Ltda.')).toBeVisible();
   });
+
+  test('Empresas: quando o servidor recusa o CNPJ repetido, o aviso aparece no campo e a janela continua aberta', async ({ page }) => {
+    // A lista na tela está vazia (o outro cadastro não aparece para o usuário),
+    // então só o servidor sabe que o CNPJ já é de outra empresa.
+    let gravacoes = 0;
+    await page.route('**/api/v1/empresas', (route) => {
+      if (ehListagem(route)) return responderJson(route, []);
+      gravacoes += 1;
+      return route.fulfill({
+        status: 409,
+        contentType: 'application/json',
+        body: JSON.stringify({ statusCode: 409, message: 'Este CNPJ já está cadastrado para a empresa Beta Consultoria Ltda.' }),
+      });
+    });
+    await page.goto('/cadastros/empresas');
+    await page.getByRole('button', { name: 'Nova', exact: true }).click();
+    const janela = page.getByRole('dialog');
+    await janela.getByLabel('Razão Social').fill('Gama Advogados Ltda');
+    const cnpj = janela.getByLabel('CNPJ', { exact: true });
+    await cnpj.fill('11.444.777/0001-61');
+    await janela.getByRole('button', { name: 'Gravar' }).click();
+
+    await expect(janela.getByText('Este CNPJ já está cadastrado para a empresa Beta Consultoria Ltda.')).toBeVisible();
+    await expect(cnpj).toHaveAttribute('aria-invalid', 'true');
+    await expect(janela).toBeVisible();
+    expect(gravacoes).toBe(1);
+  });
 });

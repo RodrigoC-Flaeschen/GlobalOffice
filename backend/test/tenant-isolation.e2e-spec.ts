@@ -108,6 +108,18 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
         [ids],
       );
       await owner.query(
+        `DELETE FROM fin_despesas_parcelas WHERE tenant_id = ANY($1::uuid[])`,
+        [ids],
+      );
+      await owner.query(
+        `DELETE FROM fin_despesas WHERE tenant_id = ANY($1::uuid[])`,
+        [ids],
+      );
+      await owner.query(
+        `DELETE FROM escritorios WHERE tenant_id = ANY($1::uuid[])`,
+        [ids],
+      );
+      await owner.query(
         `DELETE FROM fin_receitas WHERE tenant_id = ANY($1::uuid[])`,
         [ids],
       );
@@ -372,6 +384,88 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
       );
     });
 
+    it('CNPJ de empresa: alterar para um CNPJ de outra empresa é recusado; alterar outro campo, não', async () => {
+      const auth = { Authorization: `Bearer ${tokenA}` };
+      const outra = await api()
+        .post('/api/v1/empresas')
+        .set(auth)
+        .send({ razaoSocial: 'E2E Empresa Delta', cnpj: '11.444.777/0001-61' })
+        .expect(201);
+      const id = (outra.body.data ?? outra.body).id as number;
+      const res = await api()
+        .put(`/api/v1/empresas/${id}`)
+        .set(auth)
+        .send({ razaoSocial: 'E2E Empresa Delta', cnpj: '45.723.174/0001-10' })
+        .expect(409);
+      expect(res.body.message).toBe(
+        'Este CNPJ já está cadastrado para a empresa E2E Empresa Alfa.',
+      );
+      // Mudar só o nome, mantendo o próprio CNPJ, continua livre.
+      await api()
+        .put(`/api/v1/empresas/${id}`)
+        .set(auth)
+        .send({ razaoSocial: 'E2E Empresa Delta Nova', cnpj: '11444777000161' })
+        .expect(200);
+    });
+
+    it('CNPJ de escritório: repetido no mesmo cliente é recusado, em outro cliente é livre', async () => {
+      const cnpj = '06.990.590/0001-23';
+      const criar = (token: string, escritorio: string) =>
+        api()
+          .post('/api/v1/escritorios')
+          .set('Authorization', `Bearer ${token}`)
+          .send({ escritorio, cnpj });
+      await criar(tokenA, 'E2E Matriz').expect(201);
+      await criar(tokenB, 'E2E Matriz B').expect(201);
+      const res = await criar(tokenA, 'E2E Filial').expect(409);
+      expect(res.body.message).toBe(
+        'Este CNPJ já está cadastrado para o escritório E2E Matriz.',
+      );
+    });
+
+    it('Consulta de Despesas: cada título traz o pago, o em aberto e o vencido, só do próprio cliente', async () => {
+      const novaDespesa = async (tenant: string) =>
+        (
+          await owner.query(
+            `INSERT INTO fin_despesas (tenant_id, data_compra, total_compra) VALUES ($1, '2026-01-01', 700) RETURNING id`,
+            [tenant],
+          )
+        ).rows[0].id as number;
+      const idA = await novaDespesa(tenantA);
+      const idB = await novaDespesa(tenantB);
+      const parcela = (
+        tenant: string,
+        despesa: number,
+        n: number,
+        valor: number,
+        venc: string,
+        status: string,
+        pago: number | null,
+      ) =>
+        owner.query(
+          `INSERT INTO fin_despesas_parcelas (tenant_id, despesa_id, numero_parcela, valor, vencimento, status, valor_pago)
+           VALUES ($1, $2, $3, $4, ${venc}, $5, $6)`,
+          [tenant, despesa, n, valor, status, pago],
+        );
+      await parcela(tenantA, idA, 1, 250, 'CURRENT_DATE - 20', 'quitado', 250);
+      await parcela(tenantA, idA, 2, 150, 'CURRENT_DATE - 2', 'aberto', null);
+      await parcela(tenantA, idA, 3, 300, 'CURRENT_DATE + 10', 'aberto', null);
+      await parcela(tenantB, idB, 1, 700, 'CURRENT_DATE - 2', 'aberto', null);
+
+      const res = await api()
+        .get('/api/v1/financeiro/despesas')
+        .set('Authorization', `Bearer ${tokenA}`)
+        .expect(200);
+      const lista = (res.body.data ?? res.body) as { id: number }[];
+      expect(lista.find((d) => d.id === idA)).toMatchObject({
+        totalPago: 250,
+        totalAberto: 450,
+        totalVencido: 150,
+      });
+      // A despesa do cliente B não aparece para o cliente A.
+      expect(lista.map((d) => d.id)).not.toContain(idB);
+    });
+
     it('Consulta de Receitas: cada título traz o recebido, o em aberto e o vencido', async () => {
       const id = (
         await owner.query(
@@ -394,6 +488,12 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
       await parcela(1, 100, 'CURRENT_DATE - 10', 'quitado', 100);
       await parcela(2, 200, 'CURRENT_DATE - 1', 'aberto', null);
       await parcela(3, 300, 'CURRENT_DATE + 5', 'aberto', null);
+      // Parcela excluída não conta.
+      await parcela(4, 999, 'CURRENT_DATE - 3', 'aberto', null);
+      await owner.query(
+        `UPDATE fin_receitas_parcelas SET deleted_at = now() WHERE receita_id = $1 AND numero_parcela = 4`,
+        [id],
+      );
 
       const res = await api()
         .get('/api/v1/financeiro/receitas')
