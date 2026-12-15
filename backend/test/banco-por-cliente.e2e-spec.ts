@@ -180,6 +180,39 @@ d('Um banco de dados para cada cliente (e2e)', () => {
     } finally {
       await a.end();
     }
+
+    // A cópia que ficou no banco central foi conferida e apagada; o cadastro do cliente
+    // e os módulos contratados continuam no central.
+    for (const tabela of ['fin_receitas', 'users']) {
+      const r = await central.query(
+        `SELECT count(*)::int AS n FROM ${tabela} WHERE tenant_id = ANY($1::uuid[])`,
+        [[tenantA, tenantB]],
+      );
+      expect(r.rows[0].n).toBe(0);
+    }
+    const modulos = await central.query(
+      `SELECT count(*)::int AS n FROM tenant_modules WHERE tenant_id = ANY($1::uuid[])`,
+      [[tenantA, tenantB]],
+    );
+    expect(modulos.rows[0].n).toBe(2);
+  });
+
+  it('a limpeza do central não apaga nada se faltar registro no banco do cliente', async () => {
+    const receita = (
+      await central.query(
+        `INSERT INTO fin_receitas (tenant_id, data, total_liquido) VALUES ($1, '2026-03-03', 9) RETURNING id`,
+        [tenantA],
+      )
+    ).rows[0].id as number;
+    try {
+      await expect(
+        provisioner.limparCopiaNoCentral(tenantA, await nomeDoBanco(tenantA)),
+      ).rejects.toThrow(/Limpeza cancelada: fin_receitas/);
+      const r = await central.query(`SELECT 1 FROM fin_receitas WHERE id = $1`, [receita]);
+      expect(r.rowCount).toBe(1);
+    } finally {
+      await central.query(`DELETE FROM fin_receitas WHERE id = $1`, [receita]);
+    }
   });
 
   it('o que o cliente grava vai para o banco dele, não para o central', async () => {

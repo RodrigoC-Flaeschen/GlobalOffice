@@ -541,7 +541,7 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
         .delete(`/api/v1/financeiro/receitas/${receitaA}`)
         .set(auth)
         .expect(404);
-      const { rows } = await owner.query(
+      const { rows } = await bancos[tenantA].query(
         `SELECT total_liquido, deleted_at FROM fin_receitas WHERE id = $1`,
         [receitaA],
       );
@@ -592,7 +592,18 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
     () => {
       let appDb: Client;
       beforeAll(async () => {
-        appDb = pgClient(appUser, process.env.E2E_APP_DB_PASSWORD);
+        // RLS dentro do banco do cliente A (segunda camada, além do banco separado).
+        const { rows } = await owner.query(
+          `SELECT db_name FROM tenants WHERE id = $1`,
+          [tenantA],
+        );
+        appDb = new Client({
+          host: process.env.POSTGRES_HOST ?? 'localhost',
+          port: Number(process.env.POSTGRES_PORT ?? 5432),
+          user: appUser,
+          password: process.env.E2E_APP_DB_PASSWORD,
+          database: rows[0].db_name as string,
+        });
         await appDb.connect();
       });
       afterAll(() => appDb?.end());
