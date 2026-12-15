@@ -400,8 +400,8 @@ export default function LancamentoAtividadesPage() {
 
               {/* Data */}
               <div>
-                <label className={labelCls}>Data</label>
-                <DateInput
+                <label htmlFor="lancamento-atividades-data" className={labelCls}>Data</label>
+                <DateInput id="lancamento-atividades-data"
                   value={(form.data ?? "").slice(0, 10)}
                   onChange={e => setField("data", e.target.value)}
                   placeholder="dd/mm/aaaa"
@@ -467,16 +467,16 @@ export default function LancamentoAtividadesPage() {
 
               {/* Linha 2: Área | Executor Responsável */}
               <div>
-                <label className={labelCls}>Área</label>
-                <select className={inputCls} value={form.area ?? ""} onChange={e => setField("area", e.target.value)}>
+                <label htmlFor="lancamento-atividades-area" className={labelCls}>Área</label>
+                <select id="lancamento-atividades-area" className={inputCls} value={form.area ?? ""} onChange={e => setField("area", e.target.value)}>
                   <option value="">— Selecione —</option>
                   {areasOpts.map(o => <option key={o} value={o}>{o}</option>)}
                 </select>
               </div>
 
               <div>
-                <label className={labelCls}>Executor Responsável</label>
-                <select className={inputCls} value={form.executor ?? ""} onChange={e => setField("executor", e.target.value)}>
+                <label htmlFor="lancamento-atividades-executor-responsavel" className={labelCls}>Executor Responsável</label>
+                <select id="lancamento-atividades-executor-responsavel" className={inputCls} value={form.executor ?? ""} onChange={e => setField("executor", e.target.value)}>
                   <option value="">— Selecione —</option>
                   {executoresOpts.map(o => <option key={o} value={o}>{o}</option>)}
                 </select>
@@ -484,16 +484,16 @@ export default function LancamentoAtividadesPage() {
 
               {/* Linha 3: Tarefa | Setor */}
               <div>
-                <label className={labelCls}>Tarefa</label>
-                <select className={inputCls} value={form.tarefa ?? ""} onChange={e => setField("tarefa", e.target.value)}>
+                <label htmlFor="lancamento-atividades-tarefa" className={labelCls}>Tarefa</label>
+                <select id="lancamento-atividades-tarefa" className={inputCls} value={form.tarefa ?? ""} onChange={e => setField("tarefa", e.target.value)}>
                   <option value="">— Selecione —</option>
                   {tarefasOpts.map(o => <option key={o} value={o}>{o}</option>)}
                 </select>
               </div>
 
               <div>
-                <label className={labelCls}>Setor</label>
-                <select className={inputCls} value={form.setor ?? ""} onChange={e => setField("setor", e.target.value)}>
+                <label htmlFor="lancamento-atividades-setor" className={labelCls}>Setor</label>
+                <select id="lancamento-atividades-setor" className={inputCls} value={form.setor ?? ""} onChange={e => setField("setor", e.target.value)}>
                   <option value="">— Selecione —</option>
                   {setoresOpts.map(o => <option key={o} value={o}>{o}</option>)}
                 </select>
@@ -501,8 +501,8 @@ export default function LancamentoAtividadesPage() {
 
               {/* Linha 4: Tipo Cobrança | Tabela Honorários */}
               <div>
-                <label className={labelCls}>Tipo de Cobrança</label>
-                <select className={inputCls} value={form.tipoCobranca ?? ""} onChange={e => setField("tipoCobranca", e.target.value)}>
+                <label htmlFor="lancamento-atividades-tipo-de-cobranca" className={labelCls}>Tipo de Cobrança</label>
+                <select id="lancamento-atividades-tipo-de-cobranca" className={inputCls} value={form.tipoCobranca ?? ""} onChange={e => setField("tipoCobranca", e.target.value)}>
                   <option value="">— Selecione —</option>
                   {tiposCobrancaOpts.map(o => <option key={o} value={o}>{o}</option>)}
                 </select>
@@ -510,8 +510,8 @@ export default function LancamentoAtividadesPage() {
 
               {hasJuridico && (
                 <div>
-                  <label className={labelCls}>Tabela de Honorários</label>
-                  <select className={inputCls} value={form.tabelaHonorarios ?? ""} onChange={e => setField("tabelaHonorarios", e.target.value)}>
+                  <label htmlFor="lancamento-atividades-tabela-de-honorarios" className={labelCls}>Tabela de Honorários</label>
+                  <select id="lancamento-atividades-tabela-de-honorarios" className={inputCls} value={form.tabelaHonorarios ?? ""} onChange={e => setField("tabelaHonorarios", e.target.value)}>
                     <option value="">— Selecione —</option>
                     {tabelasHonorariosOpts.map(o => <option key={o} value={o}>{o}</option>)}
                   </select>

@@ -297,8 +297,8 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
             )}
           </div>
           <div className="w-64">
-            <label className={labelCls}>Processo</label>
-            <input type="text" className={inputCls} placeholder="Número do processo" value={processo} onChange={(e) => setProcesso(e.target.value)} />
+            <label htmlFor="consulta-rascunhos-processo" className={labelCls}>Processo</label>
+            <input id="consulta-rascunhos-processo" type="text" className={inputCls} placeholder="Número do processo" value={processo} onChange={(e) => setProcesso(e.target.value)} />
           </div>
         </div>
 

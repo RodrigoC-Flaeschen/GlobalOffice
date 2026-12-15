@@ -375,91 +375,91 @@ export default function ConfigBoletosPage() {
                 {/* Linha 1: Modelo | Nº Banco | Banco | Convênio */}
                 <div className="flex gap-3">
                   <div className="w-28">
-                    <label className={labelCls}>Modelo</label>
-                    <input value={form.modelo} onChange={f("modelo")} className={inputCls} />
+                    <label htmlFor="config-boletos-modelo" className={labelCls}>Modelo</label>
+                    <input id="config-boletos-modelo" value={form.modelo} onChange={f("modelo")} className={inputCls} />
                   </div>
                   <div className="w-16">
-                    <label className={labelCls}>Nº</label>
-                    <input value={form.numeroBanco} onChange={f("numeroBanco")} placeholder="Ex: 001" className={inputCls} />
+                    <label htmlFor="config-boletos-n" className={labelCls}>Nº</label>
+                    <input id="config-boletos-n" value={form.numeroBanco} onChange={f("numeroBanco")} placeholder="Ex: 001" className={inputCls} />
                   </div>
                   <div className="flex-1">
-                    <label className={labelCls}>Banco</label>
-                    <input value={form.banco} onChange={f("banco")} placeholder="Ex: Banco do Brasil" className={inputCls} />
+                    <label htmlFor="config-boletos-banco" className={labelCls}>Banco</label>
+                    <input id="config-boletos-banco" value={form.banco} onChange={f("banco")} placeholder="Ex: Banco do Brasil" className={inputCls} />
                   </div>
                   <div className="w-32">
-                    <label className={labelCls}>Convênio</label>
-                    <input value={form.convenio} onChange={f("convenio")} className={inputCls} />
+                    <label htmlFor="config-boletos-convenio" className={labelCls}>Convênio</label>
+                    <input id="config-boletos-convenio" value={form.convenio} onChange={f("convenio")} className={inputCls} />
                   </div>
                 </div>
 
                 {/* Linha 2: Agência | Cód.Cedente | Cedente | Carteira/Variação */}
                 <div className="flex gap-3">
                   <div className="w-28">
-                    <label className={labelCls}>Agência</label>
-                    <input value={form.agencia} onChange={f("agencia")} className={inputCls} />
+                    <label htmlFor="config-boletos-agencia" className={labelCls}>Agência</label>
+                    <input id="config-boletos-agencia" value={form.agencia} onChange={f("agencia")} className={inputCls} />
                   </div>
                   <div className="w-32">
-                    <label className={labelCls}>Cód.Cedente</label>
-                    <input value={form.codCedente} onChange={f("codCedente")} className={inputCls} />
+                    <label htmlFor="config-boletos-cod-cedente" className={labelCls}>Cód.Cedente</label>
+                    <input id="config-boletos-cod-cedente" value={form.codCedente} onChange={f("codCedente")} className={inputCls} />
                   </div>
                   <div className="flex-1">
-                    <label className={labelCls}>Cedente</label>
-                    <input value={form.cedente} onChange={f("cedente")} className={inputCls} />
+                    <label htmlFor="config-boletos-cedente" className={labelCls}>Cedente</label>
+                    <input id="config-boletos-cedente" value={form.cedente} onChange={f("cedente")} className={inputCls} />
                   </div>
                   <div className="w-20">
-                    <label className={labelCls}>Carteira</label>
-                    <input value={form.carteira} onChange={f("carteira")} className={inputCls} />
+                    <label htmlFor="config-boletos-carteira" className={labelCls}>Carteira</label>
+                    <input id="config-boletos-carteira" value={form.carteira} onChange={f("carteira")} className={inputCls} />
                   </div>
                   <div className="w-20">
-                    <label className={labelCls}>Variação</label>
-                    <input value={form.variacao} onChange={f("variacao")} className={inputCls} />
+                    <label htmlFor="config-boletos-variacao" className={labelCls}>Variação</label>
+                    <input id="config-boletos-variacao" value={form.variacao} onChange={f("variacao")} className={inputCls} />
                   </div>
                 </div>
 
                 {/* Linha 3: Espécie Doc. | Local de Pagamento | Aceite | Nº Contrato */}
                 <div className="flex gap-3">
                   <div className="w-48">
-                    <label className={labelCls}>Espécie Doc.</label>
-                    <select value={form.especieDoc} onChange={f("especieDoc")} className={selectCls}>
+                    <label htmlFor="config-boletos-especie-doc" className={labelCls}>Espécie Doc.</label>
+                    <select id="config-boletos-especie-doc" value={form.especieDoc} onChange={f("especieDoc")} className={selectCls}>
                       <option value="">— Selecione —</option>
                       {ESPECIE_DOC_OPCOES.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
                   </div>
                   <div className="flex-1">
-                    <label className={labelCls}>Local de Pagamento</label>
-                    <input value={form.localPagamento} onChange={f("localPagamento")} placeholder="Ex: Pagável em qualquer banco até o vencimento" className={inputCls} />
+                    <label htmlFor="config-boletos-local-de-pagamento" className={labelCls}>Local de Pagamento</label>
+                    <input id="config-boletos-local-de-pagamento" value={form.localPagamento} onChange={f("localPagamento")} placeholder="Ex: Pagável em qualquer banco até o vencimento" className={inputCls} />
                   </div>
                   <div className="w-40">
-                    <label className={labelCls}>Aceite</label>
-                    <select value={form.aceite} onChange={f("aceite")} className={selectCls}>
+                    <label htmlFor="config-boletos-aceite" className={labelCls}>Aceite</label>
+                    <select id="config-boletos-aceite" value={form.aceite} onChange={f("aceite")} className={selectCls}>
                       <option value="">— Selecione —</option>
                       {ACEITE_OPCOES.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
                   </div>
                   <div className="w-40">
-                    <label className={labelCls}>Nº Contrato</label>
-                    <input value={form.numeroContrato} onChange={f("numeroContrato")} className={inputCls} />
+                    <label htmlFor="config-boletos-n-contrato" className={labelCls}>Nº Contrato</label>
+                    <input id="config-boletos-n-contrato" value={form.numeroContrato} onChange={f("numeroContrato")} className={inputCls} />
                   </div>
                 </div>
 
                 {/* Linha 4: Instruções Gerais */}
                 <div>
-                  <label className={labelCls}>Instruções Gerais</label>
-                  <textarea value={form.instrucoesGerais} onChange={f("instrucoesGerais")} rows={3} className={textareaCls} />
+                  <label htmlFor="config-boletos-instrucoes-gerais" className={labelCls}>Instruções Gerais</label>
+                  <textarea id="config-boletos-instrucoes-gerais" value={form.instrucoesGerais} onChange={f("instrucoesGerais")} rows={3} className={textareaCls} />
                 </div>
 
                 {/* Linha 5: Tipo de Multa | Valor | Prazo (Dias) | Tipo de Juros | Valor | Prazo (Dias) */}
                 <div className="flex gap-3">
                   <div className="flex-1">
-                    <label className={labelCls}>Tipo de Multa</label>
-                    <select value={form.tipoMulta} onChange={f("tipoMulta")} className={selectCls}>
+                    <label htmlFor="config-boletos-tipo-de-multa" className={labelCls}>Tipo de Multa</label>
+                    <select id="config-boletos-tipo-de-multa" value={form.tipoMulta} onChange={f("tipoMulta")} className={selectCls}>
                       <option value="">— Selecione —</option>
                       {TIPO_MULTA_OPCOES.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
                   </div>
                   <div className="w-28">
-                    <label className={labelCls}>Valor</label>
-                    <input
+                    <label htmlFor="config-boletos-valor" className={labelCls}>Valor</label>
+                    <input id="config-boletos-valor"
                       value={form.valorMulta}
                       onChange={f("valorMulta")}
                       onBlur={() => setForm(p => ({ ...p, valorMulta: toDecimal(p.valorMulta).toFixed(2).replace(".", ",") }))}
@@ -467,19 +467,19 @@ export default function ConfigBoletosPage() {
                     />
                   </div>
                   <div className="w-28">
-                    <label className={labelCls}>Prazo (Dias)</label>
-                    <input value={form.prazoMultaDias} onChange={f("prazoMultaDias")} className={`${inputCls} text-right`} />
+                    <label htmlFor="config-boletos-prazo-dias" className={labelCls}>Prazo (Dias)</label>
+                    <input id="config-boletos-prazo-dias" value={form.prazoMultaDias} onChange={f("prazoMultaDias")} className={`${inputCls} text-right`} />
                   </div>
                   <div className="flex-1">
-                    <label className={labelCls}>Tipo de Juros</label>
-                    <select value={form.tipoJuros} onChange={f("tipoJuros")} className={selectCls}>
+                    <label htmlFor="config-boletos-tipo-de-juros" className={labelCls}>Tipo de Juros</label>
+                    <select id="config-boletos-tipo-de-juros" value={form.tipoJuros} onChange={f("tipoJuros")} className={selectCls}>
                       <option value="">— Selecione —</option>
                       {TIPO_JUROS_OPCOES.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
                   </div>
                   <div className="w-28">
-                    <label className={labelCls}>Valor</label>
-                    <input
+                    <label htmlFor="config-boletos-valor-2" className={labelCls}>Valor</label>
+                    <input id="config-boletos-valor-2"
                       value={form.valorJuros}
                       onChange={f("valorJuros")}
                       onBlur={() => setForm(p => ({ ...p, valorJuros: toDecimal(p.valorJuros).toFixed(2).replace(".", ",") }))}
@@ -487,8 +487,8 @@ export default function ConfigBoletosPage() {
                     />
                   </div>
                   <div className="w-28">
-                    <label className={labelCls}>Prazo (Dias)</label>
-                    <input value={form.prazoJurosDias} onChange={f("prazoJurosDias")} className={`${inputCls} text-right`} />
+                    <label htmlFor="config-boletos-prazo-dias-2" className={labelCls}>Prazo (Dias)</label>
+                    <input id="config-boletos-prazo-dias-2" value={form.prazoJurosDias} onChange={f("prazoJurosDias")} className={`${inputCls} text-right`} />
                   </div>
                 </div>
 
@@ -510,12 +510,12 @@ export default function ConfigBoletosPage() {
                     </div>
                   </div>
                   <div className="flex-1">
-                    <label className={labelCls}>Client_ID</label>
-                    <input value={form.clientId} onChange={f("clientId")} disabled={!form.usaApi} className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`} />
+                    <label htmlFor="config-boletos-client-id" className={labelCls}>Client_ID</label>
+                    <input id="config-boletos-client-id" value={form.clientId} onChange={f("clientId")} disabled={!form.usaApi} className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`} />
                   </div>
                   <div className="w-48">
-                    <label className={labelCls}>Opção Pix</label>
-                    <select value={form.opcaoPix} onChange={f("opcaoPix")} className={selectCls}>
+                    <label htmlFor="config-boletos-opcao-pix" className={labelCls}>Opção Pix</label>
+                    <select id="config-boletos-opcao-pix" value={form.opcaoPix} onChange={f("opcaoPix")} className={selectCls}>
                       <option value="">— Selecione —</option>
                       {OPCAO_PIX_OPCOES.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
@@ -524,20 +524,20 @@ export default function ConfigBoletosPage() {
 
                 {/* Linha 7: Client Secret */}
                 <div>
-                  <label className={labelCls}>Client Secret</label>
-                  <input value={form.clientSecret} onChange={f("clientSecret")} disabled={!form.usaApi} className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`} />
+                  <label htmlFor="config-boletos-client-secret" className={labelCls}>Client Secret</label>
+                  <input id="config-boletos-client-secret" value={form.clientSecret} onChange={f("clientSecret")} disabled={!form.usaApi} className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`} />
                 </div>
 
                 {/* Linha 8: Key User */}
                 <div>
-                  <label className={labelCls}>Key User</label>
-                  <input value={form.keyUser} onChange={f("keyUser")} disabled={!form.usaApi} className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`} />
+                  <label htmlFor="config-boletos-key-user" className={labelCls}>Key User</label>
+                  <input id="config-boletos-key-user" value={form.keyUser} onChange={f("keyUser")} disabled={!form.usaApi} className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`} />
                 </div>
 
                 {/* Linha 9: Texto alternativo para envio de eMail */}
                 <div>
-                  <label className={labelCls}>Texto alternativo para envio de eMail</label>
-                  <textarea value={form.textoAlternativoEmail} onChange={f("textoAlternativoEmail")} rows={3} className={textareaCls} />
+                  <label htmlFor="config-boletos-texto-alternativo-para-envio-d" className={labelCls}>Texto alternativo para envio de eMail</label>
+                  <textarea id="config-boletos-texto-alternativo-para-envio-d" value={form.textoAlternativoEmail} onChange={f("textoAlternativoEmail")} rows={3} className={textareaCls} />
                 </div>
 
                 {formError && <p className="text-xs text-red-500">{formError}</p>}

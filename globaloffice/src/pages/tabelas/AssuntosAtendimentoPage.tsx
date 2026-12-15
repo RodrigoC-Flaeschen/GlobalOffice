@@ -176,8 +176,8 @@ const AssuntosAtendimentoPage: React.FC = () => {
         <div className="flex gap-2 items-end">
           {/* Select Especialidade */}
           <div className="w-1/4">
-            <label className={labelCls}>Especialidade</label>
-            <select
+            <label htmlFor="assuntos-atendimento-especialidade" className={labelCls}>Especialidade</label>
+            <select id="assuntos-atendimento-especialidade"
               value={especialidadeId}
               onChange={(e) => { setEspecialidadeId(e.target.value ? Number(e.target.value) : ""); setFormError(""); }}
               className={selectCls}
@@ -192,8 +192,8 @@ const AssuntosAtendimentoPage: React.FC = () => {
 
           {/* Input Assunto */}
           <div className="w-1/4">
-            <label className={labelCls}>Assunto</label>
-            <input
+            <label htmlFor="assuntos-atendimento-assunto" className={labelCls}>Assunto</label>
+            <input id="assuntos-atendimento-assunto"
               ref={inputRef}
               value={descricao}
               onChange={(e) => { setDescricao(e.target.value); setFormError(""); }}

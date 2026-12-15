@@ -1188,8 +1188,8 @@ export default function LancamentoReceitasPage() {
             </div>
           </div>
           <div>
-            <label className={labelCls}>Escritório</label>
-            <select className={selectCls} value={filtroEscritorioId} onChange={(e) => setFiltroEscritorioId(e.target.value)}>
+            <label htmlFor="lancamento-receitas-escritorio" className={labelCls}>Escritório</label>
+            <select id="lancamento-receitas-escritorio" className={selectCls} value={filtroEscritorioId} onChange={(e) => setFiltroEscritorioId(e.target.value)}>
               <option value="">-- Selecione --</option>
               {escritorios.map((e) => (
                 <option key={e.id} value={e.id}>{e.nome}</option>
@@ -1197,8 +1197,8 @@ export default function LancamentoReceitasPage() {
             </select>
           </div>
           <div>
-            <label className={labelCls}>Modelo</label>
-            <select className={selectCls} value={filtroModeloId} onChange={(e) => setFiltroModeloId(e.target.value)}>
+            <label htmlFor="lancamento-receitas-modelo" className={labelCls}>Modelo</label>
+            <select id="lancamento-receitas-modelo" className={selectCls} value={filtroModeloId} onChange={(e) => setFiltroModeloId(e.target.value)}>
               <option value="">-- Selecione --</option>
               {modelos.map((m) => (
                 <option key={m.id} value={m.id}>{m.nome}</option>
@@ -1552,8 +1552,8 @@ export default function LancamentoReceitasPage() {
 
                   <div className="flex items-end gap-3">
                     <div>
-                      <label className={labelCls}>Tipo de operação</label>
-                      <select className={selectCls + " !w-56"} value={form.tipoOperacaoId} onChange={(e) => set("tipoOperacaoId", e.target.value)}>
+                      <label htmlFor="lancamento-receitas-tipo-de-operacao" className={labelCls}>Tipo de operação</label>
+                      <select id="lancamento-receitas-tipo-de-operacao" className={selectCls + " !w-56"} value={form.tipoOperacaoId} onChange={(e) => set("tipoOperacaoId", e.target.value)}>
                         <option value="">-- Selecione --</option>
                         {tiposOperacao.map((t) => (
                           <option key={t.id} value={t.id}>{t.nome}</option>
@@ -1561,8 +1561,8 @@ export default function LancamentoReceitasPage() {
                       </select>
                     </div>
                     <div>
-                      <label className={labelCls}>Série</label>
-                      <select className={selectCls + " !w-40"} value={form.serieId} onChange={(e) => set("serieId", e.target.value)}>
+                      <label htmlFor="lancamento-receitas-serie" className={labelCls}>Série</label>
+                      <select id="lancamento-receitas-serie" className={selectCls + " !w-40"} value={form.serieId} onChange={(e) => set("serieId", e.target.value)}>
                         <option value="">-- Selecione --</option>
                         {series.map((s) => (
                           <option key={s.id} value={s.id}>{s.nome}</option>
@@ -1570,8 +1570,8 @@ export default function LancamentoReceitasPage() {
                       </select>
                     </div>
                     <div>
-                      <label className={labelCls}>Natureza da operação</label>
-                      <select className={selectCls + " !w-56"} value={form.naturezaOperacaoId} onChange={(e) => set("naturezaOperacaoId", e.target.value)}>
+                      <label htmlFor="lancamento-receitas-natureza-da-operacao" className={labelCls}>Natureza da operação</label>
+                      <select id="lancamento-receitas-natureza-da-operacao" className={selectCls + " !w-56"} value={form.naturezaOperacaoId} onChange={(e) => set("naturezaOperacaoId", e.target.value)}>
                         <option value="">-- Selecione --</option>
                         {naturezasOperacao.map((n) => (
                           <option key={n.id} value={n.id}>{n.nome}</option>
@@ -1579,8 +1579,8 @@ export default function LancamentoReceitasPage() {
                       </select>
                     </div>
                     <div>
-                      <label className={labelCls}>Centro de custos</label>
-                      <select className={selectCls + " !w-56"} value={form.centroCustoId} onChange={(e) => set("centroCustoId", e.target.value)}>
+                      <label htmlFor="lancamento-receitas-centro-de-custos" className={labelCls}>Centro de custos</label>
+                      <select id="lancamento-receitas-centro-de-custos" className={selectCls + " !w-56"} value={form.centroCustoId} onChange={(e) => set("centroCustoId", e.target.value)}>
                         <option value="">-- Selecione --</option>
                         {centrosCusto.map((c) => (
                           <option key={c.id} value={c.id}>{c.nome}</option>
@@ -1591,8 +1591,8 @@ export default function LancamentoReceitasPage() {
 
                   <div className="flex items-end gap-3">
                     <div>
-                      <label className={labelCls}>Data da Venda *</label>
-                      <DateInput
+                      <label htmlFor="lancamento-receitas-data-da-venda" className={labelCls}>Data da Venda *</label>
+                      <DateInput id="lancamento-receitas-data-da-venda"
                         value={form.data}
                         {...campos.props("data")} className={campos.cls("data", inputCls)}
                         onChange={(e) => set("data", e.target.value)}
@@ -1601,8 +1601,8 @@ export default function LancamentoReceitasPage() {
                       <MensagemCampo campos={campos} nome="data" />
                     </div>
                     <div>
-                      <label className={labelCls}>Escritório</label>
-                      <select className={selectCls + " !w-56"} value={form.escritorioId} onChange={(e) => set("escritorioId", e.target.value)}>
+                      <label htmlFor="lancamento-receitas-escritorio-2" className={labelCls}>Escritório</label>
+                      <select id="lancamento-receitas-escritorio-2" className={selectCls + " !w-56"} value={form.escritorioId} onChange={(e) => set("escritorioId", e.target.value)}>
                         <option value="">-- Selecione --</option>
                         {escritorios.map((e) => (
                           <option key={e.id} value={e.id}>{e.nome}</option>
@@ -1625,9 +1625,9 @@ export default function LancamentoReceitasPage() {
                     <>
                     <div className="grid grid-cols-4 gap-3 items-end">
                       <div className="col-span-2">
-                        <label className={labelCls}>Ítens da venda</label>
+                        <label htmlFor="lancamento-receitas-itens-da-venda" className={labelCls}>Ítens da venda</label>
                         <div className="relative flex items-center gap-2" ref={itemRef}>
-                          <input
+                          <input id="lancamento-receitas-itens-da-venda"
                             type="text"
                             className={inputCls}
                             placeholder="Pesquisar serviço ou digitar item avulso..."
@@ -1685,8 +1685,8 @@ export default function LancamentoReceitasPage() {
 
                     <div className="grid grid-cols-4 gap-3">
                       <div className="col-span-2">
-                        <label className={labelCls}>Complemento</label>
-                        <input
+                        <label htmlFor="lancamento-receitas-complemento" className={labelCls}>Complemento</label>
+                        <input id="lancamento-receitas-complemento"
                           type="text"
                           className={inputCls}
                           placeholder="Informação complementar"
@@ -1698,8 +1698,8 @@ export default function LancamentoReceitasPage() {
 
                     <div className="flex gap-3">
                       <div className="w-40">
-                        <label className={labelCls}>Valor unitário</label>
-                        <input
+                        <label htmlFor="lancamento-receitas-valor-unitario" className={labelCls}>Valor unitário</label>
+                        <input id="lancamento-receitas-valor-unitario"
                           type="text" inputMode="decimal"
                           className={inputCls + " text-right"}
                           placeholder="R$ 0,00"
@@ -1708,8 +1708,8 @@ export default function LancamentoReceitasPage() {
                         />
                       </div>
                       <div className="w-16">
-                        <label className={labelCls}>Qtd</label>
-                        <input
+                        <label htmlFor="lancamento-receitas-qtd" className={labelCls}>Qtd</label>
+                        <input id="lancamento-receitas-qtd"
                           type="text" inputMode="decimal"
                           className={inputCls + " text-right"}
                           value={itemForm.qtd}
@@ -1717,16 +1717,16 @@ export default function LancamentoReceitasPage() {
                         />
                       </div>
                       <div className="w-40">
-                        <label className={labelCls}>Valor total</label>
-                        <input
+                        <label htmlFor="lancamento-receitas-valor-total" className={labelCls}>Valor total</label>
+                        <input id="lancamento-receitas-valor-total"
                           type="text" readOnly
                           className={inputCls + " text-right bg-gray-50 dark:bg-gray-700"}
                           value={fmtMoney(parseCurrencyBR(itemForm.valorUnitario) * (parseFloat(itemForm.qtd.replace(",", ".")) || 0))}
                         />
                       </div>
                       <div className="w-40">
-                        <label className={labelCls}>Desconto</label>
-                        <input
+                        <label htmlFor="lancamento-receitas-desconto" className={labelCls}>Desconto</label>
+                        <input id="lancamento-receitas-desconto"
                           type="text" inputMode="decimal"
                           className={inputCls + " text-right"}
                           placeholder="R$ 0,00"
@@ -1735,8 +1735,8 @@ export default function LancamentoReceitasPage() {
                         />
                       </div>
                       <div className="w-40">
-                        <label className={labelCls}>Valor líquido</label>
-                        <input
+                        <label htmlFor="lancamento-receitas-valor-liquido" className={labelCls}>Valor líquido</label>
+                        <input id="lancamento-receitas-valor-liquido"
                           type="text" readOnly
                           className={inputCls + " text-right bg-gray-50 dark:bg-gray-700"}
                           value={fmtMoney(
@@ -1749,8 +1749,8 @@ export default function LancamentoReceitasPage() {
 
                     <div className="flex gap-3">
                       <div className="w-40">
-                        <label className={labelCls}>Número do pedido</label>
-                        <input
+                        <label htmlFor="lancamento-receitas-numero-do-pedido" className={labelCls}>Número do pedido</label>
+                        <input id="lancamento-receitas-numero-do-pedido"
                           type="text"
                           className={inputCls}
                           value={itemForm.numeroPedido}
@@ -1758,8 +1758,8 @@ export default function LancamentoReceitasPage() {
                         />
                       </div>
                       <div className="w-40">
-                        <label className={labelCls}>Item do pedido</label>
-                        <input
+                        <label htmlFor="lancamento-receitas-item-do-pedido" className={labelCls}>Item do pedido</label>
+                        <input id="lancamento-receitas-item-do-pedido"
                           type="text"
                           className={inputCls}
                           value={itemForm.itemPedido}
@@ -1828,8 +1828,8 @@ export default function LancamentoReceitasPage() {
                   <div className="space-y-5">
                     <div className="grid grid-cols-4 gap-3 items-end">
                       <div>
-                        <label className={labelCls}>Forma de pagamento</label>
-                        <select className={selectCls} value={faturaForm.formaPagamentoId} onChange={(e) => setFaturaForm((p) => ({ ...p, formaPagamentoId: e.target.value }))}>
+                        <label htmlFor="lancamento-receitas-forma-de-pagamento" className={labelCls}>Forma de pagamento</label>
+                        <select id="lancamento-receitas-forma-de-pagamento" className={selectCls} value={faturaForm.formaPagamentoId} onChange={(e) => setFaturaForm((p) => ({ ...p, formaPagamentoId: e.target.value }))}>
                           <option value="">-- Selecione --</option>
                           {formasPagamento.map((f) => (
                             <option key={f.id} value={f.id}>{f.nome}</option>
@@ -1837,15 +1837,15 @@ export default function LancamentoReceitasPage() {
                         </select>
                       </div>
                       <div>
-                        <label className={labelCls}>1º Vencimento</label>
-                        <DateInput
+                        <label htmlFor="lancamento-receitas-1-vencimento" className={labelCls}>1º Vencimento</label>
+                        <DateInput id="lancamento-receitas-1-vencimento"
                           value={faturaForm.primeiroVencimento}
                           onChange={(e) => setFaturaForm((p) => ({ ...p, primeiroVencimento: e.target.value }))}
                         />
                       </div>
                       <div>
-                        <label className={labelCls}>Valor total</label>
-                        <input type="text" readOnly className={inputCls + " text-right bg-gray-50 dark:bg-gray-700"} value={fmtMoney(editing ? editing.totalLiquido : valorTotalCalculado)} />
+                        <label htmlFor="lancamento-receitas-valor-total-2" className={labelCls}>Valor total</label>
+                        <input id="lancamento-receitas-valor-total-2" type="text" readOnly className={inputCls + " text-right bg-gray-50 dark:bg-gray-700"} value={fmtMoney(editing ? editing.totalLiquido : valorTotalCalculado)} />
                       </div>
                       <div className="flex justify-end">
                         <button onClick={handleGravarParcelas} className={btnPrimaryCls} disabled={gravandoParcelas}>
@@ -1860,8 +1860,8 @@ export default function LancamentoReceitasPage() {
                       <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">Quitação</p>
                       <div className="grid grid-cols-5 gap-3 items-end">
                         <div>
-                          <label className={labelCls}>Opção de recebimento</label>
-                          <select disabled={!quitacaoHabilitada} className={selectCls + " disabled:opacity-50 disabled:cursor-not-allowed"} value={quitacaoForm.opcaoPagamento} onChange={(e) => setQuitacaoForm((p) => ({ ...p, opcaoPagamento: e.target.value }))}>
+                          <label htmlFor="lancamento-receitas-opcao-de-recebimento" className={labelCls}>Opção de recebimento</label>
+                          <select id="lancamento-receitas-opcao-de-recebimento" disabled={!quitacaoHabilitada} className={selectCls + " disabled:opacity-50 disabled:cursor-not-allowed"} value={quitacaoForm.opcaoPagamento} onChange={(e) => setQuitacaoForm((p) => ({ ...p, opcaoPagamento: e.target.value }))}>
                             <option value="">-- Selecione --</option>
                             {opcoesPagamento.map((o) => (
                               <option key={o.id} value={o.id}>{o.nome}</option>
@@ -1869,8 +1869,8 @@ export default function LancamentoReceitasPage() {
                           </select>
                         </div>
                         <div>
-                          <label className={labelCls}>Valor recebido</label>
-                          <input
+                          <label htmlFor="lancamento-receitas-valor-recebido" className={labelCls}>Valor recebido</label>
+                          <input id="lancamento-receitas-valor-recebido"
                             disabled={!quitacaoHabilitada}
                             type="text" inputMode="decimal"
                             className={inputCls + " text-right disabled:opacity-50 disabled:cursor-not-allowed"}
@@ -1879,8 +1879,8 @@ export default function LancamentoReceitasPage() {
                           />
                         </div>
                         <div>
-                          <label className={labelCls}>Conta</label>
-                          <select disabled={!quitacaoHabilitada} className={selectCls + " disabled:opacity-50 disabled:cursor-not-allowed"} value={quitacaoForm.contaId} onChange={(e) => setQuitacaoForm((p) => ({ ...p, contaId: e.target.value }))}>
+                          <label htmlFor="lancamento-receitas-conta" className={labelCls}>Conta</label>
+                          <select id="lancamento-receitas-conta" disabled={!quitacaoHabilitada} className={selectCls + " disabled:opacity-50 disabled:cursor-not-allowed"} value={quitacaoForm.contaId} onChange={(e) => setQuitacaoForm((p) => ({ ...p, contaId: e.target.value }))}>
                             <option value="">-- Selecione --</option>
                             {contasFinanceiras.map((c) => (
                               <option key={c.id} value={c.id}>{c.nome}</option>
@@ -1888,16 +1888,16 @@ export default function LancamentoReceitasPage() {
                           </select>
                         </div>
                         <div>
-                          <label className={labelCls}>Data de recebimento</label>
-                          <DateInput
+                          <label htmlFor="lancamento-receitas-data-de-recebimento" className={labelCls}>Data de recebimento</label>
+                          <DateInput id="lancamento-receitas-data-de-recebimento"
                             disabled={!quitacaoHabilitada}
                             value={quitacaoForm.dataRecebimento}
                             onChange={(e) => setQuitacaoForm((p) => ({ ...p, dataRecebimento: e.target.value }))}
                           />
                         </div>
                         <div>
-                          <label className={labelCls}>Documento</label>
-                          <input
+                          <label htmlFor="lancamento-receitas-documento" className={labelCls}>Documento</label>
+                          <input id="lancamento-receitas-documento"
                             disabled={!quitacaoHabilitada}
                             type="text"
                             className={inputCls + " disabled:opacity-50 disabled:cursor-not-allowed"}
@@ -1919,16 +1919,16 @@ export default function LancamentoReceitasPage() {
                           <p className="text-xs text-gray-800 dark:text-white px-0.5 py-1.5">{editarParcelaForm.numeroParcela || "—"}</p>
                         </div>
                         <div>
-                          <label className={labelCls}>Vencimento</label>
-                          <DateInput
+                          <label htmlFor="lancamento-receitas-vencimento" className={labelCls}>Vencimento</label>
+                          <DateInput id="lancamento-receitas-vencimento"
                             disabled={!editarParcelaForm.parcelaId}
                             value={editarParcelaForm.vencimento}
                             onChange={(e) => setEditarParcelaForm((p) => ({ ...p, vencimento: e.target.value }))}
                           />
                         </div>
                         <div>
-                          <label className={labelCls}>Valor da parcela</label>
-                          <input type="text" readOnly className={inputCls + " text-right bg-gray-50 dark:bg-gray-700"} value={editarParcelaForm.parcelaId ? fmtMoney(editing ? editing.totalLiquido : valorTotalCalculado) : ""} />
+                          <label htmlFor="lancamento-receitas-valor-da-parcela" className={labelCls}>Valor da parcela</label>
+                          <input id="lancamento-receitas-valor-da-parcela" type="text" readOnly className={inputCls + " text-right bg-gray-50 dark:bg-gray-700"} value={editarParcelaForm.parcelaId ? fmtMoney(editing ? editing.totalLiquido : valorTotalCalculado) : ""} />
                         </div>
                         <div className="flex gap-2">
                           <button
@@ -2020,9 +2020,9 @@ export default function LancamentoReceitasPage() {
               {activeTab === "adicionais" && (
                 <div className="space-y-3">
                   <div>
-                    <label className={labelCls}>Informações Adicionais Complementares</label>
+                    <label htmlFor="lancamento-receitas-informacoes-adicionais-complem" className={labelCls}>Informações Adicionais Complementares</label>
                     <div ref={obsRef} className="relative mb-2">
-                      <input
+                      <input id="lancamento-receitas-informacoes-adicionais-complem"
                         type="text"
                         className={inputCls}
                         placeholder="Buscar observação padronizada..."

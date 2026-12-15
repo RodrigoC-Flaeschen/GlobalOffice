@@ -123,8 +123,8 @@ const NaturezaOperacaoPage: React.FC = () => {
         )}
         <div className="flex gap-2 items-end">
           <div className="w-1/3">
-            <label className={labelCls}>Natureza</label>
-            <input ref={inputRef} value={descricao} onChange={(e) => { setDescricao(e.target.value); setFormError(""); }}
+            <label htmlFor="natureza-operacao-natureza" className={labelCls}>Natureza</label>
+            <input id="natureza-operacao-natureza" ref={inputRef} value={descricao} onChange={(e) => { setDescricao(e.target.value); setFormError(""); }}
               placeholder={isEditing ? "Editar descrição..." : "Digite a descrição..."} disabled={saving}
               className={`${inputCls} ${isEditing ? "border-brand-400 ring-1 ring-brand-400 dark:border-brand-500 dark:ring-brand-500" : ""}`} />
           </div>

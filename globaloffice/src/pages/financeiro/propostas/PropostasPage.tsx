@@ -721,8 +721,8 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
             <div className="p-6 space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className={labelCls}>Número Atual</label>
-                  <input
+                  <label htmlFor="propostas-numero-atual" className={labelCls}>Número Atual</label>
+                  <input id="propostas-numero-atual"
                     className={inputCls}
                     type="text"
                     placeholder="Ex.: 305"
@@ -732,8 +732,8 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
                   <p className="text-xs text-gray-400 mt-1">A próxima proposta criada vai seguir a partir deste número.</p>
                 </div>
                 <div>
-                  <label className={labelCls}>Formato da Numeração</label>
-                  <input
+                  <label htmlFor="propostas-formato-da-numeracao" className={labelCls}>Formato da Numeração</label>
+                  <input id="propostas-formato-da-numeracao"
                     className={inputCls}
                     placeholder="Ex.: PROP-{numero}/{ano}"
                     value={formatoNumeracao}
@@ -775,8 +775,8 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
             <div className="p-6 space-y-4">
               <div className="grid grid-cols-5 gap-4">
                 <div ref={clienteRef} className="relative col-span-2">
-                  <label className={labelCls}>Cliente</label>
-                  <input
+                  <label htmlFor="propostas-cliente" className={labelCls}>Cliente</label>
+                  <input id="propostas-cliente"
                     className={inputCls}
                     placeholder="Selecione o cliente da proposta"
                     value={cliente}
@@ -799,12 +799,12 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
                   )}
                 </div>
                 <div>
-                  <label className={labelCls}>Data Proposta</label>
-                  <DateInput value={dataProposta} onChange={(e) => setDataProposta(e.target.value)} />
+                  <label htmlFor="propostas-data-proposta" className={labelCls}>Data Proposta</label>
+                  <DateInput id="propostas-data-proposta" value={dataProposta} onChange={(e) => setDataProposta(e.target.value)} />
                 </div>
                 <div>
-                  <label className={labelCls}>Encaminhamento</label>
-                  <DateInput value={dataEncaminhamento} onChange={(e) => setDataEncaminhamento(e.target.value)} />
+                  <label htmlFor="propostas-encaminhamento" className={labelCls}>Encaminhamento</label>
+                  <DateInput id="propostas-encaminhamento" value={dataEncaminhamento} onChange={(e) => setDataEncaminhamento(e.target.value)} />
                 </div>
                 <div>
                   <label className={labelCls}>Nº Proposta</label>
@@ -862,8 +862,8 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
                 </p>
                 <div className="mb-2 flex gap-2 items-end">
                   <div ref={itemRefProposta} className="relative flex-1">
-                    <label className={labelCls}>Item</label>
-                    <input
+                    <label htmlFor="propostas-item" className={labelCls}>Item</label>
+                    <input id="propostas-item"
                       className={inputCls}
                       placeholder="Selecione o serviço"
                       value={novoItemProposta.item}
@@ -895,8 +895,8 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
                     )}
                   </div>
                   <div className="w-10 shrink-0">
-                    <label className={labelCls}>Qtd</label>
-                    <input
+                    <label htmlFor="propostas-qtd" className={labelCls}>Qtd</label>
+                    <input id="propostas-qtd"
                       className={inputCls + " text-right px-1"}
                       type="text"
                       inputMode="numeric"
@@ -905,10 +905,10 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
                     />
                   </div>
                   <div className="w-28 shrink-0">
-                    <label className={labelCls}>Valor</label>
+                    <label htmlFor="propostas-valor" className={labelCls}>Valor</label>
                     <div className="relative">
                       <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-gray-400 pointer-events-none">R$</span>
-                      <input
+                      <input id="propostas-valor"
                         className={inputCls + " text-right pl-7"}
                         type="text"
                         inputMode="numeric"
@@ -919,10 +919,10 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
                     </div>
                   </div>
                   <div className="w-28 shrink-0">
-                    <label className={labelCls}>Desconto</label>
+                    <label htmlFor="propostas-desconto" className={labelCls}>Desconto</label>
                     <div className="relative">
                       <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-gray-400 pointer-events-none">R$</span>
-                      <input
+                      <input id="propostas-desconto"
                         className={inputCls + " text-right pl-7"}
                         type="text"
                         inputMode="numeric"
@@ -986,8 +986,8 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
                 </p>
                 <div className="mb-2 flex gap-2 items-end">
                   <div ref={itemRefImplantacao} className="relative flex-1">
-                    <label className={labelCls}>Item</label>
-                    <input
+                    <label htmlFor="propostas-item-2" className={labelCls}>Item</label>
+                    <input id="propostas-item-2"
                       className={inputCls}
                       placeholder="Selecione o serviço"
                       value={novoItemImplantacao.item}
@@ -1019,8 +1019,8 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
                     )}
                   </div>
                   <div className="w-10 shrink-0">
-                    <label className={labelCls}>Qtd</label>
-                    <input
+                    <label htmlFor="propostas-qtd-2" className={labelCls}>Qtd</label>
+                    <input id="propostas-qtd-2"
                       className={inputCls + " text-right px-1"}
                       type="text"
                       inputMode="numeric"
@@ -1029,10 +1029,10 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
                     />
                   </div>
                   <div className="w-28 shrink-0">
-                    <label className={labelCls}>Valor</label>
+                    <label htmlFor="propostas-valor-2" className={labelCls}>Valor</label>
                     <div className="relative">
                       <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-gray-400 pointer-events-none">R$</span>
-                      <input
+                      <input id="propostas-valor-2"
                         className={inputCls + " text-right pl-7"}
                         type="text"
                         inputMode="numeric"
@@ -1043,10 +1043,10 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
                     </div>
                   </div>
                   <div className="w-28 shrink-0">
-                    <label className={labelCls}>Desconto</label>
+                    <label htmlFor="propostas-desconto-2" className={labelCls}>Desconto</label>
                     <div className="relative">
                       <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-gray-400 pointer-events-none">R$</span>
-                      <input
+                      <input id="propostas-desconto-2"
                         className={inputCls + " text-right pl-7"}
                         type="text"
                         inputMode="numeric"
@@ -1111,8 +1111,8 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
               </div>
 
               <div>
-                <label className={labelCls}>Observações</label>
-                <textarea
+                <label htmlFor="propostas-observacoes" className={labelCls}>Observações</label>
+                <textarea id="propostas-observacoes"
                   className={textareaCls}
                   placeholder="Observações da proposta..."
                   value={observacoes}
@@ -1148,8 +1148,8 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
             </div>
             <div className="p-6 space-y-4">
               <div>
-                <label className={labelCls}>Motivo da Rejeição</label>
-                <textarea
+                <label htmlFor="propostas-motivo-da-rejeicao" className={labelCls}>Motivo da Rejeição</label>
+                <textarea id="propostas-motivo-da-rejeicao"
                   className={textareaCls}
                   placeholder="Explique o motivo da rejeição..."
                   value={rejeitarModal.motivo}

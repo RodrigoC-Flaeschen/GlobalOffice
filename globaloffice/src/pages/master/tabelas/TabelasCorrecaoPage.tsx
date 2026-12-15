@@ -172,10 +172,10 @@ const TabelasCorrecaoPage: React.FC = () => {
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-5 mb-5">
         <div className="flex flex-col md:flex-row gap-4 items-end">
           <div className="flex-1">
-            <label className={labelCls}>
+            <label htmlFor="tabelas-correcao-tabela-de-correcao" className={labelCls}>
               Tabela de correção
             </label>
-            <select value={tabelaSelecionada} onChange={(e) => setTabelaSelecionada(e.target.value)} className={inputCls}>
+            <select id="tabelas-correcao-tabela-de-correcao" value={tabelaSelecionada} onChange={(e) => setTabelaSelecionada(e.target.value)} className={inputCls}>
               {TABELAS.map((t) => <option key={t} value={t}>{t}</option>)}
             </select>
           </div>
@@ -200,20 +200,20 @@ const TabelasCorrecaoPage: React.FC = () => {
         </h2>
         <form onSubmit={handleAdd} className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
           <div>
-            <label className={labelCls}>Data</label>
-            <input type="date" required value={formData} onChange={(e) => setFormData(e.target.value)} className={inputCls} />
+            <label htmlFor="tabelas-correcao-data" className={labelCls}>Data</label>
+            <input id="tabelas-correcao-data" type="date" required value={formData} onChange={(e) => setFormData(e.target.value)} className={inputCls} />
           </div>
           <div>
-            <label className={labelCls}>Valor</label>
-            <input type="number" step="0.000001" required value={formValor} onChange={(e) => setFormValor(e.target.value)} placeholder="0.000000" className={inputCls} />
+            <label htmlFor="tabelas-correcao-valor" className={labelCls}>Valor</label>
+            <input id="tabelas-correcao-valor" type="number" step="0.000001" required value={formValor} onChange={(e) => setFormValor(e.target.value)} placeholder="0.000000" className={inputCls} />
           </div>
           <div>
-            <label className={labelCls}>Percentual</label>
-            <input type="number" step="0.0001" value={formPercentual} onChange={(e) => setFormPercentual(e.target.value)} placeholder="0.0000" className={inputCls} />
+            <label htmlFor="tabelas-correcao-percentual" className={labelCls}>Percentual</label>
+            <input id="tabelas-correcao-percentual" type="number" step="0.0001" value={formPercentual} onChange={(e) => setFormPercentual(e.target.value)} placeholder="0.0000" className={inputCls} />
           </div>
           <div>
-            <label className={labelCls}>Moeda</label>
-            <input value={formMoeda} onChange={(e) => setFormMoeda(e.target.value)} placeholder="R$" className={inputCls} />
+            <label htmlFor="tabelas-correcao-moeda" className={labelCls}>Moeda</label>
+            <input id="tabelas-correcao-moeda" value={formMoeda} onChange={(e) => setFormMoeda(e.target.value)} placeholder="R$" className={inputCls} />
           </div>
           <div className="md:col-span-4">
             <button type="submit" disabled={adding} className="flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium">

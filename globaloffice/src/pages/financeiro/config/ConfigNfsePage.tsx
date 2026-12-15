@@ -34,8 +34,8 @@ export default function ConfigNfsePage() {
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className={labelCls}>Município</label>
-            <input
+            <label htmlFor="config-nfse-municipio" className={labelCls}>Município</label>
+            <input id="config-nfse-municipio"
               type="text"
               className={inputCls}
               placeholder="Nome do município"
@@ -44,8 +44,8 @@ export default function ConfigNfsePage() {
             />
           </div>
           <div>
-            <label className={labelCls}>Ambiente</label>
-            <select
+            <label htmlFor="config-nfse-ambiente" className={labelCls}>Ambiente</label>
+            <select id="config-nfse-ambiente"
               className={selectCls}
               value={form.ambiente}
               onChange={(e) => set("ambiente", e.target.value)}
@@ -55,8 +55,8 @@ export default function ConfigNfsePage() {
             </select>
           </div>
           <div>
-            <label className={labelCls}>Usuário Webservice</label>
-            <input
+            <label htmlFor="config-nfse-usuario-webservice" className={labelCls}>Usuário Webservice</label>
+            <input id="config-nfse-usuario-webservice"
               type="text"
               className={inputCls}
               placeholder="Usuário de acesso ao webservice"
@@ -65,8 +65,8 @@ export default function ConfigNfsePage() {
             />
           </div>
           <div>
-            <label className={labelCls}>Senha Webservice</label>
-            <input
+            <label htmlFor="config-nfse-senha-webservice" className={labelCls}>Senha Webservice</label>
+            <input id="config-nfse-senha-webservice"
               type="password"
               className={inputCls}
               placeholder="••••••••"
@@ -75,8 +75,8 @@ export default function ConfigNfsePage() {
             />
           </div>
           <div>
-            <label className={labelCls}>Série RPS</label>
-            <input
+            <label htmlFor="config-nfse-serie-rps" className={labelCls}>Série RPS</label>
+            <input id="config-nfse-serie-rps"
               type="text"
               className={inputCls}
               placeholder="Ex: 1"
@@ -85,8 +85,8 @@ export default function ConfigNfsePage() {
             />
           </div>
           <div>
-            <label className={labelCls}>Próximo Número RPS</label>
-            <input
+            <label htmlFor="config-nfse-proximo-numero-rps" className={labelCls}>Próximo Número RPS</label>
+            <input id="config-nfse-proximo-numero-rps"
               type="text"
               className={inputCls}
               placeholder="Ex: 1"
@@ -95,8 +95,8 @@ export default function ConfigNfsePage() {
             />
           </div>
           <div>
-            <label className={labelCls}>Alíquota ISS (%)</label>
-            <input
+            <label htmlFor="config-nfse-aliquota-iss" className={labelCls}>Alíquota ISS (%)</label>
+            <input id="config-nfse-aliquota-iss"
               type="number"
               min="0"
               max="100"
@@ -108,8 +108,8 @@ export default function ConfigNfsePage() {
             />
           </div>
           <div>
-            <label className={labelCls}>Código Serviço</label>
-            <input
+            <label htmlFor="config-nfse-codigo-servico" className={labelCls}>Código Serviço</label>
+            <input id="config-nfse-codigo-servico"
               type="text"
               className={inputCls}
               placeholder="Ex: 1.01"

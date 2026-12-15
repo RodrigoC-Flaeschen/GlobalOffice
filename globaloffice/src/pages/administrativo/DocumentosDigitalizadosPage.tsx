@@ -340,8 +340,8 @@ export default function DocumentosDigitalizadosPage() {
 
           {/* Campo Origem */}
           <div>
-            <label className={labelCls}>Origem</label>
-            <select className={selectCls + " w-52"} value={filtroOrigem} onChange={(e) => setFiltroOrigem(e.target.value)}>
+            <label htmlFor="documentos-digitalizados-origem" className={labelCls}>Origem</label>
+            <select id="documentos-digitalizados-origem" className={selectCls + " w-52"} value={filtroOrigem} onChange={(e) => setFiltroOrigem(e.target.value)}>
               <option value="">Todas as origens</option>
               <option value="Digitalizado">Digitalizado</option>
               <option value="Tarefa">Tarefa</option>
@@ -497,22 +497,22 @@ export default function DocumentosDigitalizadosPage() {
               {/* Nome + Tipo + Data */}
               <div className="grid grid-cols-[10fr_7fr_7fr] gap-3">
                 <div>
-                  <label className={labelCls}>Nome</label>
-                  <input {...campos.props("nome")} className={campos.cls("nome", inputCls)} placeholder="Nome do documento"
+                  <label htmlFor="documentos-digitalizados-nome" className={labelCls}>Nome</label>
+                  <input id="documentos-digitalizados-nome" {...campos.props("nome")} className={campos.cls("nome", inputCls)} placeholder="Nome do documento"
                     value={docForm.nome} onChange={e => setDocForm(f => ({ ...f, nome: e.target.value }))} />
                   <MensagemCampo campos={campos} nome="nome" />
                 </div>
                 <div>
-                  <label className={labelCls}>Tipo de Documento</label>
-                  <select className={selectCls} value={docForm.tipoDocumento}
+                  <label htmlFor="documentos-digitalizados-tipo-de-documento" className={labelCls}>Tipo de Documento</label>
+                  <select id="documentos-digitalizados-tipo-de-documento" className={selectCls} value={docForm.tipoDocumento}
                     onChange={e => setDocForm(f => ({ ...f, tipoDocumento: e.target.value }))}>
                     <option value="">— Selecionar —</option>
                     {tiposDocumento.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className={labelCls}>Data do Registro</label>
-                  <DateInput
+                  <label htmlFor="documentos-digitalizados-data-do-registro" className={labelCls}>Data do Registro</label>
+                  <DateInput id="documentos-digitalizados-data-do-registro"
                     className={inputCls + " w-full"}
                     value={docForm.dataRegistro}
                     onChange={e => setDocForm(f => ({ ...f, dataRegistro: e.target.value }))}
@@ -522,8 +522,8 @@ export default function DocumentosDigitalizadosPage() {
 
               {/* Observação */}
               <div>
-                <label className={labelCls}>Observação</label>
-                <textarea className={textareaCls} rows={2}
+                <label htmlFor="documentos-digitalizados-observacao" className={labelCls}>Observação</label>
+                <textarea id="documentos-digitalizados-observacao" className={textareaCls} rows={2}
                   value={docForm.observacao} onChange={e => setDocForm(f => ({ ...f, observacao: e.target.value }))} />
               </div>
 

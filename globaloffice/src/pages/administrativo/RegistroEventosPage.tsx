@@ -232,8 +232,8 @@ const RegistroEventosPage: React.FC = () => {
             </div>
             <div className="px-6 py-4 space-y-4">
               <div>
-                <label className={labelCls}>Dia</label>
-                <input
+                <label htmlFor="registro-eventos-dia" className={labelCls}>Dia</label>
+                <input id="registro-eventos-dia"
                   value={form.dia}
                   onChange={e => setForm(p => ({ ...p, dia: e.target.value }))}
                   className={inputCls}
@@ -242,8 +242,8 @@ const RegistroEventosPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className={labelCls}>Evento</label>
-                <input
+                <label htmlFor="registro-eventos-evento" className={labelCls}>Evento</label>
+                <input id="registro-eventos-evento"
                   value={form.evento}
                   onChange={e => setForm(p => ({ ...p, evento: e.target.value }))}
                   className={inputCls}

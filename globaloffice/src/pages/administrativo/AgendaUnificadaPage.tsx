@@ -436,8 +436,8 @@ const NovoAtendimentoModal: React.FC<{
           {/* Linha 1: Cliente + Notificação + Antecedência */}
           <div className="flex gap-3 items-end">
             <div className="flex-1 relative">
-              <label className={labelCls}>Cliente</label>
-              <input
+              <label htmlFor="agenda-unificada-cliente" className={labelCls}>Cliente</label>
+              <input id="agenda-unificada-cliente"
                 className={inputCls}
                 placeholder="Digite o nome do cliente..."
                 value={form.clienteNome}
@@ -461,17 +461,17 @@ const NovoAtendimentoModal: React.FC<{
               </label>
             </div>
             <div className="shrink-0" style={{ width: "110px" }}>
-              <label className={labelCls + " whitespace-nowrap"}>Antecedência (dias)</label>
-              <input type="number" min={0} value={form.antecedencia} onChange={e => setField("antecedencia", e.target.value)} className={inputCls} placeholder="ex: 1" />
+              <label htmlFor="agenda-unificada-antecedencia-dias" className={labelCls + " whitespace-nowrap"}>Antecedência (dias)</label>
+              <input id="agenda-unificada-antecedencia-dias" type="number" min={0} value={form.antecedencia} onChange={e => setField("antecedencia", e.target.value)} className={inputCls} placeholder="ex: 1" />
             </div>
           </div>
 
           {/* Linha 2: Data + CalendarPlus + Hora Início + Hora Fim + Opção + Escritório */}
           <div className="flex flex-wrap gap-3 items-end">
             <div>
-              <label className={labelCls}>Data</label>
+              <label htmlFor="agenda-unificada-data" className={labelCls}>Data</label>
               <div className="relative" style={{ width: "130px" }}>
-                <DateInput value={form.data} onChange={e => setField("data", e.target.value)} className={inputCls} />
+                <DateInput id="agenda-unificada-data" value={form.data} onChange={e => setField("data", e.target.value)} className={inputCls} />
               </div>
             </div>
             {!editing && (
@@ -549,8 +549,8 @@ const NovoAtendimentoModal: React.FC<{
               </div>
             </div>
             <div className="flex-1 min-w-[160px]">
-              <label className={labelCls}>Escritório</label>
-              <select value={form.escritorio} onChange={e => setField("escritorio", e.target.value)} className={selectCls}>
+              <label htmlFor="agenda-unificada-escritorio" className={labelCls}>Escritório</label>
+              <select id="agenda-unificada-escritorio" value={form.escritorio} onChange={e => setField("escritorio", e.target.value)} className={selectCls}>
                 <option value="">— Selecione —</option>
                 {escritorios.map(e => <option key={e} value={e}>{e}</option>)}
               </select>
@@ -560,22 +560,22 @@ const NovoAtendimentoModal: React.FC<{
           {/* Linha 3: Executor + Tipo + Assunto */}
           <div className="grid grid-cols-3 gap-3">
             <div>
-              <label className={labelCls}>Executor</label>
-              <select value={form.executor} onChange={e => setField("executor", e.target.value)} className={selectCls}>
+              <label htmlFor="agenda-unificada-executor" className={labelCls}>Executor</label>
+              <select id="agenda-unificada-executor" value={form.executor} onChange={e => setField("executor", e.target.value)} className={selectCls}>
                 <option value="">— Selecione —</option>
                 {executores.map(u => <option key={u} value={u}>{u}</option>)}
               </select>
             </div>
             <div>
-              <label className={labelCls}>Tipo Atendimento</label>
-              <select value={form.tipoAtendimento} onChange={e => setField("tipoAtendimento", e.target.value)} className={selectCls}>
+              <label htmlFor="agenda-unificada-tipo-atendimento" className={labelCls}>Tipo Atendimento</label>
+              <select id="agenda-unificada-tipo-atendimento" value={form.tipoAtendimento} onChange={e => setField("tipoAtendimento", e.target.value)} className={selectCls}>
                 <option value="">— Selecione —</option>
                 {tipos.map(t => <option key={t} value={t}>{t}</option>)}
               </select>
             </div>
             <div>
-              <label className={labelCls}>Assunto</label>
-              <select value={form.assunto} onChange={e => setField("assunto", e.target.value)} className={selectCls}>
+              <label htmlFor="agenda-unificada-assunto" className={labelCls}>Assunto</label>
+              <select id="agenda-unificada-assunto" value={form.assunto} onChange={e => setField("assunto", e.target.value)} className={selectCls}>
                 <option value="">— Selecione —</option>
                 {assuntos.map(a => <option key={a} value={a}>{a}</option>)}
               </select>
@@ -584,8 +584,8 @@ const NovoAtendimentoModal: React.FC<{
 
           {/* Linha 4: Detalhamento */}
           <div>
-            <label className={labelCls}>Detalhamento</label>
-            <textarea className={textareaCls} value={form.detalhamento} onChange={e => setField("detalhamento", e.target.value)} />
+            <label htmlFor="agenda-unificada-detalhamento" className={labelCls}>Detalhamento</label>
+            <textarea id="agenda-unificada-detalhamento" className={textareaCls} value={form.detalhamento} onChange={e => setField("detalhamento", e.target.value)} />
           </div>
 
           {/* Agenda do Executor */}
@@ -780,8 +780,8 @@ const CompromissoModal: React.FC<{
         </div>
         <div className="p-5 space-y-4 overflow-y-auto max-h-[70vh]">
           <div className="w-1/2">
-            <label className={labelCls}>Executor</label>
-            <select value={form.executor} onChange={e => F("executor", e.target.value)} className={selectCls}>
+            <label htmlFor="agenda-unificada-executor-2" className={labelCls}>Executor</label>
+            <select id="agenda-unificada-executor-2" value={form.executor} onChange={e => F("executor", e.target.value)} className={selectCls}>
               <option value="">-- Selecione --</option>
               {usuariosList.map(nome => (
                 <option key={nome} value={nome}>{nome}</option>
@@ -789,8 +789,8 @@ const CompromissoModal: React.FC<{
             </select>
           </div>
           <div>
-            <label className={labelCls}>Compromisso</label>
-            <select value={form.compromisso} onChange={e => F("compromisso", e.target.value)} className={selectCls}>
+            <label htmlFor="agenda-unificada-compromisso" className={labelCls}>Compromisso</label>
+            <select id="agenda-unificada-compromisso" value={form.compromisso} onChange={e => F("compromisso", e.target.value)} className={selectCls}>
               <option value="">-- Selecione --</option>
               {tiposCompromisso.map(tipo => (
                 <option key={tipo} value={tipo}>{tipo}</option>
@@ -798,30 +798,30 @@ const CompromissoModal: React.FC<{
             </select>
           </div>
           <div>
-            <label className={labelCls}>Local</label>
-            <input type="text" value={form.local} onChange={e => F("local", e.target.value)} className={inputCls} />
+            <label htmlFor="agenda-unificada-local" className={labelCls}>Local</label>
+            <input id="agenda-unificada-local" type="text" value={form.local} onChange={e => F("local", e.target.value)} className={inputCls} />
           </div>
           <div className="grid grid-cols-4 gap-3">
             <div>
-              <label className={labelCls}>Data Início</label>
-              <DateInput value={form.data} onChange={e => F("data", e.target.value)} placeholder="dd/mm/aaaa" />
+              <label htmlFor="agenda-unificada-data-inicio" className={labelCls}>Data Início</label>
+              <DateInput id="agenda-unificada-data-inicio" value={form.data} onChange={e => F("data", e.target.value)} placeholder="dd/mm/aaaa" />
             </div>
             <div>
-              <label className={labelCls}>Hora Início</label>
-              <input type="time" value={form.horaInicio} onChange={e => F("horaInicio", e.target.value)} className={inputCls} />
+              <label htmlFor="agenda-unificada-hora-inicio" className={labelCls}>Hora Início</label>
+              <input id="agenda-unificada-hora-inicio" type="time" value={form.horaInicio} onChange={e => F("horaInicio", e.target.value)} className={inputCls} />
             </div>
             <div>
-              <label className={labelCls}>Data Fim</label>
-              <DateInput value={form.dataFim} onChange={e => F("dataFim", e.target.value)} placeholder="dd/mm/aaaa" />
+              <label htmlFor="agenda-unificada-data-fim" className={labelCls}>Data Fim</label>
+              <DateInput id="agenda-unificada-data-fim" value={form.dataFim} onChange={e => F("dataFim", e.target.value)} placeholder="dd/mm/aaaa" />
             </div>
             <div>
-              <label className={labelCls}>Hora Fim</label>
-              <input type="time" value={form.horaFim} onChange={e => F("horaFim", e.target.value)} className={inputCls} />
+              <label htmlFor="agenda-unificada-hora-fim" className={labelCls}>Hora Fim</label>
+              <input id="agenda-unificada-hora-fim" type="time" value={form.horaFim} onChange={e => F("horaFim", e.target.value)} className={inputCls} />
             </div>
           </div>
           <div>
-            <label className={labelCls}>Detalhamento</label>
-            <textarea value={form.detalhamento} onChange={e => F("detalhamento", e.target.value)} rows={3} className={textareaCls} />
+            <label htmlFor="agenda-unificada-detalhamento-2" className={labelCls}>Detalhamento</label>
+            <textarea id="agenda-unificada-detalhamento-2" value={form.detalhamento} onChange={e => F("detalhamento", e.target.value)} rows={3} className={textareaCls} />
           </div>
           <label className={checkLabelCls}>
             <input
@@ -1613,15 +1613,15 @@ const AgendaUnificadaPage: React.FC = () => {
         {/* Linha 1: Executor | Setor | Período | Situação */}
         <div className="flex flex-wrap gap-3 items-end">
           <div className="min-w-[160px] flex-1">
-            <label className={labelCls}>Executor designado</label>
-            <select value={filtroExecutor} onChange={e => setFiltroExecutor(e.target.value)} className={inputCls}>
+            <label htmlFor="agenda-unificada-executor-designado" className={labelCls}>Executor designado</label>
+            <select id="agenda-unificada-executor-designado" value={filtroExecutor} onChange={e => setFiltroExecutor(e.target.value)} className={inputCls}>
               <option value="">-- Selecione --</option>
               {executores.map(ex => <option key={ex} value={ex}>{ex}</option>)}
             </select>
           </div>
           <div className="min-w-[160px] flex-1">
-            <label className={labelCls}>Setor (Lotação)</label>
-            <select value={filtroSetor} onChange={e => setFiltroSetor(e.target.value)} className={inputCls}>
+            <label htmlFor="agenda-unificada-setor-lotacao" className={labelCls}>Setor (Lotação)</label>
+            <select id="agenda-unificada-setor-lotacao" value={filtroSetor} onChange={e => setFiltroSetor(e.target.value)} className={inputCls}>
               <option value="">-- Selecione --</option>
               {setores.map(s => <option key={s} value={s}>{s}</option>)}
             </select>
@@ -1809,12 +1809,12 @@ const AgendaUnificadaPage: React.FC = () => {
                 {/* Linha 1: Solicitação | Cliente */}
                 <div className="flex items-end gap-4">
                   <div className="shrink-0">
-                    <label className={labelCls}>Solicitação</label>
-                    <DateInput value={novaTarefaForm.dataSolicitacao} onChange={e => setNovaTarefaForm(p => ({ ...p, dataSolicitacao: e.target.value }))} className={inputCls} />
+                    <label htmlFor="agenda-unificada-solicitacao" className={labelCls}>Solicitação</label>
+                    <DateInput id="agenda-unificada-solicitacao" value={novaTarefaForm.dataSolicitacao} onChange={e => setNovaTarefaForm(p => ({ ...p, dataSolicitacao: e.target.value }))} className={inputCls} />
                   </div>
                   <div className="w-[380px] relative shrink-0">
-                    <label className={labelCls}>Cliente</label>
-                    <input value={novaTarefaForm.clienteNome}
+                    <label htmlFor="agenda-unificada-cliente-2" className={labelCls}>Cliente</label>
+                    <input id="agenda-unificada-cliente-2" value={novaTarefaForm.clienteNome}
                       onChange={e => { setNovaTarefaForm(p => ({ ...p, clienteNome: e.target.value })); buscarTarefaCliente(e.target.value); }}
                       onBlur={() => setTimeout(() => setTarefaClienteSugOpen(false), 150)}
                       className={inputCls + " w-full"} placeholder="Nome do cliente..." autoComplete="off" />
@@ -1830,66 +1830,66 @@ const AgendaUnificadaPage: React.FC = () => {
                 </div>
                 {/* Linha 2: Classificação | Tipo | Matéria */}
                 <div className="grid grid-cols-3 gap-4">
-                  <div><label className={labelCls}>Classificação</label>
-                    <select className={selectCls} value={novaTarefaForm.classificacao} onChange={e => setNovaTarefaForm(p => ({ ...p, classificacao: e.target.value }))}>
+                  <div><label htmlFor="agenda-unificada-classificacao" className={labelCls}>Classificação</label>
+                    <select id="agenda-unificada-classificacao" className={selectCls} value={novaTarefaForm.classificacao} onChange={e => setNovaTarefaForm(p => ({ ...p, classificacao: e.target.value }))}>
                       <option value="">-- Selecione --</option>
                       {tarefaOptsClassificacao.map(o => <option key={o} value={o}>{o}</option>)}
                     </select></div>
-                  <div><label className={labelCls}>Tipo de Tarefa</label>
-                    <select className={selectCls} value={novaTarefaForm.tipoTarefa} onChange={e => setNovaTarefaForm(p => ({ ...p, tipoTarefa: e.target.value }))}>
+                  <div><label htmlFor="agenda-unificada-tipo-de-tarefa" className={labelCls}>Tipo de Tarefa</label>
+                    <select id="agenda-unificada-tipo-de-tarefa" className={selectCls} value={novaTarefaForm.tipoTarefa} onChange={e => setNovaTarefaForm(p => ({ ...p, tipoTarefa: e.target.value }))}>
                       <option value="">-- Selecione --</option>
                       {tarefaOptsTipoTarefa.map(o => <option key={o} value={o}>{o}</option>)}
                     </select></div>
-                  <div><label className={labelCls}>Matéria</label>
-                    <select className={selectCls} value={novaTarefaForm.materia} onChange={e => setNovaTarefaForm(p => ({ ...p, materia: e.target.value }))}>
+                  <div><label htmlFor="agenda-unificada-materia" className={labelCls}>Matéria</label>
+                    <select id="agenda-unificada-materia" className={selectCls} value={novaTarefaForm.materia} onChange={e => setNovaTarefaForm(p => ({ ...p, materia: e.target.value }))}>
                       <option value="">-- Selecione --</option>
                       {tarefaOptsMateria.map(o => <option key={o} value={o}>{o}</option>)}
                     </select></div>
                 </div>
                 {/* Linha 3: Assunto | Executor | Setor */}
                 <div className="grid grid-cols-3 gap-4">
-                  <div><label className={labelCls}>Assunto</label>
-                    <select className={selectCls} value={novaTarefaForm.assunto} onChange={e => setNovaTarefaForm(p => ({ ...p, assunto: e.target.value }))}>
+                  <div><label htmlFor="agenda-unificada-assunto-2" className={labelCls}>Assunto</label>
+                    <select id="agenda-unificada-assunto-2" className={selectCls} value={novaTarefaForm.assunto} onChange={e => setNovaTarefaForm(p => ({ ...p, assunto: e.target.value }))}>
                       <option value="">-- Selecione --</option>
                       {tarefaOptsAssunto.map(o => <option key={o} value={o}>{o}</option>)}
                     </select></div>
-                  <div><label className={labelCls}>Executor</label>
-                    <select className={selectCls} value={novaTarefaForm.executor} onChange={e => setNovaTarefaForm(p => ({ ...p, executor: e.target.value }))}>
+                  <div><label htmlFor="agenda-unificada-executor-3" className={labelCls}>Executor</label>
+                    <select id="agenda-unificada-executor-3" className={selectCls} value={novaTarefaForm.executor} onChange={e => setNovaTarefaForm(p => ({ ...p, executor: e.target.value }))}>
                       <option value="">-- Selecione --</option>
                       {tarefaExecutoresOpts.map(o => <option key={o} value={o}>{o}</option>)}
                     </select></div>
-                  <div><label className={labelCls}>Setor</label>
-                    <select className={selectCls} value={novaTarefaForm.setorResponsavel} onChange={e => setNovaTarefaForm(p => ({ ...p, setorResponsavel: e.target.value }))}>
+                  <div><label htmlFor="agenda-unificada-setor" className={labelCls}>Setor</label>
+                    <select id="agenda-unificada-setor" className={selectCls} value={novaTarefaForm.setorResponsavel} onChange={e => setNovaTarefaForm(p => ({ ...p, setorResponsavel: e.target.value }))}>
                       <option value="">-- Selecione --</option>
                       {tarefaOptsSetor.map(o => <option key={o} value={o}>{o}</option>)}
                     </select></div>
                 </div>
                 {/* Linha 4: Gestor | Prazo Desejável | Prazo Final | Conclusão (só ao editar) */}
                 <div className="flex items-end gap-4 flex-wrap">
-                  <div><label className={labelCls}>Gestor Interno</label>
-                    <select className={selectCls} value={novaTarefaForm.gestor} onChange={e => setNovaTarefaForm(p => ({ ...p, gestor: e.target.value }))}>
+                  <div><label htmlFor="agenda-unificada-gestor-interno" className={labelCls}>Gestor Interno</label>
+                    <select id="agenda-unificada-gestor-interno" className={selectCls} value={novaTarefaForm.gestor} onChange={e => setNovaTarefaForm(p => ({ ...p, gestor: e.target.value }))}>
                       <option value="">-- Selecione --</option>
                       {tarefaExecutoresOpts.map(o => <option key={o} value={o}>{o}</option>)}
                     </select></div>
-                  <div><label className={labelCls}>Prazo Desejável</label>
-                    <DateInput value={novaTarefaForm.prazoDesejavel} onChange={e => setNovaTarefaForm(p => ({ ...p, prazoDesejavel: e.target.value }))} className={inputCls} /></div>
-                  <div><label className={labelCls}>Prazo Final</label>
-                    <DateInput value={novaTarefaForm.prazo} onChange={e => setNovaTarefaForm(p => ({ ...p, prazo: e.target.value }))} className={inputCls} /></div>
+                  <div><label htmlFor="agenda-unificada-prazo-desejavel" className={labelCls}>Prazo Desejável</label>
+                    <DateInput id="agenda-unificada-prazo-desejavel" value={novaTarefaForm.prazoDesejavel} onChange={e => setNovaTarefaForm(p => ({ ...p, prazoDesejavel: e.target.value }))} className={inputCls} /></div>
+                  <div><label htmlFor="agenda-unificada-prazo-final" className={labelCls}>Prazo Final</label>
+                    <DateInput id="agenda-unificada-prazo-final" value={novaTarefaForm.prazo} onChange={e => setNovaTarefaForm(p => ({ ...p, prazo: e.target.value }))} className={inputCls} /></div>
                   {editingTarefaId !== null && (
-                    <div><label className={labelCls}>Conclusão</label>
-                      <DateInput value={novaTarefaForm.conclusao} onChange={e => setNovaTarefaForm(p => ({ ...p, conclusao: e.target.value }))} className={inputCls} /></div>
+                    <div><label htmlFor="agenda-unificada-conclusao" className={labelCls}>Conclusão</label>
+                      <DateInput id="agenda-unificada-conclusao" value={novaTarefaForm.conclusao} onChange={e => setNovaTarefaForm(p => ({ ...p, conclusao: e.target.value }))} className={inputCls} /></div>
                   )}
                 </div>
                 {/* Linha 5: Objeto da Demanda | Observações na Conclusão (só ao editar) */}
                 <div className={editingTarefaId !== null ? "grid grid-cols-2 gap-4" : ""}>
                   <div>
-                    <label className={labelCls}>Objeto da Demanda</label>
-                    <textarea className={textareaCls + " w-full"} rows={3} value={novaTarefaForm.objetoDemanda} onChange={e => setNovaTarefaForm(p => ({ ...p, objetoDemanda: e.target.value }))} />
+                    <label htmlFor="agenda-unificada-objeto-da-demanda" className={labelCls}>Objeto da Demanda</label>
+                    <textarea id="agenda-unificada-objeto-da-demanda" className={textareaCls + " w-full"} rows={3} value={novaTarefaForm.objetoDemanda} onChange={e => setNovaTarefaForm(p => ({ ...p, objetoDemanda: e.target.value }))} />
                   </div>
                   {editingTarefaId !== null && (
                     <div>
-                      <label className={labelCls}>Observações na Conclusão</label>
-                      <textarea className={textareaCls + " w-full"} rows={3} value={novaTarefaForm.observacoesConclusao} onChange={e => setNovaTarefaForm(p => ({ ...p, observacoesConclusao: e.target.value }))} />
+                      <label htmlFor="agenda-unificada-observacoes-na-conclusao" className={labelCls}>Observações na Conclusão</label>
+                      <textarea id="agenda-unificada-observacoes-na-conclusao" className={textareaCls + " w-full"} rows={3} value={novaTarefaForm.observacoesConclusao} onChange={e => setNovaTarefaForm(p => ({ ...p, observacoesConclusao: e.target.value }))} />
                     </div>
                   )}
                 </div>
@@ -1901,12 +1901,12 @@ const AgendaUnificadaPage: React.FC = () => {
                   <div className="space-y-3">
                     <div className="flex items-end gap-4">
                       <div className="shrink-0">
-                        <label className={labelCls}>Data da Ocorrência</label>
-                        <DateInput value={tarefaOcorrenciaForm.dataOcorrencia} onChange={e => setTarefaOcorrenciaForm(p => ({ ...p, dataOcorrencia: e.target.value }))} className={inputCls} />
+                        <label htmlFor="agenda-unificada-data-da-ocorrencia" className={labelCls}>Data da Ocorrência</label>
+                        <DateInput id="agenda-unificada-data-da-ocorrencia" value={tarefaOcorrenciaForm.dataOcorrencia} onChange={e => setTarefaOcorrenciaForm(p => ({ ...p, dataOcorrencia: e.target.value }))} className={inputCls} />
                       </div>
                       <div className="w-[280px] shrink-0">
-                        <label className={labelCls}>Executor</label>
-                        <select className={selectCls + " w-full"} value={tarefaOcorrenciaForm.executor} onChange={e => setTarefaOcorrenciaForm(p => ({ ...p, executor: e.target.value }))}>
+                        <label htmlFor="agenda-unificada-executor-4" className={labelCls}>Executor</label>
+                        <select id="agenda-unificada-executor-4" className={selectCls + " w-full"} value={tarefaOcorrenciaForm.executor} onChange={e => setTarefaOcorrenciaForm(p => ({ ...p, executor: e.target.value }))}>
                           <option value="">-- Selecione --</option>
                           {tarefaExecutoresOpts.map(o => <option key={o} value={o}>{o}</option>)}
                         </select>
@@ -1940,8 +1940,8 @@ const AgendaUnificadaPage: React.FC = () => {
                       </div>
                     </div>
                     <div>
-                      <label className={labelCls}>Detalhamento</label>
-                      <textarea className={textareaCls + " w-full"} rows={3} value={tarefaOcorrenciaForm.detalhamento} onChange={e => setTarefaOcorrenciaForm(p => ({ ...p, detalhamento: e.target.value }))} />
+                      <label htmlFor="agenda-unificada-detalhamento-3" className={labelCls}>Detalhamento</label>
+                      <textarea id="agenda-unificada-detalhamento-3" className={textareaCls + " w-full"} rows={3} value={tarefaOcorrenciaForm.detalhamento} onChange={e => setTarefaOcorrenciaForm(p => ({ ...p, detalhamento: e.target.value }))} />
                     </div>
                   </div>
                   <div className="relative">
@@ -1994,12 +1994,12 @@ const AgendaUnificadaPage: React.FC = () => {
                   <div className="space-y-3">
                     <div className="flex items-end gap-4">
                       <div className="shrink-0">
-                        <label className={labelCls}>Data Registro</label>
-                        <DateInput value={tarefaDocumentoForm.dataRegistro} onChange={e => setTarefaDocumentoForm(p => ({ ...p, dataRegistro: e.target.value }))} className={inputCls} />
+                        <label htmlFor="agenda-unificada-data-registro" className={labelCls}>Data Registro</label>
+                        <DateInput id="agenda-unificada-data-registro" value={tarefaDocumentoForm.dataRegistro} onChange={e => setTarefaDocumentoForm(p => ({ ...p, dataRegistro: e.target.value }))} className={inputCls} />
                       </div>
                       <div className="w-[220px] shrink-0">
-                        <label className={labelCls}>Tipo de Documento</label>
-                        <select className={selectCls + " w-full"} value={tarefaDocumentoForm.tipoDocumento} onChange={e => setTarefaDocumentoForm(p => ({ ...p, tipoDocumento: e.target.value }))}>
+                        <label htmlFor="agenda-unificada-tipo-de-documento" className={labelCls}>Tipo de Documento</label>
+                        <select id="agenda-unificada-tipo-de-documento" className={selectCls + " w-full"} value={tarefaDocumentoForm.tipoDocumento} onChange={e => setTarefaDocumentoForm(p => ({ ...p, tipoDocumento: e.target.value }))}>
                           <option value="">-- Selecione --</option>
                           {tarefaTiposDocumento.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
                         </select>
@@ -2039,8 +2039,8 @@ const AgendaUnificadaPage: React.FC = () => {
                       </div>
                     </div>
                     <div className="w-1/2">
-                      <label className={labelCls}>Descrição do Documento</label>
-                      <input className={inputCls + " w-full"} value={tarefaDocumentoForm.descricaoDocumento} onChange={e => setTarefaDocumentoForm(p => ({ ...p, descricaoDocumento: e.target.value }))} placeholder="Descreva o documento..." />
+                      <label htmlFor="agenda-unificada-descricao-do-documento" className={labelCls}>Descrição do Documento</label>
+                      <input id="agenda-unificada-descricao-do-documento" className={inputCls + " w-full"} value={tarefaDocumentoForm.descricaoDocumento} onChange={e => setTarefaDocumentoForm(p => ({ ...p, descricaoDocumento: e.target.value }))} placeholder="Descreva o documento..." />
                     </div>
                     <div>
                       <label className={labelCls}>Documento</label>

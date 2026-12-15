@@ -133,14 +133,14 @@ const OrigemMercadoriasPage: React.FC = () => {
         )}
         <div className="flex gap-2 items-end">
           <div className="w-[120px]">
-            <label className={labelCls}>Código</label>
-            <input ref={codigoRef} value={codigo} onChange={(e) => { setCodigo(e.target.value); setFormError(""); }}
+            <label htmlFor="origem-mercadorias-codigo" className={labelCls}>Código</label>
+            <input id="origem-mercadorias-codigo" ref={codigoRef} value={codigo} onChange={(e) => { setCodigo(e.target.value); setFormError(""); }}
               placeholder="Ex: 0" disabled={saving}
               className={`${inputCls} ${isEditing ? "border-brand-400 ring-1 ring-brand-400 dark:border-brand-500 dark:ring-brand-500" : ""}`} />
           </div>
           <div className="w-1/3">
-            <label className={labelCls}>Origem</label>
-            <input ref={descRef} value={descricao} onChange={(e) => { setDescricao(e.target.value); setFormError(""); }}
+            <label htmlFor="origem-mercadorias-origem" className={labelCls}>Origem</label>
+            <input id="origem-mercadorias-origem" ref={descRef} value={descricao} onChange={(e) => { setDescricao(e.target.value); setFormError(""); }}
               placeholder={isEditing ? "Editar descrição..." : "Digite a descrição..."} disabled={saving}
               className={`${inputCls} ${isEditing ? "border-brand-400 ring-1 ring-brand-400 dark:border-brand-500 dark:ring-brand-500" : ""}`} />
           </div>

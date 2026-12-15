@@ -166,8 +166,8 @@ export const SimpleTableCrud: React.FC<Props> = ({ title, apiPath, itemLabel, fe
         )}
         <div className="flex gap-2 items-end">
           <div className="w-1/3">
-            <label className={labelCls}>{itemLabel}</label>
-            <input
+            <label htmlFor="simple-table-crud-campo" className={labelCls}>{itemLabel}</label>
+            <input id="simple-table-crud-campo"
               ref={inputRef}
               value={descricao}
               onChange={(e) => { setDescricao(e.target.value); setFormError(""); }}

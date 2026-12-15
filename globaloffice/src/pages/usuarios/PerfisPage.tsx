@@ -648,8 +648,8 @@ const ProfileForm: React.FC<ProfileFormProps> = ({
         </div>
       )}
       <div>
-        <label className={labelCls}>Nome *</label>
-        <input
+        <label htmlFor="perfis-nome" className={labelCls}>Nome *</label>
+        <input id="perfis-nome"
           required
           value={nome}
           onChange={(e) => setNome(e.target.value)}
@@ -658,8 +658,8 @@ const ProfileForm: React.FC<ProfileFormProps> = ({
         />
       </div>
       <div>
-        <label className={labelCls}>Descrição</label>
-        <textarea
+        <label htmlFor="perfis-descricao" className={labelCls}>Descrição</label>
+        <textarea id="perfis-descricao"
           value={descricao}
           onChange={(e) => setDescricao(e.target.value)}
           rows={3}

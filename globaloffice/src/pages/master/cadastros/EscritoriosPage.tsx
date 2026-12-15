@@ -386,16 +386,16 @@ const EscritoriosPage: React.FC = () => {
 
               {/* Nome */}
               <div>
-                <label className={labelCls}>Nome do Escritório *</label>
-                <input required value={form.escritorio} onChange={setField("escritorio")} placeholder="Nome do escritório" {...campos.props("escritorio")} className={campos.cls("escritorio", inputCls)} />
+                <label htmlFor="escritorios-nome-do-escritorio" className={labelCls}>Nome do Escritório *</label>
+                <input id="escritorios-nome-do-escritorio" required value={form.escritorio} onChange={setField("escritorio")} placeholder="Nome do escritório" {...campos.props("escritorio")} className={campos.cls("escritorio", inputCls)} />
                 <MensagemCampo campos={campos} nome="escritorio" />
               </div>
 
               {/* CNPJ | Inscrição Estadual | Inscrição Municipal */}
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className={labelCls}>CNPJ</label>
-                  <input
+                  <label htmlFor="escritorios-cnpj" className={labelCls}>CNPJ</label>
+                  <input id="escritorios-cnpj"
                     value={form.cnpj || ''}
                     onChange={(e) => setForm((p) => ({ ...p, cnpj: maskCnpj(e.target.value) }))}
                     placeholder="00.000.000/0000-00"
@@ -403,22 +403,22 @@ const EscritoriosPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className={labelCls}>Inscrição Estadual</label>
-                  <input value={form.inscricaoEstadual || ''} onChange={setField("inscricaoEstadual")} className={inputCls} />
+                  <label htmlFor="escritorios-inscricao-estadual" className={labelCls}>Inscrição Estadual</label>
+                  <input id="escritorios-inscricao-estadual" value={form.inscricaoEstadual || ''} onChange={setField("inscricaoEstadual")} className={inputCls} />
                 </div>
                 <div>
-                  <label className={labelCls}>Inscrição Municipal</label>
-                  <input value={form.inscricaoMunicipal || ''} onChange={setField("inscricaoMunicipal")} className={inputCls} />
+                  <label htmlFor="escritorios-inscricao-municipal" className={labelCls}>Inscrição Municipal</label>
+                  <input id="escritorios-inscricao-municipal" value={form.inscricaoMunicipal || ''} onChange={setField("inscricaoMunicipal")} className={inputCls} />
                 </div>
               </div>
 
               {/* CEP | Endereço | Número */}
               <div className="grid grid-cols-12 gap-3">
                 <div className="col-span-2">
-                  <label className={labelCls}>
+                  <label htmlFor="escritorios-cep" className={labelCls}>
                     CEP {cepLoading && <span className="text-brand-500 normal-case text-3xs">buscando...</span>}
                   </label>
-                  <input
+                  <input id="escritorios-cep"
                     value={form.cep || ''}
                     onChange={(e) => {
                       const masked = maskCep(e.target.value);
@@ -431,40 +431,40 @@ const EscritoriosPage: React.FC = () => {
                   />
                 </div>
                 <div className="col-span-8">
-                  <label className={labelCls}>Endereço</label>
-                  <input value={form.endereco || ''} onChange={setField("endereco")} placeholder="Rua, Av., etc." className={inputCls} />
+                  <label htmlFor="escritorios-endereco" className={labelCls}>Endereço</label>
+                  <input id="escritorios-endereco" value={form.endereco || ''} onChange={setField("endereco")} placeholder="Rua, Av., etc." className={inputCls} />
                 </div>
                 <div className="col-span-2">
-                  <label className={labelCls}>Número</label>
-                  <input value={form.numero || ''} onChange={setField("numero")} className={inputCls} />
+                  <label htmlFor="escritorios-numero" className={labelCls}>Número</label>
+                  <input id="escritorios-numero" value={form.numero || ''} onChange={setField("numero")} className={inputCls} />
                 </div>
               </div>
 
               {/* Complemento | Bairro */}
               <div className="grid grid-cols-12 gap-3">
                 <div className="col-span-7">
-                  <label className={labelCls}>Complemento</label>
-                  <input value={form.complemento || ''} onChange={setField("complemento")} className={inputCls} />
+                  <label htmlFor="escritorios-complemento" className={labelCls}>Complemento</label>
+                  <input id="escritorios-complemento" value={form.complemento || ''} onChange={setField("complemento")} className={inputCls} />
                 </div>
                 <div className="col-span-5">
-                  <label className={labelCls}>Bairro</label>
-                  <input value={form.bairro || ''} onChange={setField("bairro")} className={inputCls} />
+                  <label htmlFor="escritorios-bairro" className={labelCls}>Bairro</label>
+                  <input id="escritorios-bairro" value={form.bairro || ''} onChange={setField("bairro")} className={inputCls} />
                 </div>
               </div>
 
               {/* UF | Cidade | Código do Município | CNAE */}
               <div className="grid grid-cols-12 gap-3">
                 <div className="col-span-2">
-                  <label className={labelCls}>UF</label>
-                  <input value={form.uf || ''} onChange={setField("uf")} placeholder="DF" maxLength={2} className={inputCls} />
+                  <label htmlFor="escritorios-uf" className={labelCls}>UF</label>
+                  <input id="escritorios-uf" value={form.uf || ''} onChange={setField("uf")} placeholder="DF" maxLength={2} className={inputCls} />
                 </div>
                 <div className="col-span-4">
-                  <label className={labelCls}>Cidade</label>
-                  <input value={form.cidade || ''} onChange={setField("cidade")} className={inputCls} />
+                  <label htmlFor="escritorios-cidade" className={labelCls}>Cidade</label>
+                  <input id="escritorios-cidade" value={form.cidade || ''} onChange={setField("cidade")} className={inputCls} />
                 </div>
                 <div className="col-span-3">
-                  <label className={labelCls}>Código do Município</label>
-                  <input value={form.codMunicipio || ''} onChange={setField("codMunicipio")} className={inputCls} />
+                  <label htmlFor="escritorios-codigo-do-municipio" className={labelCls}>Código do Município</label>
+                  <input id="escritorios-codigo-do-municipio" value={form.codMunicipio || ''} onChange={setField("codMunicipio")} className={inputCls} />
                 </div>
                 <div className="col-span-3">
                   <div className="flex items-center gap-1 mb-1">
@@ -486,8 +486,8 @@ const EscritoriosPage: React.FC = () => {
               {/* Telefone | eMail */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className={labelCls}>Telefone</label>
-                  <input
+                  <label htmlFor="escritorios-telefone" className={labelCls}>Telefone</label>
+                  <input id="escritorios-telefone"
                     value={form.telefone || ''}
                     onChange={(e) => setForm((p) => ({ ...p, telefone: maskPhone(e.target.value) }))}
                     placeholder="(61) 99999-9999"
@@ -495,8 +495,8 @@ const EscritoriosPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className={labelCls}>eMail</label>
-                  <input type="email" value={form.email || ''} onChange={setField("email")} placeholder="email@escritorio.com" {...campos.props("email")} className={campos.cls("email", inputCls)} />
+                  <label htmlFor="escritorios-email" className={labelCls}>eMail</label>
+                  <input id="escritorios-email" type="email" value={form.email || ''} onChange={setField("email")} placeholder="email@escritorio.com" {...campos.props("email")} className={campos.cls("email", inputCls)} />
                   <MensagemCampo campos={campos} nome="email" />
                 </div>
               </div>

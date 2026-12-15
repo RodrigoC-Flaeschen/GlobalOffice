@@ -174,16 +174,16 @@ const ConsultaCalendarioPage: React.FC = () => {
       {showFilters && (
         <div className="bg-white dark:bg-gray-800 rounded-2xl p-4 border border-gray-100 dark:border-gray-700 grid grid-cols-2 md:grid-cols-4 gap-4">
           <div>
-            <label className={labelCls}>Período de</label>
-            <input type="date" value={filterDataInicio} onChange={e => setFilterDataInicio(e.target.value)} className={inputCls} />
+            <label htmlFor="consulta-calendario-periodo-de" className={labelCls}>Período de</label>
+            <input id="consulta-calendario-periodo-de" type="date" value={filterDataInicio} onChange={e => setFilterDataInicio(e.target.value)} className={inputCls} />
           </div>
           <div>
-            <label className={labelCls}>Período até</label>
-            <input type="date" value={filterDataFim} onChange={e => setFilterDataFim(e.target.value)} className={inputCls} />
+            <label htmlFor="consulta-calendario-periodo-ate" className={labelCls}>Período até</label>
+            <input id="consulta-calendario-periodo-ate" type="date" value={filterDataFim} onChange={e => setFilterDataFim(e.target.value)} className={inputCls} />
           </div>
           <div>
-            <label className={labelCls}>Responsável</label>
-            <input value={filterResponsavel} onChange={e => setFilterResponsavel(e.target.value)} className={inputCls} placeholder="Responsável..." />
+            <label htmlFor="consulta-calendario-responsavel" className={labelCls}>Responsável</label>
+            <input id="consulta-calendario-responsavel" value={filterResponsavel} onChange={e => setFilterResponsavel(e.target.value)} className={inputCls} placeholder="Responsável..." />
           </div>
           <div>
             <label className={labelCls}>Fontes</label>

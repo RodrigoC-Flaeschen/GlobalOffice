@@ -499,8 +499,8 @@ export default function ConsultaDespesasPage() {
 
           {/* Escritório */}
           <div className="min-w-[180px]">
-            <label className={labelCls}>Escritório</label>
-            <select className={selectCls} value={filtroEscritorioId} onChange={(e) => setFiltroEscritorioId(e.target.value)}>
+            <label htmlFor="consulta-despesas-escritorio" className={labelCls}>Escritório</label>
+            <select id="consulta-despesas-escritorio" className={selectCls} value={filtroEscritorioId} onChange={(e) => setFiltroEscritorioId(e.target.value)}>
               <option value="">Todos</option>
               {escritorios.map((e) => (
                 <option key={e.id} value={e.id}>{e.nome}</option>
@@ -510,8 +510,8 @@ export default function ConsultaDespesasPage() {
 
           {/* Centro de Custo */}
           <div className="min-w-[180px]">
-            <label className={labelCls}>Centro de Custo</label>
-            <select className={selectCls} value={filtroCentroCustoId} onChange={(e) => setFiltroCentroCustoId(e.target.value)}>
+            <label htmlFor="consulta-despesas-centro-de-custo" className={labelCls}>Centro de Custo</label>
+            <select id="consulta-despesas-centro-de-custo" className={selectCls} value={filtroCentroCustoId} onChange={(e) => setFiltroCentroCustoId(e.target.value)}>
               <option value="">Todos</option>
               {centrosCusto.map((c) => (
                 <option key={c.id} value={c.id}>{c.nome}</option>
@@ -521,8 +521,8 @@ export default function ConsultaDespesasPage() {
 
           {/* Forma de Pagamento */}
           <div className="min-w-[180px]">
-            <label className={labelCls}>Forma de Pagamento</label>
-            <select className={selectCls} value={filtroFormaPagamentoId} onChange={(e) => setFiltroFormaPagamentoId(e.target.value)}>
+            <label htmlFor="consulta-despesas-forma-de-pagamento" className={labelCls}>Forma de Pagamento</label>
+            <select id="consulta-despesas-forma-de-pagamento" className={selectCls} value={filtroFormaPagamentoId} onChange={(e) => setFiltroFormaPagamentoId(e.target.value)}>
               <option value="">Todas</option>
               {formasPagamento.map((f) => (
                 <option key={f.id} value={f.id}>{f.nome}</option>

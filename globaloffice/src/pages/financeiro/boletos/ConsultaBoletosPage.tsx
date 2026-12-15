@@ -105,12 +105,12 @@ export default function ConsultaBoletosPage() {
           </div>
           <div className="flex items-end gap-3">
             <div>
-              <label className={`${labelCls} block mb-1`}>Vencimento de</label>
-              <DateInput value={periodoDe} onChange={(e) => setPeriodoDe(e.target.value)} />
+              <label htmlFor="consulta-boletos-vencimento-de" className={`${labelCls} block mb-1`}>Vencimento de</label>
+              <DateInput id="consulta-boletos-vencimento-de" value={periodoDe} onChange={(e) => setPeriodoDe(e.target.value)} />
             </div>
             <div>
-              <label className={`${labelCls} block mb-1`}>Até</label>
-              <DateInput value={periodoAte} onChange={(e) => setPeriodoAte(e.target.value)} />
+              <label htmlFor="consulta-boletos-ate" className={`${labelCls} block mb-1`}>Até</label>
+              <DateInput id="consulta-boletos-ate" value={periodoAte} onChange={(e) => setPeriodoAte(e.target.value)} />
             </div>
           </div>
         </div>

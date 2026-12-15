@@ -133,14 +133,14 @@ const CstPisPage: React.FC = () => {
         )}
         <div className="flex gap-2 items-end">
           <div className="w-[120px]">
-            <label className={labelCls}>Código</label>
-            <input ref={codigoRef} value={codigo} onChange={(e) => { setCodigo(e.target.value); setFormError(""); }}
+            <label htmlFor="cst-pis-codigo" className={labelCls}>Código</label>
+            <input id="cst-pis-codigo" ref={codigoRef} value={codigo} onChange={(e) => { setCodigo(e.target.value); setFormError(""); }}
               placeholder="Ex: 01" disabled={saving}
               className={`${inputCls} ${isEditing ? "border-brand-400 ring-1 ring-brand-400 dark:border-brand-500 dark:ring-brand-500" : ""}`} />
           </div>
           <div className="w-1/3">
-            <label className={labelCls}>CST PIS</label>
-            <input ref={descRef} value={descricao} onChange={(e) => { setDescricao(e.target.value); setFormError(""); }}
+            <label htmlFor="cst-pis-cst-pis" className={labelCls}>CST PIS</label>
+            <input id="cst-pis-cst-pis" ref={descRef} value={descricao} onChange={(e) => { setDescricao(e.target.value); setFormError(""); }}
               placeholder={isEditing ? "Editar descrição..." : "Digite a descrição..."} disabled={saving}
               className={`${inputCls} ${isEditing ? "border-brand-400 ring-1 ring-brand-400 dark:border-brand-500 dark:ring-brand-500" : ""}`} />
           </div>

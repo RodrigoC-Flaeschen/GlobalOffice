@@ -631,8 +631,8 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
         {/* Row 1: Cliente, Escritório, Modelo */}
         <div className="flex gap-4 items-end">
           <div ref={clienteRef} className="relative flex-1">
-            <label className={labelCls}>Cliente</label>
-            <input
+            <label htmlFor="cadastro-boletos-cliente" className={labelCls}>Cliente</label>
+            <input id="cadastro-boletos-cliente"
               type="text"
               className={inputCls}
               placeholder="Pesquisar cliente..."
@@ -656,8 +656,8 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
             )}
           </div>
           <div className="flex flex-col shrink-0">
-            <label className={labelCls}>Escritório</label>
-            <select
+            <label htmlFor="cadastro-boletos-escritorio" className={labelCls}>Escritório</label>
+            <select id="cadastro-boletos-escritorio"
               className="px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-800 dark:text-white text-xs focus:outline-none focus:ring-2 focus:ring-brand-500 max-w-[294px] w-[294px]"
               value={filtEscritorio}
               onChange={(e) => setFiltEscritorio(e.target.value)}
@@ -669,8 +669,8 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
             </select>
           </div>
           <div className="shrink-0">
-            <label className={labelCls}>Modelo</label>
-            <select
+            <label htmlFor="cadastro-boletos-modelo" className={labelCls}>Modelo</label>
+            <select id="cadastro-boletos-modelo"
               className="px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-800 dark:text-white text-xs focus:outline-none focus:ring-2 focus:ring-brand-500 max-w-[294px] w-[294px]"
               value={filtModelo}
               onChange={(e) => setFiltModelo(e.target.value)}
@@ -857,22 +857,22 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
               {/* Linha 1: Escritório, Modelo, Padrão de Receitas, Homologação */}
               <div className="flex flex-wrap items-end gap-3">
                 <div>
-                  <label className={labelCls}>Escritório</label>
-                  <select className={`${inputCls} !w-[185px]`} value={form.escritorio} onChange={(e) => setForm({ ...form, escritorio: e.target.value })}>
+                  <label htmlFor="cadastro-boletos-escritorio-2" className={labelCls}>Escritório</label>
+                  <select id="cadastro-boletos-escritorio-2" className={`${inputCls} !w-[185px]`} value={form.escritorio} onChange={(e) => setForm({ ...form, escritorio: e.target.value })}>
                     <option value="">-- Selecione --</option>
                     {escritorios.map((e) => <option key={e.id} value={String(e.id)}>{e.nome}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className={labelCls}>Modelo</label>
-                  <select className={`${inputCls} !w-[185px]`} value={form.modelo} onChange={(e) => setForm({ ...form, modelo: e.target.value })}>
+                  <label htmlFor="cadastro-boletos-modelo-2" className={labelCls}>Modelo</label>
+                  <select id="cadastro-boletos-modelo-2" className={`${inputCls} !w-[185px]`} value={form.modelo} onChange={(e) => setForm({ ...form, modelo: e.target.value })}>
                     <option value="">-- Selecione --</option>
                     {modelos.map((m) => <option key={m.id} value={String(m.id)}>{m.descricao}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className={labelCls}>Padrão de Receitas</label>
-                  <select className={`${inputCls} !w-[185px]`} value={form.padraoReceitas} onChange={(e) => setForm({ ...form, padraoReceitas: e.target.value })}>
+                  <label htmlFor="cadastro-boletos-padrao-de-receitas" className={labelCls}>Padrão de Receitas</label>
+                  <select id="cadastro-boletos-padrao-de-receitas" className={`${inputCls} !w-[185px]`} value={form.padraoReceitas} onChange={(e) => setForm({ ...form, padraoReceitas: e.target.value })}>
                     <option value="">-- Selecione --</option>
                     {padroesReceita.map((p) => (
                       <option key={p.id} value={String(p.id)}>{p.titulo}</option>
@@ -887,8 +887,8 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
 
               {/* Cliente */}
               <div ref={modalClienteRef} className="relative">
-                <label className={labelCls}>Cliente</label>
-                <input
+                <label htmlFor="cadastro-boletos-cliente-2" className={labelCls}>Cliente</label>
+                <input id="cadastro-boletos-cliente-2"
                   type="text"
                   className={inputCls}
                   placeholder="Digite o nome do cliente..."
@@ -914,8 +914,8 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
 
               {/* Item da Venda */}
               <div ref={itemVendaRef} className="relative">
-                <label className={labelCls}>Item da Venda <span className="normal-case font-normal text-gray-400">(Gerar fatura)</span></label>
-                <input
+                <label htmlFor="cadastro-boletos-item-da-venda" className={labelCls}>Item da Venda <span className="normal-case font-normal text-gray-400">(Gerar fatura)</span></label>
+                <input id="cadastro-boletos-item-da-venda"
                   type="text"
                   className={inputCls}
                   placeholder="Informe parte do Código ou Descrição para pesquisar o item..."
@@ -943,8 +943,8 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
               {/* Valor, Vencimento, Repetição */}
               <div className="flex gap-4 items-end">
                 <div className="w-36">
-                  <label className={labelCls}>Valor</label>
-                  <input
+                  <label htmlFor="cadastro-boletos-valor" className={labelCls}>Valor</label>
+                  <input id="cadastro-boletos-valor"
                     type="text"
                     className={inputCls}
                     value={form.valor}
@@ -953,12 +953,12 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
                   />
                 </div>
                 <div>
-                  <label className={labelCls}>Vencimento</label>
-                  <DateInput value={form.vencimento} onChange={(e) => setForm({ ...form, vencimento: e.target.value })} />
+                  <label htmlFor="cadastro-boletos-vencimento" className={labelCls}>Vencimento</label>
+                  <DateInput id="cadastro-boletos-vencimento" value={form.vencimento} onChange={(e) => setForm({ ...form, vencimento: e.target.value })} />
                 </div>
                 <div className="w-20">
-                  <label className={labelCls}>Repetição</label>
-                  <input
+                  <label htmlFor="cadastro-boletos-repeticao" className={labelCls}>Repetição</label>
+                  <input id="cadastro-boletos-repeticao"
                     type="text"
                     className={inputCls}
                     value={form.repeticao}
@@ -995,8 +995,8 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
 
               {/* E-mail alternativo */}
               <div>
-                <label className={labelCls}>E-mail alternativo</label>
-                <input
+                <label htmlFor="cadastro-boletos-e-mail-alternativo" className={labelCls}>E-mail alternativo</label>
+                <input id="cadastro-boletos-e-mail-alternativo"
                   type="email"
                   className={inputCls}
                   placeholder="email@exemplo.com.br"
@@ -1164,8 +1164,8 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
 
               {/* Boletos com vencimento no período */}
               <div>
-                <label className={labelCls}>Boletos com vencimento no período</label>
-                <DateInput
+                <label htmlFor="cadastro-boletos-boletos-com-vencimento-no-peri" className={labelCls}>Boletos com vencimento no período</label>
+                <DateInput id="cadastro-boletos-boletos-com-vencimento-no-peri"
                   value={replicarForm.periodo}
                   onChange={(e) => setReplicarForm({ ...replicarForm, periodo: e.target.value })}
                 />
@@ -1173,8 +1173,8 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
 
               {/* Número de repetições */}
               <div>
-                <label className={labelCls}>Número de repetições</label>
-                <input
+                <label htmlFor="cadastro-boletos-numero-de-repeticoes" className={labelCls}>Número de repetições</label>
+                <input id="cadastro-boletos-numero-de-repeticoes"
                   type="text"
                   className={`${inputCls} !w-24`}
                   value={replicarForm.numRepeticoes}

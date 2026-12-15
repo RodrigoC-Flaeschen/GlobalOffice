@@ -327,8 +327,8 @@ export default function MovimentacaoEstoquePage() {
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4 space-y-4">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 items-end">
           <div>
-            <label className={labelCls}>Depósito</label>
-            <select
+            <label htmlFor="movimentacao-estoque-deposito" className={labelCls}>Depósito</label>
+            <select id="movimentacao-estoque-deposito"
               className={selectCls}
               value={depositoId}
               onChange={(e) => setDepositoId(e.target.value)}
@@ -348,9 +348,9 @@ export default function MovimentacaoEstoquePage() {
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 items-start">
           <div>
-            <label className={labelCls}>Ítens de Estoque</label>
+            <label htmlFor="movimentacao-estoque-itens-de-estoque" className={labelCls}>Ítens de Estoque</label>
             <div className="relative" ref={itemRef}>
-              <input
+              <input id="movimentacao-estoque-itens-de-estoque"
                 type="text"
                 className={inputCls}
                 placeholder="Pesquisar item de estoque..."
@@ -512,8 +512,8 @@ export default function MovimentacaoEstoquePage() {
             <div className="p-6 space-y-4">
               <div className="grid grid-cols-3 gap-4">
                 <div>
-                  <label className={labelCls}>Depósito</label>
-                  <select
+                  <label htmlFor="movimentacao-estoque-deposito-2" className={labelCls}>Depósito</label>
+                  <select id="movimentacao-estoque-deposito-2"
                     className={selectCls}
                     value={formDepositoId}
                     onChange={(e) => setFormDepositoId(e.target.value)}
@@ -522,8 +522,8 @@ export default function MovimentacaoEstoquePage() {
                   </select>
                 </div>
                 <div>
-                  <label className={labelCls}>Nº Documento</label>
-                  <input
+                  <label htmlFor="movimentacao-estoque-n-documento" className={labelCls}>Nº Documento</label>
+                  <input id="movimentacao-estoque-n-documento"
                     className={inputCls}
                     placeholder="Ex.: NF-1234 ou REQ-010"
                     value={formNumeroDocumento}
@@ -531,8 +531,8 @@ export default function MovimentacaoEstoquePage() {
                   />
                 </div>
                 <div>
-                  <label className={labelCls}>Data</label>
-                  <DateInput value={formData} onChange={(e) => setFormData(e.target.value)} />
+                  <label htmlFor="movimentacao-estoque-data" className={labelCls}>Data</label>
+                  <DateInput id="movimentacao-estoque-data" value={formData} onChange={(e) => setFormData(e.target.value)} />
                 </div>
               </div>
 
@@ -562,8 +562,8 @@ export default function MovimentacaoEstoquePage() {
 
                 {formTipo === "transferencia" && (
                   <div className="w-52">
-                    <label className={labelCls}>Depósito de Destino</label>
-                    <select
+                    <label htmlFor="movimentacao-estoque-deposito-de-destino" className={labelCls}>Depósito de Destino</label>
+                    <select id="movimentacao-estoque-deposito-de-destino"
                       className={selectCls}
                       value={formDepositoDestinoId}
                       onChange={(e) => setFormDepositoDestinoId(e.target.value)}
@@ -576,9 +576,9 @@ export default function MovimentacaoEstoquePage() {
 
               <div className="flex gap-4">
                 <div className="flex-1">
-                  <label className={labelCls}>Item do Estoque</label>
+                  <label htmlFor="movimentacao-estoque-item-do-estoque" className={labelCls}>Item do Estoque</label>
                   <div className="relative" ref={formItemRef}>
-                    <input
+                    <input id="movimentacao-estoque-item-do-estoque"
                       type="text"
                       className={inputCls}
                       placeholder="Pesquisar item de estoque..."
@@ -618,8 +618,8 @@ export default function MovimentacaoEstoquePage() {
                   </div>
                 </div>
                 <div className="w-20">
-                  <label className={labelCls}>Qtd</label>
-                  <input
+                  <label htmlFor="movimentacao-estoque-qtd" className={labelCls}>Qtd</label>
+                  <input id="movimentacao-estoque-qtd"
                     className={inputCls}
                     type="text"
                     inputMode="decimal"
@@ -679,8 +679,8 @@ export default function MovimentacaoEstoquePage() {
               </div>
 
               <div>
-                <label className={labelCls}>Histórico</label>
-                <textarea
+                <label htmlFor="movimentacao-estoque-historico" className={labelCls}>Histórico</label>
+                <textarea id="movimentacao-estoque-historico"
                   className={textareaCls}
                   placeholder="Histórico da movimentação..."
                   value={formHistorico}

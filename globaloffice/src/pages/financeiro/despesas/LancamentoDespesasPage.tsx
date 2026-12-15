@@ -1290,8 +1290,8 @@ export default function LancamentoDespesasPage() {
                 <div className="space-y-3">
                   <div className="flex items-end gap-3">
                     <div>
-                      <label className={labelCls}>Data da Compra *</label>
-                      <DateInput
+                      <label htmlFor="lancamento-despesas-data-da-compra" className={labelCls}>Data da Compra *</label>
+                      <DateInput id="lancamento-despesas-data-da-compra"
                         value={form.dataCompra}
                         {...campos.props("dataCompra")} className={campos.cls("dataCompra", inputCls)}
                         onChange={(e) => set("dataCompra", e.target.value)}
@@ -1300,8 +1300,8 @@ export default function LancamentoDespesasPage() {
                       <MensagemCampo campos={campos} nome="dataCompra" />
                     </div>
                     <div>
-                      <label className={labelCls}>Escritório</label>
-                      <select className={selectCls + " !w-56"} value={form.escritorioId} onChange={(e) => set("escritorioId", e.target.value)}>
+                      <label htmlFor="lancamento-despesas-escritorio" className={labelCls}>Escritório</label>
+                      <select id="lancamento-despesas-escritorio" className={selectCls + " !w-56"} value={form.escritorioId} onChange={(e) => set("escritorioId", e.target.value)}>
                         <option value="">-- Selecione --</option>
                         {escritorios.map((e) => (
                           <option key={e.id} value={e.id}>{e.nome}</option>
@@ -1357,8 +1357,8 @@ export default function LancamentoDespesasPage() {
 
                   <div className="flex gap-3 items-start">
                     <div className="w-36">
-                      <label className={labelCls}>Nº Documento / NF</label>
-                      <input
+                      <label htmlFor="lancamento-despesas-n-documento-nf" className={labelCls}>Nº Documento / NF</label>
+                      <input id="lancamento-despesas-n-documento-nf"
                         type="text"
                         value={form.numeroDocumento}
                         onChange={(e) => set("numeroDocumento", e.target.value)}
@@ -1367,8 +1367,8 @@ export default function LancamentoDespesasPage() {
                       />
                     </div>
                     <div className="w-36">
-                      <label className={labelCls}>Doc Interno (Alt.)</label>
-                      <input
+                      <label htmlFor="lancamento-despesas-doc-interno-alt" className={labelCls}>Doc Interno (Alt.)</label>
+                      <input id="lancamento-despesas-doc-interno-alt"
                         type="text"
                         value={form.docInterno}
                         onChange={(e) => set("docInterno", e.target.value)}
@@ -1376,8 +1376,8 @@ export default function LancamentoDespesasPage() {
                       />
                     </div>
                     <div>
-                      <label className={labelCls}>Centro de custos</label>
-                      <select className={selectCls + " !w-56"} value={form.centroCustoId} onChange={(e) => set("centroCustoId", e.target.value)}>
+                      <label htmlFor="lancamento-despesas-centro-de-custos" className={labelCls}>Centro de custos</label>
+                      <select id="lancamento-despesas-centro-de-custos" className={selectCls + " !w-56"} value={form.centroCustoId} onChange={(e) => set("centroCustoId", e.target.value)}>
                         <option value="">-- Selecione --</option>
                         {centrosCusto.map((c) => (
                           <option key={c.id} value={c.id}>{c.nome}</option>
@@ -1416,8 +1416,8 @@ export default function LancamentoDespesasPage() {
                       )}
                     </div>
                     <div className="w-[374px] shrink-0">
-                      <label className={labelCls}>Observações</label>
-                      <textarea
+                      <label htmlFor="lancamento-despesas-observacoes" className={labelCls}>Observações</label>
+                      <textarea id="lancamento-despesas-observacoes"
                         value={form.observacoes}
                         onChange={(e) => set("observacoes", e.target.value)}
                         className={inputCls + " resize-y h-20"}
@@ -1433,9 +1433,9 @@ export default function LancamentoDespesasPage() {
                   <div className="space-y-4">
                     <div className="grid grid-cols-4 gap-3 items-end">
                       <div className="col-span-2">
-                        <label className={labelCls}>Ítens da compra</label>
+                        <label htmlFor="lancamento-despesas-itens-da-compra" className={labelCls}>Ítens da compra</label>
                         <div className="relative flex items-center gap-2" ref={itemRef}>
-                          <input
+                          <input id="lancamento-despesas-itens-da-compra"
                             type="text"
                             className={inputCls}
                             placeholder="Pesquisar serviço ou digitar item avulso..."
@@ -1493,8 +1493,8 @@ export default function LancamentoDespesasPage() {
 
                     <div className="grid grid-cols-4 gap-3">
                       <div className="col-span-2">
-                        <label className={labelCls}>Complemento</label>
-                        <input
+                        <label htmlFor="lancamento-despesas-complemento" className={labelCls}>Complemento</label>
+                        <input id="lancamento-despesas-complemento"
                           type="text"
                           className={inputCls}
                           placeholder="Informação complementar"
@@ -1506,8 +1506,8 @@ export default function LancamentoDespesasPage() {
 
                     <div className="flex gap-3">
                       <div className="w-40">
-                        <label className={labelCls}>Valor unitário</label>
-                        <input
+                        <label htmlFor="lancamento-despesas-valor-unitario" className={labelCls}>Valor unitário</label>
+                        <input id="lancamento-despesas-valor-unitario"
                           type="text" inputMode="decimal"
                           className={inputCls + " text-right"}
                           placeholder="R$ 0,00"
@@ -1516,8 +1516,8 @@ export default function LancamentoDespesasPage() {
                         />
                       </div>
                       <div className="w-16">
-                        <label className={labelCls}>Qtd</label>
-                        <input
+                        <label htmlFor="lancamento-despesas-qtd" className={labelCls}>Qtd</label>
+                        <input id="lancamento-despesas-qtd"
                           type="text" inputMode="decimal"
                           className={inputCls + " text-right"}
                           value={itemForm.qtd}
@@ -1525,8 +1525,8 @@ export default function LancamentoDespesasPage() {
                         />
                       </div>
                       <div className="w-40">
-                        <label className={labelCls}>Valor total</label>
-                        <input
+                        <label htmlFor="lancamento-despesas-valor-total" className={labelCls}>Valor total</label>
+                        <input id="lancamento-despesas-valor-total"
                           type="text" readOnly
                           className={inputCls + " text-right bg-gray-50 dark:bg-gray-700"}
                           value={fmtMoney(parseCurrencyBR(itemForm.valorUnitario) * (parseFloat(itemForm.qtd.replace(",", ".")) || 0))}
@@ -1588,8 +1588,8 @@ export default function LancamentoDespesasPage() {
                   <div className="space-y-5">
                     <div className="grid grid-cols-4 gap-3 items-end">
                       <div>
-                        <label className={labelCls}>Forma de pagamento</label>
-                        <select className={selectCls} value={faturaForm.formaPagamentoId} onChange={(e) => setFaturaForm((p) => ({ ...p, formaPagamentoId: e.target.value }))}>
+                        <label htmlFor="lancamento-despesas-forma-de-pagamento" className={labelCls}>Forma de pagamento</label>
+                        <select id="lancamento-despesas-forma-de-pagamento" className={selectCls} value={faturaForm.formaPagamentoId} onChange={(e) => setFaturaForm((p) => ({ ...p, formaPagamentoId: e.target.value }))}>
                           <option value="">-- Selecione --</option>
                           {formasPagamento.map((f) => (
                             <option key={f.id} value={f.id}>{f.nome}</option>
@@ -1597,15 +1597,15 @@ export default function LancamentoDespesasPage() {
                         </select>
                       </div>
                       <div>
-                        <label className={labelCls}>1º Vencimento</label>
-                        <DateInput
+                        <label htmlFor="lancamento-despesas-1-vencimento" className={labelCls}>1º Vencimento</label>
+                        <DateInput id="lancamento-despesas-1-vencimento"
                           value={faturaForm.primeiroVencimento}
                           onChange={(e) => setFaturaForm((p) => ({ ...p, primeiroVencimento: e.target.value }))}
                         />
                       </div>
                       <div>
-                        <label className={labelCls}>Valor total</label>
-                        <input type="text" readOnly className={inputCls + " text-right bg-gray-50 dark:bg-gray-700"} value={fmtMoney(editing ? editing.totalCompra : valorTotalCalculado)} />
+                        <label htmlFor="lancamento-despesas-valor-total-2" className={labelCls}>Valor total</label>
+                        <input id="lancamento-despesas-valor-total-2" type="text" readOnly className={inputCls + " text-right bg-gray-50 dark:bg-gray-700"} value={fmtMoney(editing ? editing.totalCompra : valorTotalCalculado)} />
                       </div>
                       <div className="flex justify-end">
                         <button onClick={handleGravarParcelas} className={btnPrimaryCls} disabled={gravandoParcelas}>
@@ -1620,8 +1620,8 @@ export default function LancamentoDespesasPage() {
                       <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">Quitação</p>
                       <div className="grid grid-cols-5 gap-3 items-end">
                         <div>
-                          <label className={labelCls}>Opção de pagamento</label>
-                          <select disabled={!quitacaoHabilitada} className={selectCls + " disabled:opacity-50 disabled:cursor-not-allowed"} value={quitacaoForm.opcaoPagamento} onChange={(e) => setQuitacaoForm((p) => ({ ...p, opcaoPagamento: e.target.value }))}>
+                          <label htmlFor="lancamento-despesas-opcao-de-pagamento" className={labelCls}>Opção de pagamento</label>
+                          <select id="lancamento-despesas-opcao-de-pagamento" disabled={!quitacaoHabilitada} className={selectCls + " disabled:opacity-50 disabled:cursor-not-allowed"} value={quitacaoForm.opcaoPagamento} onChange={(e) => setQuitacaoForm((p) => ({ ...p, opcaoPagamento: e.target.value }))}>
                             <option value="">-- Selecione --</option>
                             {opcoesPagamento.map((o) => (
                               <option key={o.id} value={o.id}>{o.nome}</option>
@@ -1629,8 +1629,8 @@ export default function LancamentoDespesasPage() {
                           </select>
                         </div>
                         <div>
-                          <label className={labelCls}>Valor pago</label>
-                          <input
+                          <label htmlFor="lancamento-despesas-valor-pago" className={labelCls}>Valor pago</label>
+                          <input id="lancamento-despesas-valor-pago"
                             disabled={!quitacaoHabilitada}
                             type="text" inputMode="decimal"
                             className={inputCls + " text-right disabled:opacity-50 disabled:cursor-not-allowed"}
@@ -1639,8 +1639,8 @@ export default function LancamentoDespesasPage() {
                           />
                         </div>
                         <div>
-                          <label className={labelCls}>Conta</label>
-                          <select disabled={!quitacaoHabilitada} className={selectCls + " disabled:opacity-50 disabled:cursor-not-allowed"} value={quitacaoForm.contaId} onChange={(e) => setQuitacaoForm((p) => ({ ...p, contaId: e.target.value }))}>
+                          <label htmlFor="lancamento-despesas-conta" className={labelCls}>Conta</label>
+                          <select id="lancamento-despesas-conta" disabled={!quitacaoHabilitada} className={selectCls + " disabled:opacity-50 disabled:cursor-not-allowed"} value={quitacaoForm.contaId} onChange={(e) => setQuitacaoForm((p) => ({ ...p, contaId: e.target.value }))}>
                             <option value="">-- Selecione --</option>
                             {contasFinanceiras.map((c) => (
                               <option key={c.id} value={c.id}>{c.nome}</option>
@@ -1648,16 +1648,16 @@ export default function LancamentoDespesasPage() {
                           </select>
                         </div>
                         <div>
-                          <label className={labelCls}>Data de pagamento</label>
-                          <DateInput
+                          <label htmlFor="lancamento-despesas-data-de-pagamento" className={labelCls}>Data de pagamento</label>
+                          <DateInput id="lancamento-despesas-data-de-pagamento"
                             disabled={!quitacaoHabilitada}
                             value={quitacaoForm.dataPagamento}
                             onChange={(e) => setQuitacaoForm((p) => ({ ...p, dataPagamento: e.target.value }))}
                           />
                         </div>
                         <div>
-                          <label className={labelCls}>Documento</label>
-                          <input
+                          <label htmlFor="lancamento-despesas-documento" className={labelCls}>Documento</label>
+                          <input id="lancamento-despesas-documento"
                             disabled={!quitacaoHabilitada}
                             type="text"
                             className={inputCls + " disabled:opacity-50 disabled:cursor-not-allowed"}
@@ -1679,16 +1679,16 @@ export default function LancamentoDespesasPage() {
                           <p className="text-xs text-gray-800 dark:text-white px-0.5 py-1.5">{editarParcelaForm.numeroParcela || "—"}</p>
                         </div>
                         <div>
-                          <label className={labelCls}>Vencimento</label>
-                          <DateInput
+                          <label htmlFor="lancamento-despesas-vencimento" className={labelCls}>Vencimento</label>
+                          <DateInput id="lancamento-despesas-vencimento"
                             disabled={!editarParcelaForm.parcelaId}
                             value={editarParcelaForm.vencimento}
                             onChange={(e) => setEditarParcelaForm((p) => ({ ...p, vencimento: e.target.value }))}
                           />
                         </div>
                         <div>
-                          <label className={labelCls}>Valor da parcela</label>
-                          <input type="text" readOnly className={inputCls + " text-right bg-gray-50 dark:bg-gray-700"} value={editarParcelaForm.parcelaId ? fmtMoney(editing ? editing.totalCompra : valorTotalCalculado) : ""} />
+                          <label htmlFor="lancamento-despesas-valor-da-parcela" className={labelCls}>Valor da parcela</label>
+                          <input id="lancamento-despesas-valor-da-parcela" type="text" readOnly className={inputCls + " text-right bg-gray-50 dark:bg-gray-700"} value={editarParcelaForm.parcelaId ? fmtMoney(editing ? editing.totalCompra : valorTotalCalculado) : ""} />
                         </div>
                         <div className="flex gap-2">
                           <button

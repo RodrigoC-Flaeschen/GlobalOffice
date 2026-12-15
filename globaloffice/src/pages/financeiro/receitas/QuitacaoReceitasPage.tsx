@@ -244,8 +244,8 @@ export default function QuitacaoReceitasPage() {
               </p>
 
               <div>
-                <label className={labelCls}>Data Recebimento *</label>
-                <DateInput
+                <label htmlFor="quitacao-receitas-data-recebimento" className={labelCls}>Data Recebimento *</label>
+                <DateInput id="quitacao-receitas-data-recebimento"
                   value={quitarForm.dataRecebimento}
                   {...campos.props("dataRecebimento")} className={campos.cls("dataRecebimento", inputCls)}
                   onChange={(e) =>
@@ -256,8 +256,8 @@ export default function QuitacaoReceitasPage() {
               </div>
 
               <div>
-                <label className={labelCls}>Valor Recebido *</label>
-                <input
+                <label htmlFor="quitacao-receitas-valor-recebido" className={labelCls}>Valor Recebido *</label>
+                <input id="quitacao-receitas-valor-recebido"
                   type="number"
                   step="0.01"
                   min="0"
@@ -272,8 +272,8 @@ export default function QuitacaoReceitasPage() {
               </div>
 
               <div>
-                <label className={labelCls}>Conta</label>
-                <input
+                <label htmlFor="quitacao-receitas-conta" className={labelCls}>Conta</label>
+                <input id="quitacao-receitas-conta"
                   className={inputCls}
                   value={quitarForm.conta}
                   onChange={(e) =>

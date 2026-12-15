@@ -773,12 +773,12 @@ export function DetalheCobrancaModal({
             <div className="space-y-3">
               <div className="flex items-end gap-3">
                 <div>
-                  <label className={labelCls}>Lançamento</label>
-                  <DateInput value={form.dataLancamento} onChange={(e) => setForm({ ...form, dataLancamento: e.target.value })} />
+                  <label htmlFor="detalhe-cobranca-lancamento" className={labelCls}>Lançamento</label>
+                  <DateInput id="detalhe-cobranca-lancamento" value={form.dataLancamento} onChange={(e) => setForm({ ...form, dataLancamento: e.target.value })} />
                 </div>
                 <div>
-                  <label className={labelCls + " whitespace-nowrap"}>Valor Total (Dívida + Honorários)</label>
-                  <input
+                  <label htmlFor="detalhe-cobranca-valor-total-divida-honorarios" className={labelCls + " whitespace-nowrap"}>Valor Total (Dívida + Honorários)</label>
+                  <input id="detalhe-cobranca-valor-total-divida-honorarios"
                     type="text" inputMode="decimal" className={inputCls + " text-right w-40"}
                     placeholder="R$ 0,00"
                     value={form.valorTotalParcelamento}
@@ -788,8 +788,8 @@ export function DetalheCobrancaModal({
               </div>
 
               <div>
-                <label className={labelCls}>Objeto da Cobrança</label>
-                <textarea
+                <label htmlFor="detalhe-cobranca-objeto-da-cobranca" className={labelCls}>Objeto da Cobrança</label>
+                <textarea id="detalhe-cobranca-objeto-da-cobranca"
                   className={textareaCls}
                   placeholder="Descrição do que está sendo cobrado"
                   value={form.objetoCobranca}
@@ -799,32 +799,32 @@ export function DetalheCobrancaModal({
 
               <div className="grid grid-cols-5 gap-3 items-end">
                 <div>
-                  <label className={labelCls}>Honorários (%)</label>
-                  <input
+                  <label htmlFor="detalhe-cobranca-honorarios" className={labelCls}>Honorários (%)</label>
+                  <input id="detalhe-cobranca-honorarios"
                     type="text" inputMode="decimal" className={inputCls + " text-right"}
                     value={form.percentualHonorarios}
                     onChange={(e) => setForm({ ...form, percentualHonorarios: e.target.value.replace(/[^0-9,.]/g, "") })}
                   />
                 </div>
                 <div>
-                  <label className={labelCls}>Multa (%)</label>
-                  <input
+                  <label htmlFor="detalhe-cobranca-multa" className={labelCls}>Multa (%)</label>
+                  <input id="detalhe-cobranca-multa"
                     type="text" inputMode="decimal" className={inputCls + " text-right"}
                     value={form.percentualMulta}
                     onChange={(e) => setForm({ ...form, percentualMulta: e.target.value.replace(/[^0-9,.]/g, "") })}
                   />
                 </div>
                 <div>
-                  <label className={labelCls}>Juros (% a.m.)</label>
-                  <input
+                  <label htmlFor="detalhe-cobranca-juros-a-m" className={labelCls}>Juros (% a.m.)</label>
+                  <input id="detalhe-cobranca-juros-a-m"
                     type="text" inputMode="decimal" className={inputCls + " text-right"}
                     value={form.percentualJuros}
                     onChange={(e) => setForm({ ...form, percentualJuros: e.target.value.replace(/[^0-9,.]/g, "") })}
                   />
                 </div>
                 <div>
-                  <label className={labelCls}>Acréscimos</label>
-                  <input
+                  <label htmlFor="detalhe-cobranca-acrescimos" className={labelCls}>Acréscimos</label>
+                  <input id="detalhe-cobranca-acrescimos"
                     type="text" inputMode="decimal" className={inputCls + " text-right"}
                     placeholder="R$ 0,00"
                     value={form.acrescimos}
@@ -838,8 +838,8 @@ export function DetalheCobrancaModal({
               </div>
 
               <div>
-                <label className={labelCls}>Observação</label>
-                <textarea
+                <label htmlFor="detalhe-cobranca-observacao" className={labelCls}>Observação</label>
+                <textarea id="detalhe-cobranca-observacao"
                   className={textareaCls}
                   value={form.observacoes}
                   onChange={(e) => setForm({ ...form, observacoes: e.target.value })}
@@ -1000,16 +1000,16 @@ export function DetalheCobrancaModal({
                         <p className="w-24 shrink-0 text-xs font-medium text-gray-600 dark:text-gray-300 text-right">Entrada</p>
                         <div className="grid grid-cols-[2fr_2fr_1fr] gap-2 flex-1">
                           <div>
-                            <label className={labelCls}>Valor</label>
-                            <input
+                            <label htmlFor="detalhe-cobranca-valor" className={labelCls}>Valor</label>
+                            <input id="detalhe-cobranca-valor"
                               type="text" inputMode="decimal" className={inputCls + " text-right"} placeholder="R$ 0,00"
                               value={definicaoParcelas.entradaValor}
                               onChange={(e) => setDefinicaoParcelas({ ...definicaoParcelas, entradaValor: maskCurrency(e.target.value) })}
                             />
                           </div>
                           <div>
-                            <label className={labelCls}>Vencimento</label>
-                            <DateInput
+                            <label htmlFor="detalhe-cobranca-vencimento" className={labelCls}>Vencimento</label>
+                            <DateInput id="detalhe-cobranca-vencimento"
                               value={definicaoParcelas.entradaVencimento}
                               onChange={(e) => setDefinicaoParcelas({ ...definicaoParcelas, entradaVencimento: e.target.value })}
                             />
@@ -1066,16 +1066,16 @@ export function DetalheCobrancaModal({
                   </p>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className={labelCls}>Valor</label>
-                      <input
+                      <label htmlFor="detalhe-cobranca-valor-2" className={labelCls}>Valor</label>
+                      <input id="detalhe-cobranca-valor-2"
                         type="text" inputMode="decimal" className={inputCls + " text-right"} placeholder="R$ 0,00"
                         value={editarParcelaForm.valor}
                         onChange={(e) => setEditarParcelaForm({ ...editarParcelaForm, valor: maskCurrency(e.target.value) })}
                       />
                     </div>
                     <div>
-                      <label className={labelCls}>Vencimento</label>
-                      <DateInput
+                      <label htmlFor="detalhe-cobranca-vencimento-2" className={labelCls}>Vencimento</label>
+                      <DateInput id="detalhe-cobranca-vencimento-2"
                         value={editarParcelaForm.vencimento}
                         onChange={(e) => setEditarParcelaForm({ ...editarParcelaForm, vencimento: e.target.value })}
                       />
@@ -1106,15 +1106,15 @@ export function DetalheCobrancaModal({
                   </p>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className={labelCls}>Pagamento</label>
-                      <DateInput
+                      <label htmlFor="detalhe-cobranca-pagamento" className={labelCls}>Pagamento</label>
+                      <DateInput id="detalhe-cobranca-pagamento"
                         value={quitarParcelaForm.pagamento}
                         onChange={(e) => setQuitarParcelaForm({ ...quitarParcelaForm, pagamento: e.target.value })}
                       />
                     </div>
                     <div>
-                      <label className={labelCls}>Valor Pago</label>
-                      <input
+                      <label htmlFor="detalhe-cobranca-valor-pago" className={labelCls}>Valor Pago</label>
+                      <input id="detalhe-cobranca-valor-pago"
                         type="text" inputMode="decimal" className={inputCls + " text-right"} placeholder="R$ 0,00"
                         value={quitarParcelaForm.valorPago}
                         onChange={(e) => setQuitarParcelaForm({ ...quitarParcelaForm, valorPago: maskCurrency(e.target.value) })}
@@ -1122,8 +1122,8 @@ export function DetalheCobrancaModal({
                     </div>
                   </div>
                   <div>
-                    <label className={labelCls}>Forma de Pagamento</label>
-                    <select
+                    <label htmlFor="detalhe-cobranca-forma-de-pagamento" className={labelCls}>Forma de Pagamento</label>
+                    <select id="detalhe-cobranca-forma-de-pagamento"
                       className={selectCls}
                       value={quitarParcelaForm.formaPagamento}
                       onChange={(e) => setQuitarParcelaForm({ ...quitarParcelaForm, formaPagamento: e.target.value })}
@@ -1146,8 +1146,8 @@ export function DetalheCobrancaModal({
 
               <div className="flex flex-col gap-4 lg:flex-row">
                 <div className="shrink-0">
-                  <label className={labelCls}>Fluxo de Tarefas</label>
-                  <select
+                  <label htmlFor="detalhe-cobranca-fluxo-de-tarefas" className={labelCls}>Fluxo de Tarefas</label>
+                  <select id="detalhe-cobranca-fluxo-de-tarefas"
                     className={selectCls.replace("w-full", "w-56")}
                     value={fluxoParcelaId}
                     onChange={(e) => setFluxoParcelaId(e.target.value)}
@@ -1159,8 +1159,8 @@ export function DetalheCobrancaModal({
                   </select>
                 </div>
                 <div className="flex-1">
-                  <label className={labelCls}>Observações</label>
-                  <input
+                  <label htmlFor="detalhe-cobranca-observacoes" className={labelCls}>Observações</label>
+                  <input id="detalhe-cobranca-observacoes"
                     type="text"
                     className={inputCls}
                     value={editarParcelaForm.observacoes}
@@ -1238,12 +1238,12 @@ export function DetalheCobrancaModal({
             <div className="space-y-4">
               <div className="flex flex-wrap items-end gap-6">
                 <div>
-                  <label className={labelCls}>Data</label>
-                  <DateInput value={histForm.data} onChange={(e) => setHistForm({ ...histForm, data: e.target.value })} />
+                  <label htmlFor="detalhe-cobranca-data" className={labelCls}>Data</label>
+                  <DateInput id="detalhe-cobranca-data" value={histForm.data} onChange={(e) => setHistForm({ ...histForm, data: e.target.value })} />
                 </div>
                 <div>
-                  <label className={labelCls}>Horário</label>
-                  <input
+                  <label htmlFor="detalhe-cobranca-horario" className={labelCls}>Horário</label>
+                  <input id="detalhe-cobranca-horario"
                     type="text" inputMode="numeric" className={inputCls.replace("w-full", "w-20")} placeholder="hh:mm"
                     maxLength={5}
                     value={histForm.horario}
@@ -1263,8 +1263,8 @@ export function DetalheCobrancaModal({
                 </div>
               </div>
               <div>
-                <label className={labelCls}>Detalhamento</label>
-                <textarea
+                <label htmlFor="detalhe-cobranca-detalhamento" className={labelCls}>Detalhamento</label>
+                <textarea id="detalhe-cobranca-detalhamento"
                   className={textareaCls}
                   placeholder="O que foi conversado / combinado com o cliente"
                   value={histForm.detalhamento}
@@ -1476,8 +1476,8 @@ export function DetalheCobrancaModal({
 
             <div className="grid grid-cols-4 gap-3">
               <div className="col-span-3">
-                <label className={labelCls}>Descrição do Valor Extra</label>
-                <input
+                <label htmlFor="detalhe-cobranca-descricao-do-valor-extra" className={labelCls}>Descrição do Valor Extra</label>
+                <input id="detalhe-cobranca-descricao-do-valor-extra"
                   type="text" className={inputCls}
                   placeholder="Ex.: Taxa de acordo"
                   value={negociarForm.valorExtraDescricao}
@@ -1485,8 +1485,8 @@ export function DetalheCobrancaModal({
                 />
               </div>
               <div className="col-span-1">
-                <label className={labelCls}>Valor Extra</label>
-                <input
+                <label htmlFor="detalhe-cobranca-valor-extra" className={labelCls}>Valor Extra</label>
+                <input id="detalhe-cobranca-valor-extra"
                   type="text" inputMode="decimal" className={inputCls + " text-right"}
                   placeholder="R$ 0,00"
                   value={negociarForm.valorExtraValor}

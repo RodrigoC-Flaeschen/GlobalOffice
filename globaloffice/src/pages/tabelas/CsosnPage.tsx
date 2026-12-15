@@ -133,14 +133,14 @@ const CsosnPage: React.FC = () => {
         )}
         <div className="flex gap-2 items-end">
           <div className="w-[120px]">
-            <label className={labelCls}>Código</label>
-            <input ref={codigoRef} value={codigo} onChange={(e) => { setCodigo(e.target.value); setFormError(""); }}
+            <label htmlFor="csosn-codigo" className={labelCls}>Código</label>
+            <input id="csosn-codigo" ref={codigoRef} value={codigo} onChange={(e) => { setCodigo(e.target.value); setFormError(""); }}
               placeholder="Ex: 101" disabled={saving}
               className={`${inputCls} ${isEditing ? "border-brand-400 ring-1 ring-brand-400 dark:border-brand-500 dark:ring-brand-500" : ""}`} />
           </div>
           <div className="w-1/3">
-            <label className={labelCls}>CSOSN</label>
-            <input ref={descRef} value={descricao} onChange={(e) => { setDescricao(e.target.value); setFormError(""); }}
+            <label htmlFor="csosn-csosn" className={labelCls}>CSOSN</label>
+            <input id="csosn-csosn" ref={descRef} value={descricao} onChange={(e) => { setDescricao(e.target.value); setFormError(""); }}
               placeholder={isEditing ? "Editar descrição..." : "Digite a descrição..."} disabled={saving}
               className={`${inputCls} ${isEditing ? "border-brand-400 ring-1 ring-brand-400 dark:border-brand-500 dark:ring-brand-500" : ""}`} />
           </div>

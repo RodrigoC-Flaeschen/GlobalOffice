@@ -301,9 +301,9 @@ export default function ServicosPage() {
 
   const pctInput = (field: keyof ReturnType<typeof emptyForm>, label: string) => (
     <div>
-      <label className={labelCls}>{label}</label>
+      <label htmlFor="servicos-campo" className={labelCls}>{label}</label>
       <div className="relative">
-        <input
+        <input id="servicos-campo"
           type="text" inputMode="decimal"
           value={(form as any)[field]}
           onChange={setF(field)}
@@ -317,8 +317,8 @@ export default function ServicosPage() {
 
   const sel = (field: keyof ReturnType<typeof emptyForm>, label: string, opts: TabelaItem[]) => (
     <div>
-      <label className={labelCls}>{label}</label>
-      <select value={(form as any)[field] ?? ""} onChange={setF(field)} className={inputCls}>
+      <label htmlFor="servicos-campo-2" className={labelCls}>{label}</label>
+      <select id="servicos-campo-2" value={(form as any)[field] ?? ""} onChange={setF(field)} className={inputCls}>
         <option value="">— Selecione —</option>
         {opts.map(o => <option key={o.id} value={o.descricao}>{o.codigo ? `${o.codigo} — ` : ""}{o.descricao}</option>)}
       </select>
@@ -406,31 +406,31 @@ export default function ServicosPage() {
                 {/* Linha 1: Código | Exigibilidade | Ident. não exigibilidade | Nº do Processo */}
                 <div className="flex gap-3">
                   <div className="w-28">
-                    <label className={labelCls}>Código</label>
-                    <input value={form.codigo} onChange={setF("codigo")} placeholder="Ex: SRV001" className={inputCls} />
+                    <label htmlFor="servicos-codigo" className={labelCls}>Código</label>
+                    <input id="servicos-codigo" value={form.codigo} onChange={setF("codigo")} placeholder="Ex: SRV001" className={inputCls} />
                   </div>
                   <div className="w-56">
-                    <label className={labelCls}>Exigibilidade</label>
-                    <select value={form.exigibilidade} onChange={setF("exigibilidade")} className={inputCls}>
+                    <label htmlFor="servicos-exigibilidade" className={labelCls}>Exigibilidade</label>
+                    <select id="servicos-exigibilidade" value={form.exigibilidade} onChange={setF("exigibilidade")} className={inputCls}>
                       <option value="">— Selecione —</option>
                       {EXIGIBILIDADES.map(e => <option key={e.value} value={e.value}>{e.label}</option>)}
                     </select>
                   </div>
                   <div className="flex-1">
-                    <label className={labelCls}>Ident. não exigibilidade</label>
-                    <input value={form.identNaoExigibilidade} onChange={setF("identNaoExigibilidade")} placeholder="Identificação" className={inputCls} />
+                    <label htmlFor="servicos-ident-nao-exigibilidade" className={labelCls}>Ident. não exigibilidade</label>
+                    <input id="servicos-ident-nao-exigibilidade" value={form.identNaoExigibilidade} onChange={setF("identNaoExigibilidade")} placeholder="Identificação" className={inputCls} />
                   </div>
                   <div className="w-44">
-                    <label className={labelCls}>Número do Processo</label>
-                    <input value={form.numeroProcesso} onChange={setF("numeroProcesso")} placeholder="Nº processo" className={inputCls} />
+                    <label htmlFor="servicos-numero-do-processo" className={labelCls}>Número do Processo</label>
+                    <input id="servicos-numero-do-processo" value={form.numeroProcesso} onChange={setF("numeroProcesso")} placeholder="Nº processo" className={inputCls} />
                   </div>
                 </div>
 
                 {/* Linha 2: Descrição | Plano de Contas */}
                 <div className="flex gap-3">
                   <div className="flex-1">
-                    <label className={labelCls}>Descrição</label>
-                    <input value={form.descricao} onChange={setF("descricao")} placeholder="Descrição do serviço" {...campos.props("descricao")} className={campos.cls("descricao", inputCls)} />
+                    <label htmlFor="servicos-descricao" className={labelCls}>Descrição</label>
+                    <input id="servicos-descricao" value={form.descricao} onChange={setF("descricao")} placeholder="Descrição do serviço" {...campos.props("descricao")} className={campos.cls("descricao", inputCls)} />
                     <MensagemCampo campos={campos} nome="descricao" />
                   </div>
                   <div className="w-64">
@@ -444,26 +444,26 @@ export default function ServicosPage() {
                     {sel("cfop", "CFOP", cfopOpts)}
                   </div>
                   <div className="w-36">
-                    <label className={labelCls}>Cód. Serviço</label>
-                    <input value={form.codServico} onChange={setF("codServico")} placeholder="Código" className={inputCls} />
+                    <label htmlFor="servicos-cod-servico" className={labelCls}>Cód. Serviço</label>
+                    <input id="servicos-cod-servico" value={form.codServico} onChange={setF("codServico")} placeholder="Código" className={inputCls} />
                   </div>
                   <div className="max-w-[130px] flex-1">
-                    <label className={labelCls}>Item Lista de Serviços</label>
-                    <input value={form.itemListaServicos} onChange={setF("itemListaServicos")} placeholder="Item LC116" className={inputCls} />
+                    <label htmlFor="servicos-item-lista-de-servicos" className={labelCls}>Item Lista de Serviços</label>
+                    <input id="servicos-item-lista-de-servicos" value={form.itemListaServicos} onChange={setF("itemListaServicos")} placeholder="Item LC116" className={inputCls} />
                   </div>
                   <div className="w-36">
-                    <label className={labelCls}>Código NBS</label>
-                    <input value={form.codigoNbs} onChange={setF("codigoNbs")} placeholder="NBS" className={inputCls} />
+                    <label htmlFor="servicos-codigo-nbs" className={labelCls}>Código NBS</label>
+                    <input id="servicos-codigo-nbs" value={form.codigoNbs} onChange={setF("codigoNbs")} placeholder="NBS" className={inputCls} />
                   </div>
                 </div>
 
                 {/* Linha 4: Valor | Moeda | CSOSN */}
                 <div className="flex gap-3">
                   <div className="w-48">
-                    <label className={labelCls}>Valor</label>
+                    <label htmlFor="servicos-valor" className={labelCls}>Valor</label>
                     <div className="relative">
                       <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-gray-400 pointer-events-none">R$</span>
-                      <input
+                      <input id="servicos-valor"
                         value={form.valor != null ? String(form.valor) : ""}
                         onChange={e => {
                           const raw = e.target.value.replace(/\D/g, "");
@@ -477,8 +477,8 @@ export default function ServicosPage() {
                     </div>
                   </div>
                   <div className="w-28">
-                    <label className={labelCls}>Moeda</label>
-                    <select value={form.moeda} onChange={setF("moeda")} className={inputCls}>
+                    <label htmlFor="servicos-moeda" className={labelCls}>Moeda</label>
+                    <select id="servicos-moeda" value={form.moeda} onChange={setF("moeda")} className={inputCls}>
                       {MOEDAS.map(m => <option key={m} value={m}>{m}</option>)}
                     </select>
                   </div>
@@ -503,24 +503,24 @@ export default function ServicosPage() {
                   <div className="flex-1">{sel("cstCofins", "CST COFINS", cstCofinsOpts)}</div>
                   <div className="w-28">{pctInput("mvaSt", "MVA ST %")}</div>
                   <div className="w-36">
-                    <label className={labelCls}>Código CEST</label>
-                    <input value={form.codigoCest} onChange={setF("codigoCest")} placeholder="CEST" className={inputCls} />
+                    <label htmlFor="servicos-codigo-cest" className={labelCls}>Código CEST</label>
+                    <input id="servicos-codigo-cest" value={form.codigoCest} onChange={setF("codigoCest")} placeholder="CEST" className={inputCls} />
                   </div>
                 </div>
 
                 {/* Linha 7: Cód.Trib Nacional | Clas.Trib BSCBS | IBSCBS_CST | Operação Onerosa */}
                 <div className="flex gap-3 items-end">
                   <div className="w-44">
-                    <label className={labelCls}>Cód. Trib. Nacional</label>
-                    <input value={form.codTribNacional} onChange={setF("codTribNacional")} placeholder="Código trib." className={inputCls} />
+                    <label htmlFor="servicos-cod-trib-nacional" className={labelCls}>Cód. Trib. Nacional</label>
+                    <input id="servicos-cod-trib-nacional" value={form.codTribNacional} onChange={setF("codTribNacional")} placeholder="Código trib." className={inputCls} />
                   </div>
                   <div className="w-44">
-                    <label className={labelCls}>Clas. Trib. BSCBS</label>
-                    <input value={form.clasTribBscbs} onChange={setF("clasTribBscbs")} placeholder="Classificação" className={inputCls} />
+                    <label htmlFor="servicos-clas-trib-bscbs" className={labelCls}>Clas. Trib. BSCBS</label>
+                    <input id="servicos-clas-trib-bscbs" value={form.clasTribBscbs} onChange={setF("clasTribBscbs")} placeholder="Classificação" className={inputCls} />
                   </div>
                   <div className="flex-1">
-                    <label className={labelCls}>IBSCBS CST</label>
-                    <select value={form.ibscbsCst ?? ""} onChange={setF("ibscbsCst")} className={inputCls}>
+                    <label htmlFor="servicos-ibscbs-cst" className={labelCls}>IBSCBS CST</label>
+                    <select id="servicos-ibscbs-cst" value={form.ibscbsCst ?? ""} onChange={setF("ibscbsCst")} className={inputCls}>
                       <option value="">— Selecione —</option>
                       {IBSCBS_CST_OPTS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
@@ -542,23 +542,23 @@ export default function ServicosPage() {
                 {/* Linha 8: Cód.Serv.Trib.Mun | CST IBS/CBS Trib.Regular | Clas.Trib Trib.Regular | Crédito presumido */}
                 <div className="flex gap-3">
                   <div className="w-48">
-                    <label className={labelCls}>Cód. Serv. Trib. Mun.</label>
-                    <input value={form.codServTribMun} onChange={setF("codServTribMun")} placeholder="Cód. trib. municipal" className={inputCls} />
+                    <label htmlFor="servicos-cod-serv-trib-mun" className={labelCls}>Cód. Serv. Trib. Mun.</label>
+                    <input id="servicos-cod-serv-trib-mun" value={form.codServTribMun} onChange={setF("codServTribMun")} placeholder="Cód. trib. municipal" className={inputCls} />
                   </div>
                   <div className="flex-1">
-                    <label className={labelCls}>CST IBS/CBS - Trib. Regular</label>
-                    <select value={form.cstIbsCbsTribRegular ?? ""} onChange={setF("cstIbsCbsTribRegular")} className={inputCls}>
+                    <label htmlFor="servicos-cst-ibs-cbs-trib-regular" className={labelCls}>CST IBS/CBS - Trib. Regular</label>
+                    <select id="servicos-cst-ibs-cbs-trib-regular" value={form.cstIbsCbsTribRegular ?? ""} onChange={setF("cstIbsCbsTribRegular")} className={inputCls}>
                       <option value="">— Selecione —</option>
                       {IBSCBS_CST_OPTS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
                   </div>
                   <div className="w-44">
-                    <label className={labelCls}>Clas. Trib - Trib. Regular</label>
-                    <input value={form.clasTribTribRegular} onChange={setF("clasTribTribRegular")} placeholder="Classificação" className={inputCls} />
+                    <label htmlFor="servicos-clas-trib-trib-regular" className={labelCls}>Clas. Trib - Trib. Regular</label>
+                    <input id="servicos-clas-trib-trib-regular" value={form.clasTribTribRegular} onChange={setF("clasTribTribRegular")} placeholder="Classificação" className={inputCls} />
                   </div>
                   <div className="w-44">
-                    <label className={labelCls}>Crédito presumido</label>
-                    <select value={form.creditoPresumido ?? ""} onChange={setF("creditoPresumido")} className={inputCls}>
+                    <label htmlFor="servicos-credito-presumido" className={labelCls}>Crédito presumido</label>
+                    <select id="servicos-credito-presumido" value={form.creditoPresumido ?? ""} onChange={setF("creditoPresumido")} className={inputCls}>
                       <option value="">— Selecione —</option>
                       <option value="Nenhum">Nenhum</option>
                       {["cp01","cp02","cp03","cp04","cp05","cp06","cp07","cp08","cp09","cp10","cp11","cp12","cp13"].map(v => (
@@ -574,8 +574,8 @@ export default function ServicosPage() {
                 {/* Linha 9: Código Contábil | Histórico Padrão */}
                 <div className="flex gap-3">
                   <div className="w-48">
-                    <label className={labelCls}>Código Contábil</label>
-                    <input value={form.codigoContabil} onChange={setF("codigoContabil")} placeholder="Código contábil" className={inputCls} />
+                    <label htmlFor="servicos-codigo-contabil" className={labelCls}>Código Contábil</label>
+                    <input id="servicos-codigo-contabil" value={form.codigoContabil} onChange={setF("codigoContabil")} placeholder="Código contábil" className={inputCls} />
                   </div>
                   <div className="flex-1">
                     {sel("historicoPadrao", "Histórico Padrão", historicosOpts)}

@@ -407,34 +407,34 @@ td{padding:5px 8px;border:1px solid ${cor.gray200};vertical-align:top}tr:nth-chi
               </div>
             </div>
             <div className="w-[400px]">
-              <label className={labelCls}>Cliente</label>
-              <input className={inputCls} placeholder="Nome do cliente" value={filters.cliente} onChange={(e) => setF("cliente", e.target.value)} />
+              <label htmlFor="consulta-tarefas-cliente" className={labelCls}>Cliente</label>
+              <input id="consulta-tarefas-cliente" className={inputCls} placeholder="Nome do cliente" value={filters.cliente} onChange={(e) => setF("cliente", e.target.value)} />
             </div>
             <div className="w-24">
-              <label className={labelCls}>Número</label>
-              <input className={inputCls} placeholder="Nº registro" value={filters.numero} onChange={(e) => setF("numero", e.target.value)} />
+              <label htmlFor="consulta-tarefas-numero" className={labelCls}>Número</label>
+              <input id="consulta-tarefas-numero" className={inputCls} placeholder="Nº registro" value={filters.numero} onChange={(e) => setF("numero", e.target.value)} />
             </div>
           </div>
 
           {/* Linha 2: Classificação | Tipo tarefa | Assunto */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <div>
-              <label className={labelCls}>Classificação</label>
-              <select className={selectCls} value={filters.classificacao} onChange={(e) => setF("classificacao", e.target.value)}>
+              <label htmlFor="consulta-tarefas-classificacao" className={labelCls}>Classificação</label>
+              <select id="consulta-tarefas-classificacao" className={selectCls} value={filters.classificacao} onChange={(e) => setF("classificacao", e.target.value)}>
                 <option value="">-- Selecione --</option>
                 {optsClassificacao.map((o) => <option key={o} value={o}>{o}</option>)}
               </select>
             </div>
             <div>
-              <label className={labelCls}>Tipo tarefa</label>
-              <select className={selectCls} value={filters.tipoTarefa} onChange={(e) => setF("tipoTarefa", e.target.value)}>
+              <label htmlFor="consulta-tarefas-tipo-tarefa" className={labelCls}>Tipo tarefa</label>
+              <select id="consulta-tarefas-tipo-tarefa" className={selectCls} value={filters.tipoTarefa} onChange={(e) => setF("tipoTarefa", e.target.value)}>
                 <option value="">-- Selecione --</option>
                 {optsTipoTarefa.map((o) => <option key={o} value={o}>{o}</option>)}
               </select>
             </div>
             <div>
-              <label className={labelCls}>Assunto</label>
-              <select className={selectCls} value={filters.assunto} onChange={(e) => setF("assunto", e.target.value)}>
+              <label htmlFor="consulta-tarefas-assunto" className={labelCls}>Assunto</label>
+              <select id="consulta-tarefas-assunto" className={selectCls} value={filters.assunto} onChange={(e) => setF("assunto", e.target.value)}>
                 <option value="">-- Selecione --</option>
                 {optsAssunto.map((o) => <option key={o} value={o}>{o}</option>)}
               </select>
@@ -444,22 +444,22 @@ td{padding:5px 8px;border:1px solid ${cor.gray200};vertical-align:top}tr:nth-chi
           {/* Linha 3: Executor | Gestor | Matéria */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <div>
-              <label className={labelCls}>Executor</label>
-              <select className={selectCls} value={filters.executor} onChange={(e) => setF("executor", e.target.value)}>
+              <label htmlFor="consulta-tarefas-executor" className={labelCls}>Executor</label>
+              <select id="consulta-tarefas-executor" className={selectCls} value={filters.executor} onChange={(e) => setF("executor", e.target.value)}>
                 <option value="">-- Selecione --</option>
                 {optsUsuarios.map((o) => <option key={o} value={o}>{o}</option>)}
               </select>
             </div>
             <div>
-              <label className={labelCls}>Gestor</label>
-              <select className={selectCls} value={filters.gestor} onChange={(e) => setF("gestor", e.target.value)}>
+              <label htmlFor="consulta-tarefas-gestor" className={labelCls}>Gestor</label>
+              <select id="consulta-tarefas-gestor" className={selectCls} value={filters.gestor} onChange={(e) => setF("gestor", e.target.value)}>
                 <option value="">-- Selecione --</option>
                 {optsUsuarios.map((o) => <option key={o} value={o}>{o}</option>)}
               </select>
             </div>
             <div>
-              <label className={labelCls}>Matéria</label>
-              <select className={selectCls} value={filters.materia} onChange={(e) => setF("materia", e.target.value)}>
+              <label htmlFor="consulta-tarefas-materia" className={labelCls}>Matéria</label>
+              <select id="consulta-tarefas-materia" className={selectCls} value={filters.materia} onChange={(e) => setF("materia", e.target.value)}>
                 <option value="">-- Selecione --</option>
                 {optsMateria.map((o) => <option key={o} value={o}>{o}</option>)}
               </select>

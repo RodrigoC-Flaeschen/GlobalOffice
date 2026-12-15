@@ -778,8 +778,8 @@ export default function RegistroAtendimentoPage() {
               {/* Filters row */}
               <div className="flex flex-wrap gap-3 items-end">
                 <div className="w-56">
-                  <label className={labelCls}>Grupos de clientes</label>
-                  <select
+                  <label htmlFor="registro-atendimento-grupos-de-clientes" className={labelCls}>Grupos de clientes</label>
+                  <select id="registro-atendimento-grupos-de-clientes"
                     className={selectCls}
                     value={grupoFiltro}
                     onChange={(e) => handleGrupoChange(e.target.value)}
@@ -971,23 +971,23 @@ export default function RegistroAtendimentoPage() {
               <div className="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl p-4 space-y-4">
                 <div className="flex flex-wrap gap-3 items-end">
                   <div className="w-28">
-                    <label className={labelCls}>Data</label>
-                    <DateInput value={atendForm.data} onChange={(e) => setAtendForm(f => ({ ...f, data: (e as React.ChangeEvent<HTMLInputElement>).target.value }))} />
+                    <label htmlFor="registro-atendimento-data" className={labelCls}>Data</label>
+                    <DateInput id="registro-atendimento-data" value={atendForm.data} onChange={(e) => setAtendForm(f => ({ ...f, data: (e as React.ChangeEvent<HTMLInputElement>).target.value }))} />
                   </div>
                   <div className="w-24">
-                    <label className={labelCls}>Hora</label>
-                    <input type="time" value={atendForm.hora} onChange={(e) => setAtendForm(f => ({ ...f, hora: e.target.value }))} className={inputCls} />
+                    <label htmlFor="registro-atendimento-hora" className={labelCls}>Hora</label>
+                    <input id="registro-atendimento-hora" type="time" value={atendForm.hora} onChange={(e) => setAtendForm(f => ({ ...f, hora: e.target.value }))} className={inputCls} />
                   </div>
                   <div className="w-52">
-                    <label className={labelCls}>Tipo de Atendimento</label>
-                    <select value={atendForm.tipoAtendimento} onChange={(e) => setAtendForm(f => ({ ...f, tipoAtendimento: e.target.value }))} className={selectCls}>
+                    <label htmlFor="registro-atendimento-tipo-de-atendimento" className={labelCls}>Tipo de Atendimento</label>
+                    <select id="registro-atendimento-tipo-de-atendimento" value={atendForm.tipoAtendimento} onChange={(e) => setAtendForm(f => ({ ...f, tipoAtendimento: e.target.value }))} className={selectCls}>
                       <option value="">-- Selecione --</option>
                       {tiposAtendimento.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
                     </select>
                   </div>
                   <div className="w-52">
-                    <label className={labelCls}>Assunto do Atendimento</label>
-                    <select value={atendForm.assunto} onChange={(e) => setAtendForm(f => ({ ...f, assunto: e.target.value }))} className={selectCls}>
+                    <label htmlFor="registro-atendimento-assunto-do-atendimento" className={labelCls}>Assunto do Atendimento</label>
+                    <select id="registro-atendimento-assunto-do-atendimento" value={atendForm.assunto} onChange={(e) => setAtendForm(f => ({ ...f, assunto: e.target.value }))} className={selectCls}>
                       <option value="">-- Selecione --</option>
                       {assuntosAtendimento.map(a => <option key={a.id} value={a.descricao}>{a.descricao}</option>)}
                     </select>
@@ -1007,8 +1007,8 @@ export default function RegistroAtendimentoPage() {
 
                 {/* Detalhamento */}
                 <div>
-                  <label className={labelCls}>Detalhamento</label>
-                  <textarea value={atendForm.detalhamento} onChange={(e) => setAtendForm(f => ({ ...f, detalhamento: e.target.value }))} rows={3} placeholder="Descreva o que foi tratado no atendimento..." className={textareaCls} />
+                  <label htmlFor="registro-atendimento-detalhamento" className={labelCls}>Detalhamento</label>
+                  <textarea id="registro-atendimento-detalhamento" value={atendForm.detalhamento} onChange={(e) => setAtendForm(f => ({ ...f, detalhamento: e.target.value }))} rows={3} placeholder="Descreva o que foi tratado no atendimento..." className={textareaCls} />
                 </div>
               </div>
 
@@ -1568,23 +1568,23 @@ export default function RegistroAtendimentoPage() {
               <div className="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl p-4 space-y-4">
                 <div className="flex flex-wrap gap-3 items-end">
                   <div className="w-28">
-                    <label className={labelCls}>Data</label>
-                    <DateInput value={atendFinanForm.data} onChange={(e) => setAtendFinanForm(f => ({ ...f, data: (e as React.ChangeEvent<HTMLInputElement>).target.value }))} />
+                    <label htmlFor="registro-atendimento-data-2" className={labelCls}>Data</label>
+                    <DateInput id="registro-atendimento-data-2" value={atendFinanForm.data} onChange={(e) => setAtendFinanForm(f => ({ ...f, data: (e as React.ChangeEvent<HTMLInputElement>).target.value }))} />
                   </div>
                   <div className="w-24">
-                    <label className={labelCls}>Hora</label>
-                    <input type="time" value={atendFinanForm.hora} onChange={(e) => setAtendFinanForm(f => ({ ...f, hora: e.target.value }))} className={inputCls} />
+                    <label htmlFor="registro-atendimento-hora-2" className={labelCls}>Hora</label>
+                    <input id="registro-atendimento-hora-2" type="time" value={atendFinanForm.hora} onChange={(e) => setAtendFinanForm(f => ({ ...f, hora: e.target.value }))} className={inputCls} />
                   </div>
                   <div className="w-52">
-                    <label className={labelCls}>Tipo de Atendimento</label>
-                    <select value={atendFinanForm.tipoAtendimento} onChange={(e) => setAtendFinanForm(f => ({ ...f, tipoAtendimento: e.target.value }))} className={selectCls}>
+                    <label htmlFor="registro-atendimento-tipo-de-atendimento-2" className={labelCls}>Tipo de Atendimento</label>
+                    <select id="registro-atendimento-tipo-de-atendimento-2" value={atendFinanForm.tipoAtendimento} onChange={(e) => setAtendFinanForm(f => ({ ...f, tipoAtendimento: e.target.value }))} className={selectCls}>
                       <option value="">-- Selecione --</option>
                       {tiposAtendimento.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
                     </select>
                   </div>
                   <div className="w-52">
-                    <label className={labelCls}>Assunto do Atendimento</label>
-                    <select value={atendFinanForm.assunto} onChange={(e) => setAtendFinanForm(f => ({ ...f, assunto: e.target.value }))} className={selectCls}>
+                    <label htmlFor="registro-atendimento-assunto-do-atendimento-2" className={labelCls}>Assunto do Atendimento</label>
+                    <select id="registro-atendimento-assunto-do-atendimento-2" value={atendFinanForm.assunto} onChange={(e) => setAtendFinanForm(f => ({ ...f, assunto: e.target.value }))} className={selectCls}>
                       <option value="">-- Selecione --</option>
                       {assuntosAtendimento.map(a => <option key={a.id} value={a.descricao}>{a.descricao}</option>)}
                     </select>
@@ -1604,8 +1604,8 @@ export default function RegistroAtendimentoPage() {
 
                 {/* Detalhamento */}
                 <div>
-                  <label className={labelCls}>Detalhamento</label>
-                  <textarea value={atendFinanForm.detalhamento} onChange={(e) => setAtendFinanForm(f => ({ ...f, detalhamento: e.target.value }))} rows={3} placeholder="Descreva o que foi tratado no atendimento financeiro..." className={textareaCls} />
+                  <label htmlFor="registro-atendimento-detalhamento-2" className={labelCls}>Detalhamento</label>
+                  <textarea id="registro-atendimento-detalhamento-2" value={atendFinanForm.detalhamento} onChange={(e) => setAtendFinanForm(f => ({ ...f, detalhamento: e.target.value }))} rows={3} placeholder="Descreva o que foi tratado no atendimento financeiro..." className={textareaCls} />
                 </div>
               </div>
 
@@ -1696,8 +1696,8 @@ export default function RegistroAtendimentoPage() {
               {/* Cliente + Notificação + Antecedência */}
               <div className="flex gap-3 items-end">
                 <div className="flex-1 relative">
-                  <label className={labelCls}>Cliente</label>
-                  <input
+                  <label htmlFor="registro-atendimento-cliente" className={labelCls}>Cliente</label>
+                  <input id="registro-atendimento-cliente"
                     value={agendaForm.clienteNome}
                     onChange={e => { setAgendaField("clienteNome", e.target.value); buscarClientesAgenda(e.target.value); }}
                     onFocus={() => { if (agendaClienteSugestoes.length > 0) setAgendaClienteSugestoesOpen(true); }}
@@ -1724,8 +1724,8 @@ export default function RegistroAtendimentoPage() {
                   </label>
                 </div>
                 <div className="shrink-0" style={{ width: "110px" }}>
-                  <label className={labelCls + " whitespace-nowrap"}>Antecedência (dias)</label>
-                  <input type="number" min={0} value={agendaForm.antecedencia ?? ""} onChange={e => setAgendaField("antecedencia", e.target.value ? Number(e.target.value) : null)} className={inputCls} placeholder="ex: 1" />
+                  <label htmlFor="registro-atendimento-antecedencia-dias" className={labelCls + " whitespace-nowrap"}>Antecedência (dias)</label>
+                  <input id="registro-atendimento-antecedencia-dias" type="number" min={0} value={agendaForm.antecedencia ?? ""} onChange={e => setAgendaField("antecedencia", e.target.value ? Number(e.target.value) : null)} className={inputCls} placeholder="ex: 1" />
                 </div>
               </div>
 
@@ -1776,8 +1776,8 @@ export default function RegistroAtendimentoPage() {
                   </div>
                 </div>
                 <div className="flex-1 min-w-[130px]">
-                  <label className={labelCls}>Escritório</label>
-                  <select value={agendaForm.escritorio} onChange={e => setAgendaField("escritorio", e.target.value)} className={inputCls}>
+                  <label htmlFor="registro-atendimento-escritorio" className={labelCls}>Escritório</label>
+                  <select id="registro-atendimento-escritorio" value={agendaForm.escritorio} onChange={e => setAgendaField("escritorio", e.target.value)} className={inputCls}>
                     <option value="">— Selecione —</option>
                     {agendaEscritorios.map(e => <option key={e} value={e}>{e}</option>)}
                   </select>
@@ -1787,22 +1787,22 @@ export default function RegistroAtendimentoPage() {
               {/* Executor + Tipo + Assunto */}
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className={labelCls}>Executor</label>
-                  <select value={agendaForm.executor} onChange={e => setAgendaField("executor", e.target.value)} className={inputCls}>
+                  <label htmlFor="registro-atendimento-executor" className={labelCls}>Executor</label>
+                  <select id="registro-atendimento-executor" value={agendaForm.executor} onChange={e => setAgendaField("executor", e.target.value)} className={inputCls}>
                     <option value="">— Selecione —</option>
                     {agendaExecutores.map(u => <option key={u} value={u}>{u}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className={labelCls}>Tipo Atendimento</label>
-                  <select value={agendaForm.tipoAtendimento} onChange={e => setAgendaField("tipoAtendimento", e.target.value)} className={inputCls}>
+                  <label htmlFor="registro-atendimento-tipo-atendimento" className={labelCls}>Tipo Atendimento</label>
+                  <select id="registro-atendimento-tipo-atendimento" value={agendaForm.tipoAtendimento} onChange={e => setAgendaField("tipoAtendimento", e.target.value)} className={inputCls}>
                     <option value="">— Selecione —</option>
                     {tiposAtendimento.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className={labelCls}>Assunto</label>
-                  <select value={agendaForm.assunto} onChange={e => setAgendaField("assunto", e.target.value)} className={inputCls}>
+                  <label htmlFor="registro-atendimento-assunto" className={labelCls}>Assunto</label>
+                  <select id="registro-atendimento-assunto" value={agendaForm.assunto} onChange={e => setAgendaField("assunto", e.target.value)} className={inputCls}>
                     <option value="">— Selecione —</option>
                     {assuntosAtendimento.map(a => <option key={a.id} value={a.descricao}>{a.descricao}</option>)}
                   </select>
@@ -1810,8 +1810,8 @@ export default function RegistroAtendimentoPage() {
               </div>
 
               <div>
-                <label className={labelCls}>Detalhamento</label>
-                <textarea value={agendaForm.detalhamento} onChange={e => setAgendaField("detalhamento", e.target.value)} className={textareaCls} rows={3} />
+                <label htmlFor="registro-atendimento-detalhamento-3" className={labelCls}>Detalhamento</label>
+                <textarea id="registro-atendimento-detalhamento-3" value={agendaForm.detalhamento} onChange={e => setAgendaField("detalhamento", e.target.value)} className={textareaCls} rows={3} />
               </div>
 
               {agendaForm.executor && (() => {
@@ -1934,8 +1934,8 @@ export default function RegistroAtendimentoPage() {
             <form onSubmit={handleSaveDocumento} className="px-6 py-5 space-y-4">
               <div className="grid grid-cols-[10fr_9fr_6fr] gap-3">
                 <div>
-                  <label className={labelCls}>Nome *</label>
-                  <input
+                  <label htmlFor="registro-atendimento-nome" className={labelCls}>Nome *</label>
+                  <input id="registro-atendimento-nome"
                     required
                     value={docForm.nome}
                     onChange={e => setDocForm(f => ({ ...f, nome: e.target.value }))}
@@ -1944,15 +1944,15 @@ export default function RegistroAtendimentoPage() {
                   />
                 </div>
                 <div>
-                  <label className={labelCls}>Tipo de Documento</label>
-                  <select value={docForm.tipoDocumento} onChange={e => setDocForm(f => ({ ...f, tipoDocumento: e.target.value }))} className={selectCls}>
+                  <label htmlFor="registro-atendimento-tipo-de-documento" className={labelCls}>Tipo de Documento</label>
+                  <select id="registro-atendimento-tipo-de-documento" value={docForm.tipoDocumento} onChange={e => setDocForm(f => ({ ...f, tipoDocumento: e.target.value }))} className={selectCls}>
                     <option value="">— Selecionar —</option>
                     {tiposDocumento.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className={labelCls}>Data do Registro</label>
-                  <DateInput
+                  <label htmlFor="registro-atendimento-data-do-registro" className={labelCls}>Data do Registro</label>
+                  <DateInput id="registro-atendimento-data-do-registro"
                     className={inputCls + " w-full"}
                     value={docForm.dataRegistro}
                     onChange={e => setDocForm(f => ({ ...f, dataRegistro: (e as React.ChangeEvent<HTMLInputElement>).target.value }))}

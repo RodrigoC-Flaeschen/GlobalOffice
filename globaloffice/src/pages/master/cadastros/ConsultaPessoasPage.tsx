@@ -589,8 +589,8 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
           <div className="flex flex-wrap gap-4">
             {/* Nome/Razão Social com autocomplete */}
             <div className="relative w-72" ref={inputRef}>
-              <label className={labelCls}>Nome / Razão Social</label>
-              <input
+              <label htmlFor="consulta-pessoas-nome-razao-social" className={labelCls}>Nome / Razão Social</label>
+              <input id="consulta-pessoas-nome-razao-social"
                 value={filtros.nome}
                 onChange={handleNomeChange}
                 onBlur={() => setTimeout(() => setShowSugestoes(false), 150)}
@@ -616,8 +616,8 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
 
             {/* Mês de Nascimento */}
             <div className="w-48">
-              <label className={labelCls}>Mês de Nascimento</label>
-              <select value={filtros.nascimentoMes} onChange={setF("nascimentoMes")} className={inputCls}>
+              <label htmlFor="consulta-pessoas-mes-de-nascimento" className={labelCls}>Mês de Nascimento</label>
+              <select id="consulta-pessoas-mes-de-nascimento" value={filtros.nascimentoMes} onChange={setF("nascimentoMes")} className={inputCls}>
                 <option value="">Todos os meses</option>
                 {MESES.map((m, i) => (
                   <option key={i} value={String(i + 1).padStart(2, "0")}>{m}</option>
@@ -680,16 +680,16 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
           {/* Linha 2: Cidade, Bairro, UF (estreito), Profissão */}
           <div className="flex flex-wrap gap-4">
             <div className="w-56">
-              <label className={labelCls}>Cidade</label>
-              <input value={filtros.cidade} onChange={setF("cidade")} placeholder="Cidade" className={inputCls} />
+              <label htmlFor="consulta-pessoas-cidade" className={labelCls}>Cidade</label>
+              <input id="consulta-pessoas-cidade" value={filtros.cidade} onChange={setF("cidade")} placeholder="Cidade" className={inputCls} />
             </div>
             <div className="w-56">
-              <label className={labelCls}>Bairro</label>
-              <input value={filtros.bairro} onChange={setF("bairro")} placeholder="Bairro" className={inputCls} />
+              <label htmlFor="consulta-pessoas-bairro" className={labelCls}>Bairro</label>
+              <input id="consulta-pessoas-bairro" value={filtros.bairro} onChange={setF("bairro")} placeholder="Bairro" className={inputCls} />
             </div>
             <div className="w-20">
-              <label className={labelCls}>UF</label>
-              <input value={filtros.uf} onChange={setF("uf")} placeholder="UF" maxLength={2} className={inputCls} />
+              <label htmlFor="consulta-pessoas-uf" className={labelCls}>UF</label>
+              <input id="consulta-pessoas-uf" value={filtros.uf} onChange={setF("uf")} placeholder="UF" maxLength={2} className={inputCls} />
             </div>
             <div className="relative w-56">
               <label className={labelCls}>Profissão</label>
@@ -748,8 +748,8 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
               </div>
               {opcaoRelatorio === "etiquetas" && (
                 <div className="flex items-center gap-2">
-                  <label className={`${labelCls} mb-0 whitespace-nowrap`}>Modelo da etiqueta</label>
-                  <select value={modeloEtiqueta} onChange={(e) => setModeloEtiqueta(e.target.value)} className={`${inputCls} w-72`}>
+                  <label htmlFor="consulta-pessoas-modelo-da-etiqueta" className={`${labelCls} mb-0 whitespace-nowrap`}>Modelo da etiqueta</label>
+                  <select id="consulta-pessoas-modelo-da-etiqueta" value={modeloEtiqueta} onChange={(e) => setModeloEtiqueta(e.target.value)} className={`${inputCls} w-72`}>
                     <option value="">-- Selecionar --</option>
                     {MODELOS_ETIQUETA_PIMACO.map((modelo) => (
                       <option key={modelo} value={modelo}>{modelo}</option>

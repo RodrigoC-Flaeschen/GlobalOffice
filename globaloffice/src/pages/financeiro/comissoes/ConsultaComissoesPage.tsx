@@ -184,8 +184,8 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div ref={vendedorRef} className="relative">
-            <label className={labelCls}>Vendedor</label>
-            <input
+            <label htmlFor="consulta-comissoes-vendedor" className={labelCls}>Vendedor</label>
+            <input id="consulta-comissoes-vendedor"
               type="text"
               className={inputCls}
               placeholder="Nome do vendedor"

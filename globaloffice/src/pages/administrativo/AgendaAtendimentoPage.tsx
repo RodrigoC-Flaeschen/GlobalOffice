@@ -694,15 +694,15 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
         {/* Linha 1: Executor | Setor | Período | Situação */}
         <div className="flex flex-wrap gap-3 items-end">
           <div className="min-w-[160px] flex-1">
-            <label className={labelCls}>Executor designado</label>
-            <select value={filterExecutor} onChange={e => setFilterExecutor(e.target.value)} className={inputCls}>
+            <label htmlFor="agenda-atendimento-executor-designado" className={labelCls}>Executor designado</label>
+            <select id="agenda-atendimento-executor-designado" value={filterExecutor} onChange={e => setFilterExecutor(e.target.value)} className={inputCls}>
               <option value="">-- Selecione --</option>
               {executores.map(ex => <option key={ex} value={ex}>{ex}</option>)}
             </select>
           </div>
           <div className="min-w-[160px] flex-1">
-            <label className={labelCls}>Setor (Lotação)</label>
-            <select value={filterSetor} onChange={e => setFilterSetor(e.target.value)} className={inputCls}>
+            <label htmlFor="agenda-atendimento-setor-lotacao" className={labelCls}>Setor (Lotação)</label>
+            <select id="agenda-atendimento-setor-lotacao" value={filterSetor} onChange={e => setFilterSetor(e.target.value)} className={inputCls}>
               <option value="">-- Selecione --</option>
               {setores.map(s => <option key={s} value={s}>{s}</option>)}
             </select>
@@ -886,8 +886,8 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
               {/* Cliente + Notificação + Antecedência em uma linha */}
               <div className="flex gap-3 items-end">
                 <div className="flex-1 relative">
-                  <label className={labelCls}>Cliente</label>
-                  <input
+                  <label htmlFor="agenda-atendimento-cliente" className={labelCls}>Cliente</label>
+                  <input id="agenda-atendimento-cliente"
                     value={form.clienteNome}
                     onChange={e => { setField("clienteNome", e.target.value); buscarClientesForm(e.target.value); }}
                     onFocus={() => { if (formClienteSugestoes.length > 0) setFormClienteSugestoesOpen(true); }}
@@ -914,8 +914,8 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
                   </label>
                 </div>
                 <div className="shrink-0" style={{ width: "110px" }}>
-                  <label className={labelCls + " whitespace-nowrap"}>Antecedência (dias)</label>
-                  <input
+                  <label htmlFor="agenda-atendimento-antecedencia-dias" className={labelCls + " whitespace-nowrap"}>Antecedência (dias)</label>
+                  <input id="agenda-atendimento-antecedencia-dias"
                     type="number"
                     min={0}
                     value={form.antecedencia ?? ""}
@@ -988,8 +988,8 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
                   </div>
                 </div>
                 <div className="flex-1 min-w-[130px]">
-                  <label className={labelCls}>Escritório</label>
-                  <select value={form.escritorio} onChange={e => setField("escritorio", e.target.value)} className={inputCls}>
+                  <label htmlFor="agenda-atendimento-escritorio" className={labelCls}>Escritório</label>
+                  <select id="agenda-atendimento-escritorio" value={form.escritorio} onChange={e => setField("escritorio", e.target.value)} className={inputCls}>
                     <option value="">— Selecione —</option>
                     {escritoriosList.map(e => <option key={e} value={e}>{e}</option>)}
                   </select>
@@ -999,22 +999,22 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
               {/* Executor + Tipo + Assunto — linha 2 */}
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className={labelCls}>Executor</label>
-                  <select value={form.executor} onChange={e => setField("executor", e.target.value)} className={inputCls}>
+                  <label htmlFor="agenda-atendimento-executor" className={labelCls}>Executor</label>
+                  <select id="agenda-atendimento-executor" value={form.executor} onChange={e => setField("executor", e.target.value)} className={inputCls}>
                     <option value="">— Selecione —</option>
                     {executores.map(u => <option key={u} value={u}>{u}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className={labelCls}>Tipo Atendimento</label>
-                  <select value={form.tipoAtendimento} onChange={e => setField("tipoAtendimento", e.target.value)} className={inputCls}>
+                  <label htmlFor="agenda-atendimento-tipo-atendimento" className={labelCls}>Tipo Atendimento</label>
+                  <select id="agenda-atendimento-tipo-atendimento" value={form.tipoAtendimento} onChange={e => setField("tipoAtendimento", e.target.value)} className={inputCls}>
                     <option value="">— Selecione —</option>
                     {tiposAtendimento.map(t => <option key={t} value={t}>{t}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className={labelCls}>Assunto</label>
-                  <select value={form.assunto} onChange={e => setField("assunto", e.target.value)} className={inputCls}>
+                  <label htmlFor="agenda-atendimento-assunto" className={labelCls}>Assunto</label>
+                  <select id="agenda-atendimento-assunto" value={form.assunto} onChange={e => setField("assunto", e.target.value)} className={inputCls}>
                     <option value="">— Selecione —</option>
                     {assuntosAtendimento.map(a => <option key={a} value={a}>{a}</option>)}
                   </select>
@@ -1022,8 +1022,8 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
               </div>
 
               <div>
-                <label className={labelCls}>Detalhamento</label>
-                <textarea value={form.detalhamento} onChange={e => setField("detalhamento", e.target.value)} className={textareaCls} />
+                <label htmlFor="agenda-atendimento-detalhamento" className={labelCls}>Detalhamento</label>
+                <textarea id="agenda-atendimento-detalhamento" value={form.detalhamento} onChange={e => setField("detalhamento", e.target.value)} className={textareaCls} />
               </div>
 
               {/* Agenda do Executor:
@@ -1104,12 +1104,12 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
                       </div>
                     </div>
                     <div>
-                      <label className={labelCls}>Horário</label>
-                      <input type="time" value={confirmadoEmHora} onChange={e => setConfirmadoEmHora(e.target.value)} className={inputCls + " !w-28"} />
+                      <label htmlFor="agenda-atendimento-horario" className={labelCls}>Horário</label>
+                      <input id="agenda-atendimento-horario" type="time" value={confirmadoEmHora} onChange={e => setConfirmadoEmHora(e.target.value)} className={inputCls + " !w-28"} />
                     </div>
                     <div className="flex-1">
-                      <label className={labelCls}>Atendido por</label>
-                      <select value={form.confirmadoPor ?? ""} onChange={e => setField("confirmadoPor", e.target.value || null)} className={selectCls}>
+                      <label htmlFor="agenda-atendimento-atendido-por" className={labelCls}>Atendido por</label>
+                      <select id="agenda-atendimento-atendido-por" value={form.confirmadoPor ?? ""} onChange={e => setField("confirmadoPor", e.target.value || null)} className={selectCls}>
                         <option value="">-- Selecione --</option>
                         {executores.map(e => <option key={e} value={e}>{e}</option>)}
                       </select>

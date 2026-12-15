@@ -268,8 +268,8 @@ export default function QuitacaoDespesasPage() {
               )}
 
               <div>
-                <label className={labelCls}>Data de Pagamento *</label>
-                <DateInput
+                <label htmlFor="quitacao-despesas-data-de-pagamento" className={labelCls}>Data de Pagamento *</label>
+                <DateInput id="quitacao-despesas-data-de-pagamento"
                   value={quitarForm.dataPagamento}
                   {...campos.props("dataPagamento")} className={campos.cls("dataPagamento", inputCls)}
                   onChange={e => setField("dataPagamento", e.target.value)}
@@ -279,8 +279,8 @@ export default function QuitacaoDespesasPage() {
               </div>
 
               <div>
-                <label className={labelCls}>Valor Pago *</label>
-                <input
+                <label htmlFor="quitacao-despesas-valor-pago" className={labelCls}>Valor Pago *</label>
+                <input id="quitacao-despesas-valor-pago"
                   type="number"
                   min="0"
                   step="0.01"
@@ -293,8 +293,8 @@ export default function QuitacaoDespesasPage() {
               </div>
 
               <div>
-                <label className={labelCls}>Conta</label>
-                <input
+                <label htmlFor="quitacao-despesas-conta" className={labelCls}>Conta</label>
+                <input id="quitacao-despesas-conta"
                   type="text"
                   value={quitarForm.conta}
                   onChange={(e) => setField("conta", e.target.value)}
@@ -304,8 +304,8 @@ export default function QuitacaoDespesasPage() {
               </div>
 
               <div>
-                <label className={labelCls}>Forma de Pagamento</label>
-                <input
+                <label htmlFor="quitacao-despesas-forma-de-pagamento" className={labelCls}>Forma de Pagamento</label>
+                <input id="quitacao-despesas-forma-de-pagamento"
                   type="text"
                   value={quitarForm.formaPagamento}
                   onChange={(e) => setField("formaPagamento", e.target.value)}

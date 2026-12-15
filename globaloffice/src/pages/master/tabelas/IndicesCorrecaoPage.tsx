@@ -135,19 +135,19 @@ const IndicesCorrecaoPage: React.FC = () => {
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-5 mb-5">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <label className={labelCls}>Índice de correção</label>
-            <select value={indice} onChange={(e) => setIndice(e.target.value)} className={inputCls}>
+            <label htmlFor="indices-correcao-indice-de-correcao" className={labelCls}>Índice de correção</label>
+            <select id="indices-correcao-indice-de-correcao" value={indice} onChange={(e) => setIndice(e.target.value)} className={inputCls}>
               <option value="">-- Selecionar --</option>
               {INDICES.map((i) => <option key={i} value={i}>{i}</option>)}
             </select>
           </div>
           <div>
-            <label className={labelCls}>Período</label>
-            <input type="month" value={periodo} onChange={(e) => setPeriodo(e.target.value)} className={inputCls} />
+            <label htmlFor="indices-correcao-periodo" className={labelCls}>Período</label>
+            <input id="indices-correcao-periodo" type="month" value={periodo} onChange={(e) => setPeriodo(e.target.value)} className={inputCls} />
           </div>
           <div>
-            <label className={labelCls}>Variação mensal</label>
-            <input type="number" step="0.0001" value={variacao} onChange={(e) => setVariacao(e.target.value)} placeholder="0.0000" className={inputCls} />
+            <label htmlFor="indices-correcao-variacao-mensal" className={labelCls}>Variação mensal</label>
+            <input id="indices-correcao-variacao-mensal" type="number" step="0.0001" value={variacao} onChange={(e) => setVariacao(e.target.value)} placeholder="0.0000" className={inputCls} />
           </div>
         </div>
 

@@ -256,14 +256,14 @@ export default function PlanoContasPage() {
                     </div>
                   </div>
                   <div className="flex-1">
-                    <label className={labelCls}>Tipo</label>
-                    <select value={form.tipo} onChange={f("tipo")} className={selectCls}>
+                    <label htmlFor="plano-contas-tipo" className={labelCls}>Tipo</label>
+                    <select id="plano-contas-tipo" value={form.tipo} onChange={f("tipo")} className={selectCls}>
                       {TIPOS.map(t => <option key={t} value={t}>{t}</option>)}
                     </select>
                   </div>
                   <div className="flex-1">
-                    <label className={labelCls}>Conta Mãe</label>
-                    <select value={form.contaMaeId} onChange={f("contaMaeId")} className={selectCls}>
+                    <label htmlFor="plano-contas-conta-mae" className={labelCls}>Conta Mãe</label>
+                    <select id="plano-contas-conta-mae" value={form.contaMaeId} onChange={f("contaMaeId")} className={selectCls}>
                       <option value="">— Nenhuma —</option>
                       {contasMae.map(c => (
                         <option key={c.id} value={String(c.id)}>{c.indice ? `${c.indice} - ` : ""}{c.nome}</option>
@@ -274,17 +274,17 @@ export default function PlanoContasPage() {
                 {/* Linha 2: Índice | Nome da Conta | Nível */}
                 <div className="flex gap-4">
                   <div className="w-36">
-                    <label className={labelCls}>Índice</label>
-                    <input value={form.indice} onChange={f("indice")} placeholder="Ex: 1.1.2" className={inputCls} />
+                    <label htmlFor="plano-contas-indice" className={labelCls}>Índice</label>
+                    <input id="plano-contas-indice" value={form.indice} onChange={f("indice")} placeholder="Ex: 1.1.2" className={inputCls} />
                   </div>
                   <div className="flex-1">
-                    <label className={labelCls}>Nome da Conta *</label>
-                    <input value={form.nome} onChange={f("nome")} placeholder="Nome da conta" {...campos.props("nome")} className={campos.cls("nome", inputCls)} />
+                    <label htmlFor="plano-contas-nome-da-conta" className={labelCls}>Nome da Conta *</label>
+                    <input id="plano-contas-nome-da-conta" value={form.nome} onChange={f("nome")} placeholder="Nome da conta" {...campos.props("nome")} className={campos.cls("nome", inputCls)} />
                     <MensagemCampo campos={campos} nome="nome" />
                   </div>
                   <div className="w-28">
-                    <label className={labelCls}>Nível</label>
-                    <select value={form.nivel} onChange={f("nivel")} className={selectCls}>
+                    <label htmlFor="plano-contas-nivel" className={labelCls}>Nível</label>
+                    <select id="plano-contas-nivel" value={form.nivel} onChange={f("nivel")} className={selectCls}>
                       {NIVEIS.map(n => <option key={n} value={n}>{n}</option>)}
                     </select>
                   </div>

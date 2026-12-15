@@ -278,8 +278,8 @@ export default function TitulosCobrancaPage() {
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div ref={clienteRef} className="relative">
-            <label className={labelCls}>Cliente</label>
-            <input
+            <label htmlFor="titulos-cobranca-cliente" className={labelCls}>Cliente</label>
+            <input id="titulos-cobranca-cliente"
               type="text"
               className={inputCls}
               placeholder="Nome do cliente"
@@ -304,8 +304,8 @@ export default function TitulosCobrancaPage() {
           </div>
 
           <div>
-            <label className={labelCls}>Escritório</label>
-            <select className={selectCls} value={escritorioId} onChange={(e) => setEscritorioId(e.target.value)}>
+            <label htmlFor="titulos-cobranca-escritorio" className={labelCls}>Escritório</label>
+            <select id="titulos-cobranca-escritorio" className={selectCls} value={escritorioId} onChange={(e) => setEscritorioId(e.target.value)}>
               <option value="">--Selecione--</option>
               {escritorios.map((o) => (
                 <option key={o.id} value={String(o.id)}>{o.descricao}</option>
@@ -314,8 +314,8 @@ export default function TitulosCobrancaPage() {
           </div>
 
           <div>
-            <label className={labelCls}>Tipo de Cobrança</label>
-            <select className={selectCls} value={tipoCobrancaId} onChange={(e) => setTipoCobrancaId(e.target.value)}>
+            <label htmlFor="titulos-cobranca-tipo-de-cobranca" className={labelCls}>Tipo de Cobrança</label>
+            <select id="titulos-cobranca-tipo-de-cobranca" className={selectCls} value={tipoCobrancaId} onChange={(e) => setTipoCobrancaId(e.target.value)}>
               <option value="">--Selecione--</option>
               {tiposCobranca.map((o) => (
                 <option key={o.id} value={String(o.id)}>{o.descricao}</option>
@@ -324,8 +324,8 @@ export default function TitulosCobrancaPage() {
           </div>
 
           <div>
-            <label className={labelCls}>Série NFe</label>
-            <select className={selectCls} value={serieNfeId} onChange={(e) => setSerieNfeId(e.target.value)}>
+            <label htmlFor="titulos-cobranca-serie-nfe" className={labelCls}>Série NFe</label>
+            <select id="titulos-cobranca-serie-nfe" className={selectCls} value={serieNfeId} onChange={(e) => setSerieNfeId(e.target.value)}>
               <option value="">--Selecione--</option>
               {seriesNfe.map((o) => (
                 <option key={o.id} value={String(o.id)}>{o.descricao}</option>
@@ -334,8 +334,8 @@ export default function TitulosCobrancaPage() {
           </div>
 
           <div>
-            <label className={labelCls}>Centro de Custo</label>
-            <select className={selectCls} value={centroCustoId} onChange={(e) => setCentroCustoId(e.target.value)}>
+            <label htmlFor="titulos-cobranca-centro-de-custo" className={labelCls}>Centro de Custo</label>
+            <select id="titulos-cobranca-centro-de-custo" className={selectCls} value={centroCustoId} onChange={(e) => setCentroCustoId(e.target.value)}>
               <option value="">--Selecione--</option>
               {centrosCusto.map((o) => (
                 <option key={o.id} value={String(o.id)}>{o.descricao}</option>
@@ -344,8 +344,8 @@ export default function TitulosCobrancaPage() {
           </div>
 
           <div>
-            <label className={labelCls}>Forma de Pagamento</label>
-            <select className={selectCls} value={formaPagamentoId} onChange={(e) => setFormaPagamentoId(e.target.value)}>
+            <label htmlFor="titulos-cobranca-forma-de-pagamento" className={labelCls}>Forma de Pagamento</label>
+            <select id="titulos-cobranca-forma-de-pagamento" className={selectCls} value={formaPagamentoId} onChange={(e) => setFormaPagamentoId(e.target.value)}>
               <option value="">--Selecione--</option>
               {formasPagamento.map((o) => (
                 <option key={o.id} value={String(o.id)}>{o.descricao}</option>

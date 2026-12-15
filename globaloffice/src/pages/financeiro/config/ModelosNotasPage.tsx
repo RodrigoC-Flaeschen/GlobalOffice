@@ -270,8 +270,8 @@ export default function ModelosNotasPage() {
 
             <div className="px-6 py-4 space-y-4">
               <div>
-                <label className={labelCls}>Nome</label>
-                <input
+                <label htmlFor="modelos-notas-nome" className={labelCls}>Nome</label>
+                <input id="modelos-notas-nome"
                   type="text"
                   className={inputCls}
                   placeholder="Nome do modelo"
@@ -280,8 +280,8 @@ export default function ModelosNotasPage() {
                 />
               </div>
               <div>
-                <label className={labelCls}>Tipo</label>
-                <select
+                <label htmlFor="modelos-notas-tipo" className={labelCls}>Tipo</label>
+                <select id="modelos-notas-tipo"
                   className={selectCls}
                   value={form.tipo}
                   onChange={(e) => set("tipo", e.target.value)}
@@ -292,8 +292,8 @@ export default function ModelosNotasPage() {
                 </select>
               </div>
               <div>
-                <label className={labelCls}>Conteúdo</label>
-                <textarea
+                <label htmlFor="modelos-notas-conteudo" className={labelCls}>Conteúdo</label>
+                <textarea id="modelos-notas-conteudo"
                   className={textareaCls}
                   placeholder="Conteúdo do modelo de nota..."
                   value={form.conteudo}

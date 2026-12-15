@@ -313,8 +313,8 @@ export default function ConfigComissoesPage() {
               <div className="p-6 space-y-4">
                 {/* Vendedor */}
                 <div ref={vendedorRef} className="relative">
-                  <label className={labelCls}>Vendedor</label>
-                  <input
+                  <label htmlFor="config-comissoes-vendedor" className={labelCls}>Vendedor</label>
+                  <input id="config-comissoes-vendedor"
                     type="text"
                     className={inputCls}
                     placeholder="Digite o nome do vendedor..."
@@ -340,8 +340,8 @@ export default function ConfigComissoesPage() {
 
                 {/* Item */}
                 <div ref={itemRef} className="relative">
-                  <label className={labelCls}>Item</label>
-                  <input
+                  <label htmlFor="config-comissoes-item" className={labelCls}>Item</label>
+                  <input id="config-comissoes-item"
                     type="text"
                     className={inputCls}
                     placeholder="Informe parte do Código ou Descrição para pesquisar o item..."
@@ -369,8 +369,8 @@ export default function ConfigComissoesPage() {
                 {/* Percentuais */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div>
-                    <label className={labelCls}>% Vendas</label>
-                    <input
+                    <label htmlFor="config-comissoes-vendas" className={labelCls}>% Vendas</label>
+                    <input id="config-comissoes-vendas"
                       value={form.percentualVendas}
                       onChange={fPercent("percentualVendas")}
                       onBlur={() => setForm((p) => ({ ...p, percentualVendas: toDecimal(p.percentualVendas).toFixed(2).replace(".", ",") }))}
@@ -378,8 +378,8 @@ export default function ConfigComissoesPage() {
                     />
                   </div>
                   <div>
-                    <label className={labelCls}>%Contrato-Entrada</label>
-                    <input
+                    <label htmlFor="config-comissoes-contrato-entrada" className={labelCls}>%Contrato-Entrada</label>
+                    <input id="config-comissoes-contrato-entrada"
                       value={form.percentualContratoEntrada}
                       onChange={fPercent("percentualContratoEntrada")}
                       onBlur={() => setForm((p) => ({ ...p, percentualContratoEntrada: toDecimal(p.percentualContratoEntrada).toFixed(2).replace(".", ",") }))}
@@ -387,8 +387,8 @@ export default function ConfigComissoesPage() {
                     />
                   </div>
                   <div>
-                    <label className={labelCls}>%Contrato 2º Parcela</label>
-                    <input
+                    <label htmlFor="config-comissoes-contrato-2-parcela" className={labelCls}>%Contrato 2º Parcela</label>
+                    <input id="config-comissoes-contrato-2-parcela"
                       value={form.percentualContratoSegundaParcela}
                       onChange={fPercent("percentualContratoSegundaParcela")}
                       onBlur={() => setForm((p) => ({ ...p, percentualContratoSegundaParcela: toDecimal(p.percentualContratoSegundaParcela).toFixed(2).replace(".", ",") }))}
@@ -396,8 +396,8 @@ export default function ConfigComissoesPage() {
                     />
                   </div>
                   <div>
-                    <label className={labelCls}>% Contrato Parcelas</label>
-                    <input
+                    <label htmlFor="config-comissoes-contrato-parcelas" className={labelCls}>% Contrato Parcelas</label>
+                    <input id="config-comissoes-contrato-parcelas"
                       value={form.percentualContratoParcelas}
                       onChange={fPercent("percentualContratoParcelas")}
                       onBlur={() => setForm((p) => ({ ...p, percentualContratoParcelas: toDecimal(p.percentualContratoParcelas).toFixed(2).replace(".", ",") }))}

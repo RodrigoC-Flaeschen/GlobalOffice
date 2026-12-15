@@ -66,53 +66,53 @@ export default function StatusServicoNfsePage() {
         <div className="p-4 space-y-4">
           <div className="flex flex-wrap gap-4">
             <div className="flex flex-col gap-1 w-52">
-              <label className={labelCls}>Ambiente</label>
-              <input type="text" className={inputCls} value={status.ambiente} readOnly />
+              <label htmlFor="status-servico-nfse-ambiente" className={labelCls}>Ambiente</label>
+              <input id="status-servico-nfse-ambiente" type="text" className={inputCls} value={status.ambiente} readOnly />
             </div>
             <div className="flex flex-col gap-1 w-52">
-              <label className={labelCls}>Versão do Aplicativo</label>
-              <input type="text" className={inputCls} value={status.versaoAplicativo} readOnly />
+              <label htmlFor="status-servico-nfse-versao-do-aplicativo" className={labelCls}>Versão do Aplicativo</label>
+              <input id="status-servico-nfse-versao-do-aplicativo" type="text" className={inputCls} value={status.versaoAplicativo} readOnly />
             </div>
             <div className="flex flex-col gap-1 w-52">
-              <label className={labelCls}>Código do Status</label>
-              <input type="text" className={inputCls} value={status.codigoStatus} readOnly />
+              <label htmlFor="status-servico-nfse-codigo-do-status" className={labelCls}>Código do Status</label>
+              <input id="status-servico-nfse-codigo-do-status" type="text" className={inputCls} value={status.codigoStatus} readOnly />
             </div>
           </div>
 
           <div className="flex flex-wrap gap-4">
             <div className="flex flex-col gap-1 w-52">
-              <label className={labelCls}>UF</label>
-              <input type="text" className={inputCls} value={status.uf} readOnly />
+              <label htmlFor="status-servico-nfse-uf" className={labelCls}>UF</label>
+              <input id="status-servico-nfse-uf" type="text" className={inputCls} value={status.uf} readOnly />
             </div>
             <div className="flex flex-col gap-1 w-52">
-              <label className={labelCls}>Descrição</label>
-              <input type="text" className={inputCls} value={status.descricao} readOnly />
+              <label htmlFor="status-servico-nfse-descricao" className={labelCls}>Descrição</label>
+              <input id="status-servico-nfse-descricao" type="text" className={inputCls} value={status.descricao} readOnly />
             </div>
             <div className="flex flex-col gap-1 w-52">
-              <label className={labelCls}>Recebimento</label>
-              <input type="text" className={inputCls} value={status.recebimento} readOnly />
+              <label htmlFor="status-servico-nfse-recebimento" className={labelCls}>Recebimento</label>
+              <input id="status-servico-nfse-recebimento" type="text" className={inputCls} value={status.recebimento} readOnly />
             </div>
           </div>
 
           <div className="flex flex-wrap gap-4">
             <div className="flex flex-col gap-1 w-52">
-              <label className={labelCls}>Tempo</label>
-              <input type="text" className={inputCls} value={status.tempo} readOnly />
+              <label htmlFor="status-servico-nfse-tempo" className={labelCls}>Tempo</label>
+              <input id="status-servico-nfse-tempo" type="text" className={inputCls} value={status.tempo} readOnly />
             </div>
             <div className="flex flex-col gap-1 w-52">
-              <label className={labelCls}>Retorno</label>
-              <input type="text" className={inputCls} value={status.retorno} readOnly />
+              <label htmlFor="status-servico-nfse-retorno" className={labelCls}>Retorno</label>
+              <input id="status-servico-nfse-retorno" type="text" className={inputCls} value={status.retorno} readOnly />
             </div>
           </div>
 
           <div className="flex flex-col gap-1">
-            <label className={labelCls}>Observação</label>
-            <input type="text" className={inputCls} value={status.observacao} readOnly />
+            <label htmlFor="status-servico-nfse-observacao" className={labelCls}>Observação</label>
+            <input id="status-servico-nfse-observacao" type="text" className={inputCls} value={status.observacao} readOnly />
           </div>
 
           <div className="flex flex-col gap-1">
-            <label className={labelCls}>Parâmetros</label>
-            <textarea className={textareaCls + " min-h-[140px]"} value={status.parametros} readOnly />
+            <label htmlFor="status-servico-nfse-parametros" className={labelCls}>Parâmetros</label>
+            <textarea id="status-servico-nfse-parametros" className={textareaCls + " min-h-[140px]"} value={status.parametros} readOnly />
           </div>
         </div>
       </div>

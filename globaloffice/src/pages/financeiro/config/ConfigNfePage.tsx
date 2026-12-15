@@ -33,8 +33,8 @@ export default function ConfigNfePage() {
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className={labelCls}>Ambiente</label>
-            <select
+            <label htmlFor="config-nfe-ambiente" className={labelCls}>Ambiente</label>
+            <select id="config-nfe-ambiente"
               className={selectCls}
               value={form.ambiente}
               onChange={(e) => set("ambiente", e.target.value)}
@@ -44,8 +44,8 @@ export default function ConfigNfePage() {
             </select>
           </div>
           <div>
-            <label className={labelCls}>Série</label>
-            <input
+            <label htmlFor="config-nfe-serie" className={labelCls}>Série</label>
+            <input id="config-nfe-serie"
               type="text"
               className={inputCls}
               placeholder="Ex: 1"
@@ -54,8 +54,8 @@ export default function ConfigNfePage() {
             />
           </div>
           <div>
-            <label className={labelCls}>Próximo Número</label>
-            <input
+            <label htmlFor="config-nfe-proximo-numero" className={labelCls}>Próximo Número</label>
+            <input id="config-nfe-proximo-numero"
               type="text"
               className={inputCls}
               placeholder="Ex: 100"
@@ -64,8 +64,8 @@ export default function ConfigNfePage() {
             />
           </div>
           <div>
-            <label className={labelCls}>CNPJ Emissor</label>
-            <input
+            <label htmlFor="config-nfe-cnpj-emissor" className={labelCls}>CNPJ Emissor</label>
+            <input id="config-nfe-cnpj-emissor"
               type="text"
               className={inputCls}
               placeholder="00.000.000/0001-00"
@@ -74,8 +74,8 @@ export default function ConfigNfePage() {
             />
           </div>
           <div>
-            <label className={labelCls}>Regime Tributário</label>
-            <select
+            <label htmlFor="config-nfe-regime-tributario" className={labelCls}>Regime Tributário</label>
+            <select id="config-nfe-regime-tributario"
               className={selectCls}
               value={form.regimeTributario}
               onChange={(e) => set("regimeTributario", e.target.value)}
@@ -86,8 +86,8 @@ export default function ConfigNfePage() {
             </select>
           </div>
           <div>
-            <label className={labelCls}>CSOSN</label>
-            <input
+            <label htmlFor="config-nfe-csosn" className={labelCls}>CSOSN</label>
+            <input id="config-nfe-csosn"
               type="text"
               className={inputCls}
               placeholder="Ex: 102"
@@ -96,8 +96,8 @@ export default function ConfigNfePage() {
             />
           </div>
           <div>
-            <label className={labelCls}>CFOP Padrão</label>
-            <input
+            <label htmlFor="config-nfe-cfop-padrao" className={labelCls}>CFOP Padrão</label>
+            <input id="config-nfe-cfop-padrao"
               type="text"
               className={inputCls}
               placeholder="Ex: 5102"

@@ -102,8 +102,8 @@ const ConfigurarChatGPTPage: React.FC = () => {
           </h2>
           <div className="grid grid-cols-[2.2fr_3.15fr_auto] gap-4 items-end">
             <div>
-              <label className={labelCls}>eMail do contrato</label>
-              <input
+              <label htmlFor="configurar-chat-gpt-email-do-contrato" className={labelCls}>eMail do contrato</label>
+              <input id="configurar-chat-gpt-email-do-contrato"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -112,8 +112,8 @@ const ConfigurarChatGPTPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className={labelCls}>Token (sk-...)</label>
-              <input
+              <label htmlFor="configurar-chat-gpt-token-sk" className={labelCls}>Token (sk-...)</label>
+              <input id="configurar-chat-gpt-token-sk"
                 type="text"
                 value={token}
                 onChange={(e) => setToken(e.target.value)}
@@ -158,8 +158,8 @@ const ConfigurarChatGPTPage: React.FC = () => {
           </h2>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className={labelCls}>Mensagem de envio</label>
-              <textarea
+              <label htmlFor="configurar-chat-gpt-mensagem-de-envio" className={labelCls}>Mensagem de envio</label>
+              <textarea id="configurar-chat-gpt-mensagem-de-envio"
                 value={msgEnvio}
                 onChange={(e) => setMsgEnvio(e.target.value)}
                 placeholder="Digite uma mensagem para testar..."
@@ -168,8 +168,8 @@ const ConfigurarChatGPTPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className={labelCls}>Mensagem de resposta</label>
-              <textarea
+              <label htmlFor="configurar-chat-gpt-mensagem-de-resposta" className={labelCls}>Mensagem de resposta</label>
+              <textarea id="configurar-chat-gpt-mensagem-de-resposta"
                 value={msgResposta}
                 readOnly
                 placeholder="A resposta do ChatGPT aparecerá aqui..."

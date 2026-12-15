@@ -255,8 +255,8 @@ export default function FormasPagamentoPage() {
                     Permite Desconto
                   </label>
                   <div className="flex flex-col gap-1 ml-auto">
-                    <label className={labelCls}>Modelo de Boleto</label>
-                    <select
+                    <label htmlFor="formas-pagamento-modelo-de-boleto" className={labelCls}>Modelo de Boleto</label>
+                    <select id="formas-pagamento-modelo-de-boleto"
                       value={form.modeloBoleto}
                       onChange={e => setForm(prev => ({ ...prev, modeloBoleto: e.target.value }))}
                       className={`${inputCls} min-w-[180px]`}
@@ -272,32 +272,32 @@ export default function FormasPagamentoPage() {
                   {/* Linha: Descrição | Abreviatura */}
                   <div className="flex gap-3">
                     <div className="flex-1">
-                      <label className={labelCls}>Descrição *</label>
-                      <input value={form.descricao} onChange={f("descricao")} placeholder="Ex: Cartão de Crédito" {...campos.props("descricao")} className={campos.cls("descricao", inputCls)} />
+                      <label htmlFor="formas-pagamento-descricao" className={labelCls}>Descrição *</label>
+                      <input id="formas-pagamento-descricao" value={form.descricao} onChange={f("descricao")} placeholder="Ex: Cartão de Crédito" {...campos.props("descricao")} className={campos.cls("descricao", inputCls)} />
                       <MensagemCampo campos={campos} nome="descricao" />
                     </div>
                     <div className="w-36">
-                      <label className={labelCls}>Abreviatura</label>
-                      <input value={form.abreviatura} onChange={f("abreviatura")} placeholder="Ex: CC" className={inputCls} />
+                      <label htmlFor="formas-pagamento-abreviatura" className={labelCls}>Abreviatura</label>
+                      <input id="formas-pagamento-abreviatura" value={form.abreviatura} onChange={f("abreviatura")} placeholder="Ex: CC" className={inputCls} />
                     </div>
                   </div>
                   {/* Linha: 4 campos numéricos */}
                   <div className="flex gap-3">
                     <div className="flex-1">
-                      <label className={labelCls}>Nº Parcelas</label>
-                      <input type="text" inputMode="numeric" value={form.numParcelas} onChange={f("numParcelas")} className={inputCls} />
+                      <label htmlFor="formas-pagamento-n-parcelas" className={labelCls}>Nº Parcelas</label>
+                      <input id="formas-pagamento-n-parcelas" type="text" inputMode="numeric" value={form.numParcelas} onChange={f("numParcelas")} className={inputCls} />
                     </div>
                     <div className="flex-1">
-                      <label className={labelCls}>Pagamento Todo Dia</label>
-                      <input type="text" inputMode="numeric" value={form.pagamentoTodoDia} onChange={f("pagamentoTodoDia")} className={inputCls} />
+                      <label htmlFor="formas-pagamento-pagamento-todo-dia" className={labelCls}>Pagamento Todo Dia</label>
+                      <input id="formas-pagamento-pagamento-todo-dia" type="text" inputMode="numeric" value={form.pagamentoTodoDia} onChange={f("pagamentoTodoDia")} className={inputCls} />
                     </div>
                     <div className="flex-1">
-                      <label className={labelCls}>Intervalo Parcelas (dias)</label>
-                      <input type="text" inputMode="numeric" value={form.intervaloParcelas} onChange={f("intervaloParcelas")} className={inputCls} />
+                      <label htmlFor="formas-pagamento-intervalo-parcelas-dias" className={labelCls}>Intervalo Parcelas (dias)</label>
+                      <input id="formas-pagamento-intervalo-parcelas-dias" type="text" inputMode="numeric" value={form.intervaloParcelas} onChange={f("intervaloParcelas")} className={inputCls} />
                     </div>
                     <div className="flex-1">
-                      <label className={labelCls}>Prazo 1ª Parcela (dias)</label>
-                      <input type="text" inputMode="numeric" value={form.prazoPrimeiraParcela} onChange={f("prazoPrimeiraParcela")} className={inputCls} />
+                      <label htmlFor="formas-pagamento-prazo-1-parcela-dias" className={labelCls}>Prazo 1ª Parcela (dias)</label>
+                      <input id="formas-pagamento-prazo-1-parcela-dias" type="text" inputMode="numeric" value={form.prazoPrimeiraParcela} onChange={f("prazoPrimeiraParcela")} className={inputCls} />
                     </div>
                   </div>
                   {formError && <p className="text-xs text-red-500">{formError}</p>}

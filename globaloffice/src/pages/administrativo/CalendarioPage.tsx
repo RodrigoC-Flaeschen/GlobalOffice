@@ -140,38 +140,38 @@ const CalendarioPage: React.FC = () => {
       <div className="bg-white dark:bg-gray-800 rounded-2xl p-4 border border-gray-100 dark:border-gray-700">
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 items-end">
           <div>
-            <label className={labelCls}>Compromissos de</label>
-            <select value={filtroResponsavel} onChange={e => setFiltroResponsavel(e.target.value)} className={selectCls}>
+            <label htmlFor="calendario-compromissos-de" className={labelCls}>Compromissos de</label>
+            <select id="calendario-compromissos-de" value={filtroResponsavel} onChange={e => setFiltroResponsavel(e.target.value)} className={selectCls}>
               <option value="">Todos</option>
             </select>
           </div>
           <div>
-            <label className={labelCls}>Tipo compromisso</label>
-            <select value={filtroTipoCompromisso} onChange={e => setFiltroTipoCompromisso(e.target.value)} className={selectCls}>
+            <label htmlFor="calendario-tipo-compromisso" className={labelCls}>Tipo compromisso</label>
+            <select id="calendario-tipo-compromisso" value={filtroTipoCompromisso} onChange={e => setFiltroTipoCompromisso(e.target.value)} className={selectCls}>
               <option value="">Todos</option>
             </select>
           </div>
           <div>
-            <label className={labelCls}>Setor/Lotação</label>
-            <select value={filtroSetor} onChange={e => setFiltroSetor(e.target.value)} className={selectCls}>
+            <label htmlFor="calendario-setor-lotacao" className={labelCls}>Setor/Lotação</label>
+            <select id="calendario-setor-lotacao" value={filtroSetor} onChange={e => setFiltroSetor(e.target.value)} className={selectCls}>
               <option value="">Todos</option>
             </select>
           </div>
           <div>
-            <label className={labelCls}>Fonte</label>
-            <select value={filtroFonte} onChange={e => setFiltroFonte(e.target.value)} className={selectCls}>
+            <label htmlFor="calendario-fonte" className={labelCls}>Fonte</label>
+            <select id="calendario-fonte" value={filtroFonte} onChange={e => setFiltroFonte(e.target.value)} className={selectCls}>
               <option value="">Todas</option>
               <option value="atendimento">Atendimento</option>
               <option value="geral">Agenda Geral</option>
             </select>
           </div>
           <div>
-            <label className={labelCls}>Período de</label>
-            <input type="date" value={filtroPeriodoInicio} onChange={e => setFiltroPeriodoInicio(e.target.value)} className={inputCls} />
+            <label htmlFor="calendario-periodo-de" className={labelCls}>Período de</label>
+            <input id="calendario-periodo-de" type="date" value={filtroPeriodoInicio} onChange={e => setFiltroPeriodoInicio(e.target.value)} className={inputCls} />
           </div>
           <div>
-            <label className={labelCls}>Período até</label>
-            <input type="date" value={filtroPeriodoFim} onChange={e => setFiltroPeriodoFim(e.target.value)} className={inputCls} />
+            <label htmlFor="calendario-periodo-ate" className={labelCls}>Período até</label>
+            <input id="calendario-periodo-ate" type="date" value={filtroPeriodoFim} onChange={e => setFiltroPeriodoFim(e.target.value)} className={inputCls} />
           </div>
         </div>
         <div className="mt-3 flex justify-end">

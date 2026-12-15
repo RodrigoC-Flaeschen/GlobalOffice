@@ -724,8 +724,8 @@ export default function LancamentoRascunhosPage() {
 
                 <div className="flex flex-wrap gap-4">
                   <div>
-                    <label className={labelCls}>Data</label>
-                    <DateInput value={form.data} onChange={(e) => set("data", e.target.value)} />
+                    <label htmlFor="lancamento-rascunhos-data" className={labelCls}>Data</label>
+                    <DateInput id="lancamento-rascunhos-data" value={form.data} onChange={(e) => set("data", e.target.value)} />
                   </div>
                   <div ref={clienteRef} className="relative w-80">
                     <label className={labelCls}>Cliente</label>
@@ -796,8 +796,8 @@ export default function LancamentoRascunhosPage() {
                     )}
                   </div>
                   <div className="w-48">
-                    <label className={labelCls}>Escritório</label>
-                    <select className={selectCls} value={form.escritorioId} onChange={(e) => set("escritorioId", e.target.value ? Number(e.target.value) : "")}>
+                    <label htmlFor="lancamento-rascunhos-escritorio" className={labelCls}>Escritório</label>
+                    <select id="lancamento-rascunhos-escritorio" className={selectCls} value={form.escritorioId} onChange={(e) => set("escritorioId", e.target.value ? Number(e.target.value) : "")}>
                       <option value="">-- Selecione --</option>
                       {escritorios.map((o) => (
                         <option key={o.id} value={o.id}>{o.nome}</option>
@@ -808,12 +808,12 @@ export default function LancamentoRascunhosPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
-                    <label className={labelCls}>Processo</label>
-                    <input type="text" className={inputCls} value={form.processo} onChange={(e) => set("processo", e.target.value)} />
+                    <label htmlFor="lancamento-rascunhos-processo" className={labelCls}>Processo</label>
+                    <input id="lancamento-rascunhos-processo" type="text" className={inputCls} value={form.processo} onChange={(e) => set("processo", e.target.value)} />
                   </div>
                   <div>
-                    <label className={labelCls}>Forma de pagamento</label>
-                    <select className={selectCls} value={form.formaPagamentoId} onChange={(e) => set("formaPagamentoId", e.target.value ? Number(e.target.value) : "")}>
+                    <label htmlFor="lancamento-rascunhos-forma-de-pagamento" className={labelCls}>Forma de pagamento</label>
+                    <select id="lancamento-rascunhos-forma-de-pagamento" className={selectCls} value={form.formaPagamentoId} onChange={(e) => set("formaPagamentoId", e.target.value ? Number(e.target.value) : "")}>
                       <option value="">-- Selecione --</option>
                       {formasPagamento.map((o) => (
                         <option key={o.id} value={o.id}>{o.nome}</option>
@@ -821,8 +821,8 @@ export default function LancamentoRascunhosPage() {
                     </select>
                   </div>
                   <div>
-                    <label className={labelCls}>Centro de custos</label>
-                    <select className={selectCls} style={{ width: 192 }} value={form.centroCustoId} onChange={(e) => set("centroCustoId", e.target.value ? Number(e.target.value) : "")}>
+                    <label htmlFor="lancamento-rascunhos-centro-de-custos" className={labelCls}>Centro de custos</label>
+                    <select id="lancamento-rascunhos-centro-de-custos" className={selectCls} style={{ width: 192 }} value={form.centroCustoId} onChange={(e) => set("centroCustoId", e.target.value ? Number(e.target.value) : "")}>
                       <option value="">-- Selecione --</option>
                       {centrosCusto.map((o) => (
                         <option key={o.id} value={o.id}>{o.nome}</option>
@@ -832,8 +832,8 @@ export default function LancamentoRascunhosPage() {
                 </div>
 
                 <div>
-                  <label className={labelCls}>Observações</label>
-                  <textarea
+                  <label htmlFor="lancamento-rascunhos-observacoes" className={labelCls}>Observações</label>
+                  <textarea id="lancamento-rascunhos-observacoes"
                     className={textareaCls}
                     value={form.observacoes}
                     onChange={(e) => set("observacoes", e.target.value)}
@@ -845,8 +845,8 @@ export default function LancamentoRascunhosPage() {
             {activeTab === "itens" && (
               <div className="p-6 space-y-4">
                 <div ref={itemRef} className="relative w-[520px] max-w-full">
-                  <label className={labelCls}>Item</label>
-                  <input
+                  <label htmlFor="lancamento-rascunhos-item" className={labelCls}>Item</label>
+                  <input id="lancamento-rascunhos-item"
                     type="text"
                     className={inputCls}
                     value={itemForm.item}
@@ -871,14 +871,14 @@ export default function LancamentoRascunhosPage() {
                 </div>
 
                 <div className="w-[520px] max-w-full">
-                  <label className={labelCls}>Complemento</label>
-                  <input type="text" className={inputCls} value={itemForm.complemento} onChange={(e) => setItemForm((f) => ({ ...f, complemento: e.target.value }))} />
+                  <label htmlFor="lancamento-rascunhos-complemento" className={labelCls}>Complemento</label>
+                  <input id="lancamento-rascunhos-complemento" type="text" className={inputCls} value={itemForm.complemento} onChange={(e) => setItemForm((f) => ({ ...f, complemento: e.target.value }))} />
                 </div>
 
                 <div className="flex flex-wrap items-end gap-4">
                   <div className="w-24">
-                    <label className={labelCls}>QTD</label>
-                    <input
+                    <label htmlFor="lancamento-rascunhos-qtd" className={labelCls}>QTD</label>
+                    <input id="lancamento-rascunhos-qtd"
                       type="text"
                       inputMode="numeric"
                       className={inputCls}
@@ -887,8 +887,8 @@ export default function LancamentoRascunhosPage() {
                     />
                   </div>
                   <div className="w-64">
-                    <label className={labelCls}>Valor</label>
-                    <input
+                    <label htmlFor="lancamento-rascunhos-valor" className={labelCls}>Valor</label>
+                    <input id="lancamento-rascunhos-valor"
                       type="text"
                       inputMode="numeric"
                       className={inputCls}
@@ -961,16 +961,16 @@ export default function LancamentoRascunhosPage() {
               <div className="p-6 space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 items-end">
                   <div>
-                    <label className={labelCls}>1º Vencimento</label>
-                    <DateInput value={parcelaForm.primeiroVencimento} onChange={(e) => setParcelaForm((f) => ({ ...f, primeiroVencimento: e.target.value }))} />
+                    <label htmlFor="lancamento-rascunhos-1-vencimento" className={labelCls}>1º Vencimento</label>
+                    <DateInput id="lancamento-rascunhos-1-vencimento" value={parcelaForm.primeiroVencimento} onChange={(e) => setParcelaForm((f) => ({ ...f, primeiroVencimento: e.target.value }))} />
                   </div>
                   <div>
-                    <label className={labelCls}>QTD Parcelas</label>
-                    <input type="number" min="1" step="1" className={inputCls} value={parcelaForm.qtdParcelas} onChange={(e) => setParcelaForm((f) => ({ ...f, qtdParcelas: e.target.value }))} />
+                    <label htmlFor="lancamento-rascunhos-qtd-parcelas" className={labelCls}>QTD Parcelas</label>
+                    <input id="lancamento-rascunhos-qtd-parcelas" type="number" min="1" step="1" className={inputCls} value={parcelaForm.qtdParcelas} onChange={(e) => setParcelaForm((f) => ({ ...f, qtdParcelas: e.target.value }))} />
                   </div>
                   <div>
-                    <label className={labelCls}>Valor Total</label>
-                    <input type="text" readOnly className={inputCls} value={fmtMoney(editing ? editing.valorTotal : valorTotalItens)} />
+                    <label htmlFor="lancamento-rascunhos-valor-total" className={labelCls}>Valor Total</label>
+                    <input id="lancamento-rascunhos-valor-total" type="text" readOnly className={inputCls} value={fmtMoney(editing ? editing.valorTotal : valorTotalItens)} />
                   </div>
                   <div className="flex justify-end">
                     <button className={btnPrimaryCls} onClick={handleGerarParcelas} disabled={gravandoParcelas}>
@@ -983,12 +983,12 @@ export default function LancamentoRascunhosPage() {
                 {editandoParcela && (
                   <div className="flex flex-wrap items-end gap-4 bg-gray-50 dark:bg-gray-700/40 rounded-xl p-3">
                     <div>
-                      <label className={labelCls}>Vencimento</label>
-                      <DateInput value={editandoParcela.vencimento} onChange={(e) => setEditandoParcela((p) => p && { ...p, vencimento: e.target.value })} />
+                      <label htmlFor="lancamento-rascunhos-vencimento" className={labelCls}>Vencimento</label>
+                      <DateInput id="lancamento-rascunhos-vencimento" value={editandoParcela.vencimento} onChange={(e) => setEditandoParcela((p) => p && { ...p, vencimento: e.target.value })} />
                     </div>
                     <div>
-                      <label className={labelCls}>Valor</label>
-                      <input
+                      <label htmlFor="lancamento-rascunhos-valor-2" className={labelCls}>Valor</label>
+                      <input id="lancamento-rascunhos-valor-2"
                         type="number"
                         min="0"
                         step="0.01"

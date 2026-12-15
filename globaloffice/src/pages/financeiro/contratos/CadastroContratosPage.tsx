@@ -512,8 +512,8 @@ export default function CadastroContratosPage() {
                   {/* Row 1: Número | Assinatura | Validade | Botões */}
                   <div className="flex items-end gap-3 flex-wrap">
                     <div>
-                      <label className={labelCls}>Número</label>
-                      <input
+                      <label htmlFor="cadastro-contratos-numero" className={labelCls}>Número</label>
+                      <input id="cadastro-contratos-numero"
                         type="text"
                         className={inputCls + " !w-32"}
                         value={form.numero}
@@ -522,15 +522,15 @@ export default function CadastroContratosPage() {
                       />
                     </div>
                     <div>
-                      <label className={labelCls}>Assinatura</label>
-                      <DateInput
+                      <label htmlFor="cadastro-contratos-assinatura" className={labelCls}>Assinatura</label>
+                      <DateInput id="cadastro-contratos-assinatura"
                         value={form.assinatura}
                         onChange={(e) => set("assinatura", e.target.value)}
                       />
                     </div>
                     <div>
-                      <label className={labelCls}>Validade</label>
-                      <DateInput
+                      <label htmlFor="cadastro-contratos-validade" className={labelCls}>Validade</label>
+                      <DateInput id="cadastro-contratos-validade"
                         value={form.validade}
                         onChange={(e) => set("validade", e.target.value)}
                       />
@@ -540,9 +540,9 @@ export default function CadastroContratosPage() {
                   {/* Row 2: Cliente | Modelo de boleto | Índice de correção */}
                   <div className="grid grid-cols-4 gap-3">
                     <div className="col-span-2">
-                      <label className={labelCls}>Cliente *</label>
+                      <label htmlFor="cadastro-contratos-cliente" className={labelCls}>Cliente *</label>
                       <div ref={clienteRef} className="relative">
-                        <input
+                        <input id="cadastro-contratos-cliente"
                           type="text"
                           className={inputCls}
                           placeholder="Pesquisar cliente..."
@@ -567,14 +567,14 @@ export default function CadastroContratosPage() {
                       </div>
                     </div>
                     <div>
-                      <label className={labelCls}>Modelo de boleto</label>
-                      <select className={selectCls} value={form.modeloBoleto} onChange={(e) => set("modeloBoleto", e.target.value)}>
+                      <label htmlFor="cadastro-contratos-modelo-de-boleto" className={labelCls}>Modelo de boleto</label>
+                      <select id="cadastro-contratos-modelo-de-boleto" className={selectCls} value={form.modeloBoleto} onChange={(e) => set("modeloBoleto", e.target.value)}>
                         <option value="">-- Selecione --</option>
                       </select>
                     </div>
                     <div>
-                      <label className={labelCls}>Índice de correção</label>
-                      <select className={selectCls} value={form.indiceCorrecao} onChange={(e) => set("indiceCorrecao", e.target.value)}>
+                      <label htmlFor="cadastro-contratos-indice-de-correcao" className={labelCls}>Índice de correção</label>
+                      <select id="cadastro-contratos-indice-de-correcao" className={selectCls} value={form.indiceCorrecao} onChange={(e) => set("indiceCorrecao", e.target.value)}>
                         <option value="">-- Selecione --</option>
                         <option value="IGPM">IGPM</option>
                         <option value="IPCA">IPCA</option>
@@ -587,26 +587,26 @@ export default function CadastroContratosPage() {
                   {/* Row 3: Tipo | Série | Centro de Custo | Classificação */}
                   <div className="grid grid-cols-4 gap-3">
                     <div>
-                      <label className={labelCls}>Tipo</label>
-                      <select className={selectCls} value={form.tipo} onChange={(e) => set("tipo", e.target.value)}>
+                      <label htmlFor="cadastro-contratos-tipo" className={labelCls}>Tipo</label>
+                      <select id="cadastro-contratos-tipo" className={selectCls} value={form.tipo} onChange={(e) => set("tipo", e.target.value)}>
                         <option value="">-- Selecione --</option>
                       </select>
                     </div>
                     <div>
-                      <label className={labelCls}>Série</label>
-                      <select className={selectCls} value={form.serie} onChange={(e) => set("serie", e.target.value)}>
+                      <label htmlFor="cadastro-contratos-serie" className={labelCls}>Série</label>
+                      <select id="cadastro-contratos-serie" className={selectCls} value={form.serie} onChange={(e) => set("serie", e.target.value)}>
                         <option value="">-- Selecione --</option>
                       </select>
                     </div>
                     <div>
-                      <label className={labelCls}>Centro de Custo</label>
-                      <select className={selectCls} value={form.centroCusto} onChange={(e) => set("centroCusto", e.target.value)}>
+                      <label htmlFor="cadastro-contratos-centro-de-custo" className={labelCls}>Centro de Custo</label>
+                      <select id="cadastro-contratos-centro-de-custo" className={selectCls} value={form.centroCusto} onChange={(e) => set("centroCusto", e.target.value)}>
                         <option value="">-- Selecione --</option>
                       </select>
                     </div>
                     <div>
-                      <label className={labelCls}>Classificação</label>
-                      <select className={selectCls} value={form.classificacao} onChange={(e) => set("classificacao", e.target.value)}>
+                      <label htmlFor="cadastro-contratos-classificacao" className={labelCls}>Classificação</label>
+                      <select id="cadastro-contratos-classificacao" className={selectCls} value={form.classificacao} onChange={(e) => set("classificacao", e.target.value)}>
                         <option value="">-- Selecione --</option>
                       </select>
                     </div>
@@ -615,27 +615,27 @@ export default function CadastroContratosPage() {
                   {/* Row 4: Forma de Pagamento | Natureza da Operação | Administrador | Vendedor */}
                   <div className="grid grid-cols-4 gap-3">
                     <div>
-                      <label className={labelCls}>Forma de Pagamento</label>
-                      <select className={selectCls} value={form.formaPagamento} onChange={(e) => set("formaPagamento", e.target.value)}>
+                      <label htmlFor="cadastro-contratos-forma-de-pagamento" className={labelCls}>Forma de Pagamento</label>
+                      <select id="cadastro-contratos-forma-de-pagamento" className={selectCls} value={form.formaPagamento} onChange={(e) => set("formaPagamento", e.target.value)}>
                         <option value="">-- Selecione --</option>
                       </select>
                     </div>
                     <div>
-                      <label className={labelCls}>Natureza da Operação</label>
-                      <select className={selectCls} value={form.naturezaOperacao} onChange={(e) => set("naturezaOperacao", e.target.value)}>
+                      <label htmlFor="cadastro-contratos-natureza-da-operacao" className={labelCls}>Natureza da Operação</label>
+                      <select id="cadastro-contratos-natureza-da-operacao" className={selectCls} value={form.naturezaOperacao} onChange={(e) => set("naturezaOperacao", e.target.value)}>
                         <option value="">-- Selecione --</option>
                       </select>
                     </div>
                     <div>
-                      <label className={labelCls}>Administrador</label>
-                      <select className={selectCls} value={form.administrador} onChange={(e) => set("administrador", e.target.value)}>
+                      <label htmlFor="cadastro-contratos-administrador" className={labelCls}>Administrador</label>
+                      <select id="cadastro-contratos-administrador" className={selectCls} value={form.administrador} onChange={(e) => set("administrador", e.target.value)}>
                         <option value="">-- Selecione --</option>
                       </select>
                     </div>
                     <div>
-                      <label className={labelCls}>Vendedor</label>
+                      <label htmlFor="cadastro-contratos-vendedor" className={labelCls}>Vendedor</label>
                       <div className="relative" ref={vendedorRef}>
-                        <input
+                        <input id="cadastro-contratos-vendedor"
                           type="text"
                           className={inputCls}
                           value={form.vendedor}
@@ -674,8 +674,8 @@ export default function CadastroContratosPage() {
                   {/* Row 5: Objeto | Observação | Informações Adicionais */}
                   <div className="grid grid-cols-3 gap-3">
                     <div>
-                      <label className={labelCls}>Objeto</label>
-                      <textarea
+                      <label htmlFor="cadastro-contratos-objeto" className={labelCls}>Objeto</label>
+                      <textarea id="cadastro-contratos-objeto"
                         className={textareaCls + " !min-h-[80px]"}
                         value={form.objeto}
                         onChange={(e) => set("objeto", e.target.value)}
@@ -683,8 +683,8 @@ export default function CadastroContratosPage() {
                       />
                     </div>
                     <div>
-                      <label className={labelCls}>Observação</label>
-                      <textarea
+                      <label htmlFor="cadastro-contratos-observacao" className={labelCls}>Observação</label>
+                      <textarea id="cadastro-contratos-observacao"
                         className={textareaCls + " !min-h-[80px]"}
                         value={form.observacao}
                         onChange={(e) => set("observacao", e.target.value)}
@@ -692,8 +692,8 @@ export default function CadastroContratosPage() {
                       />
                     </div>
                     <div>
-                      <label className={labelCls}>Informações Adicionais</label>
-                      <textarea
+                      <label htmlFor="cadastro-contratos-informacoes-adicionais" className={labelCls}>Informações Adicionais</label>
+                      <textarea id="cadastro-contratos-informacoes-adicionais"
                         className={textareaCls + " !min-h-[80px]"}
                         value={form.infoAdicionais}
                         onChange={(e) => set("infoAdicionais", e.target.value)}
@@ -709,9 +709,9 @@ export default function CadastroContratosPage() {
                   {/* Formulário de inclusão */}
                   <div className="grid grid-cols-4 gap-3">
                     <div className="col-span-2">
-                      <label className={labelCls}>Item</label>
+                      <label htmlFor="cadastro-contratos-item" className={labelCls}>Item</label>
                       <div className="relative" ref={itemRef}>
-                        <input
+                        <input id="cadastro-contratos-item"
                           type="text"
                           className={inputCls}
                           placeholder="Pesquisar serviço..."
@@ -759,8 +759,8 @@ export default function CadastroContratosPage() {
                       </div>
                     </div>
                     <div>
-                      <label className={labelCls}>Quantidade</label>
-                      <input
+                      <label htmlFor="cadastro-contratos-quantidade" className={labelCls}>Quantidade</label>
+                      <input id="cadastro-contratos-quantidade"
                         type="text"
                         className={inputCls + " !w-28"}
                         value={itemForm.quantidade}
@@ -768,8 +768,8 @@ export default function CadastroContratosPage() {
                       />
                     </div>
                     <div>
-                      <label className={labelCls}>Valor unitário</label>
-                      <input
+                      <label htmlFor="cadastro-contratos-valor-unitario" className={labelCls}>Valor unitário</label>
+                      <input id="cadastro-contratos-valor-unitario"
                         type="text"
                         className={inputCls + " !w-[130px]"}
                         placeholder="R$ 0,00"
@@ -780,8 +780,8 @@ export default function CadastroContratosPage() {
                   </div>
                   <div className="flex items-end gap-3">
                     <div className="flex-1">
-                      <label className={labelCls}>Complemento</label>
-                      <input
+                      <label htmlFor="cadastro-contratos-complemento" className={labelCls}>Complemento</label>
+                      <input id="cadastro-contratos-complemento"
                         type="text"
                         className={inputCls}
                         placeholder="Informação complementar"
@@ -868,15 +868,15 @@ export default function CadastroContratosPage() {
                     {/* Linha 1: Data + Tipo */}
                     <div className="flex gap-3">
                       <div>
-                        <label className={labelCls}>Data Registro</label>
-                        <DateInput
+                        <label htmlFor="cadastro-contratos-data-registro" className={labelCls}>Data Registro</label>
+                        <DateInput id="cadastro-contratos-data-registro"
                           value={docForm.dataRegistro}
                           onChange={(e) => setDocForm((p) => ({ ...p, dataRegistro: e.target.value }))}
                         />
                       </div>
                       <div>
-                        <label className={labelCls}>Tipo de Documento</label>
-                        <select
+                        <label htmlFor="cadastro-contratos-tipo-de-documento" className={labelCls}>Tipo de Documento</label>
+                        <select id="cadastro-contratos-tipo-de-documento"
                           className={selectCls}
                           value={docForm.tipoDocumento}
                           onChange={(e) => setDocForm((p) => ({ ...p, tipoDocumento: e.target.value }))}
@@ -890,8 +890,8 @@ export default function CadastroContratosPage() {
                     </div>
                     {/* Linha 2: Documento */}
                     <div>
-                      <label className={labelCls}>Documento</label>
-                      <input
+                      <label htmlFor="cadastro-contratos-documento" className={labelCls}>Documento</label>
+                      <input id="cadastro-contratos-documento"
                         type="file"
                         className="block w-full text-sm text-gray-500 dark:text-gray-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-brand-50 file:text-brand-600 hover:file:bg-brand-100 dark:file:bg-brand-900/20 dark:file:text-brand-400 cursor-pointer"
                         onChange={(e) => setDocForm((p) => ({ ...p, arquivo: e.target.files?.[0] ?? null }))}
@@ -900,8 +900,8 @@ export default function CadastroContratosPage() {
                     {/* Linha 3: Descrição + Incluir */}
                     <div className="flex items-end gap-3">
                       <div className="flex-1">
-                        <label className={labelCls}>Descrição do documento</label>
-                        <input
+                        <label htmlFor="cadastro-contratos-descricao-do-documento" className={labelCls}>Descrição do documento</label>
+                        <input id="cadastro-contratos-descricao-do-documento"
                           type="text"
                           className={inputCls}
                           placeholder="Descrição do documento"

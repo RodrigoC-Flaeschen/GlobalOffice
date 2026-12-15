@@ -261,24 +261,24 @@ const AgendaGeralPage: React.FC = () => {
         <div className="bg-white dark:bg-gray-800 rounded-2xl p-4 border border-gray-100 dark:border-gray-700 space-y-4">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div>
-              <label className={labelCls}>Executor</label>
-              <input value={filterExecutor} onChange={e => setFilterExecutor(e.target.value)} className={inputCls} placeholder="Executor..." />
+              <label htmlFor="agenda-geral-executor" className={labelCls}>Executor</label>
+              <input id="agenda-geral-executor" value={filterExecutor} onChange={e => setFilterExecutor(e.target.value)} className={inputCls} placeholder="Executor..." />
             </div>
             <div>
-              <label className={labelCls}>Compromisso</label>
-              <input value={filterCompromisso} onChange={e => setFilterCompromisso(e.target.value)} className={inputCls} placeholder="Compromisso..." />
+              <label htmlFor="agenda-geral-compromisso" className={labelCls}>Compromisso</label>
+              <input id="agenda-geral-compromisso" value={filterCompromisso} onChange={e => setFilterCompromisso(e.target.value)} className={inputCls} placeholder="Compromisso..." />
             </div>
             <div>
-              <label className={labelCls}>Período início</label>
-              <input type="date" value={filterDataInicio} onChange={e => setFilterDataInicio(e.target.value)} className={inputCls} />
+              <label htmlFor="agenda-geral-periodo-inicio" className={labelCls}>Período início</label>
+              <input id="agenda-geral-periodo-inicio" type="date" value={filterDataInicio} onChange={e => setFilterDataInicio(e.target.value)} className={inputCls} />
             </div>
             <div>
-              <label className={labelCls}>Período fim</label>
-              <input type="date" value={filterDataFim} onChange={e => setFilterDataFim(e.target.value)} className={inputCls} />
+              <label htmlFor="agenda-geral-periodo-fim" className={labelCls}>Período fim</label>
+              <input id="agenda-geral-periodo-fim" type="date" value={filterDataFim} onChange={e => setFilterDataFim(e.target.value)} className={inputCls} />
             </div>
             <div>
-              <label className={labelCls}>Cliente</label>
-              <input value={filterCliente} onChange={e => setFilterCliente(e.target.value)} className={inputCls} placeholder="Cliente..." />
+              <label htmlFor="agenda-geral-cliente" className={labelCls}>Cliente</label>
+              <input id="agenda-geral-cliente" value={filterCliente} onChange={e => setFilterCliente(e.target.value)} className={inputCls} placeholder="Cliente..." />
             </div>
           </div>
           <div className="flex flex-wrap gap-6">
@@ -391,29 +391,29 @@ const AgendaGeralPage: React.FC = () => {
             </div>
             <div className="px-6 py-4 space-y-4">
               <div>
-                <label className={labelCls}>Cliente</label>
-                <input value={form.clienteNome} onChange={e => setField("clienteNome", e.target.value)} className={inputCls} placeholder="Nome do cliente" />
+                <label htmlFor="agenda-geral-cliente-2" className={labelCls}>Cliente</label>
+                <input id="agenda-geral-cliente-2" value={form.clienteNome} onChange={e => setField("clienteNome", e.target.value)} className={inputCls} placeholder="Nome do cliente" />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className={labelCls}>Data</label>
-                  <input type="date" value={form.data} onChange={e => setField("data", e.target.value)} className={inputCls} />
+                  <label htmlFor="agenda-geral-data" className={labelCls}>Data</label>
+                  <input id="agenda-geral-data" type="date" value={form.data} onChange={e => setField("data", e.target.value)} className={inputCls} />
                 </div>
                 <div>
-                  <label className={labelCls}>Cor</label>
-                  <select value={form.cor} onChange={e => setField("cor", e.target.value)} className={selectCls}>
+                  <label htmlFor="agenda-geral-cor" className={labelCls}>Cor</label>
+                  <select id="agenda-geral-cor" value={form.cor} onChange={e => setField("cor", e.target.value)} className={selectCls}>
                     {CORES.map(c => <option key={c} value={c}>{c}</option>)}
                   </select>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className={labelCls}>Hora Início</label>
-                  <input type="time" value={form.horaInicio} onChange={e => setField("horaInicio", e.target.value)} className={inputCls} />
+                  <label htmlFor="agenda-geral-hora-inicio" className={labelCls}>Hora Início</label>
+                  <input id="agenda-geral-hora-inicio" type="time" value={form.horaInicio} onChange={e => setField("horaInicio", e.target.value)} className={inputCls} />
                 </div>
                 <div>
-                  <label className={labelCls}>Hora Fim</label>
-                  <input type="time" value={form.horaFim} onChange={e => setField("horaFim", e.target.value)} className={inputCls} />
+                  <label htmlFor="agenda-geral-hora-fim" className={labelCls}>Hora Fim</label>
+                  <input id="agenda-geral-hora-fim" type="time" value={form.horaFim} onChange={e => setField("horaFim", e.target.value)} className={inputCls} />
                 </div>
               </div>
               <div>
@@ -429,17 +429,17 @@ const AgendaGeralPage: React.FC = () => {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className={labelCls}>Executor</label>
-                  <input value={form.executor} onChange={e => setField("executor", e.target.value)} className={inputCls} />
+                  <label htmlFor="agenda-geral-executor-2" className={labelCls}>Executor</label>
+                  <input id="agenda-geral-executor-2" value={form.executor} onChange={e => setField("executor", e.target.value)} className={inputCls} />
                 </div>
                 <div>
-                  <label className={labelCls}>Local</label>
-                  <input value={form.local} onChange={e => setField("local", e.target.value)} className={inputCls} />
+                  <label htmlFor="agenda-geral-local" className={labelCls}>Local</label>
+                  <input id="agenda-geral-local" value={form.local} onChange={e => setField("local", e.target.value)} className={inputCls} />
                 </div>
               </div>
               <div>
-                <label className={labelCls}>Detalhamento</label>
-                <textarea value={form.detalhamento} onChange={e => setField("detalhamento", e.target.value)} className={textareaCls} />
+                <label htmlFor="agenda-geral-detalhamento" className={labelCls}>Detalhamento</label>
+                <textarea id="agenda-geral-detalhamento" value={form.detalhamento} onChange={e => setField("detalhamento", e.target.value)} className={textareaCls} />
               </div>
             </div>
             <div className={modalFooterCls}>

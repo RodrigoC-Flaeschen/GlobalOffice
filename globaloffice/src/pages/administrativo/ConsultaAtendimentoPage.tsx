@@ -410,8 +410,8 @@ td{padding:5px 8px;border:1px solid ${cor.gray200};vertical-align:top}tr:nth-chi
         {/* Linha 3: Executor + Tipo + Assunto */}
         <div className="flex flex-wrap items-end gap-3">
           <div className="w-56">
-            <label className={labelCls}>Executor</label>
-            <select
+            <label htmlFor="consulta-atendimento-executor" className={labelCls}>Executor</label>
+            <select id="consulta-atendimento-executor"
               className={selectCls}
               value={filters.executor}
               onChange={e => setFilter("executor", e.target.value)}
@@ -421,8 +421,8 @@ td{padding:5px 8px;border:1px solid ${cor.gray200};vertical-align:top}tr:nth-chi
             </select>
           </div>
           <div className="w-64">
-            <label className={labelCls}>Tipo de Atendimento</label>
-            <select
+            <label htmlFor="consulta-atendimento-tipo-de-atendimento" className={labelCls}>Tipo de Atendimento</label>
+            <select id="consulta-atendimento-tipo-de-atendimento"
               className={selectCls}
               value={filters.tipoAtendimento}
               onChange={e => setFilter("tipoAtendimento", e.target.value)}
@@ -432,8 +432,8 @@ td{padding:5px 8px;border:1px solid ${cor.gray200};vertical-align:top}tr:nth-chi
             </select>
           </div>
           <div className="w-64">
-            <label className={labelCls}>Assunto do Atendimento</label>
-            <select
+            <label htmlFor="consulta-atendimento-assunto-do-atendimento" className={labelCls}>Assunto do Atendimento</label>
+            <select id="consulta-atendimento-assunto-do-atendimento"
               className={selectCls}
               value={filters.assunto}
               onChange={e => setFilter("assunto", e.target.value)}

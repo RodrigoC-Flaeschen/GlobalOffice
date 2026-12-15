@@ -1181,15 +1181,15 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4 mb-5">
         <div className="flex flex-wrap gap-4 items-end">
           <div className="flex-1 min-w-[180px]">
-            <label className={labelCls}>Grupos de clientes</label>
-            <select value={filtros.grupoId} onChange={(e) => setFiltros((p) => ({ ...p, grupoId: e.target.value }))} className={selectCls}>
+            <label htmlFor="cadastro-pessoas-grupos-de-clientes" className={labelCls}>Grupos de clientes</label>
+            <select id="cadastro-pessoas-grupos-de-clientes" value={filtros.grupoId} onChange={(e) => setFiltros((p) => ({ ...p, grupoId: e.target.value }))} className={selectCls}>
               <option value="">-- Selecione --</option>
               {gruposClientesList.map(g => <option key={g.id} value={String(g.id)}>{g.descricao}</option>)}
             </select>
           </div>
           <div className="w-28">
-            <label className={labelCls}>UF</label>
-            <select value={filtros.uf} onChange={(e) => setFiltros((p) => ({ ...p, uf: e.target.value }))} className={selectCls}>
+            <label htmlFor="cadastro-pessoas-uf" className={labelCls}>UF</label>
+            <select id="cadastro-pessoas-uf" value={filtros.uf} onChange={(e) => setFiltros((p) => ({ ...p, uf: e.target.value }))} className={selectCls}>
               <option value="">Todas</option>
               {UF_ESTADOS.map((uf) => <option key={uf} value={uf}>{uf}</option>)}
             </select>
@@ -1314,8 +1314,8 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
               </div>
               <div className="grid grid-cols-[10fr_7fr_7fr] gap-3">
                 <div>
-                  <label className={labelCls}>Nome *</label>
-                  <input
+                  <label htmlFor="cadastro-pessoas-nome" className={labelCls}>Nome *</label>
+                  <input id="cadastro-pessoas-nome"
                     required
                     value={docForm.nome}
                     onChange={e => setDocForm(f => ({ ...f, nome: e.target.value }))}
@@ -1324,8 +1324,8 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                   />
                 </div>
                 <div>
-                  <label className={labelCls}>Tipo de Documento</label>
-                  <select
+                  <label htmlFor="cadastro-pessoas-tipo-de-documento" className={labelCls}>Tipo de Documento</label>
+                  <select id="cadastro-pessoas-tipo-de-documento"
                     value={docForm.tipoDocumento}
                     onChange={e => setDocForm(f => ({ ...f, tipoDocumento: e.target.value }))}
                     className={selectCls}
@@ -1335,8 +1335,8 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                   </select>
                 </div>
                 <div>
-                  <label className={labelCls}>Data do Registro</label>
-                  <DateInput
+                  <label htmlFor="cadastro-pessoas-data-do-registro" className={labelCls}>Data do Registro</label>
+                  <DateInput id="cadastro-pessoas-data-do-registro"
                     className={inputCls + " w-full"}
                     value={docForm.dataRegistro}
                     onChange={e => setDocForm(f => ({ ...f, dataRegistro: e.target.value }))}
@@ -1458,8 +1458,8 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
 
               {/* Linha 1: Nome */}
               <div className="mb-3">
-                <label className={labelCls}>Nome *</label>
-                <input
+                <label htmlFor="cadastro-pessoas-nome-2" className={labelCls}>Nome *</label>
+                <input id="cadastro-pessoas-nome-2"
                   required
                   value={contatoForm.nome}
                   onChange={e => setContatoForm(f => ({ ...f, nome: e.target.value }))}
@@ -1471,8 +1471,8 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
               {/* Linha 2: Tipo de Contato + Financeiro */}
               <div className="grid grid-cols-2 gap-3 mb-3">
                 <div>
-                  <label className={labelCls}>Tipo de Contato</label>
-                  <select
+                  <label htmlFor="cadastro-pessoas-tipo-de-contato" className={labelCls}>Tipo de Contato</label>
+                  <select id="cadastro-pessoas-tipo-de-contato"
                     value={contatoForm.tipoContato}
                     onChange={e => setContatoForm(f => ({ ...f, tipoContato: e.target.value }))}
                     className={inputCls}
@@ -1482,10 +1482,10 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                   </select>
                 </div>
                 <div>
-                  <label className={labelCls}>Financeiro</label>
+                  <label htmlFor="cadastro-pessoas-financeiro" className={labelCls}>Financeiro</label>
                   <div className="flex items-center h-[38px] px-3 border border-gray-200 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700">
                     <label className="flex items-center gap-2 cursor-pointer">
-                      <input type="checkbox" checked={contatoForm.financeiroNfe} onChange={e => setContatoForm(f => ({ ...f, financeiroNfe: e.target.checked, financeiro: e.target.checked }))} className="w-4 h-4 text-brand-600 rounded" />
+                      <input id="cadastro-pessoas-financeiro" type="checkbox" checked={contatoForm.financeiroNfe} onChange={e => setContatoForm(f => ({ ...f, financeiroNfe: e.target.checked, financeiro: e.target.checked }))} className="w-4 h-4 text-brand-600 rounded" />
                       <span className="text-sm text-gray-700 dark:text-gray-300">Financeiro (NFe)</span>
                     </label>
                   </div>
@@ -1495,8 +1495,8 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
               {/* Linha 3: CEP + Endereço + UF */}
               <div className="grid grid-cols-8 gap-3 mb-3">
                 <div className="col-span-2">
-                  <label className={labelCls}>CEP {cepContatoLoading && <span className="text-brand-500 normal-case text-3xs">buscando...</span>}</label>
-                  <input
+                  <label htmlFor="cadastro-pessoas-cep" className={labelCls}>CEP {cepContatoLoading && <span className="text-brand-500 normal-case text-3xs">buscando...</span>}</label>
+                  <input id="cadastro-pessoas-cep"
                     value={contatoForm.cep}
                     onChange={e => setContatoForm(f => ({ ...f, cep: maskCep(e.target.value) }))}
                     onBlur={e => buscarCepContato(e.target.value)}
@@ -1505,8 +1505,8 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                   />
                 </div>
                 <div className="col-span-5">
-                  <label className={labelCls}>Endereço</label>
-                  <input
+                  <label htmlFor="cadastro-pessoas-endereco" className={labelCls}>Endereço</label>
+                  <input id="cadastro-pessoas-endereco"
                     value={contatoForm.endereco}
                     onChange={e => setContatoForm(f => ({ ...f, endereco: e.target.value }))}
                     placeholder="Rua, Avenida..."
@@ -1514,8 +1514,8 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                   />
                 </div>
                 <div className="col-span-1">
-                  <label className={labelCls}>UF</label>
-                  <select
+                  <label htmlFor="cadastro-pessoas-uf-2" className={labelCls}>UF</label>
+                  <select id="cadastro-pessoas-uf-2"
                     value={contatoForm.uf}
                     onChange={e => setContatoForm(f => ({ ...f, uf: e.target.value }))}
                     className={inputCls}
@@ -1529,8 +1529,8 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
               {/* Linha 4: Cidade + Complemento + Bairro */}
               <div className="grid grid-cols-3 gap-3 mb-3">
                 <div>
-                  <label className={labelCls}>Cidade</label>
-                  <input
+                  <label htmlFor="cadastro-pessoas-cidade" className={labelCls}>Cidade</label>
+                  <input id="cadastro-pessoas-cidade"
                     value={contatoForm.cidade}
                     onChange={e => setContatoForm(f => ({ ...f, cidade: e.target.value }))}
                     placeholder="Cidade"
@@ -1538,8 +1538,8 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                   />
                 </div>
                 <div>
-                  <label className={labelCls}>Complemento</label>
-                  <input
+                  <label htmlFor="cadastro-pessoas-complemento" className={labelCls}>Complemento</label>
+                  <input id="cadastro-pessoas-complemento"
                     value={contatoForm.complemento}
                     onChange={e => setContatoForm(f => ({ ...f, complemento: e.target.value }))}
                     placeholder="Apto, Sala..."
@@ -1547,8 +1547,8 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                   />
                 </div>
                 <div>
-                  <label className={labelCls}>Bairro</label>
-                  <input
+                  <label htmlFor="cadastro-pessoas-bairro" className={labelCls}>Bairro</label>
+                  <input id="cadastro-pessoas-bairro"
                     value={contatoForm.bairro}
                     onChange={e => setContatoForm(f => ({ ...f, bairro: e.target.value }))}
                     placeholder="Bairro"
@@ -1560,8 +1560,8 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
               {/* Contato */}
               <div className="grid grid-cols-8 gap-3 mb-3">
                 <div className="col-span-4">
-                  <label className={labelCls}>E-mail</label>
-                  <input
+                  <label htmlFor="cadastro-pessoas-e-mail" className={labelCls}>E-mail</label>
+                  <input id="cadastro-pessoas-e-mail"
                     type="email"
                     value={contatoForm.email}
                     onChange={e => setContatoForm(f => ({ ...f, email: e.target.value }))}
@@ -1570,8 +1570,8 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                   />
                 </div>
                 <div className="col-span-2">
-                  <label className={labelCls}>Telefone</label>
-                  <input
+                  <label htmlFor="cadastro-pessoas-telefone" className={labelCls}>Telefone</label>
+                  <input id="cadastro-pessoas-telefone"
                     value={contatoForm.telefone}
                     onChange={e => setContatoForm(f => ({ ...f, telefone: maskPhone(e.target.value) }))}
                     placeholder="(00) 0000-0000"
@@ -1579,8 +1579,8 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                   />
                 </div>
                 <div className="col-span-2">
-                  <label className={labelCls}>Celular</label>
-                  <input
+                  <label htmlFor="cadastro-pessoas-celular" className={labelCls}>Celular</label>
+                  <input id="cadastro-pessoas-celular"
                     value={contatoForm.celular}
                     onChange={e => setContatoForm(f => ({ ...f, celular: maskPhone(e.target.value) }))}
                     placeholder="(00) 00000-0000"
@@ -1775,8 +1775,8 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                   {/* Linha 1: CPF | Classificação | [→] Receber NF | Retenção ISS */}
                   <div className="flex flex-wrap items-end gap-3">
                     <div className="w-32">
-                      <label className={labelCls}>CPF</label>
-                      <input
+                      <label htmlFor="cadastro-pessoas-cpf" className={labelCls}>CPF</label>
+                      <input id="cadastro-pessoas-cpf"
                         value={pf.cpf}
                         onChange={(e) => { setCpfError(""); setPf((p) => ({ ...p, cpf: maskCpf(e.target.value) })); }}
                         onBlur={() => { if (pf.cpf.replace(/\D/g,"").length === 11 && !validarCpf(pf.cpf)) setCpfError("CPF inválido"); else void checarDocumentoRepetido(pf.cpf, setCpfError); }}
@@ -1789,8 +1789,8 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                       <MensagemCampo id="erro-campo-cpf" mensagem={cpfError} />
                     </div>
                     <div className="w-52">
-                      <label className={labelCls}>Classificação</label>
-                      <select value={pf.classificacao} onChange={(e) => setPf((p) => ({ ...p, classificacao: e.target.value }))} className={selectCls}>
+                      <label htmlFor="cadastro-pessoas-classificacao" className={labelCls}>Classificação</label>
+                      <select id="cadastro-pessoas-classificacao" value={pf.classificacao} onChange={(e) => setPf((p) => ({ ...p, classificacao: e.target.value }))} className={selectCls}>
                         <option value="">— Selecione —</option>
                         {classificacoes.map(c => <option key={c.id} value={c.descricao}>{c.descricao}</option>)}
                       </select>
@@ -1813,25 +1813,25 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                   {/* Linha 2: Nome | Tratamento | Pasta Arq.Físico */}
                   <div className="flex flex-wrap gap-3">
                     <div className="flex-1">
-                      <label className={labelCls}>Nome *</label>
-                      <input required value={pf.nome} onChange={(e) => setPf((p) => ({ ...p, nome: e.target.value }))} placeholder="Nome completo" {...campos.props("nome")} className={campos.cls("nome", inputCls)} />
+                      <label htmlFor="cadastro-pessoas-nome-3" className={labelCls}>Nome *</label>
+                      <input id="cadastro-pessoas-nome-3" required value={pf.nome} onChange={(e) => setPf((p) => ({ ...p, nome: e.target.value }))} placeholder="Nome completo" {...campos.props("nome")} className={campos.cls("nome", inputCls)} />
                       <MensagemCampo campos={campos} nome="nome" />
                     </div>
                     <div className="w-36">
-                      <label className={labelCls}>Tratamento</label>
-                      <input value={pf.tratamento} onChange={(e) => setPf((p) => ({ ...p, tratamento: e.target.value }))} placeholder="Sr., Sra." className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-tratamento" className={labelCls}>Tratamento</label>
+                      <input id="cadastro-pessoas-tratamento" value={pf.tratamento} onChange={(e) => setPf((p) => ({ ...p, tratamento: e.target.value }))} placeholder="Sr., Sra." className={inputCls} />
                     </div>
                     <div className="w-32">
-                      <label className={labelCls}>Pasta Arq. Físico</label>
-                      <input value={pf.pastaArqFisico} onChange={(e) => setPf((p) => ({ ...p, pastaArqFisico: e.target.value }))} className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-pasta-arq-fisico" className={labelCls}>Pasta Arq. Físico</label>
+                      <input id="cadastro-pessoas-pasta-arq-fisico" value={pf.pastaArqFisico} onChange={(e) => setPf((p) => ({ ...p, pastaArqFisico: e.target.value }))} className={inputCls} />
                     </div>
                   </div>
 
                   {/* Linha 3: CEP | Endereço | Nº | Cod. Município */}
                   <div className="flex flex-wrap gap-3">
                     <div className="w-28">
-                      <label className={labelCls}>CEP {cepLoadingPf && <span className="text-brand-500 font-normal normal-case">buscando...</span>}</label>
-                      <input
+                      <label htmlFor="cadastro-pessoas-cep-2" className={labelCls}>CEP {cepLoadingPf && <span className="text-brand-500 font-normal normal-case">buscando...</span>}</label>
+                      <input id="cadastro-pessoas-cep-2"
                         value={pf.cep}
                         onChange={(e) => setPf((p) => ({ ...p, cep: e.target.value }))}
                         onBlur={() => buscarCep(pf.cep, setCepLoadingPf, (d) => setPf((p) => ({ ...p, endereco: d.logradouro, bairro: d.bairro, cidade: d.localidade, uf: d.uf, codMunicipio: d.ibge })))}
@@ -1840,40 +1840,40 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                       />
                     </div>
                     <div className="flex-1">
-                      <label className={labelCls}>Endereço</label>
-                      <input value={pf.endereco} onChange={(e) => setPf((p) => ({ ...p, endereco: e.target.value }))} placeholder="Rua, Av., etc." className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-endereco-2" className={labelCls}>Endereço</label>
+                      <input id="cadastro-pessoas-endereco-2" value={pf.endereco} onChange={(e) => setPf((p) => ({ ...p, endereco: e.target.value }))} placeholder="Rua, Av., etc." className={inputCls} />
                     </div>
                     <div className="w-20">
-                      <label className={labelCls}>Nº</label>
-                      <input value={pf.numero} onChange={(e) => setPf((p) => ({ ...p, numero: e.target.value }))} className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-n" className={labelCls}>Nº</label>
+                      <input id="cadastro-pessoas-n" value={pf.numero} onChange={(e) => setPf((p) => ({ ...p, numero: e.target.value }))} className={inputCls} />
                     </div>
                     <div className="w-32">
-                      <label className={labelCls}>Cod. Município</label>
-                      <input value={pf.codMunicipio} onChange={(e) => setPf((p) => ({ ...p, codMunicipio: e.target.value }))} className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-cod-municipio" className={labelCls}>Cod. Município</label>
+                      <input id="cadastro-pessoas-cod-municipio" value={pf.codMunicipio} onChange={(e) => setPf((p) => ({ ...p, codMunicipio: e.target.value }))} className={inputCls} />
                     </div>
                   </div>
 
                   {/* Linha 4: Complemento (maior) | Bairro */}
                   <div className="flex gap-3">
                     <div className="w-[378px]">
-                      <label className={labelCls}>Complemento</label>
-                      <input value={pf.complemento} onChange={(e) => setPf((p) => ({ ...p, complemento: e.target.value }))} className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-complemento-2" className={labelCls}>Complemento</label>
+                      <input id="cadastro-pessoas-complemento-2" value={pf.complemento} onChange={(e) => setPf((p) => ({ ...p, complemento: e.target.value }))} className={inputCls} />
                     </div>
                     <div className="w-[250px]">
-                      <label className={labelCls}>Bairro</label>
-                      <input value={pf.bairro} onChange={(e) => setPf((p) => ({ ...p, bairro: e.target.value }))} className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-bairro-2" className={labelCls}>Bairro</label>
+                      <input id="cadastro-pessoas-bairro-2" value={pf.bairro} onChange={(e) => setPf((p) => ({ ...p, bairro: e.target.value }))} className={inputCls} />
                     </div>
                   </div>
 
                   {/* Linha 5: Cidade | UF (pequeno) | Sexo */}
                   <div className="flex flex-wrap gap-3">
                     <div className="w-[208px]">
-                      <label className={labelCls}>Cidade</label>
-                      <input value={pf.cidade} onChange={(e) => setPf((p) => ({ ...p, cidade: e.target.value }))} className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-cidade-2" className={labelCls}>Cidade</label>
+                      <input id="cadastro-pessoas-cidade-2" value={pf.cidade} onChange={(e) => setPf((p) => ({ ...p, cidade: e.target.value }))} className={inputCls} />
                     </div>
                     <div className="w-20">
-                      <label className={labelCls}>UF</label>
-                      <select value={pf.uf} onChange={(e) => setPf((p) => ({ ...p, uf: e.target.value }))} className={selectCls}>
+                      <label htmlFor="cadastro-pessoas-uf-3" className={labelCls}>UF</label>
+                      <select id="cadastro-pessoas-uf-3" value={pf.uf} onChange={(e) => setPf((p) => ({ ...p, uf: e.target.value }))} className={selectCls}>
                         <option value="">—</option>
                         {UF_ESTADOS.map((u) => <option key={u} value={u}>{u}</option>)}
                       </select>
@@ -1894,13 +1894,13 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                   {/* Linha 6: eMail | Estado Civil | Vendedor/Parceiro */}
                   <div className="flex flex-wrap gap-3">
                     <div className="w-[328px]">
-                      <label className={labelCls}>eMail</label>
-                      <input type="email" value={pf.email} onChange={(e) => setPf((p) => ({ ...p, email: e.target.value }))} placeholder="email@dominio.com" {...campos.props("email")} className={campos.cls("email", inputCls)} />
+                      <label htmlFor="cadastro-pessoas-email" className={labelCls}>eMail</label>
+                      <input id="cadastro-pessoas-email" type="email" value={pf.email} onChange={(e) => setPf((p) => ({ ...p, email: e.target.value }))} placeholder="email@dominio.com" {...campos.props("email")} className={campos.cls("email", inputCls)} />
                       <MensagemCampo campos={campos} nome="email" />
                     </div>
                     <div className="w-40">
-                      <label className={labelCls}>Estado Civil</label>
-                      <select value={pf.estadoCivil} onChange={(e) => setPf((p) => ({ ...p, estadoCivil: e.target.value }))} className={selectCls}>
+                      <label htmlFor="cadastro-pessoas-estado-civil" className={labelCls}>Estado Civil</label>
+                      <select id="cadastro-pessoas-estado-civil" value={pf.estadoCivil} onChange={(e) => setPf((p) => ({ ...p, estadoCivil: e.target.value }))} className={selectCls}>
                         <option value="">— Selecione —</option>
                         {["Solteiro(a)", "Casado(a)", "Separado(a)", "Desquitado(a)", "Divorciado(a)", "Viúvo(a)"].map((e) => (
                           <option key={e} value={e}>{e}</option>
@@ -1908,8 +1908,8 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                       </select>
                     </div>
                     <div className="w-[154px]">
-                      <label className={labelCls}>Vendedor/Parceiro</label>
-                      <select value={pf.vendedorParceiro} onChange={(e) => setPf((p) => ({ ...p, vendedorParceiro: e.target.value }))} className={selectCls}>
+                      <label htmlFor="cadastro-pessoas-vendedor-parceiro" className={labelCls}>Vendedor/Parceiro</label>
+                      <select id="cadastro-pessoas-vendedor-parceiro" value={pf.vendedorParceiro} onChange={(e) => setPf((p) => ({ ...p, vendedorParceiro: e.target.value }))} className={selectCls}>
                         <option value="">— Selecione —</option>
                         {vendedores.map(v => (
                           <option key={v.id} value={String(v.id)}>{v.nome}</option>
@@ -1921,121 +1921,121 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                   {/* Linha 7: Telefone | Celular | Data de Nascimento (menor) */}
                   <div className="flex flex-wrap gap-3">
                     <div className="w-32">
-                      <label className={labelCls}>Telefone</label>
-                      <input value={pf.telefone} onChange={(e) => setPf((p) => ({ ...p, telefone: maskPhone(e.target.value) }))} placeholder="(61) 3333-3333" className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-telefone-2" className={labelCls}>Telefone</label>
+                      <input id="cadastro-pessoas-telefone-2" value={pf.telefone} onChange={(e) => setPf((p) => ({ ...p, telefone: maskPhone(e.target.value) }))} placeholder="(61) 3333-3333" className={inputCls} />
                     </div>
                     <div className="w-32">
-                      <label className={labelCls}>Celular</label>
-                      <input value={pf.celular} onChange={(e) => setPf((p) => ({ ...p, celular: maskPhone(e.target.value) }))} placeholder="(61) 99999-9999" className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-celular-2" className={labelCls}>Celular</label>
+                      <input id="cadastro-pessoas-celular-2" value={pf.celular} onChange={(e) => setPf((p) => ({ ...p, celular: maskPhone(e.target.value) }))} placeholder="(61) 99999-9999" className={inputCls} />
                     </div>
                     <div className="w-36">
-                      <label className={labelCls}>Data de Nascimento</label>
-                      <input type="date" value={pf.dataNascimento} onChange={(e) => setPf((p) => ({ ...p, dataNascimento: e.target.value }))} className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-data-de-nascimento" className={labelCls}>Data de Nascimento</label>
+                      <input id="cadastro-pessoas-data-de-nascimento" type="date" value={pf.dataNascimento} onChange={(e) => setPf((p) => ({ ...p, dataNascimento: e.target.value }))} className={inputCls} />
                     </div>
                   </div>
 
                   {/* Linha 8: RG | Órgão | CTPS | NIT */}
                   <div className="flex flex-wrap gap-3">
                     <div className="w-40">
-                      <label className={labelCls}>RG</label>
-                      <input value={pf.rg} onChange={(e) => setPf((p) => ({ ...p, rg: e.target.value }))} className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-rg" className={labelCls}>RG</label>
+                      <input id="cadastro-pessoas-rg" value={pf.rg} onChange={(e) => setPf((p) => ({ ...p, rg: e.target.value }))} className={inputCls} />
                     </div>
                     <div className="w-32">
-                      <label className={labelCls}>Órgão</label>
-                      <input value={pf.orgaoRg} onChange={(e) => setPf((p) => ({ ...p, orgaoRg: e.target.value }))} placeholder="SSP/DF" className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-orgao" className={labelCls}>Órgão</label>
+                      <input id="cadastro-pessoas-orgao" value={pf.orgaoRg} onChange={(e) => setPf((p) => ({ ...p, orgaoRg: e.target.value }))} placeholder="SSP/DF" className={inputCls} />
                     </div>
                     <div className="w-32">
-                      <label className={labelCls}>CTPS</label>
-                      <input value={pf.ctps} onChange={(e) => setPf((p) => ({ ...p, ctps: e.target.value }))} className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-ctps" className={labelCls}>CTPS</label>
+                      <input id="cadastro-pessoas-ctps" value={pf.ctps} onChange={(e) => setPf((p) => ({ ...p, ctps: e.target.value }))} className={inputCls} />
                     </div>
                     <div className="w-32">
-                      <label className={labelCls}>NIT</label>
-                      <input value={pf.nit} onChange={(e) => setPf((p) => ({ ...p, nit: e.target.value }))} className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-nit" className={labelCls}>NIT</label>
+                      <input id="cadastro-pessoas-nit" value={pf.nit} onChange={(e) => setPf((p) => ({ ...p, nit: e.target.value }))} className={inputCls} />
                     </div>
                   </div>
 
                   {/* Linha 9: Profissão | Naturalidade | Nacionalidade */}
                   <div className="grid grid-cols-3 gap-3">
                     <div>
-                      <label className={labelCls}>Profissão</label>
-                      <select value={pf.profissao} onChange={(e) => setPf((p) => ({ ...p, profissao: e.target.value }))} className={selectCls}>
+                      <label htmlFor="cadastro-pessoas-profissao" className={labelCls}>Profissão</label>
+                      <select id="cadastro-pessoas-profissao" value={pf.profissao} onChange={(e) => setPf((p) => ({ ...p, profissao: e.target.value }))} className={selectCls}>
                         <option value="">— Selecione —</option>
                         {profissoes.map(p => <option key={p.id} value={p.descricao}>{p.descricao}</option>)}
                       </select>
                     </div>
                     <div>
-                      <label className={labelCls}>Naturalidade</label>
-                      <input value={pf.naturalidade} onChange={(e) => setPf((p) => ({ ...p, naturalidade: e.target.value }))} className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-naturalidade" className={labelCls}>Naturalidade</label>
+                      <input id="cadastro-pessoas-naturalidade" value={pf.naturalidade} onChange={(e) => setPf((p) => ({ ...p, naturalidade: e.target.value }))} className={inputCls} />
                     </div>
                     <div>
-                      <label className={labelCls}>Nacionalidade</label>
-                      <input value={pf.nacionalidade} onChange={(e) => setPf((p) => ({ ...p, nacionalidade: e.target.value }))} placeholder="Brasileiro(a)" className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-nacionalidade" className={labelCls}>Nacionalidade</label>
+                      <input id="cadastro-pessoas-nacionalidade" value={pf.nacionalidade} onChange={(e) => setPf((p) => ({ ...p, nacionalidade: e.target.value }))} placeholder="Brasileiro(a)" className={inputCls} />
                     </div>
                   </div>
 
                   {/* Linha 10: Cônjuge | Nasc. Cônjuge */}
                   <div className="flex flex-wrap gap-3">
                     <div className="w-[420px]">
-                      <label className={labelCls}>Cônjuge</label>
-                      <input value={pf.conjuge} onChange={(e) => setPf((p) => ({ ...p, conjuge: e.target.value }))} className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-conjuge" className={labelCls}>Cônjuge</label>
+                      <input id="cadastro-pessoas-conjuge" value={pf.conjuge} onChange={(e) => setPf((p) => ({ ...p, conjuge: e.target.value }))} className={inputCls} />
                     </div>
                     <div className="w-36">
-                      <label className={labelCls}>Nasc. Cônjuge</label>
-                      <input type="date" value={pf.nascimentoConjuge} onChange={(e) => setPf((p) => ({ ...p, nascimentoConjuge: e.target.value }))} className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-nasc-conjuge" className={labelCls}>Nasc. Cônjuge</label>
+                      <input id="cadastro-pessoas-nasc-conjuge" type="date" value={pf.nascimentoConjuge} onChange={(e) => setPf((p) => ({ ...p, nascimentoConjuge: e.target.value }))} className={inputCls} />
                     </div>
                   </div>
 
                   {/* Linha 11: Nome da Mãe | Nome do Pai */}
                   <div className="flex gap-3">
                     <div className="flex-1">
-                      <label className={labelCls}>Nome da Mãe</label>
-                      <input value={pf.nomeMae} onChange={(e) => setPf((p) => ({ ...p, nomeMae: e.target.value }))} className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-nome-da-mae" className={labelCls}>Nome da Mãe</label>
+                      <input id="cadastro-pessoas-nome-da-mae" value={pf.nomeMae} onChange={(e) => setPf((p) => ({ ...p, nomeMae: e.target.value }))} className={inputCls} />
                     </div>
                     <div className="flex-1">
-                      <label className={labelCls}>Nome do Pai</label>
-                      <input value={pf.nomePai} onChange={(e) => setPf((p) => ({ ...p, nomePai: e.target.value }))} className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-nome-do-pai" className={labelCls}>Nome do Pai</label>
+                      <input id="cadastro-pessoas-nome-do-pai" value={pf.nomePai} onChange={(e) => setPf((p) => ({ ...p, nomePai: e.target.value }))} className={inputCls} />
                     </div>
                   </div>
 
                   {/* Linha 12: Ramo Atividade | Tabela Honorários | Valor-hora | Matrícula */}
                   <div className="flex flex-wrap gap-3">
                     <div className="flex-1">
-                      <label className={labelCls}>Ramo da Atividade</label>
-                      <select value={pf.ramoAtividade} onChange={(e) => setPf((p) => ({ ...p, ramoAtividade: e.target.value }))} className={selectCls}>
+                      <label htmlFor="cadastro-pessoas-ramo-da-atividade" className={labelCls}>Ramo da Atividade</label>
+                      <select id="cadastro-pessoas-ramo-da-atividade" value={pf.ramoAtividade} onChange={(e) => setPf((p) => ({ ...p, ramoAtividade: e.target.value }))} className={selectCls}>
                         <option value="">— Selecione —</option>
                         {ramosAtividade.map(r => <option key={r.id} value={r.descricao}>{r.descricao}</option>)}
                       </select>
                     </div>
                     {(user?.isMasterTenant || user?.modules?.includes('juridico')) && (
                     <div className="flex-1">
-                      <label className={labelCls}>Tabela de Honorários</label>
-                      <select value={pf.tabelaHonorarios} onChange={(e) => setPf((p) => ({ ...p, tabelaHonorarios: e.target.value }))} className={selectCls}>
+                      <label htmlFor="cadastro-pessoas-tabela-de-honorarios" className={labelCls}>Tabela de Honorários</label>
+                      <select id="cadastro-pessoas-tabela-de-honorarios" value={pf.tabelaHonorarios} onChange={(e) => setPf((p) => ({ ...p, tabelaHonorarios: e.target.value }))} className={selectCls}>
                         <option value="">— Selecione —</option>
                         {tabelasHonorarios.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
                       </select>
                     </div>
                     )}
                     <div className="w-32">
-                      <label className={labelCls}>Valor-hora</label>
-                      <input value={pf.valorHora} onChange={(e) => setPf((p) => ({ ...p, valorHora: e.target.value }))} placeholder="R$ 0,00" className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-valor-hora" className={labelCls}>Valor-hora</label>
+                      <input id="cadastro-pessoas-valor-hora" value={pf.valorHora} onChange={(e) => setPf((p) => ({ ...p, valorHora: e.target.value }))} placeholder="R$ 0,00" className={inputCls} />
                     </div>
                     <div className="w-32">
-                      <label className={labelCls}>Índice</label>
-                      <select value={pf.indiceCorrecao} onChange={(e) => setPf((p) => ({ ...p, indiceCorrecao: e.target.value }))} className={selectCls}>
+                      <label htmlFor="cadastro-pessoas-indice" className={labelCls}>Índice</label>
+                      <select id="cadastro-pessoas-indice" value={pf.indiceCorrecao} onChange={(e) => setPf((p) => ({ ...p, indiceCorrecao: e.target.value }))} className={selectCls}>
                         <option value="">— Selecione —</option>
                         {indicesCorrecao.map(i => <option key={i} value={i}>{i}</option>)}
                       </select>
                     </div>
                     <div className="w-36">
-                      <label className={labelCls}>Matrícula</label>
-                      <input value={pf.matricula} onChange={(e) => setPf((p) => ({ ...p, matricula: e.target.value }))} className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-matricula" className={labelCls}>Matrícula</label>
+                      <input id="cadastro-pessoas-matricula" value={pf.matricula} onChange={(e) => setPf((p) => ({ ...p, matricula: e.target.value }))} className={inputCls} />
                     </div>
                   </div>
 
                   {/* Observações */}
                   <div>
-                    <label className={labelCls}>Observações</label>
-                    <textarea value={pf.observacoes} onChange={(e) => setPf((p) => ({ ...p, observacoes: e.target.value }))} placeholder="Observações gerais..." className={textareaCls} />
+                    <label htmlFor="cadastro-pessoas-observacoes" className={labelCls}>Observações</label>
+                    <textarea id="cadastro-pessoas-observacoes" value={pf.observacoes} onChange={(e) => setPf((p) => ({ ...p, observacoes: e.target.value }))} placeholder="Observações gerais..." className={textareaCls} />
                   </div>
                 </div>
               )}
@@ -2046,8 +2046,8 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                   {/* Linha 1: CNPJ | [→] Receber NF | Ret.ISS */}
                   <div className="flex flex-wrap items-end gap-3">
                     <div className="w-52">
-                      <label className={labelCls}>CNPJ</label>
-                      <input
+                      <label htmlFor="cadastro-pessoas-cnpj" className={labelCls}>CNPJ</label>
+                      <input id="cadastro-pessoas-cnpj"
                         value={pj.cnpj}
                         onChange={(e) => { setCnpjError(""); setPj((p) => ({ ...p, cnpj: maskCnpj(e.target.value) })); }}
                         onBlur={() => { if (pj.cnpj.replace(/\D/g,"").length === 14 && !validarCnpj(pj.cnpj)) setCnpjError("CNPJ inválido"); else void checarDocumentoRepetido(pj.cnpj, setCnpjError); }}
@@ -2077,20 +2077,20 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                   {/* Linha 1a: Inscrição Estadual | Inscrição Municipal */}
                   <div className="flex flex-wrap gap-3">
                     <div className="flex-1">
-                      <label className={labelCls}>Inscrição Estadual</label>
-                      <input value={pj.inscricaoEstadual} onChange={(e) => setPj((p) => ({ ...p, inscricaoEstadual: e.target.value }))} className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-inscricao-estadual" className={labelCls}>Inscrição Estadual</label>
+                      <input id="cadastro-pessoas-inscricao-estadual" value={pj.inscricaoEstadual} onChange={(e) => setPj((p) => ({ ...p, inscricaoEstadual: e.target.value }))} className={inputCls} />
                     </div>
                     <div className="flex-1">
-                      <label className={labelCls}>Inscrição Municipal</label>
-                      <input value={pj.inscricaoMunicipal} onChange={(e) => setPj((p) => ({ ...p, inscricaoMunicipal: e.target.value }))} className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-inscricao-municipal" className={labelCls}>Inscrição Municipal</label>
+                      <input id="cadastro-pessoas-inscricao-municipal" value={pj.inscricaoMunicipal} onChange={(e) => setPj((p) => ({ ...p, inscricaoMunicipal: e.target.value }))} className={inputCls} />
                     </div>
                   </div>
 
                   {/* Linha 1b: Contribuinte | Classificação | Pasta Arq. Físico */}
                   <div className="flex flex-wrap gap-3">
                     <div className="w-64">
-                      <label className={labelCls}>Contribuinte</label>
-                      <select value={pj.contribuinte} onChange={(e) => setPj((p) => ({ ...p, contribuinte: e.target.value }))} className={selectCls}>
+                      <label htmlFor="cadastro-pessoas-contribuinte" className={labelCls}>Contribuinte</label>
+                      <select id="cadastro-pessoas-contribuinte" value={pj.contribuinte} onChange={(e) => setPj((p) => ({ ...p, contribuinte: e.target.value }))} className={selectCls}>
                         <option value="">— Selecione —</option>
                         <option value="1">1 - Contribuinte do ICMS</option>
                         <option value="2">2 - Contribuinte INSENTO</option>
@@ -2098,36 +2098,36 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                       </select>
                     </div>
                     <div className="w-40">
-                      <label className={labelCls}>Classificação</label>
-                      <select value={pj.classificacao} onChange={(e) => setPj((p) => ({ ...p, classificacao: e.target.value }))} className={selectCls}>
+                      <label htmlFor="cadastro-pessoas-classificacao-2" className={labelCls}>Classificação</label>
+                      <select id="cadastro-pessoas-classificacao-2" value={pj.classificacao} onChange={(e) => setPj((p) => ({ ...p, classificacao: e.target.value }))} className={selectCls}>
                         <option value="">— Selecione —</option>
                         {classificacoes.map(c => <option key={c.id} value={c.descricao}>{c.descricao}</option>)}
                       </select>
                     </div>
                     <div className="w-32">
-                      <label className={labelCls}>Pasta Arq. Físico</label>
-                      <input value={pj.pastaArqFisico} onChange={(e) => setPj((p) => ({ ...p, pastaArqFisico: e.target.value }))} className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-pasta-arq-fisico-2" className={labelCls}>Pasta Arq. Físico</label>
+                      <input id="cadastro-pessoas-pasta-arq-fisico-2" value={pj.pastaArqFisico} onChange={(e) => setPj((p) => ({ ...p, pastaArqFisico: e.target.value }))} className={inputCls} />
                     </div>
                   </div>
 
                   {/* Linha 2: Razão Social | Fantasia */}
                   <div className="flex flex-wrap gap-3">
                     <div className="flex-[2]">
-                      <label className={labelCls}>Razão Social *</label>
-                      <input required value={pj.razaoSocial} onChange={(e) => setPj((p) => ({ ...p, razaoSocial: e.target.value }))} {...campos.props("razaoSocial")} className={campos.cls("razaoSocial", inputCls)} />
+                      <label htmlFor="cadastro-pessoas-razao-social" className={labelCls}>Razão Social *</label>
+                      <input id="cadastro-pessoas-razao-social" required value={pj.razaoSocial} onChange={(e) => setPj((p) => ({ ...p, razaoSocial: e.target.value }))} {...campos.props("razaoSocial")} className={campos.cls("razaoSocial", inputCls)} />
                       <MensagemCampo campos={campos} nome="razaoSocial" />
                     </div>
                     <div className="flex-1">
-                      <label className={labelCls}>Fantasia</label>
-                      <input value={pj.fantasia} onChange={(e) => setPj((p) => ({ ...p, fantasia: e.target.value }))} className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-fantasia" className={labelCls}>Fantasia</label>
+                      <input id="cadastro-pessoas-fantasia" value={pj.fantasia} onChange={(e) => setPj((p) => ({ ...p, fantasia: e.target.value }))} className={inputCls} />
                     </div>
                   </div>
 
                   {/* Linha 3: CEP | Endereço | Nº | Cod. Município */}
                   <div className="flex flex-wrap gap-3">
                     <div className="w-28">
-                      <label className={labelCls}>CEP {cepLoadingPj && <span className="text-brand-500 font-normal normal-case">buscando...</span>}</label>
-                      <input
+                      <label htmlFor="cadastro-pessoas-cep-3" className={labelCls}>CEP {cepLoadingPj && <span className="text-brand-500 font-normal normal-case">buscando...</span>}</label>
+                      <input id="cadastro-pessoas-cep-3"
                         value={pj.cep}
                         onChange={(e) => setPj((p) => ({ ...p, cep: e.target.value }))}
                         onBlur={() => buscarCep(pj.cep, setCepLoadingPj, (d) => setPj((p) => ({ ...p, endereco: d.logradouro, bairro: d.bairro, cidade: d.localidade, uf: d.uf, codMunicipio: d.ibge })))}
@@ -2136,79 +2136,79 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                       />
                     </div>
                     <div className="flex-1">
-                      <label className={labelCls}>Endereço</label>
-                      <input value={pj.endereco} onChange={(e) => setPj((p) => ({ ...p, endereco: e.target.value }))} placeholder="Rua, Av., etc." className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-endereco-3" className={labelCls}>Endereço</label>
+                      <input id="cadastro-pessoas-endereco-3" value={pj.endereco} onChange={(e) => setPj((p) => ({ ...p, endereco: e.target.value }))} placeholder="Rua, Av., etc." className={inputCls} />
                     </div>
                     <div className="w-20">
-                      <label className={labelCls}>Nº</label>
-                      <input value={pj.numero} onChange={(e) => setPj((p) => ({ ...p, numero: e.target.value }))} className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-n-2" className={labelCls}>Nº</label>
+                      <input id="cadastro-pessoas-n-2" value={pj.numero} onChange={(e) => setPj((p) => ({ ...p, numero: e.target.value }))} className={inputCls} />
                     </div>
                     <div className="w-32">
-                      <label className={labelCls}>Cod. Município</label>
-                      <input value={pj.codMunicipio} onChange={(e) => setPj((p) => ({ ...p, codMunicipio: e.target.value }))} className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-cod-municipio-2" className={labelCls}>Cod. Município</label>
+                      <input id="cadastro-pessoas-cod-municipio-2" value={pj.codMunicipio} onChange={(e) => setPj((p) => ({ ...p, codMunicipio: e.target.value }))} className={inputCls} />
                     </div>
                   </div>
 
                   {/* Linha 4: Complemento | Bairro */}
                   <div className="flex flex-wrap gap-3">
                     <div className="flex-1">
-                      <label className={labelCls}>Complemento</label>
-                      <input value={pj.complemento} onChange={(e) => setPj((p) => ({ ...p, complemento: e.target.value }))} className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-complemento-3" className={labelCls}>Complemento</label>
+                      <input id="cadastro-pessoas-complemento-3" value={pj.complemento} onChange={(e) => setPj((p) => ({ ...p, complemento: e.target.value }))} className={inputCls} />
                     </div>
                     <div className="flex-1">
-                      <label className={labelCls}>Bairro</label>
-                      <input value={pj.bairro} onChange={(e) => setPj((p) => ({ ...p, bairro: e.target.value }))} className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-bairro-3" className={labelCls}>Bairro</label>
+                      <input id="cadastro-pessoas-bairro-3" value={pj.bairro} onChange={(e) => setPj((p) => ({ ...p, bairro: e.target.value }))} className={inputCls} />
                     </div>
                   </div>
 
                   {/* Linha 5: Cidade | UF | CNAE */}
                   <div className="flex flex-wrap gap-3">
                     <div className="w-[208px]">
-                      <label className={labelCls}>Cidade</label>
-                      <input value={pj.cidade} onChange={(e) => setPj((p) => ({ ...p, cidade: e.target.value }))} className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-cidade-3" className={labelCls}>Cidade</label>
+                      <input id="cadastro-pessoas-cidade-3" value={pj.cidade} onChange={(e) => setPj((p) => ({ ...p, cidade: e.target.value }))} className={inputCls} />
                     </div>
                     <div className="w-20">
-                      <label className={labelCls}>UF</label>
-                      <select value={pj.uf} onChange={(e) => setPj((p) => ({ ...p, uf: e.target.value }))} className={selectCls}>
+                      <label htmlFor="cadastro-pessoas-uf-4" className={labelCls}>UF</label>
+                      <select id="cadastro-pessoas-uf-4" value={pj.uf} onChange={(e) => setPj((p) => ({ ...p, uf: e.target.value }))} className={selectCls}>
                         <option value="">—</option>
                         {UF_ESTADOS.map((u) => <option key={u} value={u}>{u}</option>)}
                       </select>
                     </div>
                     <div className="w-32">
-                      <label className={labelCls + " flex items-center gap-1"}>
+                      <label htmlFor="cadastro-pessoas-cnae" className={labelCls + " flex items-center gap-1"}>
                         CNAE
                         <a href="https://cnae.ibge.gov.br/" target="_blank" rel="noopener noreferrer" title="Consulta CNAE" className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-brand-500 text-white text-3xs font-bold hover:bg-brand-600 transition flex-shrink-0">?</a>
                       </label>
-                      <input value={pj.cnae} onChange={(e) => setPj((p) => ({ ...p, cnae: e.target.value }))} placeholder="0000-0/00" className={inputCls} />
+                      <input id="cadastro-pessoas-cnae" value={pj.cnae} onChange={(e) => setPj((p) => ({ ...p, cnae: e.target.value }))} placeholder="0000-0/00" className={inputCls} />
                     </div>
                   </div>
 
                   {/* Linha 6: eMail | Site */}
                   <div className="flex flex-wrap gap-3">
                     <div className="flex-1">
-                      <label className={labelCls}>eMail</label>
-                      <input type="email" value={pj.email} onChange={(e) => setPj((p) => ({ ...p, email: e.target.value }))} placeholder="email@empresa.com" {...campos.props("email")} className={campos.cls("email", inputCls)} />
+                      <label htmlFor="cadastro-pessoas-email-2" className={labelCls}>eMail</label>
+                      <input id="cadastro-pessoas-email-2" type="email" value={pj.email} onChange={(e) => setPj((p) => ({ ...p, email: e.target.value }))} placeholder="email@empresa.com" {...campos.props("email")} className={campos.cls("email", inputCls)} />
                       <MensagemCampo campos={campos} nome="email" />
                     </div>
                     <div className="flex-1">
-                      <label className={labelCls}>Site</label>
-                      <input value={pj.site} onChange={(e) => setPj((p) => ({ ...p, site: e.target.value }))} placeholder="www.empresa.com.br" className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-site" className={labelCls}>Site</label>
+                      <input id="cadastro-pessoas-site" value={pj.site} onChange={(e) => setPj((p) => ({ ...p, site: e.target.value }))} placeholder="www.empresa.com.br" className={inputCls} />
                     </div>
                   </div>
 
                   {/* Linha 7: Telefone | Celular | Vendedor/Parceiro */}
                   <div className="flex flex-wrap gap-3">
                     <div className="w-32">
-                      <label className={labelCls}>Telefone</label>
-                      <input value={pj.telefone} onChange={(e) => setPj((p) => ({ ...p, telefone: maskPhone(e.target.value) }))} placeholder="(61) 3333-3333" className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-telefone-3" className={labelCls}>Telefone</label>
+                      <input id="cadastro-pessoas-telefone-3" value={pj.telefone} onChange={(e) => setPj((p) => ({ ...p, telefone: maskPhone(e.target.value) }))} placeholder="(61) 3333-3333" className={inputCls} />
                     </div>
                     <div className="w-32">
-                      <label className={labelCls}>Celular</label>
-                      <input value={pj.celular} onChange={(e) => setPj((p) => ({ ...p, celular: maskPhone(e.target.value) }))} placeholder="(61) 99999-9999" className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-celular-3" className={labelCls}>Celular</label>
+                      <input id="cadastro-pessoas-celular-3" value={pj.celular} onChange={(e) => setPj((p) => ({ ...p, celular: maskPhone(e.target.value) }))} placeholder="(61) 99999-9999" className={inputCls} />
                     </div>
                     <div className="w-32">
-                      <label className={labelCls}>Vendedor/Parceiro</label>
-                      <select value={pj.vendedorParceiro} onChange={(e) => setPj((p) => ({ ...p, vendedorParceiro: e.target.value }))} className={selectCls}>
+                      <label htmlFor="cadastro-pessoas-vendedor-parceiro-2" className={labelCls}>Vendedor/Parceiro</label>
+                      <select id="cadastro-pessoas-vendedor-parceiro-2" value={pj.vendedorParceiro} onChange={(e) => setPj((p) => ({ ...p, vendedorParceiro: e.target.value }))} className={selectCls}>
                         <option value="">— Selecione —</option>
                         {vendedores.map(v => (
                           <option key={v.id} value={String(v.id)}>{v.nome}</option>
@@ -2220,58 +2220,58 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                   {/* Linha 8: Representante | Cargo | Celular Repres. */}
                   <div className="flex flex-wrap gap-3">
                     <div className="flex-1">
-                      <label className={labelCls}>Representante</label>
-                      <input value={pj.representante} onChange={(e) => setPj((p) => ({ ...p, representante: e.target.value }))} className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-representante" className={labelCls}>Representante</label>
+                      <input id="cadastro-pessoas-representante" value={pj.representante} onChange={(e) => setPj((p) => ({ ...p, representante: e.target.value }))} className={inputCls} />
                     </div>
                     <div className="w-36">
-                      <label className={labelCls}>Cargo</label>
-                      <input value={pj.cargo} onChange={(e) => setPj((p) => ({ ...p, cargo: e.target.value }))} className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-cargo" className={labelCls}>Cargo</label>
+                      <input id="cadastro-pessoas-cargo" value={pj.cargo} onChange={(e) => setPj((p) => ({ ...p, cargo: e.target.value }))} className={inputCls} />
                     </div>
                     <div className="w-36">
-                      <label className={labelCls}>Celular Repres.</label>
-                      <input value={pj.celularRepresentante} onChange={(e) => setPj((p) => ({ ...p, celularRepresentante: maskPhone(e.target.value) }))} placeholder="(61) 99999-9999" className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-celular-repres" className={labelCls}>Celular Repres.</label>
+                      <input id="cadastro-pessoas-celular-repres" value={pj.celularRepresentante} onChange={(e) => setPj((p) => ({ ...p, celularRepresentante: maskPhone(e.target.value) }))} placeholder="(61) 99999-9999" className={inputCls} />
                     </div>
                   </div>
 
                   {/* Linha 10: Ramo Atividade | Tabela Honorários | Valor-hora | Código Contábil */}
                   <div className="flex flex-wrap gap-3">
                     <div className="flex-1">
-                      <label className={labelCls}>Ramo da Atividade</label>
-                      <select value={pj.ramoAtividade} onChange={(e) => setPj((p) => ({ ...p, ramoAtividade: e.target.value }))} className={selectCls}>
+                      <label htmlFor="cadastro-pessoas-ramo-da-atividade-2" className={labelCls}>Ramo da Atividade</label>
+                      <select id="cadastro-pessoas-ramo-da-atividade-2" value={pj.ramoAtividade} onChange={(e) => setPj((p) => ({ ...p, ramoAtividade: e.target.value }))} className={selectCls}>
                         <option value="">— Selecione —</option>
                         {ramosAtividade.map(r => <option key={r.id} value={r.descricao}>{r.descricao}</option>)}
                       </select>
                     </div>
                     {(user?.isMasterTenant || user?.modules?.includes('juridico')) && (
                     <div className="flex-1">
-                      <label className={labelCls}>Tabela de Honorários</label>
-                      <select value={pj.tabelaHonorarios} onChange={(e) => setPj((p) => ({ ...p, tabelaHonorarios: e.target.value }))} className={selectCls}>
+                      <label htmlFor="cadastro-pessoas-tabela-de-honorarios-2" className={labelCls}>Tabela de Honorários</label>
+                      <select id="cadastro-pessoas-tabela-de-honorarios-2" value={pj.tabelaHonorarios} onChange={(e) => setPj((p) => ({ ...p, tabelaHonorarios: e.target.value }))} className={selectCls}>
                         <option value="">— Selecione —</option>
                         {tabelasHonorarios.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
                       </select>
                     </div>
                     )}
                     <div className="w-32">
-                      <label className={labelCls}>Valor-hora</label>
-                      <input value={pj.valorHora} onChange={(e) => setPj((p) => ({ ...p, valorHora: e.target.value }))} placeholder="R$ 0,00" className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-valor-hora-2" className={labelCls}>Valor-hora</label>
+                      <input id="cadastro-pessoas-valor-hora-2" value={pj.valorHora} onChange={(e) => setPj((p) => ({ ...p, valorHora: e.target.value }))} placeholder="R$ 0,00" className={inputCls} />
                     </div>
                     <div className="w-32">
-                      <label className={labelCls}>Índice</label>
-                      <select value={pj.indiceCorrecao} onChange={(e) => setPj((p) => ({ ...p, indiceCorrecao: e.target.value }))} className={selectCls}>
+                      <label htmlFor="cadastro-pessoas-indice-2" className={labelCls}>Índice</label>
+                      <select id="cadastro-pessoas-indice-2" value={pj.indiceCorrecao} onChange={(e) => setPj((p) => ({ ...p, indiceCorrecao: e.target.value }))} className={selectCls}>
                         <option value="">— Selecione —</option>
                         {indicesCorrecao.map(i => <option key={i} value={i}>{i}</option>)}
                       </select>
                     </div>
                     <div className="w-32">
-                      <label className={labelCls}>Código Contábil</label>
-                      <input value={pj.codigoContabil} onChange={(e) => setPj((p) => ({ ...p, codigoContabil: e.target.value }))} className={inputCls} />
+                      <label htmlFor="cadastro-pessoas-codigo-contabil" className={labelCls}>Código Contábil</label>
+                      <input id="cadastro-pessoas-codigo-contabil" value={pj.codigoContabil} onChange={(e) => setPj((p) => ({ ...p, codigoContabil: e.target.value }))} className={inputCls} />
                     </div>
                   </div>
 
                   {/* Observações */}
                   <div>
-                    <label className={labelCls}>Observações</label>
-                    <textarea value={pj.observacoes} onChange={(e) => setPj((p) => ({ ...p, observacoes: e.target.value }))} placeholder="Observações gerais..." className={textareaCls} />
+                    <label htmlFor="cadastro-pessoas-observacoes-2" className={labelCls}>Observações</label>
+                    <textarea id="cadastro-pessoas-observacoes-2" value={pj.observacoes} onChange={(e) => setPj((p) => ({ ...p, observacoes: e.target.value }))} placeholder="Observações gerais..." className={textareaCls} />
                   </div>
                 </div>
               )}
@@ -2476,8 +2476,8 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                     </div>
                     <div className="flex gap-4 items-start">
                       <div className="flex-1">
-                        <label className="block text-rotulo font-medium text-gray-500 mb-1">Status do Contrato</label>
-                        <select
+                        <label htmlFor="cadastro-pessoas-status-do-contrato" className="block text-rotulo font-medium text-gray-500 mb-1">Status do Contrato</label>
+                        <select id="cadastro-pessoas-status-do-contrato"
                           value={contratoForm.statusContrato}
                           onChange={e => setContratoForm(f => ({ ...f, statusContrato: e.target.value }))}
                           className={inputCls}
@@ -2490,8 +2490,8 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                       </div>
                       {contratoForm.statusContrato === 'trial' && (
                         <div className="w-48">
-                          <label className="block text-rotulo font-medium text-gray-500 mb-1">Dias de Trial</label>
-                          <input
+                          <label htmlFor="cadastro-pessoas-dias-de-trial" className="block text-rotulo font-medium text-gray-500 mb-1">Dias de Trial</label>
+                          <input id="cadastro-pessoas-dias-de-trial"
                             type="number"
                             min="1"
                             value={contratoForm.diasTrial}
@@ -2556,8 +2556,8 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                         </label>
                         {contratoForm.modJuridico && (
                           <div className="px-3 pb-3 bg-purple-50 dark:bg-purple-900/10 border-t border-purple-100 dark:border-purple-800">
-                            <label className="block text-rotulo font-medium text-purple-600 mb-1 mt-2">Quantidade de Processos Contratados</label>
-                            <input
+                            <label htmlFor="cadastro-pessoas-quantidade-de-processos-contra" className="block text-rotulo font-medium text-purple-600 mb-1 mt-2">Quantidade de Processos Contratados</label>
+                            <input id="cadastro-pessoas-quantidade-de-processos-contra"
                               type="number"
                               min="1"
                               value={contratoForm.processosJuridico}

@@ -651,8 +651,8 @@ td.num{text-align:right}
 
             {/* Cliente — autocomplete */}
             <div className="relative flex-1 min-w-[180px]">
-              <label className={labelCls}>Cliente</label>
-              <input
+              <label htmlFor="consulta-banco-horas-cliente" className={labelCls}>Cliente</label>
+              <input id="consulta-banco-horas-cliente"
                 className={inputCls}
                 placeholder="Digite para buscar..."
                 value={clienteInput}
@@ -686,8 +686,8 @@ td.num{text-align:right}
             {/* Processo — apenas para clientes com módulo Jurídico */}
             {hasJuridico && (
               <div className="flex-1 min-w-[180px]">
-                <label className={labelCls}>Processo</label>
-                <input
+                <label htmlFor="consulta-banco-horas-processo" className={labelCls}>Processo</label>
+                <input id="consulta-banco-horas-processo"
                   className={inputCls}
                   placeholder="Digite para buscar..."
                   value={filters.processo}
@@ -702,8 +702,8 @@ td.num{text-align:right}
 
             {/* Área */}
             <div>
-              <label className={labelCls}>Área</label>
-              <select
+              <label htmlFor="consulta-banco-horas-area" className={labelCls}>Área</label>
+              <select id="consulta-banco-horas-area"
                 className={selectCls}
                 value={filters.area}
                 onChange={(e) => setFilter("area", e.target.value)}
@@ -715,8 +715,8 @@ td.num{text-align:right}
 
             {/* Executor */}
             <div>
-              <label className={labelCls}>Executor</label>
-              <select
+              <label htmlFor="consulta-banco-horas-executor" className={labelCls}>Executor</label>
+              <select id="consulta-banco-horas-executor"
                 className={selectCls}
                 value={filters.executor}
                 onChange={(e) => setFilter("executor", e.target.value)}
@@ -728,8 +728,8 @@ td.num{text-align:right}
 
             {/* Tarefa */}
             <div>
-              <label className={labelCls}>Tarefa</label>
-              <select
+              <label htmlFor="consulta-banco-horas-tarefa" className={labelCls}>Tarefa</label>
+              <select id="consulta-banco-horas-tarefa"
                 className={selectCls}
                 value={filters.tarefa}
                 onChange={(e) => setFilter("tarefa", e.target.value)}
@@ -741,8 +741,8 @@ td.num{text-align:right}
 
             {/* Grupo de Clientes */}
             <div>
-              <label className={labelCls}>Grupo de Clientes</label>
-              <select
+              <label htmlFor="consulta-banco-horas-grupo-de-clientes" className={labelCls}>Grupo de Clientes</label>
+              <select id="consulta-banco-horas-grupo-de-clientes"
                 className={selectCls}
                 value={filters.grupoClientes}
                 onChange={(e) => setFilter("grupoClientes", e.target.value)}

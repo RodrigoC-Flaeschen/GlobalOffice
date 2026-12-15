@@ -111,8 +111,8 @@ const FormField: React.FC<{
   campo?: { nome: string; erros: ErrosCampos };
 }> = ({ label, value, onChange, type = "text", placeholder = "", required = false, campo }) => (
   <div>
-    <label className={labelCls}>{label}{required && " *"}</label>
-    <input
+    <label htmlFor="empresas-campo" className={labelCls}>{label}{required && " *"}</label>
+    <input id="empresas-campo"
       type={type}
       required={required}
       value={value}
@@ -457,8 +457,8 @@ const EmpresasPage: React.FC = () => {
                   {/* Linha 1: CNPJ + Empresa principal + Logo (mesma linha) */}
                   <div className="flex items-end gap-4">
                     <div className="w-48 flex-shrink-0">
-                      <label className={labelCls}>CNPJ</label>
-                      <input
+                      <label htmlFor="empresas-cnpj" className={labelCls}>CNPJ</label>
+                      <input id="empresas-cnpj"
                         type="text"
                         value={form.cnpj || ""}
                         onChange={(e) => setForm((prev) => ({ ...prev, cnpj: maskCnpj(e.target.value) }))}
@@ -514,11 +514,11 @@ const EmpresasPage: React.FC = () => {
                       <FormField label="Inscrição Municipal" value={form.inscricaoMunicipal || ""} onChange={set("inscricaoMunicipal")} />
                     </div>
                     <div className="w-36 flex-shrink-0">
-                      <label className={`${labelCls} flex items-center gap-1`}>
+                      <label htmlFor="empresas-cnae" className={`${labelCls} flex items-center gap-1`}>
                         CNAE
                         <a href="https://cnae.ibge.gov.br/" target="_blank" rel="noopener noreferrer" title="Consulta CNAE" className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-brand-500 text-white text-3xs font-bold hover:bg-brand-600 transition flex-shrink-0">?</a>
                       </label>
-                      <input
+                      <input id="empresas-cnae"
                         type="text"
                         value={form.cnae || ""}
                         onChange={set("cnae")}
@@ -532,10 +532,10 @@ const EmpresasPage: React.FC = () => {
                   <div className="flex gap-4">
                     <div className="w-32 flex-shrink-0">
                       <div>
-                        <label className={labelCls}>
+                        <label htmlFor="empresas-cep" className={labelCls}>
                           CEP {cepLoading && <span className="text-brand-500 normal-case text-3xs">buscando...</span>}
                         </label>
-                        <input
+                        <input id="empresas-cep"
                           type="text"
                           value={form.cep || ""}
                           onChange={(e) => setForm((prev) => ({ ...prev, cep: maskCep(e.target.value) }))}
@@ -578,8 +578,8 @@ const EmpresasPage: React.FC = () => {
                       <FormField label="eMail Financeiro" value={form.emailFinanceiro || ""} onChange={set("emailFinanceiro")} type="email" placeholder="financeiro@empresa.com" campo={{ nome: "emailFinanceiro", erros: campos }} />
                     </div>
                     <div className="w-36 flex-shrink-0">
-                      <label className={labelCls}>Telefone</label>
-                      <input
+                      <label htmlFor="empresas-telefone" className={labelCls}>Telefone</label>
+                      <input id="empresas-telefone"
                         type="text"
                         value={form.telefone || ""}
                         onChange={(e) => setForm((prev) => ({ ...prev, telefone: maskPhone(e.target.value) }))}
@@ -619,8 +619,8 @@ const EmpresasPage: React.FC = () => {
                   {/* Optante SN + Cód. Trib. Município na mesma linha */}
                   <div className="flex gap-4">
                     <div className="w-40 flex-shrink-0">
-                      <label className={labelCls}>Optante SN</label>
-                      <select value={form.optanteSn || ""} onChange={set("optanteSn")} className={inputCls}>
+                      <label htmlFor="empresas-optante-sn" className={labelCls}>Optante SN</label>
+                      <select id="empresas-optante-sn" value={form.optanteSn || ""} onChange={set("optanteSn")} className={inputCls}>
                         <option value="nao_optante">Não Optante</option>
                         <option value="optante_mei">Optante MEI</option>
                         <option value="optante_meepp">Optante MEEPP</option>
@@ -642,8 +642,8 @@ const EmpresasPage: React.FC = () => {
                       <FormField label="eMail do contador" value={form.emailContador || ""} onChange={set("emailContador")} type="email" placeholder="contador@escritorio.com" campo={{ nome: "emailContador", erros: campos }} />
                     </div>
                     <div className="w-44 flex-shrink-0">
-                      <label className={labelCls}>CNPJ do contador</label>
-                      <input
+                      <label htmlFor="empresas-cnpj-do-contador" className={labelCls}>CNPJ do contador</label>
+                      <input id="empresas-cnpj-do-contador"
                         type="text"
                         value={form.cnpjContador || ""}
                         onChange={(e) => setForm((prev) => ({ ...prev, cnpjContador: maskCnpj(e.target.value) }))}

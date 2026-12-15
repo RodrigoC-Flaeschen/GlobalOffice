@@ -96,8 +96,8 @@ export default function DrePage() {
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4">
         <div className="flex flex-wrap items-end gap-4">
           <div>
-            <label className={labelCls}>Período De</label>
-            <DateInput
+            <label htmlFor="dre-periodo-de" className={labelCls}>Período De</label>
+            <DateInput id="dre-periodo-de"
               value={periodoDE}
               onChange={e => setPeriodoDE(e.target.value)}
               placeholder="dd/mm/aaaa"
@@ -105,8 +105,8 @@ export default function DrePage() {
             />
           </div>
           <div>
-            <label className={labelCls}>Até</label>
-            <DateInput
+            <label htmlFor="dre-ate" className={labelCls}>Até</label>
+            <DateInput id="dre-ate"
               value={periodoATE}
               onChange={e => setPeriodoATE(e.target.value)}
               placeholder="dd/mm/aaaa"

@@ -311,9 +311,9 @@ export default function ProdutosPage() {
 
   const pctInput = (field: keyof ReturnType<typeof emptyForm>, label: string) => (
     <div>
-      <label className={labelCls}>{label}</label>
+      <label htmlFor="produtos-campo" className={labelCls}>{label}</label>
       <div className="relative">
-        <input
+        <input id="produtos-campo"
           type="text"
           inputMode="decimal"
           value={(form as any)[field]}
@@ -328,8 +328,8 @@ export default function ProdutosPage() {
 
   const sel = (field: keyof ReturnType<typeof emptyForm>, label: string, opts: TabelaItem[]) => (
     <div>
-      <label className={labelCls}>{label}</label>
-      <select value={(form as any)[field] ?? ""} onChange={setF(field)} className={inputCls}>
+      <label htmlFor="produtos-campo-2" className={labelCls}>{label}</label>
+      <select id="produtos-campo-2" value={(form as any)[field] ?? ""} onChange={setF(field)} className={inputCls}>
         <option value="">— Selecione —</option>
         {opts.map(o => <option key={o.id} value={o.descricao}>{o.codigo ? `${o.codigo} — ` : ""}{o.descricao}</option>)}
       </select>
@@ -419,22 +419,22 @@ export default function ProdutosPage() {
                 {/* Linha 1: Código | Tipo de Tributação | Foto */}
                 <div className="flex gap-3 items-end">
                   <div className="w-36">
-                    <label className={labelCls}>Código</label>
-                    <input value={form.codigo} onChange={setF("codigo")} placeholder="Ex: PROD001" className={inputCls} />
+                    <label htmlFor="produtos-codigo" className={labelCls}>Código</label>
+                    <input id="produtos-codigo" value={form.codigo} onChange={setF("codigo")} placeholder="Ex: PROD001" className={inputCls} />
                   </div>
                   <div className="w-48">
-                    <label className={labelCls}>Tipo de Tributação</label>
-                    <select value={form.tipoTributacao} onChange={setF("tipoTributacao")} className={inputCls}>
+                    <label htmlFor="produtos-tipo-de-tributacao" className={labelCls}>Tipo de Tributação</label>
+                    <select id="produtos-tipo-de-tributacao" value={form.tipoTributacao} onChange={setF("tipoTributacao")} className={inputCls}>
                       <option value="">— Selecione —</option>
                       {TIPOS_TRIB.map(t => <option key={t} value={t}>{t}</option>)}
                     </select>
                   </div>
                   <div className="flex-1 flex items-center gap-3 justify-end">
                     <div className="flex flex-col items-end">
-                      <label className={labelCls}>Foto do produto</label>
+                      <label htmlFor="produtos-foto-do-produto" className={labelCls}>Foto do produto</label>
                       <label className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-dashed border-brand-400 text-brand-600 dark:text-brand-400 text-2xs font-medium cursor-pointer hover:bg-brand-50 dark:hover:bg-brand-900/20 transition">
                         <span>📷 Selecionar imagem</span>
-                        <input type="file" accept="image/*" className="hidden" onChange={handlePhotoChange} />
+                        <input id="produtos-foto-do-produto" type="file" accept="image/*" className="hidden" onChange={handlePhotoChange} />
                       </label>
                       {erroFoto && <p role="alert" className={fieldErrorCls}>{erroFoto}</p>}
                     </div>
@@ -450,8 +450,8 @@ export default function ProdutosPage() {
                 {/* Linha 2: Descrição | Plano de Contas */}
                 <div className="flex gap-3">
                   <div className="flex-1">
-                    <label className={labelCls}>Descrição</label>
-                    <input value={form.descricao} onChange={setF("descricao")} placeholder="Descrição do produto" {...campos.props("descricao")} className={campos.cls("descricao", inputCls)} />
+                    <label htmlFor="produtos-descricao" className={labelCls}>Descrição</label>
+                    <input id="produtos-descricao" value={form.descricao} onChange={setF("descricao")} placeholder="Descrição do produto" {...campos.props("descricao")} className={campos.cls("descricao", inputCls)} />
                     <MensagemCampo campos={campos} nome="descricao" />
                   </div>
                   <div className="flex-1">
@@ -462,25 +462,25 @@ export default function ProdutosPage() {
                 {/* Linha 3: UM | CFOP | NCM */}
                 <div className="flex gap-3">
                   <div className="w-24">
-                    <label className={labelCls}>UM</label>
-                    <input value={form.unidade} onChange={setF("unidade")} placeholder="UN, KG..." className={inputCls} />
+                    <label htmlFor="produtos-um" className={labelCls}>UM</label>
+                    <input id="produtos-um" value={form.unidade} onChange={setF("unidade")} placeholder="UN, KG..." className={inputCls} />
                   </div>
                   <div className="flex-1 max-w-[396px]">
                     {sel("cfop", "CFOP", cfopOpts)}
                   </div>
                   <div className="w-36">
-                    <label className={labelCls}>NCM</label>
-                    <input value={form.ncm} onChange={setF("ncm")} placeholder="NCM" className={inputCls} />
+                    <label htmlFor="produtos-ncm" className={labelCls}>NCM</label>
+                    <input id="produtos-ncm" value={form.ncm} onChange={setF("ncm")} placeholder="NCM" className={inputCls} />
                   </div>
                 </div>
 
                 {/* Linha 4: Valor | Moeda | CSOSN */}
                 <div className="flex gap-3">
                   <div className="w-48">
-                    <label className={labelCls}>Valor</label>
+                    <label htmlFor="produtos-valor" className={labelCls}>Valor</label>
                     <div className="relative">
                       <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-gray-400 pointer-events-none">R$</span>
-                      <input
+                      <input id="produtos-valor"
                         value={form.valor != null ? String(form.valor) : ""}
                         onChange={e => {
                           const raw = e.target.value.replace(/\D/g, "");
@@ -494,8 +494,8 @@ export default function ProdutosPage() {
                     </div>
                   </div>
                   <div className="w-28">
-                    <label className={labelCls}>Moeda</label>
-                    <select value={form.moeda} onChange={setF("moeda")} className={inputCls}>
+                    <label htmlFor="produtos-moeda" className={labelCls}>Moeda</label>
+                    <select id="produtos-moeda" value={form.moeda} onChange={setF("moeda")} className={inputCls}>
                       {MOEDAS.map(m => <option key={m} value={m}>{m}</option>)}
                     </select>
                   </div>
@@ -513,8 +513,8 @@ export default function ProdutosPage() {
                   <div className="flex-1">{sel("cstIcms", "CST ICMS", cstIcmsOpts)}</div>
                   <div className="w-28">{pctInput("reducaoPct", "Redução %")}</div>
                   <div className="w-32">
-                    <label className={labelCls}>Reposição</label>
-                    <input value={form.reposicao} onChange={setF("reposicao")} placeholder="Reposição" className={inputCls} />
+                    <label htmlFor="produtos-reposicao" className={labelCls}>Reposição</label>
+                    <input id="produtos-reposicao" value={form.reposicao} onChange={setF("reposicao")} placeholder="Reposição" className={inputCls} />
                   </div>
                 </div>
 
@@ -524,8 +524,8 @@ export default function ProdutosPage() {
                   <div className="flex-1">{sel("cstPis", "CST PIS", cstPisOpts)}</div>
                   <div className="w-28">{pctInput("mvaSt", "MVA ST %")}</div>
                   <div className="w-32">
-                    <label className={labelCls}>Código CEST</label>
-                    <input value={form.codigoCest} onChange={setF("codigoCest")} placeholder="CEST" className={inputCls} />
+                    <label htmlFor="produtos-codigo-cest" className={labelCls}>Código CEST</label>
+                    <input id="produtos-codigo-cest" value={form.codigoCest} onChange={setF("codigoCest")} placeholder="CEST" className={inputCls} />
                   </div>
                 </div>
 
@@ -541,8 +541,8 @@ export default function ProdutosPage() {
                   <div className="w-28">{pctInput("ipiPct", "IPI %")}</div>
                   <div className="flex-1">{sel("cstIpi", "CST IPI", cstIpiOpts)}</div>
                   <div className="w-48">
-                    <label className={labelCls}>EAN</label>
-                    <input value={form.ean} onChange={setF("ean")} placeholder="Código de barras" className={inputCls} />
+                    <label htmlFor="produtos-ean" className={labelCls}>EAN</label>
+                    <input id="produtos-ean" value={form.ean} onChange={setF("ean")} placeholder="Código de barras" className={inputCls} />
                   </div>
                 </div>
 
@@ -552,8 +552,8 @@ export default function ProdutosPage() {
                 {/* Código Contábil | Histórico Padrão */}
                 <div className="flex gap-3">
                   <div className="w-48">
-                    <label className={labelCls}>Código Contábil</label>
-                    <input value={form.codigoContabil} onChange={setF("codigoContabil")} placeholder="Código contábil" className={inputCls} />
+                    <label htmlFor="produtos-codigo-contabil" className={labelCls}>Código Contábil</label>
+                    <input id="produtos-codigo-contabil" value={form.codigoContabil} onChange={setF("codigoContabil")} placeholder="Código contábil" className={inputCls} />
                   </div>
                   <div className="flex-1">
                     {sel("historicoPadrao", "Histórico Padrão", historicosOpts)}
@@ -563,12 +563,12 @@ export default function ProdutosPage() {
                 {/* Marca | Referência */}
                 <div className="flex gap-3">
                   <div className="flex-1">
-                    <label className={labelCls}>Marca</label>
-                    <input value={form.marca} onChange={setF("marca")} placeholder="Marca" className={inputCls} />
+                    <label htmlFor="produtos-marca" className={labelCls}>Marca</label>
+                    <input id="produtos-marca" value={form.marca} onChange={setF("marca")} placeholder="Marca" className={inputCls} />
                   </div>
                   <div className="flex-1">
-                    <label className={labelCls}>Referência</label>
-                    <input value={form.referencia} onChange={setF("referencia")} placeholder="Referência" className={inputCls} />
+                    <label htmlFor="produtos-referencia" className={labelCls}>Referência</label>
+                    <input id="produtos-referencia" value={form.referencia} onChange={setF("referencia")} placeholder="Referência" className={inputCls} />
                   </div>
                 </div>
 

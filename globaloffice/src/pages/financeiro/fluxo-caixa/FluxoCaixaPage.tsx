@@ -146,8 +146,8 @@ export default function FluxoCaixaPage() {
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4 space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
           <div>
-            <label className={labelCls}>Escritório</label>
-            <select className={selectCls} value={escritorioId} onChange={(e) => setEscritorioId(e.target.value)}>
+            <label htmlFor="fluxo-caixa-escritorio" className={labelCls}>Escritório</label>
+            <select id="fluxo-caixa-escritorio" className={selectCls} value={escritorioId} onChange={(e) => setEscritorioId(e.target.value)}>
               <option value="">--Selecione--</option>
               {escritorios.map((o) => (
                 <option key={o.id} value={String(o.id)}>{o.descricao}</option>
@@ -155,8 +155,8 @@ export default function FluxoCaixaPage() {
             </select>
           </div>
           <div>
-            <label className={labelCls}>Grupo Econômico</label>
-            <select className={selectCls} value={grupoEconomicoId} onChange={(e) => setGrupoEconomicoId(e.target.value)}>
+            <label htmlFor="fluxo-caixa-grupo-economico" className={labelCls}>Grupo Econômico</label>
+            <select id="fluxo-caixa-grupo-economico" className={selectCls} value={grupoEconomicoId} onChange={(e) => setGrupoEconomicoId(e.target.value)}>
               <option value="">--Selecione--</option>
               {gruposEconomicos.map((o) => (
                 <option key={o.id} value={String(o.id)}>{o.descricao}</option>

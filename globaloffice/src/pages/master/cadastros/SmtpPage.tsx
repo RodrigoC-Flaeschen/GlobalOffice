@@ -160,8 +160,8 @@ const SmtpPage: React.FC = () => {
             </p>
 
             <div className="mb-5">
-              <label className={labelCls}>E-mail do destinatário</label>
-              <input
+              <label htmlFor="smtp-e-mail-do-destinatario" className={labelCls}>E-mail do destinatário</label>
+              <input id="smtp-e-mail-do-destinatario"
                 ref={emailInputRef}
                 type="email"
                 value={destinatario}
@@ -222,8 +222,8 @@ const SmtpPage: React.FC = () => {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className={labelCls}>Remetente padrão</label>
-            <input
+            <label htmlFor="smtp-remetente-padrao" className={labelCls}>Remetente padrão</label>
+            <input id="smtp-remetente-padrao"
               type="email"
               value={config.remetente}
               onChange={set("remetente")}
@@ -232,8 +232,8 @@ const SmtpPage: React.FC = () => {
             />
           </div>
           <div>
-            <label className={labelCls}>Nome padrão</label>
-            <input
+            <label htmlFor="smtp-nome-padrao" className={labelCls}>Nome padrão</label>
+            <input id="smtp-nome-padrao"
               type="text"
               value={config.nomePadrao}
               onChange={set("nomePadrao")}
@@ -242,8 +242,8 @@ const SmtpPage: React.FC = () => {
             />
           </div>
           <div>
-            <label className={labelCls}>Host SMTP</label>
-            <input
+            <label htmlFor="smtp-host-smtp" className={labelCls}>Host SMTP</label>
+            <input id="smtp-host-smtp"
               type="text"
               value={config.host}
               onChange={set("host")}
@@ -252,8 +252,8 @@ const SmtpPage: React.FC = () => {
             />
           </div>
           <div>
-            <label className={labelCls}>Porta</label>
-            <input
+            <label htmlFor="smtp-porta" className={labelCls}>Porta</label>
+            <input id="smtp-porta"
               type="number"
               value={config.porta}
               onChange={set("porta")}
@@ -262,8 +262,8 @@ const SmtpPage: React.FC = () => {
             />
           </div>
           <div>
-            <label className={labelCls}>Usuário</label>
-            <input
+            <label htmlFor="smtp-usuario" className={labelCls}>Usuário</label>
+            <input id="smtp-usuario"
               type="text"
               value={config.usuario}
               onChange={set("usuario")}

@@ -261,20 +261,20 @@ export default function ContasFinanceirasPage() {
                 {/* Linha 1: Nome da conta | Classificação | Conta mãe */}
                 <div className="flex gap-3">
                   <div className="flex-1">
-                    <label className={labelCls}>Nome da conta *</label>
-                    <input autoFocus value={form.descricao} onChange={f("descricao")} placeholder="Ex: Conta Corrente Bradesco" {...campos.props("descricao")} className={campos.cls("descricao", inputCls)} />
+                    <label htmlFor="contas-financeiras-nome-da-conta" className={labelCls}>Nome da conta *</label>
+                    <input id="contas-financeiras-nome-da-conta" autoFocus value={form.descricao} onChange={f("descricao")} placeholder="Ex: Conta Corrente Bradesco" {...campos.props("descricao")} className={campos.cls("descricao", inputCls)} />
                     <MensagemCampo campos={campos} nome="descricao" />
                   </div>
                   <div className="w-44">
-                    <label className={labelCls}>Classificação</label>
-                    <select value={form.classificacao} onChange={f("classificacao")} className={selectCls}>
+                    <label htmlFor="contas-financeiras-classificacao" className={labelCls}>Classificação</label>
+                    <select id="contas-financeiras-classificacao" value={form.classificacao} onChange={f("classificacao")} className={selectCls}>
                       <option value="">— Selecione —</option>
                       {CLASSIFICACOES.map(c => <option key={c} value={c}>{c}</option>)}
                     </select>
                   </div>
                   <div className="w-48">
-                    <label className={labelCls}>Conta mãe</label>
-                    <select value={form.contaMaeId} onChange={f("contaMaeId")} className={selectCls}>
+                    <label htmlFor="contas-financeiras-conta-mae" className={labelCls}>Conta mãe</label>
+                    <select id="contas-financeiras-conta-mae" value={form.contaMaeId} onChange={f("contaMaeId")} className={selectCls}>
                       <option value="">— Selecione —</option>
                       {items.filter(i => !editing || i.id !== editing.id).map(i => (
                         <option key={i.id} value={String(i.id)}>{i.descricao}</option>
@@ -285,15 +285,15 @@ export default function ContasFinanceirasPage() {
                 {/* Linha 2: Tipo | Saldo de abertura */}
                 <div className="flex gap-3">
                   <div className="w-48">
-                    <label className={labelCls}>Tipo</label>
-                    <select value={form.tipo} onChange={f("tipo")} className={selectCls}>
+                    <label htmlFor="contas-financeiras-tipo" className={labelCls}>Tipo</label>
+                    <select id="contas-financeiras-tipo" value={form.tipo} onChange={f("tipo")} className={selectCls}>
                       <option value="">— Selecione —</option>
                       {TIPOS.map(t => <option key={t} value={t}>{t}</option>)}
                     </select>
                   </div>
                   <div className="w-36">
-                    <label className={labelCls}>Saldo de abertura</label>
-                    <input
+                    <label htmlFor="contas-financeiras-saldo-de-abertura" className={labelCls}>Saldo de abertura</label>
+                    <input id="contas-financeiras-saldo-de-abertura"
                       value={form.saldoInicial}
                       onChange={f("saldoInicial")}
                       onBlur={e => {
@@ -308,27 +308,27 @@ export default function ContasFinanceirasPage() {
                 {/* Linha 3: Número do Banco | Nome do Banco */}
                 <div className="flex gap-3">
                   <div className="w-28">
-                    <label className={labelCls}>Número do Banco</label>
-                    <input value={form.numeroBanco} onChange={f("numeroBanco")} placeholder="Ex: 237" disabled={form.tipo !== "Banco"} className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`} />
+                    <label htmlFor="contas-financeiras-numero-do-banco" className={labelCls}>Número do Banco</label>
+                    <input id="contas-financeiras-numero-do-banco" value={form.numeroBanco} onChange={f("numeroBanco")} placeholder="Ex: 237" disabled={form.tipo !== "Banco"} className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`} />
                   </div>
                   <div className="flex-1">
-                    <label className={labelCls}>Nome do Banco</label>
-                    <input value={form.banco} onChange={f("banco")} placeholder="Ex: Bradesco" disabled={form.tipo !== "Banco"} className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`} />
+                    <label htmlFor="contas-financeiras-nome-do-banco" className={labelCls}>Nome do Banco</label>
+                    <input id="contas-financeiras-nome-do-banco" value={form.banco} onChange={f("banco")} placeholder="Ex: Bradesco" disabled={form.tipo !== "Banco"} className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`} />
                   </div>
                 </div>
                 {/* Linha 4: Agência | Conta corrente | Código contábil */}
                 <div className="flex gap-3">
                   <div className="flex-1">
-                    <label className={labelCls}>Agência</label>
-                    <input value={form.agencia} onChange={f("agencia")} placeholder="Ex: 0001" disabled={form.tipo !== "Banco"} className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`} />
+                    <label htmlFor="contas-financeiras-agencia" className={labelCls}>Agência</label>
+                    <input id="contas-financeiras-agencia" value={form.agencia} onChange={f("agencia")} placeholder="Ex: 0001" disabled={form.tipo !== "Banco"} className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`} />
                   </div>
                   <div className="flex-1">
-                    <label className={labelCls}>Conta corrente</label>
-                    <input value={form.numeroConta} onChange={f("numeroConta")} placeholder="Ex: 12345-6" disabled={form.tipo !== "Banco"} className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`} />
+                    <label htmlFor="contas-financeiras-conta-corrente" className={labelCls}>Conta corrente</label>
+                    <input id="contas-financeiras-conta-corrente" value={form.numeroConta} onChange={f("numeroConta")} placeholder="Ex: 12345-6" disabled={form.tipo !== "Banco"} className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`} />
                   </div>
                   <div className="flex-1">
-                    <label className={labelCls}>Código contábil</label>
-                    <input value={form.codigoContabil} onChange={f("codigoContabil")} placeholder="Código contábil" className={inputCls} />
+                    <label htmlFor="contas-financeiras-codigo-contabil" className={labelCls}>Código contábil</label>
+                    <input id="contas-financeiras-codigo-contabil" value={form.codigoContabil} onChange={f("codigoContabil")} placeholder="Código contábil" className={inputCls} />
                   </div>
                 </div>
                 {formError && <p className="text-xs text-red-500">{formError}</p>}

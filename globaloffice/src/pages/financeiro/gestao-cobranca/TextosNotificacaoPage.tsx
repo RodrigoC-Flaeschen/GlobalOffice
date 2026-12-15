@@ -221,12 +221,12 @@ export default function TextosNotificacaoPage() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex flex-wrap gap-4 flex-1">
             <div className="w-64">
-              <label className={labelCls}>Título da configuração</label>
-              <input type="text" className={inputCls} value={form.titulo} onChange={(e) => setField("titulo", e.target.value)} />
+              <label htmlFor="textos-notificacao-titulo-da-configuracao" className={labelCls}>Título da configuração</label>
+              <input id="textos-notificacao-titulo-da-configuracao" type="text" className={inputCls} value={form.titulo} onChange={(e) => setField("titulo", e.target.value)} />
             </div>
             <div>
-              <label className={`${labelCls} whitespace-nowrap`}>Ordem de disparo</label>
-              <input
+              <label htmlFor="textos-notificacao-ordem-de-disparo" className={`${labelCls} whitespace-nowrap`}>Ordem de disparo</label>
+              <input id="textos-notificacao-ordem-de-disparo"
                 type="text"
                 inputMode="numeric"
                 className={inputCls}
@@ -236,8 +236,8 @@ export default function TextosNotificacaoPage() {
               />
             </div>
             <div>
-              <label className={`${labelCls} whitespace-nowrap`}>N° de repetições</label>
-              <input
+              <label htmlFor="textos-notificacao-n-de-repeticoes" className={`${labelCls} whitespace-nowrap`}>N° de repetições</label>
+              <input id="textos-notificacao-n-de-repeticoes"
                 type="text"
                 inputMode="numeric"
                 className={inputCls}
@@ -265,8 +265,8 @@ export default function TextosNotificacaoPage() {
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-3">
             <div>
-              <label className={labelCls}>Campos do devedor</label>
-              <select
+              <label htmlFor="textos-notificacao-campos-do-devedor" className={labelCls}>Campos do devedor</label>
+              <select id="textos-notificacao-campos-do-devedor"
                 className={selectCls}
                 value=""
                 onChange={(e) => { if (e.target.value) inserirToken(emailMensagemRef, "emailMensagem", e.target.value); }}
@@ -278,8 +278,8 @@ export default function TextosNotificacaoPage() {
               </select>
             </div>
             <div>
-              <label className={labelCls}>Campos da cobrança</label>
-              <select
+              <label htmlFor="textos-notificacao-campos-da-cobranca" className={labelCls}>Campos da cobrança</label>
+              <select id="textos-notificacao-campos-da-cobranca"
                 className={selectCls}
                 value=""
                 onChange={(e) => { if (e.target.value) inserirToken(emailMensagemRef, "emailMensagem", e.target.value); }}
@@ -291,21 +291,21 @@ export default function TextosNotificacaoPage() {
               </select>
             </div>
             <div>
-              <label className={labelCls}>Nome do remetente</label>
-              <input type="text" className={inputCls} value={form.emailRemetenteNome} onChange={(e) => setField("emailRemetenteNome", e.target.value)} />
+              <label htmlFor="textos-notificacao-nome-do-remetente" className={labelCls}>Nome do remetente</label>
+              <input id="textos-notificacao-nome-do-remetente" type="text" className={inputCls} value={form.emailRemetenteNome} onChange={(e) => setField("emailRemetenteNome", e.target.value)} />
             </div>
             <div>
-              <label className={labelCls}>Conta do remetente</label>
-              <input type="text" className={inputCls} value={form.emailRemetenteConta} onChange={(e) => setField("emailRemetenteConta", e.target.value)} />
+              <label htmlFor="textos-notificacao-conta-do-remetente" className={labelCls}>Conta do remetente</label>
+              <input id="textos-notificacao-conta-do-remetente" type="text" className={inputCls} value={form.emailRemetenteConta} onChange={(e) => setField("emailRemetenteConta", e.target.value)} />
             </div>
             <div>
-              <label className={labelCls}>Assunto do eMail</label>
-              <input type="text" className={inputCls} value={form.emailAssunto} onChange={(e) => setField("emailAssunto", e.target.value)} />
+              <label htmlFor="textos-notificacao-assunto-do-email" className={labelCls}>Assunto do eMail</label>
+              <input id="textos-notificacao-assunto-do-email" type="text" className={inputCls} value={form.emailAssunto} onChange={(e) => setField("emailAssunto", e.target.value)} />
             </div>
           </div>
           <div>
-            <label className={labelCls}>Texto para a mensagem</label>
-            <textarea
+            <label htmlFor="textos-notificacao-texto-para-a-mensagem" className={labelCls}>Texto para a mensagem</label>
+            <textarea id="textos-notificacao-texto-para-a-mensagem"
               ref={emailMensagemRef}
               className={textareaCls}
               value={form.emailMensagem}
@@ -321,8 +321,8 @@ export default function TextosNotificacaoPage() {
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-3">
             <div>
-              <label className={labelCls}>Campos do devedor</label>
-              <select
+              <label htmlFor="textos-notificacao-campos-do-devedor-2" className={labelCls}>Campos do devedor</label>
+              <select id="textos-notificacao-campos-do-devedor-2"
                 className={selectCls}
                 value=""
                 onChange={(e) => { if (e.target.value) inserirToken(whatsappMensagemRef, "whatsappMensagem", e.target.value); }}
@@ -334,8 +334,8 @@ export default function TextosNotificacaoPage() {
               </select>
             </div>
             <div>
-              <label className={labelCls}>Campos da cobrança</label>
-              <select
+              <label htmlFor="textos-notificacao-campos-da-cobranca-2" className={labelCls}>Campos da cobrança</label>
+              <select id="textos-notificacao-campos-da-cobranca-2"
                 className={selectCls}
                 value=""
                 onChange={(e) => { if (e.target.value) inserirToken(whatsappMensagemRef, "whatsappMensagem", e.target.value); }}
@@ -348,8 +348,8 @@ export default function TextosNotificacaoPage() {
             </div>
           </div>
           <div>
-            <label className={labelCls}>Texto para a mensagem</label>
-            <textarea
+            <label htmlFor="textos-notificacao-texto-para-a-mensagem-2" className={labelCls}>Texto para a mensagem</label>
+            <textarea id="textos-notificacao-texto-para-a-mensagem-2"
               ref={whatsappMensagemRef}
               className={textareaCls}
               value={form.whatsappMensagem}

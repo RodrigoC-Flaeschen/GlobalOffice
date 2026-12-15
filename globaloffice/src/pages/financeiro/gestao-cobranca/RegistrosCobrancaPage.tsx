@@ -1050,8 +1050,8 @@ export default function RegistrosCobrancaPage() {
               </div>
               <div className="flex flex-wrap gap-6">
                 <div>
-                  <label className={labelCls}>Negociação</label>
-                  <select className={selectCls} style={{ width: 220 }} value={filtroNegociacao} onChange={(e) => setFiltroNegociacao(e.target.value)}>
+                  <label htmlFor="registros-cobranca-negociacao" className={labelCls}>Negociação</label>
+                  <select id="registros-cobranca-negociacao" className={selectCls} style={{ width: 220 }} value={filtroNegociacao} onChange={(e) => setFiltroNegociacao(e.target.value)}>
                     <option value="">-- Selecione --</option>
                     {NEGOCIACAO_OPCOES.map((o) => (
                       <option key={o.value} value={o.value}>{o.label}</option>
@@ -1059,8 +1059,8 @@ export default function RegistrosCobrancaPage() {
                   </select>
                 </div>
                 <div>
-                  <label className={labelCls}>Tipo de Cobrança</label>
-                  <select className={selectCls} style={{ width: 220 }} value={filtroTipoCobranca} onChange={(e) => setFiltroTipoCobranca(e.target.value)}>
+                  <label htmlFor="registros-cobranca-tipo-de-cobranca" className={labelCls}>Tipo de Cobrança</label>
+                  <select id="registros-cobranca-tipo-de-cobranca" className={selectCls} style={{ width: 220 }} value={filtroTipoCobranca} onChange={(e) => setFiltroTipoCobranca(e.target.value)}>
                     <option value="">-- Selecione --</option>
                     {TIPO_COBRANCA_OPCOES.map((o) => (
                       <option key={o.value} value={o.value}>{o.label}</option>
@@ -1211,8 +1211,8 @@ export default function RegistrosCobrancaPage() {
               <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4 space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
                   <div className="sm:col-span-2">
-                    <label className={labelCls}>Observação</label>
-                    <input
+                    <label htmlFor="registros-cobranca-observacao" className={labelCls}>Observação</label>
+                    <input id="registros-cobranca-observacao"
                       type="text"
                       className={inputCls}
                       placeholder="Ex: Ligar cobrando unidade B-0102"
@@ -1221,8 +1221,8 @@ export default function RegistrosCobrancaPage() {
                     />
                   </div>
                   <div>
-                    <label className={labelCls}>Tipo de tarefa</label>
-                    <select className={selectCls} value={novoTipo} onChange={(e) => setNovoTipo(e.target.value)}>
+                    <label htmlFor="registros-cobranca-tipo-de-tarefa" className={labelCls}>Tipo de tarefa</label>
+                    <select id="registros-cobranca-tipo-de-tarefa" className={selectCls} value={novoTipo} onChange={(e) => setNovoTipo(e.target.value)}>
                       <option value="">-- Selecione --</option>
                       {tiposTarefaOpts.map((t) => (
                         <option key={t} value={t}>{t}</option>
@@ -1230,8 +1230,8 @@ export default function RegistrosCobrancaPage() {
                     </select>
                   </div>
                   <div>
-                    <label className={labelCls}>Executor</label>
-                    <select className={selectCls} value={novoExecutor} onChange={(e) => setNovoExecutor(e.target.value)}>
+                    <label htmlFor="registros-cobranca-executor" className={labelCls}>Executor</label>
+                    <select id="registros-cobranca-executor" className={selectCls} value={novoExecutor} onChange={(e) => setNovoExecutor(e.target.value)}>
                       <option value="">-- Selecione --</option>
                       {usuariosOpts.map((u) => (
                         <option key={u} value={u}>{u}</option>
@@ -1239,8 +1239,8 @@ export default function RegistrosCobrancaPage() {
                     </select>
                   </div>
                   <div>
-                    <label className={labelCls}>Unidade</label>
-                    <select className={selectCls} value={novaUnidadeId} onChange={(e) => setNovaUnidadeId(e.target.value)}>
+                    <label htmlFor="registros-cobranca-unidade" className={labelCls}>Unidade</label>
+                    <select id="registros-cobranca-unidade" className={selectCls} value={novaUnidadeId} onChange={(e) => setNovaUnidadeId(e.target.value)}>
                       <option value="">-- Selecione --</option>
                       {unidadesCliente.map((u) => (
                         <option key={u.id} value={u.id}>{u.identificacaoUnidade}</option>
@@ -1250,8 +1250,8 @@ export default function RegistrosCobrancaPage() {
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
                   <div>
-                    <label className={labelCls}>Prazo Final</label>
-                    <DateInput value={novoPrazo} onChange={(e) => setNovoPrazo(e.target.value)} />
+                    <label htmlFor="registros-cobranca-prazo-final" className={labelCls}>Prazo Final</label>
+                    <DateInput id="registros-cobranca-prazo-final" value={novoPrazo} onChange={(e) => setNovoPrazo(e.target.value)} />
                   </div>
                 </div>
                 <div className="flex justify-end gap-2">
@@ -1276,8 +1276,8 @@ export default function RegistrosCobrancaPage() {
                   </div>
                 </div>
                 <div>
-                  <label className={`${labelCls} block mb-2`}>Tipo de tarefa</label>
-                  <select className={selectCls} value={filtroTipoTarefas} onChange={(e) => setFiltroTipoTarefas(e.target.value)}>
+                  <label htmlFor="registros-cobranca-tipo-de-tarefa-2" className={`${labelCls} block mb-2`}>Tipo de tarefa</label>
+                  <select id="registros-cobranca-tipo-de-tarefa-2" className={selectCls} value={filtroTipoTarefas} onChange={(e) => setFiltroTipoTarefas(e.target.value)}>
                     <option value="">-- Selecione --</option>
                     {tiposTarefaOpts.map((t) => (
                       <option key={t} value={t}>{t}</option>
@@ -1285,8 +1285,8 @@ export default function RegistrosCobrancaPage() {
                   </select>
                 </div>
                 <div>
-                  <label className={`${labelCls} block mb-2`}>Executor</label>
-                  <select className={selectCls} value={filtroExecutorTarefas} onChange={(e) => setFiltroExecutorTarefas(e.target.value)}>
+                  <label htmlFor="registros-cobranca-executor-2" className={`${labelCls} block mb-2`}>Executor</label>
+                  <select id="registros-cobranca-executor-2" className={selectCls} value={filtroExecutorTarefas} onChange={(e) => setFiltroExecutorTarefas(e.target.value)}>
                     <option value="">-- Selecione --</option>
                     {usuariosOpts.map((u) => (
                       <option key={u} value={u}>{u}</option>
@@ -1294,8 +1294,8 @@ export default function RegistrosCobrancaPage() {
                   </select>
                 </div>
                 <div>
-                  <label className={`${labelCls} block mb-2`}>Unidade</label>
-                  <select className={selectCls} value={filtroUnidadeTarefas} onChange={(e) => setFiltroUnidadeTarefas(e.target.value)}>
+                  <label htmlFor="registros-cobranca-unidade-2" className={`${labelCls} block mb-2`}>Unidade</label>
+                  <select id="registros-cobranca-unidade-2" className={selectCls} value={filtroUnidadeTarefas} onChange={(e) => setFiltroUnidadeTarefas(e.target.value)}>
                     <option value="">-- Selecione --</option>
                     {unidadesCliente.map((u) => (
                       <option key={u.id} value={u.id}>{u.identificacaoUnidade}</option>
@@ -1433,8 +1433,8 @@ export default function RegistrosCobrancaPage() {
 
             <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
               <div>
-                <label className={labelCls}>Fluxo de Tarefas</label>
-                <select
+                <label htmlFor="registros-cobranca-fluxo-de-tarefas" className={labelCls}>Fluxo de Tarefas</label>
+                <select id="registros-cobranca-fluxo-de-tarefas"
                   className={selectCls}
                   value={fluxoSelecionadoId ?? ""}
                   disabled={fluxosLoading}
@@ -1521,8 +1521,8 @@ export default function RegistrosCobrancaPage() {
 
             <div className="p-6 space-y-3 max-h-[75vh] overflow-y-auto">
               <div>
-                <label className={labelCls}>Unidade</label>
-                <select
+                <label htmlFor="registros-cobranca-unidade-3" className={labelCls}>Unidade</label>
+                <select id="registros-cobranca-unidade-3"
                   className={selectCls}
                   value={cobrancaForm.unidadeCobrancaId}
                   onChange={(e) => setCobrancaForm({ ...cobrancaForm, unidadeCobrancaId: e.target.value ? Number(e.target.value) : "" })}
@@ -1536,12 +1536,12 @@ export default function RegistrosCobrancaPage() {
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className={labelCls}>Vencimento</label>
-                  <DateInput value={cobrancaForm.vencimento} onChange={(e) => setCobrancaForm({ ...cobrancaForm, vencimento: e.target.value })} />
+                  <label htmlFor="registros-cobranca-vencimento" className={labelCls}>Vencimento</label>
+                  <DateInput id="registros-cobranca-vencimento" value={cobrancaForm.vencimento} onChange={(e) => setCobrancaForm({ ...cobrancaForm, vencimento: e.target.value })} />
                 </div>
                 <div>
-                  <label className={labelCls}>Competência</label>
-                  <input
+                  <label htmlFor="registros-cobranca-competencia" className={labelCls}>Competência</label>
+                  <input id="registros-cobranca-competencia"
                     type="text"
                     className={inputCls}
                     placeholder="mm/aaaa"
@@ -1550,8 +1550,8 @@ export default function RegistrosCobrancaPage() {
                   />
                 </div>
                 <div>
-                  <label className={labelCls}>Valor</label>
-                  <input
+                  <label htmlFor="registros-cobranca-valor" className={labelCls}>Valor</label>
+                  <input id="registros-cobranca-valor"
                     type="text"
                     inputMode="decimal"
                     className={inputCls}
@@ -1563,8 +1563,8 @@ export default function RegistrosCobrancaPage() {
               </div>
 
               <div>
-                <label className={labelCls}>Observação</label>
-                <textarea
+                <label htmlFor="registros-cobranca-observacao-2" className={labelCls}>Observação</label>
+                <textarea id="registros-cobranca-observacao-2"
                   className={textareaCls}
                   placeholder="Observações sobre a cobrança"
                   value={cobrancaForm.observacoes}
@@ -1608,8 +1608,8 @@ export default function RegistrosCobrancaPage() {
             </div>
             <div className="p-6 space-y-3">
               <div>
-                <label className={labelCls}>Tipo de Cobrança</label>
-                <select className={selectCls} value={novoTipoCobrancaModal} onChange={(e) => setNovoTipoCobrancaModal(e.target.value)}>
+                <label htmlFor="registros-cobranca-tipo-de-cobranca-2" className={labelCls}>Tipo de Cobrança</label>
+                <select id="registros-cobranca-tipo-de-cobranca-2" className={selectCls} value={novoTipoCobrancaModal} onChange={(e) => setNovoTipoCobrancaModal(e.target.value)}>
                   <option value="">-- Selecione --</option>
                   {TIPO_COBRANCA_OPCOES.map((o) => (
                     <option key={o.value} value={o.value}>{o.label}</option>
@@ -1618,8 +1618,8 @@ export default function RegistrosCobrancaPage() {
               </div>
               {novoTipoCobrancaModal === "judicial" && (
                 <div>
-                  <label className={labelCls}>Nº Processo</label>
-                  <input
+                  <label htmlFor="registros-cobranca-n-processo" className={labelCls}>Nº Processo</label>
+                  <input id="registros-cobranca-n-processo"
                     type="text"
                     className={inputCls}
                     value={novoNumeroProcessoModal}
@@ -1732,8 +1732,8 @@ export default function RegistrosCobrancaPage() {
             <form onSubmit={handleSaveContato} className="p-6 space-y-3 max-h-[75vh] overflow-y-auto">
               <div className="grid grid-cols-12 gap-3">
                 <div className="col-span-6">
-                  <label className={labelCls}>Nome do Contato</label>
-                  <input
+                  <label htmlFor="registros-cobranca-nome-do-contato" className={labelCls}>Nome do Contato</label>
+                  <input id="registros-cobranca-nome-do-contato"
                     type="text"
                     className={inputCls}
                     placeholder="Nome do contato"
@@ -1742,8 +1742,8 @@ export default function RegistrosCobrancaPage() {
                   />
                 </div>
                 <div className="col-span-3">
-                  <label className={labelCls}>CPF</label>
-                  <input
+                  <label htmlFor="registros-cobranca-cpf" className={labelCls}>CPF</label>
+                  <input id="registros-cobranca-cpf"
                     type="text"
                     className={inputCls}
                     placeholder="000.000.000-00"
@@ -1752,8 +1752,8 @@ export default function RegistrosCobrancaPage() {
                   />
                 </div>
                 <div className="col-span-3">
-                  <label className={labelCls}>Tipo de Contato</label>
-                  <select
+                  <label htmlFor="registros-cobranca-tipo-de-contato" className={labelCls}>Tipo de Contato</label>
+                  <select id="registros-cobranca-tipo-de-contato"
                     className={selectCls}
                     value={contatoForm.tipoContato}
                     onChange={(e) => setContatoForm({ ...contatoForm, tipoContato: e.target.value })}
@@ -1768,10 +1768,10 @@ export default function RegistrosCobrancaPage() {
 
               <div className="grid grid-cols-12 gap-3">
                 <div className="col-span-2">
-                  <label className={labelCls}>
+                  <label htmlFor="registros-cobranca-cep" className={labelCls}>
                     CEP {cepContatoLoading && <span className="text-brand-500 normal-case text-3xs">buscando...</span>}
                   </label>
-                  <input
+                  <input id="registros-cobranca-cep"
                     type="text"
                     className={inputCls}
                     placeholder="00000-000"
@@ -1781,8 +1781,8 @@ export default function RegistrosCobrancaPage() {
                   />
                 </div>
                 <div className="col-span-7">
-                  <label className={labelCls}>Endereço</label>
-                  <input
+                  <label htmlFor="registros-cobranca-endereco" className={labelCls}>Endereço</label>
+                  <input id="registros-cobranca-endereco"
                     type="text"
                     className={inputCls}
                     placeholder="Rua, Avenida..."
@@ -1791,8 +1791,8 @@ export default function RegistrosCobrancaPage() {
                   />
                 </div>
                 <div className="col-span-3">
-                  <label className={labelCls}>Número</label>
-                  <input
+                  <label htmlFor="registros-cobranca-numero" className={labelCls}>Número</label>
+                  <input id="registros-cobranca-numero"
                     type="text"
                     className={inputCls}
                     value={contatoForm.numero}
@@ -1803,8 +1803,8 @@ export default function RegistrosCobrancaPage() {
 
               <div className="grid grid-cols-12 gap-3">
                 <div className="col-span-4">
-                  <label className={labelCls}>Complemento</label>
-                  <input
+                  <label htmlFor="registros-cobranca-complemento" className={labelCls}>Complemento</label>
+                  <input id="registros-cobranca-complemento"
                     type="text"
                     className={inputCls}
                     placeholder="Apto, Sala..."
@@ -1813,8 +1813,8 @@ export default function RegistrosCobrancaPage() {
                   />
                 </div>
                 <div className="col-span-4">
-                  <label className={labelCls}>Bairro</label>
-                  <input
+                  <label htmlFor="registros-cobranca-bairro" className={labelCls}>Bairro</label>
+                  <input id="registros-cobranca-bairro"
                     type="text"
                     className={inputCls}
                     value={contatoForm.bairro}
@@ -1822,8 +1822,8 @@ export default function RegistrosCobrancaPage() {
                   />
                 </div>
                 <div className="col-span-3">
-                  <label className={labelCls}>Cidade</label>
-                  <input
+                  <label htmlFor="registros-cobranca-cidade" className={labelCls}>Cidade</label>
+                  <input id="registros-cobranca-cidade"
                     type="text"
                     className={inputCls}
                     value={contatoForm.cidade}
@@ -1831,8 +1831,8 @@ export default function RegistrosCobrancaPage() {
                   />
                 </div>
                 <div className="col-span-1">
-                  <label className={labelCls}>UF</label>
-                  <select
+                  <label htmlFor="registros-cobranca-uf" className={labelCls}>UF</label>
+                  <select id="registros-cobranca-uf"
                     className={selectCls}
                     value={contatoForm.uf}
                     onChange={(e) => setContatoForm({ ...contatoForm, uf: e.target.value })}
@@ -1847,8 +1847,8 @@ export default function RegistrosCobrancaPage() {
 
               <div className="grid grid-cols-12 gap-3">
                 <div className="col-span-6">
-                  <label className={labelCls}>Email</label>
-                  <input
+                  <label htmlFor="registros-cobranca-email" className={labelCls}>Email</label>
+                  <input id="registros-cobranca-email"
                     type="email"
                     className={inputCls}
                     placeholder="email@exemplo.com"
@@ -1857,8 +1857,8 @@ export default function RegistrosCobrancaPage() {
                   />
                 </div>
                 <div className="col-span-3">
-                  <label className={labelCls}>Telefone</label>
-                  <input
+                  <label htmlFor="registros-cobranca-telefone" className={labelCls}>Telefone</label>
+                  <input id="registros-cobranca-telefone"
                     type="text"
                     className={inputCls}
                     placeholder="(00) 0000-0000"
@@ -1867,8 +1867,8 @@ export default function RegistrosCobrancaPage() {
                   />
                 </div>
                 <div className="col-span-3">
-                  <label className={labelCls}>Celular</label>
-                  <input
+                  <label htmlFor="registros-cobranca-celular" className={labelCls}>Celular</label>
+                  <input id="registros-cobranca-celular"
                     type="text"
                     className={inputCls}
                     placeholder="(00) 00000-0000"
@@ -1879,8 +1879,8 @@ export default function RegistrosCobrancaPage() {
               </div>
 
               <div>
-                <label className={labelCls}>Observações</label>
-                <textarea
+                <label htmlFor="registros-cobranca-observacoes" className={labelCls}>Observações</label>
+                <textarea id="registros-cobranca-observacoes"
                   className={textareaCls}
                   placeholder="Observações sobre o contato"
                   value={contatoForm.observacoes}

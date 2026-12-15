@@ -249,17 +249,17 @@ export default function TaxasPage() {
                 {/* Linha 1: Código | Descrição | Plano de Contas */}
                 <div className="flex gap-3">
                   <div className="w-32">
-                    <label className={labelCls}>Código</label>
-                    <input value={form.codigo ?? ""} onChange={setF("codigo")} placeholder="Ex: TX01" className={inputCls} />
+                    <label htmlFor="taxas-codigo" className={labelCls}>Código</label>
+                    <input id="taxas-codigo" value={form.codigo ?? ""} onChange={setF("codigo")} placeholder="Ex: TX01" className={inputCls} />
                   </div>
                   <div className="flex-[1.69]">
-                    <label className={labelCls}>Descrição</label>
-                    <input value={form.descricao} onChange={setF("descricao")} placeholder="Ex: Taxa de Administração" {...campos.props("descricao")} className={campos.cls("descricao", inputCls)} />
+                    <label htmlFor="taxas-descricao" className={labelCls}>Descrição</label>
+                    <input id="taxas-descricao" value={form.descricao} onChange={setF("descricao")} placeholder="Ex: Taxa de Administração" {...campos.props("descricao")} className={campos.cls("descricao", inputCls)} />
                     <MensagemCampo campos={campos} nome="descricao" />
                   </div>
                   <div className="flex-1">
-                    <label className={labelCls}>Plano de Contas</label>
-                    <select value={form.planoContas ?? ""} onChange={setF("planoContas")} className={inputCls}>
+                    <label htmlFor="taxas-plano-de-contas" className={labelCls}>Plano de Contas</label>
+                    <select id="taxas-plano-de-contas" value={form.planoContas ?? ""} onChange={setF("planoContas")} className={inputCls}>
                       <option value="">— Selecione —</option>
                       {planoContasOpts.map(p => (
                         <option key={p.id} value={p.descricao}>{p.codigo ? `${p.codigo} — ` : ""}{p.descricao}</option>
@@ -271,10 +271,10 @@ export default function TaxasPage() {
                 {/* Linha 2: Valor | Moeda */}
                 <div className="flex gap-3">
                   <div className="w-48">
-                    <label className={labelCls}>Valor</label>
+                    <label htmlFor="taxas-valor" className={labelCls}>Valor</label>
                     <div className="relative">
                       <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-gray-400 pointer-events-none">R$</span>
-                      <input
+                      <input id="taxas-valor"
                         value={form.valor != null ? String(form.valor) : ""}
                         onChange={e => {
                           const raw = e.target.value.replace(/\D/g, "");
@@ -288,8 +288,8 @@ export default function TaxasPage() {
                     </div>
                   </div>
                   <div className="w-32">
-                    <label className={labelCls}>Moeda</label>
-                    <select value={form.moeda ?? "BRL"} onChange={setF("moeda")} className={inputCls}>
+                    <label htmlFor="taxas-moeda" className={labelCls}>Moeda</label>
+                    <select id="taxas-moeda" value={form.moeda ?? "BRL"} onChange={setF("moeda")} className={inputCls}>
                       {MOEDAS.map(m => <option key={m} value={m}>{m}</option>)}
                     </select>
                   </div>
@@ -301,12 +301,12 @@ export default function TaxasPage() {
                 {/* Linha 3: Código Contábil | Histórico Padrão */}
                 <div className="flex gap-3">
                   <div className="w-48">
-                    <label className={labelCls}>Código Contábil</label>
-                    <input value={form.codigoContabil ?? ""} onChange={setF("codigoContabil")} placeholder="Código contábil" className={inputCls} />
+                    <label htmlFor="taxas-codigo-contabil" className={labelCls}>Código Contábil</label>
+                    <input id="taxas-codigo-contabil" value={form.codigoContabil ?? ""} onChange={setF("codigoContabil")} placeholder="Código contábil" className={inputCls} />
                   </div>
                   <div className="flex-1">
-                    <label className={labelCls}>Histórico Padrão</label>
-                    <select value={form.historicoPadrao ?? ""} onChange={setF("historicoPadrao")} className={inputCls}>
+                    <label htmlFor="taxas-historico-padrao" className={labelCls}>Histórico Padrão</label>
+                    <select id="taxas-historico-padrao" value={form.historicoPadrao ?? ""} onChange={setF("historicoPadrao")} className={inputCls}>
                       <option value="">— Selecione —</option>
                       {historicosOpts.map(h => (
                         <option key={h.id} value={h.descricao}>{h.descricao}</option>

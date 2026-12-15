@@ -562,8 +562,8 @@ export default function CronometrosPage() {
               {/* Tabela de Honorários (só Jurídico) */}
               {hasJuridico && (
                 <div>
-                  <label className={labelCls}>Tabela de Honorários</label>
-                  <select className={inputCls} value={form.tabelaHonorarios} onChange={(e) => setField("tabelaHonorarios", e.target.value)}>
+                  <label htmlFor="cronometros-tabela-de-honorarios" className={labelCls}>Tabela de Honorários</label>
+                  <select id="cronometros-tabela-de-honorarios" className={inputCls} value={form.tabelaHonorarios} onChange={(e) => setField("tabelaHonorarios", e.target.value)}>
                     <option value="">— Selecione —</option>
                     {tabelasHonorariosOpts.map(o => <option key={o} value={o}>{o}</option>)}
                   </select>
@@ -572,8 +572,8 @@ export default function CronometrosPage() {
 
               {/* Área */}
               <div>
-                <label className={labelCls}>Área</label>
-                <select className={inputCls} value={form.area} onChange={(e) => setField("area", e.target.value)}>
+                <label htmlFor="cronometros-area" className={labelCls}>Área</label>
+                <select id="cronometros-area" className={inputCls} value={form.area} onChange={(e) => setField("area", e.target.value)}>
                   <option value="">— Selecione —</option>
                   {areasOpts.map(o => <option key={o} value={o}>{o}</option>)}
                 </select>
@@ -581,8 +581,8 @@ export default function CronometrosPage() {
 
               {/* Tarefa */}
               <div>
-                <label className={labelCls}>Tarefa</label>
-                <select className={inputCls} value={form.tarefa} onChange={(e) => setField("tarefa", e.target.value)}>
+                <label htmlFor="cronometros-tarefa" className={labelCls}>Tarefa</label>
+                <select id="cronometros-tarefa" className={inputCls} value={form.tarefa} onChange={(e) => setField("tarefa", e.target.value)}>
                   <option value="">— Selecione —</option>
                   {tarefasOpts.map(o => <option key={o} value={o}>{o}</option>)}
                 </select>
@@ -590,8 +590,8 @@ export default function CronometrosPage() {
 
               {/* Setor */}
               <div>
-                <label className={labelCls}>Setor</label>
-                <select className={inputCls} value={form.setor} onChange={(e) => setField("setor", e.target.value)}>
+                <label htmlFor="cronometros-setor" className={labelCls}>Setor</label>
+                <select id="cronometros-setor" className={inputCls} value={form.setor} onChange={(e) => setField("setor", e.target.value)}>
                   <option value="">— Selecione —</option>
                   {setoresOpts.map(o => <option key={o} value={o}>{o}</option>)}
                 </select>
@@ -599,8 +599,8 @@ export default function CronometrosPage() {
 
               {/* Tipo de Cobrança */}
               <div>
-                <label className={labelCls}>Tipo de Cobrança</label>
-                <select className={inputCls} value={form.tipoCobranca} onChange={(e) => setField("tipoCobranca", e.target.value)}>
+                <label htmlFor="cronometros-tipo-de-cobranca" className={labelCls}>Tipo de Cobrança</label>
+                <select id="cronometros-tipo-de-cobranca" className={inputCls} value={form.tipoCobranca} onChange={(e) => setField("tipoCobranca", e.target.value)}>
                   <option value="">— Selecione —</option>
                   {tiposCobrancaOpts.map(o => <option key={o} value={o}>{o}</option>)}
                 </select>
@@ -645,8 +645,8 @@ export default function CronometrosPage() {
 
               {/* Detalhamento */}
               <div className="col-span-2">
-                <label className={labelCls}>Detalhamento</label>
-                <textarea className={textareaCls} value={form.detalhamento} onChange={(e) => setField("detalhamento", e.target.value)} />
+                <label htmlFor="cronometros-detalhamento" className={labelCls}>Detalhamento</label>
+                <textarea id="cronometros-detalhamento" className={textareaCls} value={form.detalhamento} onChange={(e) => setField("detalhamento", e.target.value)} />
               </div>
             </div>
 

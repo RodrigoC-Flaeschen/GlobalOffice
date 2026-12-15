@@ -160,8 +160,8 @@ const CfopPage: React.FC = () => {
         )}
         <div className="flex gap-2 items-end">
           <div className="w-[120px]">
-            <label className={labelCls}>Código</label>
-            <input
+            <label htmlFor="cfop-codigo" className={labelCls}>Código</label>
+            <input id="cfop-codigo"
               ref={codigoRef}
               value={codigo}
               onChange={(e) => { setCodigo(e.target.value); setFormError(""); }}
@@ -172,8 +172,8 @@ const CfopPage: React.FC = () => {
           </div>
 
           <div className="w-1/3">
-            <label className={labelCls}>CFOP</label>
-            <input
+            <label htmlFor="cfop-cfop" className={labelCls}>CFOP</label>
+            <input id="cfop-cfop"
               ref={descRef}
               value={descricao}
               onChange={(e) => { setDescricao(e.target.value); setFormError(""); }}

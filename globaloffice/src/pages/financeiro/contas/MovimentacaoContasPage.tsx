@@ -284,8 +284,8 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4 space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className={labelCls}>Conta Movimento</label>
-            <select className={selectCls} value={contaId} onChange={(e) => setContaId(e.target.value)}>
+            <label htmlFor="movimentacao-contas-conta-movimento" className={labelCls}>Conta Movimento</label>
+            <select id="movimentacao-contas-conta-movimento" className={selectCls} value={contaId} onChange={(e) => setContaId(e.target.value)}>
               <option value="">--Selecione--</option>
               {contas.map((c) => (
                 <option key={c.id} value={String(c.id)}>{c.descricao}</option>
@@ -481,8 +481,8 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className={labelCls}>Conta Movimento</label>
-                  <select className={selectCls} value={novoForm.contaId} onChange={(e) => setNovoForm({ ...novoForm, contaId: e.target.value })}>
+                  <label htmlFor="movimentacao-contas-conta-movimento-2" className={labelCls}>Conta Movimento</label>
+                  <select id="movimentacao-contas-conta-movimento-2" className={selectCls} value={novoForm.contaId} onChange={(e) => setNovoForm({ ...novoForm, contaId: e.target.value })}>
                     <option value="">--Selecione--</option>
                     {contas.map((c) => (
                       <option key={c.id} value={String(c.id)}>{c.descricao}</option>
@@ -491,8 +491,8 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
                 </div>
                 {novoForm.tipo === "transferencia" && (
                   <div>
-                    <label className={labelCls}>Conta Origem</label>
-                    <select className={selectCls} value={novoForm.contaOrigemId} onChange={(e) => setNovoForm({ ...novoForm, contaOrigemId: e.target.value })}>
+                    <label htmlFor="movimentacao-contas-conta-origem" className={labelCls}>Conta Origem</label>
+                    <select id="movimentacao-contas-conta-origem" className={selectCls} value={novoForm.contaOrigemId} onChange={(e) => setNovoForm({ ...novoForm, contaOrigemId: e.target.value })}>
                       <option value="">--Selecione--</option>
                       {contas.map((c) => (
                         <option key={c.id} value={String(c.id)}>{c.descricao}</option>
@@ -504,12 +504,12 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className={labelCls}>Data</label>
-                  <DateInput value={novoForm.data} onChange={(e) => setNovoForm({ ...novoForm, data: e.target.value })} />
+                  <label htmlFor="movimentacao-contas-data" className={labelCls}>Data</label>
+                  <DateInput id="movimentacao-contas-data" value={novoForm.data} onChange={(e) => setNovoForm({ ...novoForm, data: e.target.value })} />
                 </div>
                 <div>
-                  <label className={labelCls}>Valor</label>
-                  <input
+                  <label htmlFor="movimentacao-contas-valor" className={labelCls}>Valor</label>
+                  <input id="movimentacao-contas-valor"
                     type="text"
                     className={inputCls}
                     placeholder="R$ 0,00"
@@ -520,8 +520,8 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
               </div>
 
               <div>
-                <label className={labelCls}>Observação</label>
-                <textarea
+                <label htmlFor="movimentacao-contas-observacao" className={labelCls}>Observação</label>
+                <textarea id="movimentacao-contas-observacao"
                   className={textareaCls}
                   placeholder="Observações sobre o lançamento"
                   value={novoForm.detalhamento}

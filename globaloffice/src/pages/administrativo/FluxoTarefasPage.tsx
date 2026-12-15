@@ -338,27 +338,27 @@ export default function FluxoTarefasPage() {
               {activeTab === "Identificação do Fluxo" ? (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                   <div className="sm:col-span-3">
-                    <label className={labelCls}>Título <span className="text-red-500">*</span></label>
-                    <input {...campos.props("titulo")} className={campos.cls("titulo", inputCls)} value={form.titulo} onChange={(e) => setF("titulo", e.target.value)} placeholder="Título do fluxo" />
+                    <label htmlFor="fluxo-tarefas-titulo" className={labelCls}>Título <span className="text-red-500">*</span></label>
+                    <input id="fluxo-tarefas-titulo" {...campos.props("titulo")} className={campos.cls("titulo", inputCls)} value={form.titulo} onChange={(e) => setF("titulo", e.target.value)} placeholder="Título do fluxo" />
                     <MensagemCampo campos={campos} nome="titulo" />
                   </div>
                   <div>
-                    <label className={labelCls}>Classificação</label>
-                    <select className={selectCls} value={form.classificacao} onChange={(e) => setF("classificacao", e.target.value)}>
+                    <label htmlFor="fluxo-tarefas-classificacao" className={labelCls}>Classificação</label>
+                    <select id="fluxo-tarefas-classificacao" className={selectCls} value={form.classificacao} onChange={(e) => setF("classificacao", e.target.value)}>
                       <option value="">-- Selecione --</option>
                       {optsClassificacao.map((o) => <option key={o} value={o}>{o}</option>)}
                     </select>
                   </div>
                   <div>
-                    <label className={labelCls}>Matéria</label>
-                    <select className={selectCls} value={form.materia} onChange={(e) => setF("materia", e.target.value)}>
+                    <label htmlFor="fluxo-tarefas-materia" className={labelCls}>Matéria</label>
+                    <select id="fluxo-tarefas-materia" className={selectCls} value={form.materia} onChange={(e) => setF("materia", e.target.value)}>
                       <option value="">-- Selecione --</option>
                       {optsMateria.map((o) => <option key={o} value={o}>{o}</option>)}
                     </select>
                   </div>
                   <div>
-                    <label className={labelCls}>Gestor</label>
-                    <select className={selectCls} value={form.gestor} onChange={(e) => setF("gestor", e.target.value)}>
+                    <label htmlFor="fluxo-tarefas-gestor" className={labelCls}>Gestor</label>
+                    <select id="fluxo-tarefas-gestor" className={selectCls} value={form.gestor} onChange={(e) => setF("gestor", e.target.value)}>
                       <option value="">-- Selecione --</option>
                       {optsGestor.map((o) => <option key={o} value={o}>{o}</option>)}
                     </select>
@@ -375,47 +375,47 @@ export default function FluxoTarefasPage() {
                     {/* Linha 1: 4 selects + 2 prazos */}
                     <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
                       <div>
-                        <label className={labelCls}>Tarefa</label>
-                        <select className={selectCls} value={tarefaForm.tarefa} onChange={(e) => setTF("tarefa", e.target.value)}>
+                        <label htmlFor="fluxo-tarefas-tarefa" className={labelCls}>Tarefa</label>
+                        <select id="fluxo-tarefas-tarefa" className={selectCls} value={tarefaForm.tarefa} onChange={(e) => setTF("tarefa", e.target.value)}>
                           <option value="">-- Selecione --</option>
                           {optsTipoTarefa.map((o) => <option key={o} value={o}>{o}</option>)}
                         </select>
                       </div>
                       <div>
-                        <label className={labelCls}>Assunto</label>
-                        <select className={selectCls} value={tarefaForm.assunto} onChange={(e) => setTF("assunto", e.target.value)}>
+                        <label htmlFor="fluxo-tarefas-assunto" className={labelCls}>Assunto</label>
+                        <select id="fluxo-tarefas-assunto" className={selectCls} value={tarefaForm.assunto} onChange={(e) => setTF("assunto", e.target.value)}>
                           <option value="">-- Selecione --</option>
                           {optsAssunto.map((o) => <option key={o} value={o}>{o}</option>)}
                         </select>
                       </div>
                       <div>
-                        <label className={labelCls}>Executor</label>
-                        <select className={selectCls} value={tarefaForm.executor} onChange={(e) => setTF("executor", e.target.value)}>
+                        <label htmlFor="fluxo-tarefas-executor" className={labelCls}>Executor</label>
+                        <select id="fluxo-tarefas-executor" className={selectCls} value={tarefaForm.executor} onChange={(e) => setTF("executor", e.target.value)}>
                           <option value="">-- Selecione --</option>
                           {optsGestor.map((o) => <option key={o} value={o}>{o}</option>)}
                         </select>
                       </div>
                       <div>
-                        <label className={labelCls}>Setor</label>
-                        <select className={selectCls} value={tarefaForm.setor} onChange={(e) => setTF("setor", e.target.value)}>
+                        <label htmlFor="fluxo-tarefas-setor" className={labelCls}>Setor</label>
+                        <select id="fluxo-tarefas-setor" className={selectCls} value={tarefaForm.setor} onChange={(e) => setTF("setor", e.target.value)}>
                           <option value="">-- Selecione --</option>
                           {optsSetor.map((o) => <option key={o} value={o}>{o}</option>)}
                         </select>
                       </div>
                       <div>
-                        <label className={labelCls + " whitespace-nowrap"}>Prazo Desejável (dias)</label>
-                        <input type="number" min="0" className={inputCls} value={tarefaForm.prazoDesejavel} onChange={(e) => setTF("prazoDesejavel", e.target.value)} placeholder="0" />
+                        <label htmlFor="fluxo-tarefas-prazo-desejavel-dias" className={labelCls + " whitespace-nowrap"}>Prazo Desejável (dias)</label>
+                        <input id="fluxo-tarefas-prazo-desejavel-dias" type="number" min="0" className={inputCls} value={tarefaForm.prazoDesejavel} onChange={(e) => setTF("prazoDesejavel", e.target.value)} placeholder="0" />
                       </div>
                       <div>
-                        <label className={labelCls + " whitespace-nowrap"}>Prazo Final (dias)</label>
-                        <input type="number" min="0" className={inputCls} value={tarefaForm.prazoFinal} onChange={(e) => setTF("prazoFinal", e.target.value)} placeholder="0" />
+                        <label htmlFor="fluxo-tarefas-prazo-final-dias" className={labelCls + " whitespace-nowrap"}>Prazo Final (dias)</label>
+                        <input id="fluxo-tarefas-prazo-final-dias" type="number" min="0" className={inputCls} value={tarefaForm.prazoFinal} onChange={(e) => setTF("prazoFinal", e.target.value)} placeholder="0" />
                       </div>
                     </div>
 
                     {/* Linha 3: objeto da demanda */}
                     <div>
-                      <label className={labelCls}>Objeto da Demanda</label>
-                      <textarea
+                      <label htmlFor="fluxo-tarefas-objeto-da-demanda" className={labelCls}>Objeto da Demanda</label>
+                      <textarea id="fluxo-tarefas-objeto-da-demanda"
                         rows={3}
                         value={tarefaForm.objetoDemanda}
                         onChange={(e) => setTF("objetoDemanda", e.target.value)}

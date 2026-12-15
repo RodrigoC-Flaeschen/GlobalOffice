@@ -664,8 +664,8 @@ export default function ConsultaReceitasPage() {
         {/* Escritório / Centro de Custo / Forma de Pagamento / Série da NFe */}
         <div className="flex flex-wrap items-end gap-4">
           <div className="min-w-[180px]">
-            <label className={labelCls}>Escritório</label>
-            <select className={selectCls} value={filtroEscritorioId} onChange={(e) => setFiltroEscritorioId(e.target.value)}>
+            <label htmlFor="consulta-receitas-escritorio" className={labelCls}>Escritório</label>
+            <select id="consulta-receitas-escritorio" className={selectCls} value={filtroEscritorioId} onChange={(e) => setFiltroEscritorioId(e.target.value)}>
               <option value="">Todos</option>
               {escritorios.map((e) => (
                 <option key={e.id} value={e.id}>{e.nome}</option>
@@ -674,8 +674,8 @@ export default function ConsultaReceitasPage() {
           </div>
 
           <div className="min-w-[180px]">
-            <label className={labelCls}>Centro de Custo</label>
-            <select className={selectCls} value={filtroCentroCustoId} onChange={(e) => setFiltroCentroCustoId(e.target.value)}>
+            <label htmlFor="consulta-receitas-centro-de-custo" className={labelCls}>Centro de Custo</label>
+            <select id="consulta-receitas-centro-de-custo" className={selectCls} value={filtroCentroCustoId} onChange={(e) => setFiltroCentroCustoId(e.target.value)}>
               <option value="">Todos</option>
               {centrosCusto.map((c) => (
                 <option key={c.id} value={c.id}>{c.nome}</option>
@@ -684,8 +684,8 @@ export default function ConsultaReceitasPage() {
           </div>
 
           <div className="min-w-[180px]">
-            <label className={labelCls}>Forma de Pagamento</label>
-            <select className={selectCls} value={filtroFormaPagamentoId} onChange={(e) => setFiltroFormaPagamentoId(e.target.value)}>
+            <label htmlFor="consulta-receitas-forma-de-pagamento" className={labelCls}>Forma de Pagamento</label>
+            <select id="consulta-receitas-forma-de-pagamento" className={selectCls} value={filtroFormaPagamentoId} onChange={(e) => setFiltroFormaPagamentoId(e.target.value)}>
               <option value="">Todas</option>
               {formasPagamento.map((f) => (
                 <option key={f.id} value={f.id}>{f.nome}</option>
@@ -694,8 +694,8 @@ export default function ConsultaReceitasPage() {
           </div>
 
           <div className="min-w-[180px]">
-            <label className={labelCls}>Série da NFe</label>
-            <select className={selectCls} value={filtroSerieId} onChange={(e) => setFiltroSerieId(e.target.value)}>
+            <label htmlFor="consulta-receitas-serie-da-nfe" className={labelCls}>Série da NFe</label>
+            <select id="consulta-receitas-serie-da-nfe" className={selectCls} value={filtroSerieId} onChange={(e) => setFiltroSerieId(e.target.value)}>
               <option value="">Todas</option>
               {series.map((s) => (
                 <option key={s.id} value={s.id}>{s.nome}</option>

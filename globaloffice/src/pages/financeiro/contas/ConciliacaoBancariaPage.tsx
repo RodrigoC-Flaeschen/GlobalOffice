@@ -213,8 +213,8 @@ export default function ConciliacaoBancariaPage() {
 
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4 space-y-4">
         <div className="w-1/2">
-          <label className={labelCls}>Conta Bancária</label>
-          <select
+          <label htmlFor="conciliacao-bancaria-conta-bancaria" className={labelCls}>Conta Bancária</label>
+          <select id="conciliacao-bancaria-conta-bancaria"
             className={selectCls}
             value={contaId}
             onChange={(e) => { setContaId(e.target.value); setOfxInfo(null); }}

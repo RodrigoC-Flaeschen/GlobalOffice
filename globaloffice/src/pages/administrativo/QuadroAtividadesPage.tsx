@@ -145,8 +145,8 @@ export default function QuadroAtividadesPage() {
             </div>
           </div>
           <div className="w-[215px]">
-            <label className={labelCls}>Executor</label>
-            <select className={selectCls} value={filters.executor} onChange={(e) => setF("executor", e.target.value)}>
+            <label htmlFor="quadro-atividades-executor" className={labelCls}>Executor</label>
+            <select id="quadro-atividades-executor" className={selectCls} value={filters.executor} onChange={(e) => setF("executor", e.target.value)}>
               <option value="">-- Selecione --</option>
               {optsExecutor.map((o) => <option key={o} value={o}>{o}</option>)}
             </select>

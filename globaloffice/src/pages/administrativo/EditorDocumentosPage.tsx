@@ -358,13 +358,13 @@ export default function EditorDocumentosPage() {
               {/* Título + variáveis + configuração de folha em linha */}
               <div className="flex flex-wrap items-end gap-3">
                 <div className="flex-1 min-w-[200px]">
-                  <label className={labelCls}>Título do documento <span className="text-red-500">*</span></label>
-                  <input {...campos.props("titulo")} className={campos.cls("titulo", inputCls)} value={titulo} onChange={(e) => setTitulo(e.target.value)} />
+                  <label htmlFor="editor-documentos-titulo-do-documento" className={labelCls}>Título do documento <span className="text-red-500">*</span></label>
+                  <input id="editor-documentos-titulo-do-documento" {...campos.props("titulo")} className={campos.cls("titulo", inputCls)} value={titulo} onChange={(e) => setTitulo(e.target.value)} />
                   <MensagemCampo campos={campos} nome="titulo" />
                 </div>
                 <div className="min-w-[200px]">
-                  <label className={labelCls}>Configuração da folha</label>
-                  <select
+                  <label htmlFor="editor-documentos-configuracao-da-folha" className={labelCls}>Configuração da folha</label>
+                  <select id="editor-documentos-configuracao-da-folha"
                     className={`${inputCls} cursor-pointer`}
                     value={configuracaoFolhaId}
                     onChange={(e) => setConfiguracaoFolhaId(e.target.value)}

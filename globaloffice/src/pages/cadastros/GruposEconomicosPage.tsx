@@ -211,8 +211,8 @@ const GruposEconomicosPage: React.FC = () => {
         )}
         <div className="flex gap-2 items-end">
           <div className="w-1/3">
-            <label className={labelCls}>Grupo Econômico</label>
-            <input
+            <label htmlFor="grupos-economicos-grupo-economico" className={labelCls}>Grupo Econômico</label>
+            <input id="grupos-economicos-grupo-economico"
               ref={inputRef}
               value={descricao}
               onChange={e => { setDescricao(e.target.value); setFormError(""); }}
@@ -331,12 +331,12 @@ const GruposEconomicosPage: React.FC = () => {
               )}
               <div className="flex gap-3">
                 <div className="w-64">
-                  <label className={labelCls}>Grupo Econômico</label>
-                  <input value={integrantesModal.descricao} readOnly className={`${inputCls} bg-gray-100 dark:bg-gray-700 cursor-default`} />
+                  <label htmlFor="grupos-economicos-grupo-economico-2" className={labelCls}>Grupo Econômico</label>
+                  <input id="grupos-economicos-grupo-economico-2" value={integrantesModal.descricao} readOnly className={`${inputCls} bg-gray-100 dark:bg-gray-700 cursor-default`} />
                 </div>
                 <div className="flex-1">
-                  <label className={labelCls}>Empresa</label>
-                  <select value={empresaId} onChange={e => setEmpresaId(e.target.value)} className={`${inputCls} ${editingIntegrante ? "border-brand-400 ring-1 ring-brand-400 dark:border-brand-500 dark:ring-brand-500" : ""}`}>
+                  <label htmlFor="grupos-economicos-empresa" className={labelCls}>Empresa</label>
+                  <select id="grupos-economicos-empresa" value={empresaId} onChange={e => setEmpresaId(e.target.value)} className={`${inputCls} ${editingIntegrante ? "border-brand-400 ring-1 ring-brand-400 dark:border-brand-500 dark:ring-brand-500" : ""}`}>
                     <option value="">— Selecione —</option>
                     {empresas.map(e => (
                       <option key={e.id} value={String(e.id)}>

@@ -277,12 +277,12 @@ const EstruturaDrePage: React.FC = () => {
                 {/* Linha 1: Código | Conta Resultado */}
                 <div className="flex gap-3">
                   <div className="w-36">
-                    <label className={labelCls}>Código</label>
-                    <input autoFocus value={form.codigo ?? ""} onChange={f("codigo")} placeholder="Ex: 1.1" className={inputCls} />
+                    <label htmlFor="estrutura-dre-codigo" className={labelCls}>Código</label>
+                    <input id="estrutura-dre-codigo" autoFocus value={form.codigo ?? ""} onChange={f("codigo")} placeholder="Ex: 1.1" className={inputCls} />
                   </div>
                   <div className="flex-1">
-                    <label className={labelCls}>Conta Resultado</label>
-                    <input value={form.contaResultado ?? ""} onChange={f("contaResultado")} placeholder="Conta resultado" className={inputCls} />
+                    <label htmlFor="estrutura-dre-conta-resultado" className={labelCls}>Conta Resultado</label>
+                    <input id="estrutura-dre-conta-resultado" value={form.contaResultado ?? ""} onChange={f("contaResultado")} placeholder="Conta resultado" className={inputCls} />
                   </div>
                 </div>
 
@@ -390,8 +390,8 @@ const EstruturaDrePage: React.FC = () => {
                     <label className={labelCls}>Conta resultante de operação</label>
                     <div className="flex gap-3 items-end">
                       <div className="flex-1">
-                        <label className={labelCls}>Conta resultado 1</label>
-                        <select value={form.contaResultado1 ?? ""} onChange={f("contaResultado1")} className={selectCls}>
+                        <label htmlFor="estrutura-dre-conta-resultado-1" className={labelCls}>Conta resultado 1</label>
+                        <select id="estrutura-dre-conta-resultado-1" value={form.contaResultado1 ?? ""} onChange={f("contaResultado1")} className={selectCls}>
                           <option value="">— Selecione —</option>
                           {planoContas.map(c => (
                             <option key={c.id} value={String(c.id)}>{c.indice ? `${c.indice} - ` : ""}{c.nome}</option>
@@ -399,14 +399,14 @@ const EstruturaDrePage: React.FC = () => {
                         </select>
                       </div>
                       <div className="w-24">
-                        <label className={labelCls}>Operação</label>
-                        <select value={form.operacao ?? "+"} onChange={f("operacao")} className={selectCls}>
+                        <label htmlFor="estrutura-dre-operacao" className={labelCls}>Operação</label>
+                        <select id="estrutura-dre-operacao" value={form.operacao ?? "+"} onChange={f("operacao")} className={selectCls}>
                           {OPERACOES.map(op => <option key={op} value={op}>{op}</option>)}
                         </select>
                       </div>
                       <div className="flex-1">
-                        <label className={labelCls}>Conta resultado 2</label>
-                        <select value={form.contaResultado2 ?? ""} onChange={f("contaResultado2")} className={selectCls}>
+                        <label htmlFor="estrutura-dre-conta-resultado-2" className={labelCls}>Conta resultado 2</label>
+                        <select id="estrutura-dre-conta-resultado-2" value={form.contaResultado2 ?? ""} onChange={f("contaResultado2")} className={selectCls}>
                           <option value="">— Selecione —</option>
                           {planoContas.map(c => (
                             <option key={c.id} value={String(c.id)}>{c.indice ? `${c.indice} - ` : ""}{c.nome}</option>

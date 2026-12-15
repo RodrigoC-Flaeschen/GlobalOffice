@@ -278,8 +278,8 @@ export default function ConsultaEstoquePage() {
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4 space-y-4">
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4 items-start">
           <div>
-            <label className={labelCls}>Depósito</label>
-            <select
+            <label htmlFor="consulta-estoque-deposito" className={labelCls}>Depósito</label>
+            <select id="consulta-estoque-deposito"
               className={selectCls}
               value={filtroDeposito}
               onChange={(e) => setFiltroDeposito(e.target.value)}
@@ -321,9 +321,9 @@ export default function ConsultaEstoquePage() {
 
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4 items-end">
           <div>
-            <label className={labelCls}>Item do Estoque</label>
+            <label htmlFor="consulta-estoque-item-do-estoque" className={labelCls}>Item do Estoque</label>
             <div className="relative" ref={itemRef}>
-              <input
+              <input id="consulta-estoque-item-do-estoque"
                 type="text"
                 className={inputCls}
                 placeholder="Pesquisar item de estoque..."

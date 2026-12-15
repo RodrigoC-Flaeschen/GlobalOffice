@@ -174,8 +174,8 @@ export default function RegistroTarefasPage() {
             </div>
           </div>
           <div className="w-52">
-            <label className={labelCls}>Executor</label>
-            <select className={selectCls} value={filters.executor}
+            <label htmlFor="registro-tarefas-executor" className={labelCls}>Executor</label>
+            <select id="registro-tarefas-executor" className={selectCls} value={filters.executor}
               onChange={(e) => { setF("executor", e.target.value); setActiveFilters((p) => ({ ...p, executor: e.target.value })); }}>
               <option value="">-- Selecione --</option>
               {executoresOpts.map((e) => <option key={e} value={e}>{e}</option>)}

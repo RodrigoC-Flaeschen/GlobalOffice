@@ -381,8 +381,8 @@ export default function QuadroKanbanPage() {
               </div>
             </div>
             <div>
-              <label className={labelCls}>Executor</label>
-              <select className={`${selectCls} w-52`} value={executorFilter} onChange={(e) => setExecutorFilter(e.target.value)}>
+              <label htmlFor="quadro-kanban-executor" className={labelCls}>Executor</label>
+              <select id="quadro-kanban-executor" className={`${selectCls} w-52`} value={executorFilter} onChange={(e) => setExecutorFilter(e.target.value)}>
                 <option value="">-- Selecione --</option>
                 {executoresOpts.map((e) => <option key={e} value={e}>{e}</option>)}
               </select>
@@ -449,12 +449,12 @@ export default function QuadroKanbanPage() {
                     {/* Linha 1: Solicitação | Cliente */}
                     <div className="flex items-end gap-4">
                       <div className="shrink-0">
-                        <label className={labelCls}>Solicitação</label>
-                        <DateInput value={form.dataSolicitacao} onChange={(e) => setFrm("dataSolicitacao", e.target.value)} placeholder="dd/mm/aaaa" className={inputCls} />
+                        <label htmlFor="quadro-kanban-solicitacao" className={labelCls}>Solicitação</label>
+                        <DateInput id="quadro-kanban-solicitacao" value={form.dataSolicitacao} onChange={(e) => setFrm("dataSolicitacao", e.target.value)} placeholder="dd/mm/aaaa" className={inputCls} />
                       </div>
                       <div className="w-[414px] relative shrink-0">
-                        <label className={labelCls}>Cliente</label>
-                        <input value={form.clienteNome}
+                        <label htmlFor="quadro-kanban-cliente" className={labelCls}>Cliente</label>
+                        <input id="quadro-kanban-cliente" value={form.clienteNome}
                           onChange={(e) => { setFrm("clienteNome", e.target.value); buscarClientes(e.target.value); }}
                           onFocus={() => { if (clienteSugestoes.length > 0) setClienteSugestoesOpen(true); }}
                           onBlur={() => setTimeout(() => setClienteSugestoesOpen(false), 150)}
@@ -474,22 +474,22 @@ export default function QuadroKanbanPage() {
                     {/* Linha 2: Classificação | Tipo | Matéria */}
                     <div className="grid grid-cols-3 gap-4">
                       <div>
-                        <label className={labelCls}>Classificação</label>
-                        <select className={selectCls} value={form.classificacao} onChange={(e) => setFrm("classificacao", e.target.value)}>
+                        <label htmlFor="quadro-kanban-classificacao" className={labelCls}>Classificação</label>
+                        <select id="quadro-kanban-classificacao" className={selectCls} value={form.classificacao} onChange={(e) => setFrm("classificacao", e.target.value)}>
                           <option value="">-- Selecione --</option>
                           {optsClassificacao.map(o => <option key={o} value={o}>{o}</option>)}
                         </select>
                       </div>
                       <div>
-                        <label className={labelCls}>Tipo de Tarefa</label>
-                        <select className={selectCls} value={form.tipoTarefa} onChange={(e) => setFrm("tipoTarefa", e.target.value)}>
+                        <label htmlFor="quadro-kanban-tipo-de-tarefa" className={labelCls}>Tipo de Tarefa</label>
+                        <select id="quadro-kanban-tipo-de-tarefa" className={selectCls} value={form.tipoTarefa} onChange={(e) => setFrm("tipoTarefa", e.target.value)}>
                           <option value="">-- Selecione --</option>
                           {optsTipoTarefa.map(o => <option key={o} value={o}>{o}</option>)}
                         </select>
                       </div>
                       <div>
-                        <label className={labelCls}>Matéria</label>
-                        <select className={selectCls} value={form.materia} onChange={(e) => setFrm("materia", e.target.value)}>
+                        <label htmlFor="quadro-kanban-materia" className={labelCls}>Matéria</label>
+                        <select id="quadro-kanban-materia" className={selectCls} value={form.materia} onChange={(e) => setFrm("materia", e.target.value)}>
                           <option value="">-- Selecione --</option>
                           {optsMateria.map(o => <option key={o} value={o}>{o}</option>)}
                         </select>
@@ -499,22 +499,22 @@ export default function QuadroKanbanPage() {
                     {/* Linha 3: Assunto | Executor | Setor */}
                     <div className="grid grid-cols-3 gap-4">
                       <div>
-                        <label className={labelCls}>Assunto</label>
-                        <select className={selectCls} value={form.assunto} onChange={(e) => setFrm("assunto", e.target.value)}>
+                        <label htmlFor="quadro-kanban-assunto" className={labelCls}>Assunto</label>
+                        <select id="quadro-kanban-assunto" className={selectCls} value={form.assunto} onChange={(e) => setFrm("assunto", e.target.value)}>
                           <option value="">-- Selecione --</option>
                           {optsAssunto.map(o => <option key={o} value={o}>{o}</option>)}
                         </select>
                       </div>
                       <div>
-                        <label className={labelCls}>Executor</label>
-                        <select className={selectCls} value={form.executor} onChange={(e) => setFrm("executor", e.target.value)}>
+                        <label htmlFor="quadro-kanban-executor-2" className={labelCls}>Executor</label>
+                        <select id="quadro-kanban-executor-2" className={selectCls} value={form.executor} onChange={(e) => setFrm("executor", e.target.value)}>
                           <option value="">-- Selecione --</option>
                           {executoresOpts.map(o => <option key={o} value={o}>{o}</option>)}
                         </select>
                       </div>
                       <div>
-                        <label className={labelCls}>Setor</label>
-                        <select className={selectCls} value={form.setorResponsavel} onChange={(e) => setFrm("setorResponsavel", e.target.value)}>
+                        <label htmlFor="quadro-kanban-setor" className={labelCls}>Setor</label>
+                        <select id="quadro-kanban-setor" className={selectCls} value={form.setorResponsavel} onChange={(e) => setFrm("setorResponsavel", e.target.value)}>
                           <option value="">-- Selecione --</option>
                           {optsSetor.map(o => <option key={o} value={o}>{o}</option>)}
                         </select>
@@ -524,29 +524,29 @@ export default function QuadroKanbanPage() {
                     {/* Linha 4: Gestor | Prazo Desejável | Prazo Final | (edit: Conclusão | Situação) */}
                     <div className="flex items-end gap-4 flex-wrap">
                       <div>
-                        <label className={labelCls}>Gestor Interno</label>
-                        <select className={selectCls} value={form.gestor} onChange={(e) => setFrm("gestor", e.target.value)}>
+                        <label htmlFor="quadro-kanban-gestor-interno" className={labelCls}>Gestor Interno</label>
+                        <select id="quadro-kanban-gestor-interno" className={selectCls} value={form.gestor} onChange={(e) => setFrm("gestor", e.target.value)}>
                           <option value="">-- Selecione --</option>
                           {executoresOpts.map(o => <option key={o} value={o}>{o}</option>)}
                         </select>
                       </div>
                       <div>
-                        <label className={labelCls}>Prazo Desejável</label>
-                        <DateInput value={form.prazoDesejavel} onChange={(e) => setFrm("prazoDesejavel", e.target.value)} placeholder="dd/mm/aaaa" className={inputCls} />
+                        <label htmlFor="quadro-kanban-prazo-desejavel" className={labelCls}>Prazo Desejável</label>
+                        <DateInput id="quadro-kanban-prazo-desejavel" value={form.prazoDesejavel} onChange={(e) => setFrm("prazoDesejavel", e.target.value)} placeholder="dd/mm/aaaa" className={inputCls} />
                       </div>
                       <div>
-                        <label className={labelCls}>Prazo Final</label>
-                        <DateInput value={form.prazo} onChange={(e) => setFrm("prazo", e.target.value)} placeholder="dd/mm/aaaa" className={inputCls} />
+                        <label htmlFor="quadro-kanban-prazo-final" className={labelCls}>Prazo Final</label>
+                        <DateInput id="quadro-kanban-prazo-final" value={form.prazo} onChange={(e) => setFrm("prazo", e.target.value)} placeholder="dd/mm/aaaa" className={inputCls} />
                       </div>
                       {editing && (<>
                         <div>
-                          <label className={labelCls}>Conclusão</label>
-                          <DateInput value={form.conclusao} onChange={(e) => setFrm("conclusao", e.target.value)} placeholder="dd/mm/aaaa" className={inputCls} />
+                          <label htmlFor="quadro-kanban-conclusao" className={labelCls}>Conclusão</label>
+                          <DateInput id="quadro-kanban-conclusao" value={form.conclusao} onChange={(e) => setFrm("conclusao", e.target.value)} placeholder="dd/mm/aaaa" className={inputCls} />
                         </div>
                         <div className="flex-1" />
                         <div className="w-[180px] shrink-0">
-                          <label className={labelCls}>Situação Kanban</label>
-                          <select className={selectCls + " w-full"} value={form.statusKanban} onChange={(e) => setFrm("statusKanban", e.target.value)}>
+                          <label htmlFor="quadro-kanban-situacao-kanban" className={labelCls}>Situação Kanban</label>
+                          <select id="quadro-kanban-situacao-kanban" className={selectCls + " w-full"} value={form.statusKanban} onChange={(e) => setFrm("statusKanban", e.target.value)}>
                             <option value="">-- Selecione --</option>
                             <option value="novas">Nova</option>
                             <option value="andamento">Andamento</option>
@@ -560,13 +560,13 @@ export default function QuadroKanbanPage() {
                     {/* Linha 5: Objeto da Demanda | Observações na Conclusão */}
                     <div className={editing ? "grid grid-cols-2 gap-4" : ""}>
                       <div>
-                        <label className={labelCls}>Objeto da Demanda</label>
-                        <textarea className={textareaCls + " w-full"} value={form.objetoDemanda} onChange={(e) => setFrm("objetoDemanda", e.target.value)} rows={3} />
+                        <label htmlFor="quadro-kanban-objeto-da-demanda" className={labelCls}>Objeto da Demanda</label>
+                        <textarea id="quadro-kanban-objeto-da-demanda" className={textareaCls + " w-full"} value={form.objetoDemanda} onChange={(e) => setFrm("objetoDemanda", e.target.value)} rows={3} />
                       </div>
                       {editing && (
                         <div>
-                          <label className={labelCls}>Observações na Conclusão</label>
-                          <textarea className={textareaCls + " w-full"} value={form.observacoesConclusao} onChange={(e) => setFrm("observacoesConclusao", e.target.value)} rows={3} />
+                          <label htmlFor="quadro-kanban-observacoes-na-conclusao" className={labelCls}>Observações na Conclusão</label>
+                          <textarea id="quadro-kanban-observacoes-na-conclusao" className={textareaCls + " w-full"} value={form.observacoesConclusao} onChange={(e) => setFrm("observacoesConclusao", e.target.value)} rows={3} />
                         </div>
                       )}
                     </div>
@@ -579,12 +579,12 @@ export default function QuadroKanbanPage() {
                     <div className="space-y-3">
                       <div className="flex items-end gap-4">
                         <div className="shrink-0">
-                          <label className={labelCls}>Data da Ocorrência</label>
-                          <DateInput value={ocorrenciaForm.dataOcorrencia} onChange={(e) => setOcorrenciaForm(p => ({ ...p, dataOcorrencia: e.target.value }))} className={inputCls} />
+                          <label htmlFor="quadro-kanban-data-da-ocorrencia" className={labelCls}>Data da Ocorrência</label>
+                          <DateInput id="quadro-kanban-data-da-ocorrencia" value={ocorrenciaForm.dataOcorrencia} onChange={(e) => setOcorrenciaForm(p => ({ ...p, dataOcorrencia: e.target.value }))} className={inputCls} />
                         </div>
                         <div className="w-[280px] shrink-0">
-                          <label className={labelCls}>Executor</label>
-                          <select className={selectCls + " w-full"} value={ocorrenciaForm.executor} onChange={(e) => setOcorrenciaForm(p => ({ ...p, executor: e.target.value }))}>
+                          <label htmlFor="quadro-kanban-executor-3" className={labelCls}>Executor</label>
+                          <select id="quadro-kanban-executor-3" className={selectCls + " w-full"} value={ocorrenciaForm.executor} onChange={(e) => setOcorrenciaForm(p => ({ ...p, executor: e.target.value }))}>
                             <option value="">-- Selecione --</option>
                             {executoresOpts.map(o => <option key={o} value={o}>{o}</option>)}
                           </select>
@@ -618,8 +618,8 @@ export default function QuadroKanbanPage() {
                         </div>
                       </div>
                       <div>
-                        <label className={labelCls}>Detalhamento</label>
-                        <textarea className={textareaCls + " w-full"} rows={3} value={ocorrenciaForm.detalhamento} onChange={(e) => setOcorrenciaForm(p => ({ ...p, detalhamento: e.target.value }))} />
+                        <label htmlFor="quadro-kanban-detalhamento" className={labelCls}>Detalhamento</label>
+                        <textarea id="quadro-kanban-detalhamento" className={textareaCls + " w-full"} rows={3} value={ocorrenciaForm.detalhamento} onChange={(e) => setOcorrenciaForm(p => ({ ...p, detalhamento: e.target.value }))} />
                       </div>
                     </div>
 
@@ -674,12 +674,12 @@ export default function QuadroKanbanPage() {
                     <div className="space-y-3">
                       <div className="flex items-end gap-4">
                         <div className="shrink-0">
-                          <label className={labelCls}>Data Registro</label>
-                          <DateInput value={documentoForm.dataRegistro} onChange={(e) => setDocumentoForm(p => ({ ...p, dataRegistro: e.target.value }))} className={inputCls} />
+                          <label htmlFor="quadro-kanban-data-registro" className={labelCls}>Data Registro</label>
+                          <DateInput id="quadro-kanban-data-registro" value={documentoForm.dataRegistro} onChange={(e) => setDocumentoForm(p => ({ ...p, dataRegistro: e.target.value }))} className={inputCls} />
                         </div>
                         <div className="w-[220px] shrink-0">
-                          <label className={labelCls}>Tipo de Documento</label>
-                          <select className={selectCls + " w-full"} value={documentoForm.tipoDocumento} onChange={(e) => setDocumentoForm(p => ({ ...p, tipoDocumento: e.target.value }))}>
+                          <label htmlFor="quadro-kanban-tipo-de-documento" className={labelCls}>Tipo de Documento</label>
+                          <select id="quadro-kanban-tipo-de-documento" className={selectCls + " w-full"} value={documentoForm.tipoDocumento} onChange={(e) => setDocumentoForm(p => ({ ...p, tipoDocumento: e.target.value }))}>
                             <option value="">-- Selecione --</option>
                             {tiposDocumentoOpts.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
                           </select>
@@ -720,8 +720,8 @@ export default function QuadroKanbanPage() {
                       </div>
 
                       <div className="w-1/2">
-                        <label className={labelCls}>Descrição do Documento</label>
-                        <input className={inputCls + " w-full"} value={documentoForm.descricaoDocumento} onChange={(e) => setDocumentoForm(p => ({ ...p, descricaoDocumento: e.target.value }))} placeholder="Descreva o documento..." />
+                        <label htmlFor="quadro-kanban-descricao-do-documento" className={labelCls}>Descrição do Documento</label>
+                        <input id="quadro-kanban-descricao-do-documento" className={inputCls + " w-full"} value={documentoForm.descricaoDocumento} onChange={(e) => setDocumentoForm(p => ({ ...p, descricaoDocumento: e.target.value }))} placeholder="Descreva o documento..." />
                       </div>
 
                       <div>

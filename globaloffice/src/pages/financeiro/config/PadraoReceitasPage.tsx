@@ -209,8 +209,8 @@ export default function PadraoReceitasPage() {
               {/* Row 1: Título | Empresa */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className={labelCls}>Título *</label>
-                  <input
+                  <label htmlFor="padrao-receitas-titulo" className={labelCls}>Título *</label>
+                  <input id="padrao-receitas-titulo"
                     type="text"
                     className={inputCls}
                     value={form.titulo}
@@ -219,8 +219,8 @@ export default function PadraoReceitasPage() {
                   />
                 </div>
                 <div>
-                  <label className={labelCls}>Empresa</label>
-                  <input
+                  <label htmlFor="padrao-receitas-empresa" className={labelCls}>Empresa</label>
+                  <input id="padrao-receitas-empresa"
                     type="text"
                     className={inputCls}
                     value={form.empresa}
@@ -232,8 +232,8 @@ export default function PadraoReceitasPage() {
 
               {/* Row 2: Forma de Pagamento */}
               <div>
-                <label className={labelCls}>Forma de Pagamento</label>
-                <select
+                <label htmlFor="padrao-receitas-forma-de-pagamento" className={labelCls}>Forma de Pagamento</label>
+                <select id="padrao-receitas-forma-de-pagamento"
                   className={selectCls}
                   value={form.formaPagamento}
                   onChange={(e) => set("formaPagamento", e.target.value)}

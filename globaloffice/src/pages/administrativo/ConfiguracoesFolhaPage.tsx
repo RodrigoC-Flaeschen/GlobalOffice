@@ -440,8 +440,8 @@ export default function ConfiguracoesFolhaPage() {
 
                 {/* Nome */}
                 <div>
-                  <label className={labelCls}>Nome da configuração <span className="text-red-500">*</span></label>
-                  <input {...campos.props("nome")} className={campos.cls("nome", inputCls)} value={form.nome}
+                  <label htmlFor="configuracoes-folha-nome-da-configuracao" className={labelCls}>Nome da configuração <span className="text-red-500">*</span></label>
+                  <input id="configuracoes-folha-nome-da-configuracao" {...campos.props("nome")} className={campos.cls("nome", inputCls)} value={form.nome}
                     onChange={(e) => setF("nome", e.target.value)}
                     placeholder="Ex: Papel Timbrado, CONFIDENCIAL..." />
                   <MensagemCampo campos={campos} nome="nome" />
@@ -449,8 +449,8 @@ export default function ConfiguracoesFolhaPage() {
 
                 {/* Cabeçalho */}
                 <div className="space-y-2">
-                  <label className={`${labelCls} !text-brand-600`}>Cabeçalho</label>
-                  <textarea className={`${inputCls} resize-none`} rows={2} value={form.cabecalho ?? ""}
+                  <label htmlFor="configuracoes-folha-cabecalho" className={`${labelCls} !text-brand-600`}>Cabeçalho</label>
+                  <textarea id="configuracoes-folha-cabecalho" className={`${inputCls} resize-none`} rows={2} value={form.cabecalho ?? ""}
                     onChange={(e) => setF("cabecalho", e.target.value)}
                     placeholder="Texto do cabeçalho..." />
                   <div className="flex items-center gap-2 flex-wrap">
@@ -482,8 +482,8 @@ export default function ConfiguracoesFolhaPage() {
 
                 {/* Rodapé */}
                 <div className="space-y-2">
-                  <label className={`${labelCls} !text-brand-600`}>Rodapé</label>
-                  <textarea className={`${inputCls} resize-none`} rows={2} value={form.rodape ?? ""}
+                  <label htmlFor="configuracoes-folha-rodape" className={`${labelCls} !text-brand-600`}>Rodapé</label>
+                  <textarea id="configuracoes-folha-rodape" className={`${inputCls} resize-none`} rows={2} value={form.rodape ?? ""}
                     onChange={(e) => setF("rodape", e.target.value)}
                     placeholder="Texto do rodapé..." />
                   <div className="flex items-center gap-2 flex-wrap">
@@ -515,8 +515,8 @@ export default function ConfiguracoesFolhaPage() {
 
                 {/* Marca d'água */}
                 <div className="space-y-2">
-                  <label className={`${labelCls} !text-brand-600`}>Marca d'água</label>
-                  <input className={inputCls} value={form.marcaDagua ?? ""}
+                  <label htmlFor="configuracoes-folha-marca-d-agua" className={`${labelCls} !text-brand-600`}>Marca d'água</label>
+                  <input id="configuracoes-folha-marca-d-agua" className={inputCls} value={form.marcaDagua ?? ""}
                     onChange={(e) => setF("marcaDagua", e.target.value)}
                     placeholder="Ex: CONFIDENCIAL, RASCUNHO..." maxLength={100} />
                   <div className="flex items-center gap-2 flex-wrap">

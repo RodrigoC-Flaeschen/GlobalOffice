@@ -340,8 +340,8 @@ const EstruturaOrgPage: React.FC = () => {
                 <div className="bg-red-50 dark:bg-red-900/20 text-red-600 text-sm rounded-xl p-3">{formError}</div>
               )}
               <div>
-                <label className={labelCls}>Escritório *</label>
-                <select value={form.escritorioId} onChange={(e) => setForm((p) => ({ ...p, escritorioId: e.target.value }))} {...campos.props("escritorioId")} className={campos.cls("escritorioId", inputCls)}>
+                <label htmlFor="estrutura-org-escritorio" className={labelCls}>Escritório *</label>
+                <select id="estrutura-org-escritorio" value={form.escritorioId} onChange={(e) => setForm((p) => ({ ...p, escritorioId: e.target.value }))} {...campos.props("escritorioId")} className={campos.cls("escritorioId", inputCls)}>
                   <option value="">Selecione o escritório</option>
                   {escritoriosFiltrados.map((e) => (
                     <option key={e.id} value={String(e.id)}>{e.escritorio}</option>
@@ -354,18 +354,18 @@ const EstruturaOrgPage: React.FC = () => {
               </div>
               <div className="grid grid-cols-12 gap-3">
                 <div className="col-span-8">
-                  <label className={labelCls}>Setor *</label>
-                  <input required value={form.setor} onChange={(e) => setForm((p) => ({ ...p, setor: e.target.value }))} placeholder="Nome do setor" {...campos.props("setor")} className={campos.cls("setor", inputCls)} />
+                  <label htmlFor="estrutura-org-setor" className={labelCls}>Setor *</label>
+                  <input id="estrutura-org-setor" required value={form.setor} onChange={(e) => setForm((p) => ({ ...p, setor: e.target.value }))} placeholder="Nome do setor" {...campos.props("setor")} className={campos.cls("setor", inputCls)} />
                   <MensagemCampo campos={campos} nome="setor" />
                 </div>
                 <div className="col-span-4">
-                  <label className={labelCls}>Sigla</label>
-                  <input value={form.sigla} onChange={(e) => setForm((p) => ({ ...p, sigla: e.target.value }))} placeholder="Sigla" className={inputCls} />
+                  <label htmlFor="estrutura-org-sigla" className={labelCls}>Sigla</label>
+                  <input id="estrutura-org-sigla" value={form.sigla} onChange={(e) => setForm((p) => ({ ...p, sigla: e.target.value }))} placeholder="Sigla" className={inputCls} />
                 </div>
               </div>
               <div>
-                <label className={labelCls}>Coordenador</label>
-                <select value={form.coordenadorId} onChange={(e) => setForm((p) => ({ ...p, coordenadorId: e.target.value }))} className={inputCls}>
+                <label htmlFor="estrutura-org-coordenador" className={labelCls}>Coordenador</label>
+                <select id="estrutura-org-coordenador" value={form.coordenadorId} onChange={(e) => setForm((p) => ({ ...p, coordenadorId: e.target.value }))} className={inputCls}>
                   <option value="">Selecione o coordenador</option>
                   {coordenadores.map((c) => (
                     <option key={c.id} value={String(c.id)}>{c.nome}</option>

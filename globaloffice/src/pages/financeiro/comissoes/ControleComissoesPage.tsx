@@ -145,8 +145,8 @@ export default function ControleComissoesPage() {
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div ref={vendedorRef} className="relative">
-            <label className={labelCls}>Vendedor</label>
-            <input
+            <label htmlFor="controle-comissoes-vendedor" className={labelCls}>Vendedor</label>
+            <input id="controle-comissoes-vendedor"
               type="text"
               className={inputCls}
               placeholder="Nome do vendedor"
@@ -170,8 +170,8 @@ export default function ControleComissoesPage() {
             )}
           </div>
           <div>
-            <label className={labelCls}>Período</label>
-            <input
+            <label htmlFor="controle-comissoes-periodo" className={labelCls}>Período</label>
+            <input id="controle-comissoes-periodo"
               type="text"
               inputMode="numeric"
               placeholder="MM/AAAA"
