@@ -1,7 +1,7 @@
 /*
- * ContratoFinanceiroEntity — contratos financeiros do tenant.
+ * ContratoFinanceiroEntity — contratos financeiros do cliente.
  * Tabela: fin_contratos
- * Suporta soft delete via deleted_at e isolamento multi-tenant via tenant_id.
+ * Suporta soft delete via deleted_at.
  */
 import {
   Column,
@@ -16,9 +16,6 @@ import {
 export class ContratoFinanceiroEntity {
   @PrimaryGeneratedColumn()
   id: number;
-
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: false })
-  tenantId: string;
 
   @Column({ type: 'varchar', length: 50, nullable: true })
   numero: string | null;

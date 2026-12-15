@@ -1,5 +1,5 @@
 /*
- * CNPJ único por cliente em Empresas e Escritórios.
+ * CNPJ único por cliente em Empresas e Escritórios (cada cliente tem o próprio banco).
  * O Cadastro de Pessoas já não aceita CPF/CNPJ repetido; aqui a mesma regra vale para as
  * empresas e os escritórios do cliente, com a mesma mensagem: diz quem já usa o CNPJ.
  */
@@ -26,12 +26,11 @@ export function mensagemCnpjRepetido(dono: string): string {
 }
 
 /**
- * Procura outro registro do mesmo cliente com o mesmo CNPJ (com ou sem máscara) e, se achar,
+ * Procura outro registro com o mesmo CNPJ (com ou sem máscara) e, se achar,
  * recusa com 409 e a mensagem dizendo quem já usa. Registros excluídos não contam.
  */
 export async function garantirCnpjUnico<T extends ObjectLiteral>(
   repo: Repository<T>,
-  tenantId: string,
   cnpj: string | null | undefined,
   descrever: (registro: T) => string,
   ignorarId?: number,
@@ -40,8 +39,7 @@ export async function garantirCnpjUnico<T extends ObjectLiteral>(
   if (!digitos) return;
   const qb = repo
     .createQueryBuilder('r')
-    .where('r.tenant_id = :tenantId', { tenantId })
-    .andWhere(
+    .where(
       "regexp_replace(coalesce(r.cnpj, ''), '[^0-9]', '', 'g') = :digitos",
       { digitos },
     );

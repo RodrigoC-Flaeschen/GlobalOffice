@@ -16,9 +16,6 @@ export class RascunhoParcelaEntity {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: true })
-  tenantId: string | null;
-
   @Column({ name: 'rascunho_id', type: 'int' })
   rascunhoId: number;
 

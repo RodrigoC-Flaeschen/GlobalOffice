@@ -1,14 +1,12 @@
 /*
  * EscritoriosService — CRUD de escritórios.
- * Todas as operações são filtradas por tenant_id do JWT.
- * A Qualidata (master) também é um tenant e usa o próprio tenant_id.
+ * Cada cliente tem o próprio banco: as consultas não precisam filtrar por cliente.
  */
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { EscritorioEntity } from './entities/escritorio.entity';
-import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
-import { stripProtectedFields, tenantIdOf } from 'src/common/tenant';
+import { stripProtectedFields } from 'src/common/tenant';
 import {
   garantirCnpjUnico,
   precisaConferirCnpj,
@@ -21,24 +19,18 @@ export class EscritoriosService {
     private readonly repo: Repository<EscritorioEntity>,
   ) {}
 
-  private getTenantWhere(currentUser: JwtPayload): { tenantId: string } {
-    return { tenantId: tenantIdOf(currentUser) };
-  }
-
   async findAll(
-    currentUser: JwtPayload,
     empresaId?: number,
   ): Promise<EscritorioEntity[]> {
-    const where: any = { ...this.getTenantWhere(currentUser) };
+    const where: any = {};
     if (empresaId) where.empresaId = empresaId;
     return this.repo.find({ where, order: { escritorio: 'ASC' } });
   }
 
   async findOne(
-    id: number,
-    currentUser: JwtPayload,
+    id: number
   ): Promise<EscritorioEntity> {
-    const where: any = { id, ...this.getTenantWhere(currentUser) };
+    const where: any = { id };
     const entity = await this.repo.findOne({ where });
     if (!entity) throw new NotFoundException('Escritório não encontrado');
     return entity;
@@ -46,13 +38,11 @@ export class EscritoriosService {
 
   /** Recusa um CNPJ que já é de outro escritório do mesmo cliente. */
   private async conferirCnpj(
-    currentUser: JwtPayload,
     cnpj: string | null | undefined,
     ignorarId?: number,
   ) {
     await garantirCnpjUnico(
       this.repo,
-      tenantIdOf(currentUser),
       cnpj,
       (e) => `o escritório ${e.escritorio}`,
       ignorarId,
@@ -60,33 +50,27 @@ export class EscritoriosService {
   }
 
   async create(
-    body: Partial<EscritorioEntity>,
-    currentUser: JwtPayload,
+    body: Partial<EscritorioEntity>
   ): Promise<EscritorioEntity> {
     if (precisaConferirCnpj(body.cnpj))
-      await this.conferirCnpj(currentUser, body.cnpj);
-    const tenantId = tenantIdOf(currentUser);
-    const entity = this.repo.create({
-      ...stripProtectedFields(body),
-      tenantId,
-    });
+      await this.conferirCnpj(body.cnpj);
+    const entity = this.repo.create(stripProtectedFields(body));
     return this.repo.save(entity);
   }
 
   async update(
     id: number,
-    body: Partial<EscritorioEntity>,
-    currentUser: JwtPayload,
+    body: Partial<EscritorioEntity>
   ): Promise<EscritorioEntity> {
-    const entity = await this.findOne(id, currentUser);
+    const entity = await this.findOne(id);
     if (precisaConferirCnpj(body.cnpj, entity.cnpj))
-      await this.conferirCnpj(currentUser, body.cnpj, id);
+      await this.conferirCnpj(body.cnpj, id);
     Object.assign(entity, stripProtectedFields(body));
     return this.repo.save(entity);
   }
 
-  async remove(id: number, currentUser: JwtPayload): Promise<void> {
-    await this.findOne(id, currentUser);
-    await this.repo.softDelete({ id, ...this.getTenantWhere(currentUser) });
+  async remove(id: number): Promise<void> {
+    await this.findOne(id);
+    await this.repo.softDelete({ id });
   }
 }

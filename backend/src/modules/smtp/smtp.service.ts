@@ -6,7 +6,6 @@ import { smtpTls } from 'src/modules/smtp/smtp-tls';
 import { SmtpConfigEntity } from './entities/smtp-config.entity';
 import { SmtpConfigDto, SmtpTestDto } from './dto/smtp-config.dto';
 import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
-import { tenantIdOf } from 'src/common/tenant';
 import { maskSecret, nextSecretValue } from 'src/common/security/secret-box';
 import { assertAdministrador } from '../auth/full-access';
 import { assertHostSmtpPermitido } from './smtp-host';
@@ -22,13 +21,13 @@ export class SmtpService {
     private readonly repo: Repository<SmtpConfigEntity>,
   ) {}
 
-  private tenantId(user: JwtPayload): string {
-    return tenantIdOf(user);
+  /** Configuração do banco atual (cada cliente tem a dele, no próprio banco). */
+  private registro(): Promise<SmtpConfigEntity | null> {
+    return this.repo.findOne({ where: {}, order: { id: 'ASC' } });
   }
 
-  async findOne(user: JwtPayload): Promise<SmtpConfigDto> {
-    const tid = this.tenantId(user);
-    const record = await this.repo.findOne({ where: { tenantId: tid } });
+  async findOne(): Promise<SmtpConfigDto> {
+    const record = await this.registro();
     if (!record) {
       return { remetente: '', nomePadrao: '', host: '', porta: 587, usuario: '', senha: '', copiaAutomatica: false };
     }
@@ -47,10 +46,9 @@ export class SmtpService {
 
   async save(user: JwtPayload, dto: SmtpConfigDto): Promise<SmtpConfigDto> {
     assertAdministrador(user, 'a configuração de e-mail (SMTP)');
-    const tenantId = this.tenantId(user);
-    let record = await this.repo.findOne({ where: { tenantId } });
+    let record = await this.registro();
     if (!record) {
-      record = this.repo.create({ tenantId });
+      record = this.repo.create({});
     }
     record.remetente = dto.remetente ?? '';
     record.nomePadrao = dto.nomePadrao ?? '';
@@ -61,7 +59,7 @@ export class SmtpService {
     record.copiaAutomatica = Boolean(dto.copiaAutomatica);
     record.ignorarCertificado = Boolean(dto.ignorarCertificado);
     await this.repo.save(record);
-    return this.findOne(user);
+    return this.findOne();
   }
 
   async test(user: JwtPayload, dto: SmtpTestDto): Promise<{ success: boolean; message: string }> {
@@ -69,7 +67,7 @@ export class SmtpService {
     if (!dto.host) throw new BadRequestException('Host SMTP não informado. Salve a configuração antes de testar.');
     await assertHostSmtpPermitido(dto.host, Number(dto.porta) || 587);
     // Senha não alterada na tela (máscara ou vazia): usa a que está guardada.
-    const salvo = await this.repo.findOne({ where: { tenantId: this.tenantId(user) } });
+    const salvo = await this.registro();
     dto = { ...dto, senha: nextSecretValue(dto.senha || undefined, salvo?.senha) };
     try {
       const transporter = nodemailer.createTransport({

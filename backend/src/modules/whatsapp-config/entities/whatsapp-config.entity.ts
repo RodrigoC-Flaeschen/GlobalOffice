@@ -6,9 +6,6 @@ export class WhatsappConfigEntity {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: false, unique: true })
-  tenantId: string;
-
   @Column({ length: 500, default: '' })
   url: string;
 

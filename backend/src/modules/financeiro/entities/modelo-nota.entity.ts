@@ -1,7 +1,7 @@
 /*
  * ModeloNotaEntity — modelos de nota fiscal (NF-e / NFS-e / Recibo).
  * Tabela: fin_modelos_notas
- * Suporta soft delete via deleted_at e isolamento multi-tenant via tenant_id.
+ * Suporta soft delete via deleted_at.
  */
 import {
   Column,
@@ -16,9 +16,6 @@ import {
 export class ModeloNotaEntity {
   @PrimaryGeneratedColumn()
   id: number;
-
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: true })
-  tenantId: string | null;
 
   @Column({ type: 'varchar', length: 200 })
   nome: string;

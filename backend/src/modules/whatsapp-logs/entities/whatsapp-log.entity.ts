@@ -5,9 +5,6 @@ export class WhatsappLogEntity {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: false })
-  tenantId: string;
-
   @Column({ length: 255, default: '' })
   emitente: string;
 

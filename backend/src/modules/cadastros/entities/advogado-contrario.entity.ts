@@ -5,9 +5,6 @@ export class AdvogadoContrarioEntity {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: false })
-  tenantId: string;
-
   @Column({ type: 'varchar', length: 300 })
   nome: string;
 

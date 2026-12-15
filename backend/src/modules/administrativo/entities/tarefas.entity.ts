@@ -1,6 +1,5 @@
 /*
  * TarefasEntity — representa tarefas e demandas do escritório.
- * tenant_id null indica registro do usuário master (Qualidata).
  */
 import {
   Column,
@@ -14,9 +13,6 @@ import {
 export class TarefasEntity {
   @PrimaryGeneratedColumn()
   id: number;
-
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: false })
-  tenantId: string;
 
   @Column({ name: 'data_solicitacao', type: 'date', nullable: true })
   dataSolicitacao: string | null;

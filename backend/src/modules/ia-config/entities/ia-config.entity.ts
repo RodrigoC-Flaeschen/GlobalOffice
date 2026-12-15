@@ -1,14 +1,10 @@
 import { secretColumn } from 'src/common/security/secret-box';
-import { Column, Entity, CreateDateColumn, UpdateDateColumn, PrimaryGeneratedColumn, Index } from 'typeorm';
+import { Column, Entity, CreateDateColumn, UpdateDateColumn, PrimaryGeneratedColumn } from 'typeorm';
 
 @Entity('ia_configs')
-@Index(['tenantId', 'provider'], { unique: true })
 export class IaConfigEntity {
   @PrimaryGeneratedColumn()
   id: number;
-
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: false })
-  tenantId: string;
 
   @Column({ length: 50 })
   provider: string;

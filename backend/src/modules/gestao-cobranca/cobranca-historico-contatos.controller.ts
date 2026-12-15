@@ -14,8 +14,8 @@ export class CobrancaHistoricoContatosController {
 
   @Get()
   @ApiOperation({ summary: 'Listar histórico de contatos de uma cobrança' })
-  findAll(@CurrentUser() user: JwtPayload, @Query('cobrancaId', ParseIntPipe) cobrancaId: number) {
-    return this.service.findAllHistoricoContatos(cobrancaId, user);
+  findAll(@Query('cobrancaId', ParseIntPipe) cobrancaId: number) {
+    return this.service.findAllHistoricoContatos(cobrancaId);
   }
 
   @Post()
@@ -28,15 +28,14 @@ export class CobrancaHistoricoContatosController {
   @ApiOperation({ summary: 'Atualizar um registro do histórico de contatos' })
   update(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: Record<string, unknown>,
   ) {
-    return this.service.updateHistoricoContato(id, body, user);
+    return this.service.updateHistoricoContato(id, body);
   }
 
   @Delete(':id')
   @ApiOperation({ summary: 'Remover um registro do histórico de contatos' })
-  remove(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
-    return this.service.removeHistoricoContato(id, user);
+  remove(@Param('id', ParseIntPipe) id: number) {
+    return this.service.removeHistoricoContato(id);
   }
 }

@@ -11,9 +11,6 @@ export class PessoaGrupoEntity extends SuperEntity {
   @Column({ name: 'grupo_id' })
   grupoId: number;
 
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: false })
-  tenantId: string;
-
   @ManyToOne(() => PessoaEntity)
   @JoinColumn({ name: 'pessoa_id' })
   pessoa: PessoaEntity;

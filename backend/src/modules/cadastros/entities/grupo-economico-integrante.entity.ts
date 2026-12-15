@@ -5,9 +5,6 @@ export class GrupoEconomicoIntegranteEntity {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: false })
-  tenantId: string;
-
   @Column({ name: 'grupo_economico_id', type: 'int' })
   grupoEconomicoId: number;
 

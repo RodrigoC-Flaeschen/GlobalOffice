@@ -17,9 +17,6 @@ export class DespesaParcelaEntity {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: false })
-  tenantId: string;
-
   @Column({ name: 'despesa_id', type: 'int' })
   despesaId: number;
 

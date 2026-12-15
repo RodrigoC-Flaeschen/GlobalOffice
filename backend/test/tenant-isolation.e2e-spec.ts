@@ -562,48 +562,30 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
         .expect(201);
       const criada = res.body.data ?? res.body;
       expect(criada.id).toBeDefined();
-      // A receita nasce no banco do cliente B (cada banco tem a própria numeração);
-      // a resposta não traz o tenant, então confere direto no banco.
+      // A receita nasce no banco do cliente B (cada banco tem a própria numeração)
+      // e a receita de A, no banco de A, continua igual.
       const { rows: nova } = await bancos[tenantB].query(
-        `SELECT tenant_id FROM fin_receitas WHERE id = $1`,
+        `SELECT total_liquido FROM fin_receitas WHERE id = $1`,
         [criada.id],
       );
-      expect(nova[0].tenant_id).toBe(tenantB);
+      expect(Number(nova[0].total_liquido)).toBe(7);
       const { rows } = await bancos[tenantA].query(
-        `SELECT tenant_id, total_liquido FROM fin_receitas WHERE id = $1`,
+        `SELECT total_liquido FROM fin_receitas WHERE id = $1`,
         [receitaA],
       );
-      expect(rows[0].tenant_id).toBe(tenantA);
       expect(Number(rows[0].total_liquido)).toBe(123);
-    });
-
-    it('o banco recusa registro sem tenant (NOT NULL)', async () => {
-      await expect(
-        bancos[tenantA].query(
-          `INSERT INTO fin_receitas (tenant_id, data, total_liquido) VALUES (NULL, '2026-01-01', 1)`,
-        ),
-      ).rejects.toThrow(/null value in column "tenant_id"/);
     });
   });
 
   const appUser = process.env.E2E_APP_DB_USER;
   (appUser ? describe : describe.skip)(
-    'RLS no PostgreSQL (usuário restrito da aplicação)',
+    'RLS no cadastro central (usuário restrito da aplicação)',
     () => {
+      // Dados de negócio ficam cada um no banco do seu cliente. O que ainda é de vários
+      // clientes ao mesmo tempo (o cadastro central: módulos contratados) segue com RLS.
       let appDb: Client;
       beforeAll(async () => {
-        // RLS dentro do banco do cliente A (segunda camada, além do banco separado).
-        const { rows } = await owner.query(
-          `SELECT db_name FROM tenants WHERE id = $1`,
-          [tenantA],
-        );
-        appDb = new Client({
-          host: process.env.POSTGRES_HOST ?? 'localhost',
-          port: Number(process.env.POSTGRES_PORT ?? 5432),
-          user: appUser,
-          password: process.env.E2E_APP_DB_PASSWORD,
-          database: rows[0].db_name as string,
-        });
+        appDb = pgClient(appUser, process.env.E2E_APP_DB_PASSWORD);
         await appDb.connect();
       });
       afterAll(() => appDb?.end());
@@ -613,38 +595,37 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
           `SELECT set_config('app.tenant_id', $1, false), set_config('app.rls_bypass', 'off', false)`,
           [tenantId],
         );
+      const modulosDe = async (tenantId: string) =>
+        (
+          await appDb.query(
+            `SELECT count(*)::int AS n FROM tenant_modules WHERE tenant_id = $1`,
+            [tenantId],
+          )
+        ).rows[0].n as number;
 
-      it('cada tenant só enxerga as próprias linhas, mesmo sem filtro na query', async () => {
+      it('cada cliente só enxerga os próprios módulos contratados', async () => {
         await comoTenant(tenantB);
-        const { rows } = await appDb.query(
-          `SELECT id FROM fin_receitas WHERE id = $1`,
-          [receitaA],
-        );
-        expect(rows).toHaveLength(0);
+        expect(await modulosDe(tenantA)).toBe(0);
         await comoTenant(tenantA);
-        const own = await appDb.query(
-          `SELECT id FROM fin_receitas WHERE id = $1`,
-          [receitaA],
-        );
-        expect(own.rows).toHaveLength(1);
+        expect(await modulosDe(tenantA)).toBeGreaterThan(0);
       });
 
-      it('não deixa gravar linha em nome de outro tenant', async () => {
+      it('não deixa gravar módulo em nome de outro cliente', async () => {
         await comoTenant(tenantB);
         await expect(
           appDb.query(
-            `INSERT INTO fin_receitas (tenant_id, data, total_liquido) VALUES ($1, '2026-01-01', 1)`,
+            `INSERT INTO tenant_modules (tenant_id, module_code, is_active) VALUES ($1, 'juridico', true)`,
             [tenantA],
           ),
         ).rejects.toThrow(/row-level security/);
       });
 
-      it('sem tenant definido, não enxerga nada', async () => {
+      it('sem cliente definido, não enxerga nada', async () => {
         await appDb.query(
           `SELECT set_config('app.tenant_id', '', false), set_config('app.rls_bypass', 'off', false)`,
         );
         const { rows } = await appDb.query(
-          `SELECT count(*)::int AS n FROM fin_receitas`,
+          `SELECT count(*)::int AS n FROM tenant_modules`,
         );
         expect(rows[0].n).toBe(0);
       });

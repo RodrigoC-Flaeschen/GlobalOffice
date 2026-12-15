@@ -1,6 +1,5 @@
 /*
  * FluxosTarefasEntity — representa fluxos/modelos de tarefas reutilizáveis.
- * tenant_id null indica registro do usuário master (Qualidata).
  */
 import {
   Column,
@@ -14,9 +13,6 @@ import {
 export class FluxosTarefasEntity {
   @PrimaryGeneratedColumn()
   id: number;
-
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: false })
-  tenantId: string;
 
   @Column({ type: 'varchar', length: 200, nullable: true })
   titulo: string | null;

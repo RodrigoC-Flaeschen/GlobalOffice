@@ -15,11 +15,10 @@ export class CobrancaTarefasController {
   @Get()
   @ApiOperation({ summary: 'Listar tarefas de um cliente (opcionalmente filtradas por cobrança)' })
   findAll(
-    @CurrentUser() user: JwtPayload,
     @Query('clienteId', ParseIntPipe) clienteId: number,
     @Query('cobrancaId') cobrancaId?: string,
   ) {
-    return this.service.findAllTarefas(user, clienteId, cobrancaId ? Number(cobrancaId) : undefined);
+    return this.service.findAllTarefas(clienteId, cobrancaId ? Number(cobrancaId) : undefined);
   }
 
   @Post()
@@ -30,29 +29,28 @@ export class CobrancaTarefasController {
 
   @Post('lote')
   @ApiOperation({ summary: 'Criar várias tarefas de uma vez para um cliente (Distribuir Tarefas a partir de um Fluxo)' })
-  createLote(@CurrentUser() user: JwtPayload, @Body() body: Record<string, unknown>) {
-    return this.service.createTarefasEmLote(body as any, user);
+  createLote(@Body() body: Record<string, unknown>) {
+    return this.service.createTarefasEmLote(body as any);
   }
 
   @Post('excluir-lote')
   @ApiOperation({ summary: 'Remover várias tarefas de uma vez' })
-  removeLote(@CurrentUser() user: JwtPayload, @Body() body: { ids?: number[] }) {
-    return this.service.removeTarefasEmLote(body.ids ?? [], user);
+  removeLote(@Body() body: { ids?: number[] }) {
+    return this.service.removeTarefasEmLote(body.ids ?? []);
   }
 
   @Put(':id')
   @ApiOperation({ summary: 'Atualizar tarefa (ex: concluir)' })
   update(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: JwtPayload,
     @Body() body: Record<string, unknown>,
   ) {
-    return this.service.updateTarefa(id, body, user);
+    return this.service.updateTarefa(id, body);
   }
 
   @Delete(':id')
   @ApiOperation({ summary: 'Remover tarefa (soft delete)' })
-  remove(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
-    return this.service.removeTarefa(id, user);
+  remove(@Param('id', ParseIntPipe) id: number) {
+    return this.service.removeTarefa(id);
   }
 }

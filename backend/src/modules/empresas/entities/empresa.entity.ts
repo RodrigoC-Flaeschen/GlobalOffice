@@ -1,7 +1,6 @@
 /*
  * EmpresaEntity — representa uma empresa no sistema GlobalOffice.
- * tenant_id é obrigatório; cada empresa pertence a um tenant específico.
- * A flag `principal` indica a empresa padrão do tenant.
+ * A flag `principal` indica a empresa padrão do cliente.
  * Soft delete via deleted_at.
  */
 import {
@@ -17,9 +16,6 @@ import {
 export class EmpresaEntity {
   @PrimaryGeneratedColumn()
   id: number;
-
-  @Column({ name: 'tenant_id', type: 'uuid' })
-  tenantId: string;
 
   @Column({ type: 'varchar', length: 20, nullable: true })
   cnpj: string | null;

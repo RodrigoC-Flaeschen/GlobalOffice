@@ -17,7 +17,7 @@ import { UserEntity } from '../users/entities/user.entity';
 import { SmtpConfigEntity } from '../smtp/entities/smtp-config.entity';
 import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
 import { TenantProvisioningService } from '../tenants/tenant-provisioning.service';
-import { MasterTenantService, stripProtectedFields, tenantIdOf } from 'src/common/tenant';
+import { stripProtectedFields } from 'src/common/tenant';
 import { onlyDigits } from '../tenants/tenant-provisioning.service';
 import {
   PessoaComMesmoDocumento,
@@ -48,7 +48,6 @@ export class PessoasService {
     @InjectRepository(SmtpConfigEntity)
     private readonly smtpRepo: Repository<SmtpConfigEntity>,
     private readonly provisioning: TenantProvisioningService,
-    private readonly masterTenant: MasterTenantService,
   ) {}
 
   /**
@@ -62,11 +61,7 @@ export class PessoasService {
     return tenant.id;
   }
 
-  private tenantFilter(user: JwtPayload): { tenantId: string } {
-    return { tenantId: tenantIdOf(user) };
-  }
-
-  async findAll(user: JwtPayload, query: Record<string, string>) {
+  async findAll(query: Record<string, string>) {
     const ativo = query.desativados ? false : true;
 
     let pessoaIds: number[] | null = null;
@@ -83,7 +78,6 @@ export class PessoasService {
       .orderBy('p.nome', 'ASC')
       .take(limiteDaBusca(query.limit));
 
-    qb.andWhere('p.tenant_id = :tenantId', { tenantId: tenantIdOf(user) });
     if (pessoaIds !== null) {
       qb.andWhere('p.id IN (:...ids)', { ids: pessoaIds });
     }
@@ -129,12 +123,12 @@ export class PessoasService {
     return qb.getMany();
   }
 
-  async count(user: JwtPayload): Promise<number> {
-    const where: any = { ...this.tenantFilter(user), deletedAt: IsNull(), ativo: true };
+  async count(): Promise<number> {
+    const where: any = { deletedAt: IsNull(), ativo: true };
     return this.repo.count({ where });
   }
 
-  async stats(user: JwtPayload) {
+  async stats() {
     const qb = this.repo.createQueryBuilder('p')
       .select('COUNT(*)', 'total')
       .addSelect('COUNT(*) FILTER (WHERE p.tipo_cliente = true)', 'clientes')
@@ -145,7 +139,6 @@ export class PessoasService {
       .where('p.ativo = true')
       .andWhere('p.deleted_at IS NULL');
 
-    qb.andWhere('p.tenant_id = :tenantId', { tenantId: tenantIdOf(user) });
 
     const raw = await qb.getRawOne();
     return {
@@ -158,8 +151,8 @@ export class PessoasService {
     };
   }
 
-  async findOne(id: number, user: JwtPayload) {
-    const where: any = { id, ...this.tenantFilter(user) };
+  async findOne(id: number) {
+    const where: any = { id };
     const pessoa = await this.repo.findOne({ where });
     if (!pessoa) throw new NotFoundException('Pessoa não encontrada');
     return pessoa;
@@ -170,7 +163,6 @@ export class PessoasService {
    * números). Pessoas desativadas também contam: o certo é reativar, não duplicar.
    */
   async buscarPorDocumento(
-    user: JwtPayload,
     cpfCnpj: string | null | undefined,
     ignorarId?: number,
   ): Promise<PessoaComMesmoDocumento | null> {
@@ -178,8 +170,7 @@ export class PessoasService {
     if (!digitos) return null;
     const qb = this.repo.createQueryBuilder('p')
       .select(['p.id', 'p.nome', 'p.ativo', 'p.cpfCnpj'])
-      .where('p.tenant_id = :tenantId', { tenantId: tenantIdOf(user) })
-      .andWhere('p.deleted_at IS NULL')
+      .where('p.deleted_at IS NULL')
       .andWhere("regexp_replace(p.cpf_cnpj, '[^0-9]', '', 'g') = :digitos", { digitos })
       .orderBy('p.id', 'ASC');
     if (ignorarId) qb.andWhere('p.id <> :ignorarId', { ignorarId });
@@ -187,8 +178,8 @@ export class PessoasService {
   }
 
   /** Usado pela tela para avisar, ao sair do campo, que o CPF/CNPJ já está cadastrado. */
-  async verificarDocumento(user: JwtPayload, cpfCnpj: string, ignorarId?: number) {
-    const pessoa = await this.buscarPorDocumento(user, cpfCnpj, ignorarId);
+  async verificarDocumento(cpfCnpj: string, ignorarId?: number) {
+    const pessoa = await this.buscarPorDocumento(cpfCnpj, ignorarId);
     if (!pessoa) return { existe: false };
     return {
       existe: true,
@@ -197,8 +188,8 @@ export class PessoasService {
     };
   }
 
-  private async garantirDocumentoUnico(user: JwtPayload, cpfCnpj: string | null | undefined, ignorarId?: number) {
-    const existente = await this.buscarPorDocumento(user, cpfCnpj, ignorarId);
+  private async garantirDocumentoUnico(cpfCnpj: string | null | undefined, ignorarId?: number) {
+    const existente = await this.buscarPorDocumento(cpfCnpj, ignorarId);
     if (existente) throw new ConflictException(mensagemDocumentoDuplicado(existente));
   }
 
@@ -207,12 +198,12 @@ export class PessoasService {
    * duplo em Salvar), o índice único do banco segura a segunda e a resposta é a mesma
    * mensagem clara da checagem acima.
    */
-  private async salvar(pessoa: PessoaEntity, user: JwtPayload): Promise<PessoaEntity> {
+  private async salvar(pessoa: PessoaEntity): Promise<PessoaEntity> {
     try {
       return await this.repo.save(pessoa);
     } catch (err) {
       if (isErroDocumentoDuplicado(err)) {
-        const existente = await this.buscarPorDocumento(user, pessoa.cpfCnpj, pessoa.id);
+        const existente = await this.buscarPorDocumento(pessoa.cpfCnpj, pessoa.id);
         throw new ConflictException(
           existente ? mensagemDocumentoDuplicado(existente) : 'Este CPF/CNPJ já está cadastrado para outra pessoa.',
         );
@@ -222,16 +213,14 @@ export class PessoasService {
   }
 
   async create(user: JwtPayload, body: any) {
-    const tenantId = tenantIdOf(user);
     const cpfCnpj = lerDocumento(body ?? {});
-    await this.garantirDocumentoUnico(user, cpfCnpj);
+    await this.garantirDocumentoUnico(cpfCnpj);
     const entity = this.repo.create({
       ...stripProtectedFields(body),
-      tenantId,
       cpfCnpj: cpfCnpj ?? null,
       nome: body.tipo === 'pj' ? (body.razaoSocial || body.nome) : body.nome,
     } as Partial<PessoaEntity>);
-    const result = await this.salvar(entity as PessoaEntity, user);
+    const result = await this.salvar(entity as PessoaEntity);
     // Pessoas cadastradas pela Qualidata são os clientes do Global Office: com CPF/CNPJ
     // preenchido, já ganham tenant e usuário gerente (mesmo comportamento de antes).
     if (user.isMasterTenant && result?.id && result.cpfCnpj) {
@@ -240,24 +229,24 @@ export class PessoasService {
     return result;
   }
 
-  async update(id: number, user: JwtPayload, body: any) {
-    const pessoa = await this.findOne(id, user);
+  async update(id: number, body: any) {
+    const pessoa = await this.findOne(id);
     const cpfCnpj = lerDocumento(body ?? {});
     // Só confere quando o documento muda: assim um cadastro repetido antigo (marcado
     // pela migration 139) ainda pode ser editado para corrigir os outros campos.
     const mudouDocumento = cpfCnpj !== undefined && onlyDigits(cpfCnpj) !== onlyDigits(pessoa.cpfCnpj);
-    if (mudouDocumento) await this.garantirDocumentoUnico(user, cpfCnpj, pessoa.id);
+    if (mudouDocumento) await this.garantirDocumentoUnico(cpfCnpj, pessoa.id);
     Object.assign(pessoa, stripProtectedFields(body));
     if (cpfCnpj !== undefined) pessoa.cpfCnpj = cpfCnpj as string;
     if (body.tipo === 'pj' && body.razaoSocial) {
       pessoa.nome = body.razaoSocial;
     }
-    const salvo = await this.salvar(pessoa, user);
+    const salvo = await this.salvar(pessoa);
     if (mudouDocumento) {
       // Documento corrigido e conferido: o cadastro volta a ser protegido pelo índice único.
       await this.repo.query(
-        'UPDATE pessoas SET documento_duplicado = false WHERE id = $1 AND tenant_id = $2 AND documento_duplicado',
-        [pessoa.id, tenantIdOf(user)],
+        'UPDATE pessoas SET documento_duplicado = false WHERE id = $1 AND documento_duplicado',
+        [pessoa.id],
       ).catch((err: unknown) => {
         // Outra gravação levou o mesmo documento no meio tempo: o cadastro continua marcado.
         if (!isErroDocumentoDuplicado(err)) throw err;
@@ -266,14 +255,14 @@ export class PessoasService {
     return salvo;
   }
 
-  async remove(id: number, user: JwtPayload) {
-    const pessoa = await this.findOne(id, user);
+  async remove(id: number) {
+    const pessoa = await this.findOne(id);
     pessoa.ativo = false;
     await this.repo.save(pessoa);
   }
 
-  async reactivate(id: number, user: JwtPayload) {
-    const where: any = { id, ...this.tenantFilter(user) };
+  async reactivate(id: number) {
+    const where: any = { id };
     const pessoa = await this.repo.findOne({ where });
     if (!pessoa) throw new NotFoundException('Pessoa não encontrada');
     pessoa.ativo = true;
@@ -282,8 +271,8 @@ export class PessoasService {
 
   // ─── Grupos ───────────────────────────────────────────────────────────────
 
-  async listGrupos(pessoaId: number, user: JwtPayload) {
-    await this.findOne(pessoaId, user);
+  async listGrupos(pessoaId: number) {
+    await this.findOne(pessoaId);
     const vinculos = await this.grupoRepo.find({
       where: { pessoaId },
       relations: ['grupo'],
@@ -291,26 +280,25 @@ export class PessoasService {
     return vinculos.map(v => ({ id: v.grupoId, descricao: v.grupo?.descricao }));
   }
 
-  async addGrupo(pessoaId: number, grupoId: number, user: JwtPayload) {
-    await this.findOne(pessoaId, user);
-    const grupo = await this.tabelaRepo.findOne({ where: { id: grupoId, ...this.tenantFilter(user) } });
+  async addGrupo(pessoaId: number, grupoId: number) {
+    await this.findOne(pessoaId);
+    const grupo = await this.tabelaRepo.findOne({ where: { id: grupoId } });
     if (!grupo) throw new NotFoundException('Grupo não encontrado');
     const existing = await this.grupoRepo.findOne({ where: { pessoaId, grupoId } });
     if (existing) return existing;
-    const tenantId = tenantIdOf(user);
-    const vinculo = this.grupoRepo.create({ pessoaId, grupoId, tenantId });
+    const vinculo = this.grupoRepo.create({ pessoaId, grupoId });
     return this.grupoRepo.save(vinculo);
   }
 
-  async removeGrupo(pessoaId: number, grupoId: number, user: JwtPayload) {
-    await this.findOne(pessoaId, user);
+  async removeGrupo(pessoaId: number, grupoId: number) {
+    await this.findOne(pessoaId);
     await this.grupoRepo.delete({ pessoaId, grupoId });
   }
 
   // ─── Documentos ───────────────────────────────────────────────────────────
 
-  async listDocumentos(pessoaId: number, user: JwtPayload, categoria?: string) {
-    await this.findOne(pessoaId, user);
+  async listDocumentos(pessoaId: number, categoria?: string) {
+    await this.findOne(pessoaId);
     const where: any = { pessoaId };
     if (categoria) where.categoria = categoria;
     return this.documentoRepo.find({ where, order: { createdAt: 'DESC' } });
@@ -318,15 +306,12 @@ export class PessoasService {
 
   async addDocumento(
     pessoaId: number,
-    user: JwtPayload,
     body: any,
     file?: Express.Multer.File,
   ) {
-    await this.findOne(pessoaId, user);
-    const tenantId = tenantIdOf(user);
+    await this.findOne(pessoaId);
     const doc = this.documentoRepo.create({
       pessoaId,
-      tenantId,
       nome: body.nome,
       tipoDocumento: body.tipoDocumento || null,
       observacao: body.observacao || null,
@@ -343,11 +328,10 @@ export class PessoasService {
   async updateDocumento(
     pessoaId: number,
     docId: number,
-    user: JwtPayload,
     body: any,
     file?: Express.Multer.File,
   ) {
-    await this.findOne(pessoaId, user);
+    await this.findOne(pessoaId);
     const doc = await this.documentoRepo.findOne({ where: { id: docId, pessoaId } });
     if (!doc) throw new NotFoundException('Documento não encontrado');
     if (body.nome) doc.nome = body.nome;
@@ -365,8 +349,8 @@ export class PessoasService {
     return this.documentoRepo.save(doc);
   }
 
-  async removeDocumento(pessoaId: number, docId: number, user: JwtPayload) {
-    await this.findOne(pessoaId, user);
+  async removeDocumento(pessoaId: number, docId: number) {
+    await this.findOne(pessoaId);
     const doc = await this.documentoRepo.findOne({ where: { id: docId, pessoaId } });
     if (!doc) throw new NotFoundException('Documento não encontrado');
     if (doc.arquivoPath) {
@@ -375,8 +359,8 @@ export class PessoasService {
     await this.documentoRepo.delete(docId);
   }
 
-  async getArquivoDocumento(pessoaId: number, docId: number, user: JwtPayload) {
-    await this.findOne(pessoaId, user);
+  async getArquivoDocumento(pessoaId: number, docId: number) {
+    await this.findOne(pessoaId);
     const doc = await this.documentoRepo.findOne({ where: { id: docId, pessoaId } });
     if (!doc || !doc.arquivoPath) throw new NotFoundException('Arquivo não encontrado');
     return { path: doc.arquivoPath, mime: doc.arquivoMime, nome: doc.arquivoNome };
@@ -384,20 +368,18 @@ export class PessoasService {
 
   // ─── Contatos ─────────────────────────────────────────────────────────────
 
-  async listContatos(pessoaId: number, user: JwtPayload) {
-    await this.findOne(pessoaId, user);
+  async listContatos(pessoaId: number) {
+    await this.findOne(pessoaId);
     return this.contatoRepo.find({
       where: { pessoaId },
       order: { nome: 'ASC' },
     });
   }
 
-  async addContato(pessoaId: number, user: JwtPayload, body: any) {
-    await this.findOne(pessoaId, user);
-    const tenantId = tenantIdOf(user);
+  async addContato(pessoaId: number, body: any) {
+    await this.findOne(pessoaId);
     const contato = this.contatoRepo.create({
       pessoaId,
-      tenantId,
       nome: body.nome,
       tipoContato: body.tipoContato || null,
       financeiro: body.financeiro ?? false,
@@ -415,8 +397,8 @@ export class PessoasService {
     return this.contatoRepo.save(contato);
   }
 
-  async updateContato(pessoaId: number, contatoId: number, user: JwtPayload, body: any) {
-    await this.findOne(pessoaId, user);
+  async updateContato(pessoaId: number, contatoId: number, body: any) {
+    await this.findOne(pessoaId);
     const contato = await this.contatoRepo.findOne({ where: { id: contatoId, pessoaId } });
     if (!contato) throw new NotFoundException('Contato não encontrado');
     Object.assign(contato, {
@@ -437,8 +419,8 @@ export class PessoasService {
     return this.contatoRepo.save(contato);
   }
 
-  async removeContato(pessoaId: number, contatoId: number, user: JwtPayload) {
-    await this.findOne(pessoaId, user);
+  async removeContato(pessoaId: number, contatoId: number) {
+    await this.findOne(pessoaId);
     const contato = await this.contatoRepo.findOne({ where: { id: contatoId, pessoaId } });
     if (!contato) throw new NotFoundException('Contato não encontrado');
     await this.contatoRepo.delete(contatoId);
@@ -446,9 +428,9 @@ export class PessoasService {
 
   // ─── Contrato / Módulos ────────────────────────────────────────────────────
 
-  async getContrato(pessoaId: number, user: JwtPayload) {
-    await this.findOne(pessoaId, user);
-    const contrato = await this.contratoRepo.findOne({ where: { pessoaId, ...this.tenantFilter(user) } });
+  async getContrato(pessoaId: number) {
+    await this.findOne(pessoaId);
+    const contrato = await this.contratoRepo.findOne({ where: { pessoaId } });
     const modulosExclusivos = await this.moduloExclusivoRepo.find();
     // Which exclusive modules are assigned to this person (via raw query)
     let assignedIds: number[] = [];
@@ -462,15 +444,14 @@ export class PessoasService {
     return { contrato: contrato || null, modulosExclusivos, assignedIds };
   }
 
-  async saveContrato(pessoaId: number, user: JwtPayload, body: any) {
-    await this.findOne(pessoaId, user);
-    const tenantId = tenantIdOf(user);
+  async saveContrato(pessoaId: number, body: any) {
+    await this.findOne(pessoaId);
 
-    let contrato = await this.contratoRepo.findOne({ where: { pessoaId, tenantId } });
+    let contrato = await this.contratoRepo.findOne({ where: { pessoaId } });
     const isTrialStart = body.statusContrato === 'trial' && (!contrato || contrato.statusContrato !== 'trial');
 
     if (!contrato) {
-      contrato = this.contratoRepo.create({ pessoaId, tenantId });
+      contrato = this.contratoRepo.create({ pessoaId });
     }
 
     contrato.statusContrato = body.statusContrato ?? contrato.statusContrato;
@@ -490,7 +471,7 @@ export class PessoasService {
 
     // O contrato é o que libera o cliente: garante o tenant dele e replica os módulos
     // contratados em tenant_modules (usados pelo ModuleGuard, menu e login).
-    const pessoa = await this.findOne(pessoaId, user);
+    const pessoa = await this.findOne(pessoaId);
     const clienteTenantId = await this.provisionarAcessoCliente(pessoa);
     await this.provisioning.syncContrato(clienteTenantId, saved);
 
@@ -535,9 +516,7 @@ export class PessoasService {
   }
 
   async createModuloExclusivo(body: { nome: string; descricao?: string }) {
-    const tenantId = await this.masterTenant.getId();
-    if (!tenantId) throw new BadRequestException('Tenant da Qualidata não encontrado');
-    const m = this.moduloExclusivoRepo.create({ nome: body.nome, descricao: body.descricao || null, tenantId });
+    const m = this.moduloExclusivoRepo.create({ nome: body.nome, descricao: body.descricao || null });
     return this.moduloExclusivoRepo.save(m);
   }
 
@@ -545,11 +524,11 @@ export class PessoasService {
     await this.moduloExclusivoRepo.delete(id);
   }
 
-  async sendBoasVindas(pessoaId: number, user: JwtPayload): Promise<{ message: string }> {
-    const pessoa = await this.findOne(pessoaId, user);
+  async sendBoasVindas(pessoaId: number): Promise<{ message: string }> {
+    const pessoa = await this.findOne(pessoaId);
     if (!pessoa.email) throw new BadRequestException('Esta pessoa não possui e-mail cadastrado');
 
-    const smtpConfig = await this.smtpRepo.findOne({ where: this.tenantFilter(user) });
+    const smtpConfig = await this.smtpRepo.findOne({ where: {} });
     if (!smtpConfig?.host) throw new BadRequestException('Configure o servidor SMTP em Cadastros → Configuração de SMTP antes de enviar e-mails');
 
     const transporter = nodemailer.createTransport({

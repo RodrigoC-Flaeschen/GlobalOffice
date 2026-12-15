@@ -21,8 +21,8 @@ export class IaConfigController {
 
   @Get(':provider')
   @ApiOperation({ summary: 'Obter configuração de IA por provider' })
-  findOne(@CurrentUser() user: JwtPayload, @Param('provider') provider: string) {
-    return this.service.findOne(user, provider);
+  findOne(@Param('provider') provider: string) {
+    return this.service.findOne(provider);
   }
 
   @Put(':provider')
@@ -38,10 +38,9 @@ export class IaConfigController {
   @Post(':provider/test')
   @ApiOperation({ summary: 'Testar integração de IA por provider' })
   test(
-    @CurrentUser() user: JwtPayload,
     @Param('provider') provider: string,
     @Body() dto: TestDto,
   ) {
-    return this.service.test(user, provider, dto.mensagem ?? '');
+    return this.service.test(provider, dto.mensagem ?? '');
   }
 }

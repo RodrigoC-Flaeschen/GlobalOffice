@@ -12,9 +12,6 @@ export class UnidadeCobrancaContatoEntity {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: true })
-  tenantId: string | null;
-
   @Column({ name: 'unidade_id', type: 'int' })
   unidadeId: number;
 

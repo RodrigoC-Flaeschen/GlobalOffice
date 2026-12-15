@@ -1,7 +1,7 @@
 /*
  * FinanceiroService — lógica de negócio do módulo financeiro.
  * Cobre: Receitas, Despesas, Rascunhos, Contratos e relatórios (Fluxo de Caixa e DRE).
- * Isolamento multi-tenant em todas as queries via tenantId do JwtPayload.
+ * Cada cliente tem o próprio banco: as consultas não precisam filtrar por cliente.
  * Soft delete via DeleteDateColumn (@DeleteDateColumn) em todas as entidades.
  */
 import {
@@ -12,7 +12,6 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { FindOptionsWhere, In, IsNull, Repository } from 'typeorm';
 import { existsSync, unlinkSync } from 'fs';
-import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
 import { ReceitaEntity } from './entities/receita.entity';
 import { ReceitaParcelaEntity } from './entities/receita-parcela.entity';
 import { ReceitaItemEntity } from './entities/receita-item.entity';
@@ -23,7 +22,7 @@ import { RascunhoEntity } from './entities/rascunho.entity';
 import { RascunhoItemEntity } from './entities/rascunho-item.entity';
 import { RascunhoParcelaEntity } from './entities/rascunho-parcela.entity';
 import { ContratoFinanceiroEntity } from './entities/contrato-financeiro.entity';
-import { stripProtectedFields, tenantIdOf } from 'src/common/tenant';
+import { stripProtectedFields } from 'src/common/tenant';
 import { ConfigBoletoEntity } from './entities/config-boleto.entity';
 import { BoletoEntity } from './entities/boleto.entity';
 import { ModeloNotaEntity } from './entities/modelo-nota.entity';
@@ -96,26 +95,19 @@ export class FinanceiroService {
 
   // ─── Helpers ────────────────────────────────────────────────────────────────
 
-  // Sempre um uuid válido (lança 403 se o usuário não tiver tenant). Nunca retorna null,
-  // pois o TypeORM ignora silenciosamente `where: { tenantId: null }` e devolveria
-  // registros de todos os clientes.
-  private tenantWhere(user: JwtPayload): { tenantId: string } {
-    return { tenantId: tenantIdOf(user) };
-  }
-
   // ─── Modelos de Notas ───────────────────────────────────────────────────────
 
-  findAllModelosNotas(user: JwtPayload) {
+  findAllModelosNotas() {
     return this.modelosNotasRepo.find({
-      where: { ...this.tenantWhere(user), deletedAt: IsNull() },
+      where: { deletedAt: IsNull() },
       order: { nome: 'ASC' },
     });
   }
 
-  async createModeloNota(body: Record<string, unknown>, user: JwtPayload) {
+  async createModeloNota(body: Record<string, unknown>) {
     if (body.padrao) {
       await this.modelosNotasRepo.update(
-        { ...this.tenantWhere(user), deletedAt: IsNull() } as FindOptionsWhere<ModeloNotaEntity>,
+        { deletedAt: IsNull() } as FindOptionsWhere<ModeloNotaEntity>,
         { padrao: false },
       );
     }
@@ -124,20 +116,19 @@ export class FinanceiroService {
       tipo: (body.tipo as string) || 'NF-e',
       conteudo: (body.conteudo as string) || null,
       padrao: !!body.padrao,
-      tenantId: tenantIdOf(user),
     });
     return this.modelosNotasRepo.save(modelo);
   }
 
-  async updateModeloNota(id: number, body: Record<string, unknown>, user: JwtPayload) {
+  async updateModeloNota(id: number, body: Record<string, unknown>) {
     const modelo = await this.modelosNotasRepo.findOne({
-      where: { id, ...this.tenantWhere(user), deletedAt: IsNull() },
+      where: { id, deletedAt: IsNull() },
     });
     if (!modelo) throw new NotFoundException('Modelo de nota não encontrado');
 
     if (body.padrao) {
       await this.modelosNotasRepo.update(
-        { ...this.tenantWhere(user), deletedAt: IsNull() } as FindOptionsWhere<ModeloNotaEntity>,
+        { deletedAt: IsNull() } as FindOptionsWhere<ModeloNotaEntity>,
         { padrao: false },
       );
     }
@@ -150,23 +141,23 @@ export class FinanceiroService {
     return this.modelosNotasRepo.save(modelo);
   }
 
-  async setPadraoModeloNota(id: number, user: JwtPayload) {
+  async setPadraoModeloNota(id: number) {
     const modelo = await this.modelosNotasRepo.findOne({
-      where: { id, ...this.tenantWhere(user), deletedAt: IsNull() },
+      where: { id, deletedAt: IsNull() },
     });
     if (!modelo) throw new NotFoundException('Modelo de nota não encontrado');
 
     await this.modelosNotasRepo.update(
-      { ...this.tenantWhere(user), deletedAt: IsNull() } as FindOptionsWhere<ModeloNotaEntity>,
+      { deletedAt: IsNull() } as FindOptionsWhere<ModeloNotaEntity>,
       { padrao: false },
     );
     modelo.padrao = true;
     return this.modelosNotasRepo.save(modelo);
   }
 
-  async removeModeloNota(id: number, user: JwtPayload) {
+  async removeModeloNota(id: number) {
     const modelo = await this.modelosNotasRepo.findOne({
-      where: { id, ...this.tenantWhere(user), deletedAt: IsNull() },
+      where: { id, deletedAt: IsNull() },
     });
     if (!modelo) throw new NotFoundException('Modelo de nota não encontrado');
     await this.modelosNotasRepo.softDelete(id);
@@ -174,7 +165,7 @@ export class FinanceiroService {
 
   // ─── Receitas ────────────────────────────────────────────────────────────────
 
-  private receitasBaseQb(user: JwtPayload) {
+  private receitasBaseQb() {
     return this.receitasRepo
       .createQueryBuilder('r')
       .leftJoin('pessoas', 'c', 'c.id = r.cliente_id')
@@ -243,8 +234,7 @@ export class FinanceiroService {
           WHERE p.receita_id = r.id AND p.deleted_at IS NULL AND p.status = 'aberto'
             AND p.vencimento < CURRENT_DATE) AS total_vencido`,
       ])
-      .where('r.tenant_id = :tenantId', { tenantId: tenantIdOf(user) })
-      .andWhere('r.deleted_at IS NULL');
+      .where('r.deleted_at IS NULL');
   }
 
   private mapReceitaRow(r: Record<string, unknown>) {
@@ -336,8 +326,8 @@ export class FinanceiroService {
     return qb;
   }
 
-  async findAllReceitas(user: JwtPayload, query: Record<string, string>) {
-    const qb = this.applyReceitasFiltros(this.receitasBaseQb(user), query);
+  async findAllReceitas(query: Record<string, string>) {
+    const qb = this.applyReceitasFiltros(this.receitasBaseQb(), query);
     qb.orderBy('r.data', 'DESC').addOrderBy('r.id', 'DESC');
 
     const rows = await qb.getRawMany();
@@ -345,11 +335,10 @@ export class FinanceiroService {
   }
 
   async findRelatorioTitulosReceitas(
-    user: JwtPayload,
     query: Record<string, string>,
     incluirItens: boolean,
   ) {
-    const qb = this.applyReceitasFiltros(this.receitasBaseQb(user), query);
+    const qb = this.applyReceitasFiltros(this.receitasBaseQb(), query);
     qb.orderBy('r.data', 'DESC').addOrderBy('r.id', 'DESC');
 
     const rows = await qb.getRawMany();
@@ -358,14 +347,14 @@ export class FinanceiroService {
     if (receitaIds.length === 0) return { receitas: [], parcelas: [], itens: [] };
 
     const parcelas = await this.receitasParcelasRepo.find({
-      where: { receitaId: In(receitaIds), tenantId: tenantIdOf(user), deletedAt: IsNull() } as FindOptionsWhere<ReceitaParcelaEntity>,
+      where: { receitaId: In(receitaIds), deletedAt: IsNull() } as FindOptionsWhere<ReceitaParcelaEntity>,
       order: { receitaId: 'ASC', numeroParcela: 'ASC' },
     });
 
     let itens: ReceitaItemEntity[] = [];
     if (incluirItens) {
       itens = await this.receitasItensRepo.find({
-        where: { receitaId: In(receitaIds), tenantId: tenantIdOf(user) } as FindOptionsWhere<ReceitaItemEntity>,
+        where: { receitaId: In(receitaIds) } as FindOptionsWhere<ReceitaItemEntity>,
         order: { receitaId: 'ASC', id: 'ASC' },
       });
     }
@@ -373,27 +362,27 @@ export class FinanceiroService {
     return { receitas, parcelas, itens };
   }
 
-  async findOneReceita(id: number, user: JwtPayload) {
-    const row = await this.receitasBaseQb(user)
+  async findOneReceita(id: number) {
+    const row = await this.receitasBaseQb()
       .andWhere('r.id = :id', { id })
       .getRawOne();
     if (!row) throw new NotFoundException('Receita não encontrada');
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const parcelas = await this.receitasParcelasRepo.find({
-      where: { receitaId: id, tenantId: tenantIdOf(user), deletedAt: IsNull() } as any,
+      where: { receitaId: id, deletedAt: IsNull() } as any,
       order: { numeroParcela: 'ASC' },
     });
 
     const itens = await this.receitasItensRepo.find({
-      where: { receitaId: id, tenantId: tenantIdOf(user) } as any,
+      where: { receitaId: id } as any,
       order: { id: 'ASC' },
     });
 
     return { ...this.mapReceitaRow(row), parcelas, itens };
   }
 
-  async createReceita(body: Record<string, unknown>, user: JwtPayload) {
+  async createReceita(body: Record<string, unknown>) {
     const { parcelas: parcelasInput, ...receitaData } = body as {
       parcelas?: Array<Record<string, unknown>>;
       [key: string]: unknown;
@@ -401,7 +390,6 @@ export class FinanceiroService {
 
     const receita = this.receitasRepo.create({
       ...(stripProtectedFields(receitaData) as Partial<ReceitaEntity>),
-      tenantId: tenantIdOf(user),
     });
     const saved = await this.receitasRepo.save(receita);
 
@@ -411,49 +399,48 @@ export class FinanceiroService {
           ...(stripProtectedFields(p) as Partial<ReceitaParcelaEntity>),
           receitaId: saved.id,
           numeroParcela: (p.numeroParcela as number) ?? i + 1,
-          tenantId: tenantIdOf(user),
         }),
       );
       await this.receitasParcelasRepo.save(parcelas);
     }
 
-    return this.findOneReceita(saved.id, user);
+    return this.findOneReceita(saved.id);
   }
 
-  async updateReceita(id: number, body: Record<string, unknown>, user: JwtPayload) {
+  async updateReceita(id: number, body: Record<string, unknown>) {
     const receita = await this.receitasRepo.findOne({
-      where: { id, ...this.tenantWhere(user), deletedAt: IsNull() },
+      where: { id, deletedAt: IsNull() },
     });
     if (!receita) throw new NotFoundException('Receita não encontrada');
 
     Object.assign(receita, stripProtectedFields(body));
     await this.receitasRepo.save(receita);
-    return this.findOneReceita(id, user);
+    return this.findOneReceita(id);
   }
 
-  async removeReceita(id: number, user: JwtPayload) {
+  async removeReceita(id: number) {
     const receita = await this.receitasRepo.findOne({
-      where: { id, ...this.tenantWhere(user), deletedAt: IsNull() },
+      where: { id, deletedAt: IsNull() },
     });
     if (!receita) throw new NotFoundException('Receita não encontrada');
     if (receita.status !== 'aberto') {
       throw new BadRequestException('Apenas receitas com status "aberto" podem ser excluídas');
     }
-    await this.receitasRepo.softDelete({ id, ...this.tenantWhere(user) });
+    await this.receitasRepo.softDelete({ id });
   }
 
-  findParcelasReceita(receitaId: number, user: JwtPayload) {
+  findParcelasReceita(receitaId: number) {
     return this.receitasParcelasRepo.find({
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      where: { receitaId, tenantId: tenantIdOf(user), deletedAt: IsNull() } as any,
+      where: { receitaId, deletedAt: IsNull() } as any,
       order: { numeroParcela: 'ASC' },
     });
   }
 
-  async quitarParcelaReceita(parcelaId: number, body: Record<string, unknown>, user: JwtPayload) {
+  async quitarParcelaReceita(parcelaId: number, body: Record<string, unknown>) {
     const parcela = await this.receitasParcelasRepo.findOne({
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      where: { id: parcelaId, tenantId: tenantIdOf(user), deletedAt: IsNull() } as any,
+      where: { id: parcelaId, deletedAt: IsNull() } as any,
     });
     if (!parcela) throw new NotFoundException('Parcela não encontrada');
 
@@ -465,15 +452,15 @@ export class FinanceiroService {
     await this.receitasParcelasRepo.save(parcela);
 
     // Atualiza status da receita-pai se todas as parcelas estiverem quitadas
-    await this.syncStatusReceita(parcela.receitaId, user);
+    await this.syncStatusReceita(parcela.receitaId);
 
     return parcela;
   }
 
-  async estornarParcelaReceita(parcelaId: number, user: JwtPayload) {
+  async estornarParcelaReceita(parcelaId: number) {
     const parcela = await this.receitasParcelasRepo.findOne({
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      where: { id: parcelaId, tenantId: tenantIdOf(user), deletedAt: IsNull() } as any,
+      where: { id: parcelaId, deletedAt: IsNull() } as any,
     });
     if (!parcela) throw new NotFoundException('Parcela não encontrada');
 
@@ -482,15 +469,15 @@ export class FinanceiroService {
     parcela.valorRecebido = null;
     await this.receitasParcelasRepo.save(parcela);
 
-    await this.syncStatusReceita(parcela.receitaId, user);
+    await this.syncStatusReceita(parcela.receitaId);
 
     return parcela;
   }
 
-  async quitarReceita(receitaId: number, user: JwtPayload) {
-    await this.assertReceitaDoTenant(receitaId, user);
+  async quitarReceita(receitaId: number) {
+    await this.assertReceitaDoTenant(receitaId);
     const parcelasAbertas = await this.receitasParcelasRepo.find({
-      where: { receitaId, tenantId: tenantIdOf(user), deletedAt: IsNull(), status: 'aberto' } as FindOptionsWhere<ReceitaParcelaEntity>,
+      where: { receitaId, deletedAt: IsNull(), status: 'aberto' } as FindOptionsWhere<ReceitaParcelaEntity>,
     });
     const hoje = new Date().toISOString().slice(0, 10);
     for (const p of parcelasAbertas) {
@@ -500,13 +487,13 @@ export class FinanceiroService {
     }
     if (parcelasAbertas.length > 0) await this.receitasParcelasRepo.save(parcelasAbertas);
     await this.receitasRepo.update(receitaId, { status: 'quitado' });
-    return this.findOneReceita(receitaId, user);
+    return this.findOneReceita(receitaId);
   }
 
-  async estornarReceita(receitaId: number, user: JwtPayload) {
-    await this.assertReceitaDoTenant(receitaId, user);
+  async estornarReceita(receitaId: number) {
+    await this.assertReceitaDoTenant(receitaId);
     const parcelasQuitadas = await this.receitasParcelasRepo.find({
-      where: { receitaId, tenantId: tenantIdOf(user), deletedAt: IsNull(), status: 'quitado' } as FindOptionsWhere<ReceitaParcelaEntity>,
+      where: { receitaId, deletedAt: IsNull(), status: 'quitado' } as FindOptionsWhere<ReceitaParcelaEntity>,
     });
     for (const p of parcelasQuitadas) {
       p.status = 'aberto';
@@ -515,27 +502,27 @@ export class FinanceiroService {
     }
     if (parcelasQuitadas.length > 0) await this.receitasParcelasRepo.save(parcelasQuitadas);
     await this.receitasRepo.update(receitaId, { status: 'aberto' });
-    return this.findOneReceita(receitaId, user);
+    return this.findOneReceita(receitaId);
   }
 
-  private async syncStatusReceita(receitaId: number, user: JwtPayload) {
+  private async syncStatusReceita(receitaId: number) {
     const todasParcelas = await this.receitasParcelasRepo.find({
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      where: { receitaId, tenantId: tenantIdOf(user), deletedAt: IsNull() } as any,
+      where: { receitaId, deletedAt: IsNull() } as any,
     });
     if (todasParcelas.length === 0) return;
 
     const todasQuitadas = todasParcelas.every((p) => p.status === 'quitado');
     const novoStatus = todasQuitadas ? 'quitado' : 'aberto';
 
-    await this.receitasRepo.update({ id: receitaId, ...this.tenantWhere(user) }, { status: novoStatus });
+    await this.receitasRepo.update({ id: receitaId }, { status: novoStatus });
   }
 
   // ─── Itens de venda da Receita ──────────────────────────────────────────────
 
-  private async assertReceitaDoTenant(receitaId: number, user: JwtPayload) {
+  private async assertReceitaDoTenant(receitaId: number) {
     const receita = await this.receitasRepo.findOne({
-      where: { id: receitaId, ...this.tenantWhere(user), deletedAt: IsNull() },
+      where: { id: receitaId, deletedAt: IsNull() },
     });
     if (!receita) throw new NotFoundException('Receita não encontrada');
     return receita;
@@ -548,19 +535,19 @@ export class FinanceiroService {
     return total;
   }
 
-  findItensReceita(receitaId: number, user: JwtPayload) {
+  findItensReceita(receitaId: number) {
     return this.receitasItensRepo.find({
-      where: { receitaId, tenantId: tenantIdOf(user) } as FindOptionsWhere<ReceitaItemEntity>,
+      where: { receitaId } as FindOptionsWhere<ReceitaItemEntity>,
       order: { id: 'ASC' },
     });
   }
 
-  async createItemReceita(receitaId: number, body: Record<string, unknown>, user: JwtPayload) {
-    const receita = await this.assertReceitaDoTenant(receitaId, user);
+  async createItemReceita(receitaId: number, body: Record<string, unknown>) {
+    const receita = await this.assertReceitaDoTenant(receitaId);
 
     if (receita.tipoDocumento === 'nfse') {
       const qtdItens = await this.receitasItensRepo.count({
-        where: { receitaId, tenantId: tenantIdOf(user) } as FindOptionsWhere<ReceitaItemEntity>,
+        where: { receitaId } as FindOptionsWhere<ReceitaItemEntity>,
       });
       if (qtdItens >= 1) {
         throw new BadRequestException('Notas de serviço (NFSe) permitem apenas 1 item.');
@@ -573,7 +560,6 @@ export class FinanceiroService {
     const valorTotal = qtd * valorUnitario;
     const item = this.receitasItensRepo.create({
       receitaId,
-      tenantId: tenantIdOf(user),
       codigo: (body.codigo as string) || null,
       descricao: String(body.descricao ?? ''),
       complemento: (body.complemento as string) || null,
@@ -591,9 +577,9 @@ export class FinanceiroService {
     return saved;
   }
 
-  async updateItemReceita(itemId: number, body: Record<string, unknown>, user: JwtPayload) {
+  async updateItemReceita(itemId: number, body: Record<string, unknown>) {
     const item = await this.receitasItensRepo.findOne({
-      where: { id: itemId, tenantId: tenantIdOf(user) } as FindOptionsWhere<ReceitaItemEntity>,
+      where: { id: itemId } as FindOptionsWhere<ReceitaItemEntity>,
     });
     if (!item) throw new NotFoundException('Item não encontrado');
 
@@ -618,9 +604,9 @@ export class FinanceiroService {
     return saved;
   }
 
-  async removeItemReceita(itemId: number, user: JwtPayload) {
+  async removeItemReceita(itemId: number) {
     const item = await this.receitasItensRepo.findOne({
-      where: { id: itemId, tenantId: tenantIdOf(user) } as FindOptionsWhere<ReceitaItemEntity>,
+      where: { id: itemId } as FindOptionsWhere<ReceitaItemEntity>,
     });
     if (!item) throw new NotFoundException('Item não encontrado');
     await this.receitasItensRepo.delete(item.id);
@@ -629,8 +615,8 @@ export class FinanceiroService {
 
   // ─── Fatura / Duplicatas (parcelas) da Receita ─────────────────────────────
 
-  async gerarParcelasReceita(receitaId: number, body: Record<string, unknown>, user: JwtPayload) {
-    const receita = await this.assertReceitaDoTenant(receitaId, user);
+  async gerarParcelasReceita(receitaId: number, body: Record<string, unknown>) {
+    const receita = await this.assertReceitaDoTenant(receitaId);
 
     const formaPagamentoId = Number(body.formaPagamentoId);
     const primeiroVencimento = body.primeiroVencimento as string;
@@ -639,7 +625,7 @@ export class FinanceiroService {
     }
 
     const existentes = await this.receitasParcelasRepo.find({
-      where: { receitaId, tenantId: tenantIdOf(user), deletedAt: IsNull() } as FindOptionsWhere<ReceitaParcelaEntity>,
+      where: { receitaId, deletedAt: IsNull() } as FindOptionsWhere<ReceitaParcelaEntity>,
     });
     if (existentes.some((p) => p.status === 'quitado')) {
       throw new BadRequestException(
@@ -676,7 +662,6 @@ export class FinanceiroService {
       parcelas.push(
         this.receitasParcelasRepo.create({
           receitaId,
-          tenantId: tenantIdOf(user),
           numeroParcela: i + 1,
           valor,
           vencimento: vencimento.toISOString().slice(0, 10),
@@ -686,14 +671,14 @@ export class FinanceiroService {
       );
     }
     await this.receitasParcelasRepo.save(parcelas);
-    await this.syncStatusReceita(receitaId, user);
+    await this.syncStatusReceita(receitaId);
 
-    return this.findParcelasReceita(receitaId, user);
+    return this.findParcelasReceita(receitaId);
   }
 
-  async updateParcelaReceita(parcelaId: number, body: Record<string, unknown>, user: JwtPayload) {
+  async updateParcelaReceita(parcelaId: number, body: Record<string, unknown>) {
     const parcela = await this.receitasParcelasRepo.findOne({
-      where: { id: parcelaId, tenantId: tenantIdOf(user), deletedAt: IsNull() } as FindOptionsWhere<ReceitaParcelaEntity>,
+      where: { id: parcelaId, deletedAt: IsNull() } as FindOptionsWhere<ReceitaParcelaEntity>,
     });
     if (!parcela) throw new NotFoundException('Parcela não encontrada');
     if (parcela.status === 'quitado') {
@@ -709,8 +694,8 @@ export class FinanceiroService {
 
   // ─── Anexo de documento da Receita ─────────────────────────────────────────
 
-  async uploadAnexoReceita(receitaId: number, user: JwtPayload, file: Express.Multer.File) {
-    const receita = await this.assertReceitaDoTenant(receitaId, user);
+  async uploadAnexoReceita(receitaId: number, file: Express.Multer.File) {
+    const receita = await this.assertReceitaDoTenant(receitaId);
     if (receita.anexoPath && existsSync(receita.anexoPath)) {
       unlinkSync(receita.anexoPath);
     }
@@ -719,17 +704,17 @@ export class FinanceiroService {
     receita.anexoSize = file.size;
     receita.anexoMime = file.mimetype;
     await this.receitasRepo.save(receita);
-    return this.findOneReceita(receitaId, user);
+    return this.findOneReceita(receitaId);
   }
 
-  async getAnexoReceita(receitaId: number, user: JwtPayload) {
-    const receita = await this.assertReceitaDoTenant(receitaId, user);
+  async getAnexoReceita(receitaId: number) {
+    const receita = await this.assertReceitaDoTenant(receitaId);
     if (!receita.anexoPath) throw new NotFoundException('Nenhum documento anexado');
     return { path: receita.anexoPath, mime: receita.anexoMime, nome: receita.anexoNome };
   }
 
-  async removeAnexoReceita(receitaId: number, user: JwtPayload) {
-    const receita = await this.assertReceitaDoTenant(receitaId, user);
+  async removeAnexoReceita(receitaId: number) {
+    const receita = await this.assertReceitaDoTenant(receitaId);
     if (receita.anexoPath && existsSync(receita.anexoPath)) {
       unlinkSync(receita.anexoPath);
     }
@@ -742,7 +727,7 @@ export class FinanceiroService {
 
   // ─── Despesas ────────────────────────────────────────────────────────────────
 
-  private despesasBaseQb(user: JwtPayload) {
+  private despesasBaseQb() {
     return this.despesasRepo
       .createQueryBuilder('d')
       .leftJoin('pessoas', 'f', 'f.id = d.fornecedor_id')
@@ -778,8 +763,7 @@ export class FinanceiroService {
           WHERE p.despesa_id = d.id AND p.deleted_at IS NULL AND p.status = 'aberto'
             AND p.vencimento < CURRENT_DATE) AS total_vencido`,
       ])
-      .where('d.tenant_id = :tenantId', { tenantId: tenantIdOf(user) })
-      .andWhere('d.deleted_at IS NULL');
+      .where('d.deleted_at IS NULL');
   }
 
   private mapDespesaRow(r: Record<string, unknown>) {
@@ -836,8 +820,8 @@ export class FinanceiroService {
     return qb;
   }
 
-  async findAllDespesas(user: JwtPayload, query: Record<string, string>) {
-    const qb = this.applyDespesasFiltros(this.despesasBaseQb(user), query);
+  async findAllDespesas(query: Record<string, string>) {
+    const qb = this.applyDespesasFiltros(this.despesasBaseQb(), query);
     qb.orderBy('d.data_compra', 'DESC').addOrderBy('d.id', 'DESC');
 
     const rows = await qb.getRawMany();
@@ -845,11 +829,10 @@ export class FinanceiroService {
   }
 
   async findRelatorioTitulosDespesas(
-    user: JwtPayload,
     query: Record<string, string>,
     incluirItens: boolean,
   ) {
-    const qb = this.applyDespesasFiltros(this.despesasBaseQb(user), query);
+    const qb = this.applyDespesasFiltros(this.despesasBaseQb(), query);
     qb.orderBy('d.data_compra', 'DESC').addOrderBy('d.id', 'DESC');
 
     const rows = await qb.getRawMany();
@@ -858,14 +841,14 @@ export class FinanceiroService {
     if (despesaIds.length === 0) return { despesas: [], parcelas: [], itens: [] };
 
     const parcelas = await this.despesasParcelasRepo.find({
-      where: { despesaId: In(despesaIds), tenantId: tenantIdOf(user), deletedAt: IsNull() } as FindOptionsWhere<DespesaParcelaEntity>,
+      where: { despesaId: In(despesaIds), deletedAt: IsNull() } as FindOptionsWhere<DespesaParcelaEntity>,
       order: { despesaId: 'ASC', numeroParcela: 'ASC' },
     });
 
     let itens: DespesaItemEntity[] = [];
     if (incluirItens) {
       itens = await this.despesasItensRepo.find({
-        where: { despesaId: In(despesaIds), tenantId: tenantIdOf(user) } as FindOptionsWhere<DespesaItemEntity>,
+        where: { despesaId: In(despesaIds) } as FindOptionsWhere<DespesaItemEntity>,
         order: { despesaId: 'ASC', id: 'ASC' },
       });
     }
@@ -873,27 +856,27 @@ export class FinanceiroService {
     return { despesas, parcelas, itens };
   }
 
-  async findOneDespesa(id: number, user: JwtPayload) {
-    const row = await this.despesasBaseQb(user)
+  async findOneDespesa(id: number) {
+    const row = await this.despesasBaseQb()
       .andWhere('d.id = :id', { id })
       .getRawOne();
     if (!row) throw new NotFoundException('Despesa não encontrada');
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const parcelas = await this.despesasParcelasRepo.find({
-      where: { despesaId: id, tenantId: tenantIdOf(user), deletedAt: IsNull() } as any,
+      where: { despesaId: id, deletedAt: IsNull() } as any,
       order: { numeroParcela: 'ASC' },
     });
 
     const itens = await this.despesasItensRepo.find({
-      where: { despesaId: id, tenantId: tenantIdOf(user) } as any,
+      where: { despesaId: id } as any,
       order: { id: 'ASC' },
     });
 
     return { ...this.mapDespesaRow(row), parcelas, itens };
   }
 
-  async createDespesa(body: Record<string, unknown>, user: JwtPayload) {
+  async createDespesa(body: Record<string, unknown>) {
     const { parcelas: parcelasInput, ...despesaData } = body as {
       parcelas?: Array<Record<string, unknown>>;
       [key: string]: unknown;
@@ -901,7 +884,6 @@ export class FinanceiroService {
 
     const despesa = this.despesasRepo.create({
       ...(stripProtectedFields(despesaData) as Partial<DespesaEntity>),
-      tenantId: tenantIdOf(user),
     });
     const saved = await this.despesasRepo.save(despesa);
 
@@ -911,49 +893,48 @@ export class FinanceiroService {
           ...(stripProtectedFields(p) as Partial<DespesaParcelaEntity>),
           despesaId: saved.id,
           numeroParcela: (p.numeroParcela as number) ?? i + 1,
-          tenantId: tenantIdOf(user),
         }),
       );
       await this.despesasParcelasRepo.save(parcelas);
     }
 
-    return this.findOneDespesa(saved.id, user);
+    return this.findOneDespesa(saved.id);
   }
 
-  async updateDespesa(id: number, body: Record<string, unknown>, user: JwtPayload) {
+  async updateDespesa(id: number, body: Record<string, unknown>) {
     const despesa = await this.despesasRepo.findOne({
-      where: { id, ...this.tenantWhere(user), deletedAt: IsNull() },
+      where: { id, deletedAt: IsNull() },
     });
     if (!despesa) throw new NotFoundException('Despesa não encontrada');
 
     Object.assign(despesa, stripProtectedFields(body));
     await this.despesasRepo.save(despesa);
-    return this.findOneDespesa(id, user);
+    return this.findOneDespesa(id);
   }
 
-  async removeDespesa(id: number, user: JwtPayload) {
+  async removeDespesa(id: number) {
     const despesa = await this.despesasRepo.findOne({
-      where: { id, ...this.tenantWhere(user), deletedAt: IsNull() },
+      where: { id, deletedAt: IsNull() },
     });
     if (!despesa) throw new NotFoundException('Despesa não encontrada');
     if (despesa.status !== 'aberto') {
       throw new BadRequestException('Apenas despesas com status "aberto" podem ser excluídas');
     }
-    await this.despesasRepo.softDelete({ id, ...this.tenantWhere(user) });
+    await this.despesasRepo.softDelete({ id });
   }
 
-  findParcelasDespesa(despesaId: number, user: JwtPayload) {
+  findParcelasDespesa(despesaId: number) {
     return this.despesasParcelasRepo.find({
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      where: { despesaId, tenantId: tenantIdOf(user), deletedAt: IsNull() } as any,
+      where: { despesaId, deletedAt: IsNull() } as any,
       order: { numeroParcela: 'ASC' },
     });
   }
 
-  async quitarParcelaDespesa(parcelaId: number, body: Record<string, unknown>, user: JwtPayload) {
+  async quitarParcelaDespesa(parcelaId: number, body: Record<string, unknown>) {
     const parcela = await this.despesasParcelasRepo.findOne({
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      where: { id: parcelaId, tenantId: tenantIdOf(user), deletedAt: IsNull() } as any,
+      where: { id: parcelaId, deletedAt: IsNull() } as any,
     });
     if (!parcela) throw new NotFoundException('Parcela não encontrada');
 
@@ -964,15 +945,15 @@ export class FinanceiroService {
     parcela.documento = body.documento != null ? String(body.documento) : parcela.documento;
     await this.despesasParcelasRepo.save(parcela);
 
-    await this.syncStatusDespesa(parcela.despesaId, user);
+    await this.syncStatusDespesa(parcela.despesaId);
 
     return parcela;
   }
 
-  async estornarParcelaDespesa(parcelaId: number, user: JwtPayload) {
+  async estornarParcelaDespesa(parcelaId: number) {
     const parcela = await this.despesasParcelasRepo.findOne({
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      where: { id: parcelaId, tenantId: tenantIdOf(user), deletedAt: IsNull() } as any,
+      where: { id: parcelaId, deletedAt: IsNull() } as any,
     });
     if (!parcela) throw new NotFoundException('Parcela não encontrada');
 
@@ -981,15 +962,15 @@ export class FinanceiroService {
     parcela.valorPago = null;
     await this.despesasParcelasRepo.save(parcela);
 
-    await this.syncStatusDespesa(parcela.despesaId, user);
+    await this.syncStatusDespesa(parcela.despesaId);
 
     return parcela;
   }
 
-  async quitarDespesa(despesaId: number, user: JwtPayload) {
-    await this.assertDespesaDoTenant(despesaId, user);
+  async quitarDespesa(despesaId: number) {
+    await this.assertDespesaDoTenant(despesaId);
     const parcelasAbertas = await this.despesasParcelasRepo.find({
-      where: { despesaId, tenantId: tenantIdOf(user), deletedAt: IsNull(), status: 'aberto' } as FindOptionsWhere<DespesaParcelaEntity>,
+      where: { despesaId, deletedAt: IsNull(), status: 'aberto' } as FindOptionsWhere<DespesaParcelaEntity>,
     });
     const hoje = new Date().toISOString().slice(0, 10);
     for (const p of parcelasAbertas) {
@@ -999,13 +980,13 @@ export class FinanceiroService {
     }
     if (parcelasAbertas.length > 0) await this.despesasParcelasRepo.save(parcelasAbertas);
     await this.despesasRepo.update(despesaId, { status: 'quitado' });
-    return this.findOneDespesa(despesaId, user);
+    return this.findOneDespesa(despesaId);
   }
 
-  async estornarDespesa(despesaId: number, user: JwtPayload) {
-    await this.assertDespesaDoTenant(despesaId, user);
+  async estornarDespesa(despesaId: number) {
+    await this.assertDespesaDoTenant(despesaId);
     const parcelasQuitadas = await this.despesasParcelasRepo.find({
-      where: { despesaId, tenantId: tenantIdOf(user), deletedAt: IsNull(), status: 'quitado' } as FindOptionsWhere<DespesaParcelaEntity>,
+      where: { despesaId, deletedAt: IsNull(), status: 'quitado' } as FindOptionsWhere<DespesaParcelaEntity>,
     });
     for (const p of parcelasQuitadas) {
       p.status = 'aberto';
@@ -1014,27 +995,27 @@ export class FinanceiroService {
     }
     if (parcelasQuitadas.length > 0) await this.despesasParcelasRepo.save(parcelasQuitadas);
     await this.despesasRepo.update(despesaId, { status: 'aberto' });
-    return this.findOneDespesa(despesaId, user);
+    return this.findOneDespesa(despesaId);
   }
 
-  private async syncStatusDespesa(despesaId: number, user: JwtPayload) {
+  private async syncStatusDespesa(despesaId: number) {
     const todasParcelas = await this.despesasParcelasRepo.find({
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      where: { despesaId, tenantId: tenantIdOf(user), deletedAt: IsNull() } as any,
+      where: { despesaId, deletedAt: IsNull() } as any,
     });
     if (todasParcelas.length === 0) return;
 
     const todasQuitadas = todasParcelas.every((p) => p.status === 'quitado');
     const novoStatus = todasQuitadas ? 'quitado' : 'aberto';
 
-    await this.despesasRepo.update({ id: despesaId, ...this.tenantWhere(user) }, { status: novoStatus });
+    await this.despesasRepo.update({ id: despesaId }, { status: novoStatus });
   }
 
   // ─── Itens de compra da Despesa ────────────────────────────────────────────
 
-  private async assertDespesaDoTenant(despesaId: number, user: JwtPayload) {
+  private async assertDespesaDoTenant(despesaId: number) {
     const despesa = await this.despesasRepo.findOne({
-      where: { id: despesaId, ...this.tenantWhere(user), deletedAt: IsNull() },
+      where: { id: despesaId, deletedAt: IsNull() },
     });
     if (!despesa) throw new NotFoundException('Despesa não encontrada');
     return despesa;
@@ -1047,21 +1028,20 @@ export class FinanceiroService {
     return total;
   }
 
-  findItensDespesa(despesaId: number, user: JwtPayload) {
+  findItensDespesa(despesaId: number) {
     return this.despesasItensRepo.find({
-      where: { despesaId, tenantId: tenantIdOf(user) } as FindOptionsWhere<DespesaItemEntity>,
+      where: { despesaId } as FindOptionsWhere<DespesaItemEntity>,
       order: { id: 'ASC' },
     });
   }
 
-  async createItemDespesa(despesaId: number, body: Record<string, unknown>, user: JwtPayload) {
-    await this.assertDespesaDoTenant(despesaId, user);
+  async createItemDespesa(despesaId: number, body: Record<string, unknown>) {
+    await this.assertDespesaDoTenant(despesaId);
 
     const qtd = Number(body.qtd) || 0;
     const valorUnitario = Number(body.valorUnitario) || 0;
     const item = this.despesasItensRepo.create({
       despesaId,
-      tenantId: tenantIdOf(user),
       codigo: (body.codigo as string) || null,
       descricao: String(body.descricao ?? ''),
       complemento: (body.complemento as string) || null,
@@ -1075,9 +1055,9 @@ export class FinanceiroService {
     return saved;
   }
 
-  async updateItemDespesa(itemId: number, body: Record<string, unknown>, user: JwtPayload) {
+  async updateItemDespesa(itemId: number, body: Record<string, unknown>) {
     const item = await this.despesasItensRepo.findOne({
-      where: { id: itemId, tenantId: tenantIdOf(user) } as FindOptionsWhere<DespesaItemEntity>,
+      where: { id: itemId } as FindOptionsWhere<DespesaItemEntity>,
     });
     if (!item) throw new NotFoundException('Item não encontrado');
 
@@ -1096,9 +1076,9 @@ export class FinanceiroService {
     return saved;
   }
 
-  async removeItemDespesa(itemId: number, user: JwtPayload) {
+  async removeItemDespesa(itemId: number) {
     const item = await this.despesasItensRepo.findOne({
-      where: { id: itemId, tenantId: tenantIdOf(user) } as FindOptionsWhere<DespesaItemEntity>,
+      where: { id: itemId } as FindOptionsWhere<DespesaItemEntity>,
     });
     if (!item) throw new NotFoundException('Item não encontrado');
     await this.despesasItensRepo.delete(item.id);
@@ -1107,8 +1087,8 @@ export class FinanceiroService {
 
   // ─── Fatura / Duplicatas (parcelas) da Despesa ─────────────────────────────
 
-  async gerarParcelasDespesa(despesaId: number, body: Record<string, unknown>, user: JwtPayload) {
-    const despesa = await this.assertDespesaDoTenant(despesaId, user);
+  async gerarParcelasDespesa(despesaId: number, body: Record<string, unknown>) {
+    const despesa = await this.assertDespesaDoTenant(despesaId);
 
     const formaPagamentoId = Number(body.formaPagamentoId);
     const primeiroVencimento = body.primeiroVencimento as string;
@@ -1117,7 +1097,7 @@ export class FinanceiroService {
     }
 
     const existentes = await this.despesasParcelasRepo.find({
-      where: { despesaId, tenantId: tenantIdOf(user), deletedAt: IsNull() } as FindOptionsWhere<DespesaParcelaEntity>,
+      where: { despesaId, deletedAt: IsNull() } as FindOptionsWhere<DespesaParcelaEntity>,
     });
     if (existentes.some((p) => p.status === 'quitado')) {
       throw new BadRequestException(
@@ -1154,7 +1134,6 @@ export class FinanceiroService {
       parcelas.push(
         this.despesasParcelasRepo.create({
           despesaId,
-          tenantId: tenantIdOf(user),
           numeroParcela: i + 1,
           valor,
           vencimento: vencimento.toISOString().slice(0, 10),
@@ -1164,14 +1143,14 @@ export class FinanceiroService {
       );
     }
     await this.despesasParcelasRepo.save(parcelas);
-    await this.syncStatusDespesa(despesaId, user);
+    await this.syncStatusDespesa(despesaId);
 
-    return this.findParcelasDespesa(despesaId, user);
+    return this.findParcelasDespesa(despesaId);
   }
 
-  async updateParcelaDespesa(parcelaId: number, body: Record<string, unknown>, user: JwtPayload) {
+  async updateParcelaDespesa(parcelaId: number, body: Record<string, unknown>) {
     const parcela = await this.despesasParcelasRepo.findOne({
-      where: { id: parcelaId, tenantId: tenantIdOf(user), deletedAt: IsNull() } as FindOptionsWhere<DespesaParcelaEntity>,
+      where: { id: parcelaId, deletedAt: IsNull() } as FindOptionsWhere<DespesaParcelaEntity>,
     });
     if (!parcela) throw new NotFoundException('Parcela não encontrada');
     if (parcela.status === 'quitado') {
@@ -1187,8 +1166,8 @@ export class FinanceiroService {
 
   // ─── Anexo de documento da Despesa ─────────────────────────────────────────
 
-  async uploadAnexoDespesa(despesaId: number, user: JwtPayload, file: Express.Multer.File) {
-    const despesa = await this.assertDespesaDoTenant(despesaId, user);
+  async uploadAnexoDespesa(despesaId: number, file: Express.Multer.File) {
+    const despesa = await this.assertDespesaDoTenant(despesaId);
     if (despesa.anexoPath && existsSync(despesa.anexoPath)) {
       unlinkSync(despesa.anexoPath);
     }
@@ -1197,17 +1176,17 @@ export class FinanceiroService {
     despesa.anexoSize = file.size;
     despesa.anexoMime = file.mimetype;
     await this.despesasRepo.save(despesa);
-    return this.findOneDespesa(despesaId, user);
+    return this.findOneDespesa(despesaId);
   }
 
-  async getAnexoDespesa(despesaId: number, user: JwtPayload) {
-    const despesa = await this.assertDespesaDoTenant(despesaId, user);
+  async getAnexoDespesa(despesaId: number) {
+    const despesa = await this.assertDespesaDoTenant(despesaId);
     if (!despesa.anexoPath) throw new NotFoundException('Nenhum documento anexado');
     return { path: despesa.anexoPath, mime: despesa.anexoMime, nome: despesa.anexoNome };
   }
 
-  async removeAnexoDespesa(despesaId: number, user: JwtPayload) {
-    const despesa = await this.assertDespesaDoTenant(despesaId, user);
+  async removeAnexoDespesa(despesaId: number) {
+    const despesa = await this.assertDespesaDoTenant(despesaId);
     if (despesa.anexoPath && existsSync(despesa.anexoPath)) {
       unlinkSync(despesa.anexoPath);
     }
@@ -1220,7 +1199,7 @@ export class FinanceiroService {
 
   // ─── Rascunhos ───────────────────────────────────────────────────────────────
 
-  async findAllRascunhos(user: JwtPayload, query: Record<string, string>) {
+  async findAllRascunhos(query: Record<string, string>) {
     const qb = this.rascunhosRepo
       .createQueryBuilder('r')
       .leftJoin('pessoas', 'c', 'c.id = r.cliente_id')
@@ -1248,8 +1227,7 @@ export class FinanceiroService {
         'fp.descricao AS "formaPagamento"',
         'cc.descricao AS "centroCustos"',
       ])
-      .where('r.tenant_id = :tenantId', { tenantId: tenantIdOf(user) })
-      .andWhere('r.deleted_at IS NULL');
+      .where('r.deleted_at IS NULL');
 
     if (query.situacao) qb.andWhere('r.situacao = :situacao', { situacao: query.situacao });
     if (query.clienteId) qb.andWhere('r.cliente_id = :clienteId', { clienteId: Number(query.clienteId) });
@@ -1267,31 +1245,30 @@ export class FinanceiroService {
     return rows.map((r) => ({ ...r, valorTotal: r.valorTotal != null ? Number(r.valorTotal) : 0 }));
   }
 
-  async findOneRascunho(id: number, user: JwtPayload) {
+  async findOneRascunho(id: number) {
     const item = await this.rascunhosRepo.findOne({
-      where: { id, ...this.tenantWhere(user), deletedAt: IsNull() },
+      where: { id, deletedAt: IsNull() },
     });
     if (!item) throw new NotFoundException('Rascunho não encontrado');
     return item;
   }
 
-  createRascunho(body: Record<string, unknown>, user: JwtPayload) {
+  createRascunho(body: Record<string, unknown>) {
     const item = this.rascunhosRepo.create({
       ...(stripProtectedFields(body) as Partial<RascunhoEntity>),
-      tenantId: tenantIdOf(user),
     });
     return this.rascunhosRepo.save(item);
   }
 
-  async updateRascunho(id: number, body: Record<string, unknown>, user: JwtPayload) {
-    const item = await this.findOneRascunho(id, user);
+  async updateRascunho(id: number, body: Record<string, unknown>) {
+    const item = await this.findOneRascunho(id);
     Object.assign(item, stripProtectedFields(body));
     return this.rascunhosRepo.save(item);
   }
 
-  async removeRascunho(id: number, user: JwtPayload) {
-    const item = await this.findOneRascunho(id, user);
-    await this.rascunhosRepo.softDelete({ id: item.id, ...this.tenantWhere(user) });
+  async removeRascunho(id: number) {
+    const item = await this.findOneRascunho(id);
+    await this.rascunhosRepo.softDelete({ id: item.id });
   }
 
   // ─── Itens do Rascunho ─────────────────────────────────────────────────────
@@ -1303,18 +1280,17 @@ export class FinanceiroService {
     return total;
   }
 
-  async findItensRascunho(rascunhoId: number, user: JwtPayload) {
-    await this.findOneRascunho(rascunhoId, user);
+  async findItensRascunho(rascunhoId: number) {
+    await this.findOneRascunho(rascunhoId);
     return this.rascunhosItensRepo.find({ where: { rascunhoId }, order: { id: 'ASC' } });
   }
 
-  async createItemRascunho(rascunhoId: number, body: Record<string, unknown>, user: JwtPayload) {
-    await this.findOneRascunho(rascunhoId, user);
+  async createItemRascunho(rascunhoId: number, body: Record<string, unknown>) {
+    await this.findOneRascunho(rascunhoId);
     const qtd = Number(body.qtd) || 0;
     const valorUnitario = Number(body.valorUnitario) || 0;
     const item = this.rascunhosItensRepo.create({
       rascunhoId,
-      tenantId: tenantIdOf(user),
       codigo: (body.codigo as string) || null,
       descricao: body.descricao as string,
       complemento: (body.complemento as string) || null,
@@ -1328,8 +1304,8 @@ export class FinanceiroService {
     return salvo;
   }
 
-  async updateItemRascunho(itemId: number, body: Record<string, unknown>, user: JwtPayload) {
-    const item = await this.rascunhosItensRepo.findOne({ where: { id: itemId, tenantId: tenantIdOf(user) } as FindOptionsWhere<RascunhoItemEntity> });
+  async updateItemRascunho(itemId: number, body: Record<string, unknown>) {
+    const item = await this.rascunhosItensRepo.findOne({ where: { id: itemId } as FindOptionsWhere<RascunhoItemEntity> });
     if (!item) throw new NotFoundException('Item não encontrado');
     if (body.codigo !== undefined) item.codigo = (body.codigo as string) || null;
     if (body.descricao !== undefined) item.descricao = body.descricao as string;
@@ -1343,8 +1319,8 @@ export class FinanceiroService {
     return salvo;
   }
 
-  async removeItemRascunho(itemId: number, user: JwtPayload) {
-    const item = await this.rascunhosItensRepo.findOne({ where: { id: itemId, tenantId: tenantIdOf(user) } as FindOptionsWhere<RascunhoItemEntity> });
+  async removeItemRascunho(itemId: number) {
+    const item = await this.rascunhosItensRepo.findOne({ where: { id: itemId } as FindOptionsWhere<RascunhoItemEntity> });
     if (!item) throw new NotFoundException('Item não encontrado');
     await this.rascunhosItensRepo.delete(item.id);
     await this.recalcularTotalRascunho(item.rascunhoId);
@@ -1352,16 +1328,16 @@ export class FinanceiroService {
 
   // ─── Parcelas do Rascunho ────────────────────────────────────────────────────
 
-  async findParcelasRascunho(rascunhoId: number, user: JwtPayload) {
-    await this.findOneRascunho(rascunhoId, user);
+  async findParcelasRascunho(rascunhoId: number) {
+    await this.findOneRascunho(rascunhoId);
     return this.rascunhosParcelasRepo.find({
       where: { rascunhoId, deletedAt: IsNull() } as FindOptionsWhere<RascunhoParcelaEntity>,
       order: { numeroParcela: 'ASC' },
     });
   }
 
-  async gerarParcelasRascunho(rascunhoId: number, body: Record<string, unknown>, user: JwtPayload) {
-    await this.findOneRascunho(rascunhoId, user);
+  async gerarParcelasRascunho(rascunhoId: number, body: Record<string, unknown>) {
+    await this.findOneRascunho(rascunhoId);
 
     const primeiroVencimento = body.primeiroVencimento as string;
     const qtdParcelas = Number(body.qtdParcelas) || 0;
@@ -1389,7 +1365,6 @@ export class FinanceiroService {
       parcelas.push(
         this.rascunhosParcelasRepo.create({
           rascunhoId,
-          tenantId: tenantIdOf(user),
           numeroParcela: i + 1,
           valor,
           vencimento: vencimento.toISOString().slice(0, 10),
@@ -1397,12 +1372,12 @@ export class FinanceiroService {
       );
     }
     await this.rascunhosParcelasRepo.save(parcelas);
-    return this.findParcelasRascunho(rascunhoId, user);
+    return this.findParcelasRascunho(rascunhoId);
   }
 
-  async updateParcelaRascunho(id: number, body: Record<string, unknown>, user: JwtPayload) {
+  async updateParcelaRascunho(id: number, body: Record<string, unknown>) {
     const parcela = await this.rascunhosParcelasRepo.findOne({
-      where: { id, tenantId: tenantIdOf(user), deletedAt: IsNull() } as FindOptionsWhere<RascunhoParcelaEntity>,
+      where: { id, deletedAt: IsNull() } as FindOptionsWhere<RascunhoParcelaEntity>,
     });
     if (!parcela) throw new NotFoundException('Parcela não encontrada');
     if (body.vencimento !== undefined) parcela.vencimento = body.vencimento as string;
@@ -1410,9 +1385,9 @@ export class FinanceiroService {
     return this.rascunhosParcelasRepo.save(parcela);
   }
 
-  async removeParcelaRascunho(id: number, user: JwtPayload) {
+  async removeParcelaRascunho(id: number) {
     const parcela = await this.rascunhosParcelasRepo.findOne({
-      where: { id, tenantId: tenantIdOf(user), deletedAt: IsNull() } as FindOptionsWhere<RascunhoParcelaEntity>,
+      where: { id, deletedAt: IsNull() } as FindOptionsWhere<RascunhoParcelaEntity>,
     });
     if (!parcela) throw new NotFoundException('Parcela não encontrada');
     await this.rascunhosParcelasRepo.softDelete(parcela.id);
@@ -1420,44 +1395,43 @@ export class FinanceiroService {
 
   // ─── Contratos ───────────────────────────────────────────────────────────────
 
-  findAllContratos(user: JwtPayload, query: Record<string, string>) {
+  findAllContratos(query: Record<string, string>) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const where: any = { ...this.tenantWhere(user), deletedAt: IsNull() };
+    const where: any = { deletedAt: IsNull() };
     if (query.status) where.status = query.status;
     if (query.cliente_id) where.clienteId = Number(query.cliente_id);
     return this.contratosRepo.find({ where, order: { id: 'DESC' } });
   }
 
-  async findOneContrato(id: number, user: JwtPayload) {
+  async findOneContrato(id: number) {
     const item = await this.contratosRepo.findOne({
-      where: { id, ...this.tenantWhere(user), deletedAt: IsNull() },
+      where: { id, deletedAt: IsNull() },
     });
     if (!item) throw new NotFoundException('Contrato não encontrado');
     return item;
   }
 
-  createContrato(body: Record<string, unknown>, user: JwtPayload) {
+  createContrato(body: Record<string, unknown>) {
     const item = this.contratosRepo.create({
       ...(stripProtectedFields(body) as Partial<ContratoFinanceiroEntity>),
-      tenantId: tenantIdOf(user),
     });
     return this.contratosRepo.save(item);
   }
 
-  async updateContrato(id: number, body: Record<string, unknown>, user: JwtPayload) {
-    const item = await this.findOneContrato(id, user);
+  async updateContrato(id: number, body: Record<string, unknown>) {
+    const item = await this.findOneContrato(id);
     Object.assign(item, stripProtectedFields(body));
     return this.contratosRepo.save(item);
   }
 
-  async removeContrato(id: number, user: JwtPayload) {
-    const item = await this.findOneContrato(id, user);
-    await this.contratosRepo.softDelete({ id: item.id, ...this.tenantWhere(user) });
+  async removeContrato(id: number) {
+    const item = await this.findOneContrato(id);
+    await this.contratosRepo.softDelete({ id: item.id });
   }
 
   // ─── Títulos de Cobrança ────────────────────────────────────────────────────
 
-  async findAllTitulos(user: JwtPayload, query: Record<string, string>) {
+  async findAllTitulos(query: Record<string, string>) {
     const qb = this.titulosCobrancaRepo
       .createQueryBuilder('t')
       .leftJoin('pessoas', 'p', 'p.id = t.cliente_id')
@@ -1470,8 +1444,7 @@ export class FinanceiroService {
         't.contrato_id AS "contratoId"',
         'p.nome AS cliente',
       ])
-      .where('t.tenant_id = :tenantId', { tenantId: tenantIdOf(user) })
-      .andWhere('t.deleted_at IS NULL');
+      .where('t.deleted_at IS NULL');
 
     if (query.clienteId) qb.andWhere('t.cliente_id = :clienteId', { clienteId: Number(query.clienteId) });
     if (query.escritorioId) qb.andWhere('t.escritorio_id = :escritorioId', { escritorioId: Number(query.escritorioId) });
@@ -1494,7 +1467,7 @@ export class FinanceiroService {
     }));
   }
 
-  async gerarFaturas(body: Record<string, unknown>, user: JwtPayload) {
+  async gerarFaturas(body: Record<string, unknown>) {
     const clienteId = body.clienteId ? Number(body.clienteId) : null;
     const escritorioId = body.escritorioId ? Number(body.escritorioId) : null;
     const tipoCobrancaId = body.tipoCobrancaId ? Number(body.tipoCobrancaId) : null;
@@ -1503,7 +1476,7 @@ export class FinanceiroService {
     const formaPagamentoId = body.formaPagamentoId ? Number(body.formaPagamentoId) : null;
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const where: any = { ...this.tenantWhere(user), deletedAt: IsNull(), status: 'ativo' };
+    const where: any = { deletedAt: IsNull(), status: 'ativo' };
     if (clienteId) where.clienteId = clienteId;
     if (escritorioId) where.escritorioId = escritorioId;
 
@@ -1513,7 +1486,6 @@ export class FinanceiroService {
     const hoje = new Date().toISOString().slice(0, 10);
     const titulos = contratos.map((c) =>
       this.titulosCobrancaRepo.create({
-        tenantId: tenantIdOf(user),
         contratoId: c.id,
         clienteId: c.clienteId,
         escritorioId: c.escritorioId,
@@ -1535,19 +1507,19 @@ export class FinanceiroService {
 
   // ─── Configuração de Numeração de Propostas ────────────────────────────────
 
-  async getConfigProposta(user: JwtPayload) {
+  async getConfigProposta() {
     let config = await this.configPropostasRepo.findOne({
-      where: { ...this.tenantWhere(user), deletedAt: IsNull() },
+      where: { deletedAt: IsNull() },
     });
     if (!config) {
-      config = this.configPropostasRepo.create({ tenantId: tenantIdOf(user) });
+      config = this.configPropostasRepo.create({});
       config = await this.configPropostasRepo.save(config);
     }
     return config;
   }
 
-  async saveConfigProposta(body: Record<string, unknown>, user: JwtPayload) {
-    const config = await this.getConfigProposta(user);
+  async saveConfigProposta(body: Record<string, unknown>) {
+    const config = await this.getConfigProposta();
     if (body.numeroAtual !== undefined) config.numeroAtual = String(body.numeroAtual);
     if (body.formatoNumeracao !== undefined) config.formatoNumeracao = String(body.formatoNumeracao);
     return this.configPropostasRepo.save(config);
@@ -1555,7 +1527,7 @@ export class FinanceiroService {
 
   // ─── Propostas ──────────────────────────────────────────────────────────────
 
-  async findAllPropostas(user: JwtPayload, query: Record<string, string>) {
+  async findAllPropostas(query: Record<string, string>) {
     const qb = this.propostasRepo
       .createQueryBuilder('pr')
       .leftJoin('pessoas', 'p', 'p.id = pr.cliente_id')
@@ -1569,8 +1541,7 @@ export class FinanceiroService {
         'pr.valor_total AS "valorTotal"',
         'p.nome AS cliente',
       ])
-      .where('pr.tenant_id = :tenantId', { tenantId: tenantIdOf(user) })
-      .andWhere('pr.deleted_at IS NULL');
+      .where('pr.deleted_at IS NULL');
 
     if (query.search) {
       qb.andWhere('(p.nome ILIKE :search OR pr.numero ILIKE :search)', {
@@ -1612,7 +1583,7 @@ export class FinanceiroService {
     ];
   }
 
-  async createProposta(body: Record<string, unknown>, user: JwtPayload) {
+  async createProposta(body: Record<string, unknown>) {
     const clienteId = body.clienteId ? Number(body.clienteId) : null;
     if (!clienteId) {
       throw new BadRequestException('Selecione o cliente da proposta');
@@ -1626,7 +1597,6 @@ export class FinanceiroService {
 
     const proposta = await this.propostasRepo.save(
       this.propostasRepo.create({
-        tenantId: tenantIdOf(user),
         numero: body.numero ? String(body.numero) : null,
         data: String(body.data ?? new Date().toISOString().slice(0, 10)),
         clienteId,
@@ -1642,7 +1612,6 @@ export class FinanceiroService {
       await this.propostaItensRepo.save(
         todosItens.map((i) =>
           this.propostaItensRepo.create({
-            tenantId: tenantIdOf(user),
             propostaId: proposta.id,
             ...i,
           }),
@@ -1651,7 +1620,7 @@ export class FinanceiroService {
     }
 
     // avança a numeração para a próxima proposta
-    const config = await this.getConfigProposta(user);
+    const config = await this.getConfigProposta();
     const proximo = (parseInt(config.numeroAtual, 10) || 0) + 1;
     config.numeroAtual = String(proximo);
     await this.configPropostasRepo.save(config);
@@ -1659,16 +1628,16 @@ export class FinanceiroService {
     return proposta;
   }
 
-  async findOneProposta(id: number, user: JwtPayload) {
+  async findOneProposta(id: number) {
     const proposta = await this.propostasRepo.findOne({
-      where: { id, ...this.tenantWhere(user), deletedAt: IsNull() },
+      where: { id, deletedAt: IsNull() },
     });
     if (!proposta) throw new NotFoundException('Proposta não encontrada');
     return proposta;
   }
 
-  async findOnePropostaComItens(id: number, user: JwtPayload) {
-    const proposta = await this.findOneProposta(id, user);
+  async findOnePropostaComItens(id: number) {
+    const proposta = await this.findOneProposta(id);
     const itens = await this.propostaItensRepo.find({
       where: { propostaId: proposta.id },
       order: { id: 'ASC' },
@@ -1693,8 +1662,8 @@ export class FinanceiroService {
     };
   }
 
-  async updateProposta(id: number, body: Record<string, unknown>, user: JwtPayload) {
-    const proposta = await this.findOneProposta(id, user);
+  async updateProposta(id: number, body: Record<string, unknown>) {
+    const proposta = await this.findOneProposta(id);
 
     const clienteId = body.clienteId ? Number(body.clienteId) : proposta.clienteId;
     const todosItens = this.montarItensProposta(body);
@@ -1717,7 +1686,6 @@ export class FinanceiroService {
       await this.propostaItensRepo.save(
         todosItens.map((i) =>
           this.propostaItensRepo.create({
-            tenantId: tenantIdOf(user),
             propostaId: proposta.id,
             ...i,
           }),
@@ -1728,8 +1696,8 @@ export class FinanceiroService {
     return proposta;
   }
 
-  async updatePropostaStatus(id: number, body: Record<string, unknown>, user: JwtPayload) {
-    const proposta = await this.findOneProposta(id, user);
+  async updatePropostaStatus(id: number, body: Record<string, unknown>) {
+    const proposta = await this.findOneProposta(id);
     const status = String(body.status ?? '');
     if (!['aprovada', 'rejeitada', 'enviada', 'rascunho'].includes(status)) {
       throw new BadRequestException('Situação inválida');
@@ -1739,68 +1707,66 @@ export class FinanceiroService {
     return this.propostasRepo.save(proposta);
   }
 
-  async removeProposta(id: number, user: JwtPayload) {
-    const proposta = await this.findOneProposta(id, user);
+  async removeProposta(id: number) {
+    const proposta = await this.findOneProposta(id);
     await this.propostasRepo.softDelete(proposta.id);
   }
 
   // ─── Configuração de Boletos ───────────────────────────────────────────────────
 
-  findAllConfigBoletos(user: JwtPayload) {
+  findAllConfigBoletos() {
     return this.configBoletosRepo.find({
-      where: { ...this.tenantWhere(user), deletedAt: IsNull() },
+      where: { deletedAt: IsNull() },
       order: { id: 'DESC' },
     });
   }
 
-  async findOneConfigBoleto(id: number, user: JwtPayload) {
+  async findOneConfigBoleto(id: number) {
     const item = await this.configBoletosRepo.findOne({
-      where: { id, ...this.tenantWhere(user), deletedAt: IsNull() },
+      where: { id, deletedAt: IsNull() },
     });
     if (!item) throw new NotFoundException('Configuração de boleto não encontrada');
     return item;
   }
 
-  createConfigBoleto(body: Record<string, unknown>, user: JwtPayload) {
+  createConfigBoleto(body: Record<string, unknown>) {
     const item = this.configBoletosRepo.create({
       ...(stripProtectedFields(body) as Partial<ConfigBoletoEntity>),
-      tenantId: tenantIdOf(user),
     });
     return this.configBoletosRepo.save(item);
   }
 
-  async updateConfigBoleto(id: number, body: Record<string, unknown>, user: JwtPayload) {
-    const item = await this.findOneConfigBoleto(id, user);
+  async updateConfigBoleto(id: number, body: Record<string, unknown>) {
+    const item = await this.findOneConfigBoleto(id);
     Object.assign(item, stripProtectedFields(body));
     return this.configBoletosRepo.save(item);
   }
 
-  async removeConfigBoleto(id: number, user: JwtPayload) {
-    const item = await this.findOneConfigBoleto(id, user);
+  async removeConfigBoleto(id: number) {
+    const item = await this.findOneConfigBoleto(id);
     await this.configBoletosRepo.softDelete(item.id);
   }
 
   // ─── Boletos ────────────────────────────────────────────────────────────────
 
-  findAllBoletos(user: JwtPayload) {
+  findAllBoletos() {
     return this.boletosRepo.find({
-      where: { ...this.tenantWhere(user), deletedAt: IsNull() },
+      where: { deletedAt: IsNull() },
       order: { id: 'DESC' },
     });
   }
 
-  async findOneBoleto(id: number, user: JwtPayload) {
+  async findOneBoleto(id: number) {
     const item = await this.boletosRepo.findOne({
-      where: { id, ...this.tenantWhere(user), deletedAt: IsNull() },
+      where: { id, deletedAt: IsNull() },
     });
     if (!item) throw new NotFoundException('Boleto não encontrado');
     return item;
   }
 
-  createBoleto(body: Record<string, unknown>, user: JwtPayload) {
+  createBoleto(body: Record<string, unknown>) {
     const item = this.boletosRepo.create({
       ...(stripProtectedFields(body) as Partial<BoletoEntity>),
-      tenantId: tenantIdOf(user),
       dataEmissao:
         (body.dataEmissao as string) ??
         new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }),
@@ -1808,50 +1774,49 @@ export class FinanceiroService {
     return this.boletosRepo.save(item);
   }
 
-  async updateBoleto(id: number, body: Record<string, unknown>, user: JwtPayload) {
-    const item = await this.findOneBoleto(id, user);
+  async updateBoleto(id: number, body: Record<string, unknown>) {
+    const item = await this.findOneBoleto(id);
     Object.assign(item, stripProtectedFields(body));
     return this.boletosRepo.save(item);
   }
 
-  async removeBoleto(id: number, user: JwtPayload) {
-    const item = await this.findOneBoleto(id, user);
+  async removeBoleto(id: number) {
+    const item = await this.findOneBoleto(id);
     await this.boletosRepo.softDelete(item.id);
   }
 
   // ─── Configuração de Comissões ─────────────────────────────────────────────────
 
-  findAllConfigComissoes(user: JwtPayload) {
+  findAllConfigComissoes() {
     return this.configComissoesRepo.find({
-      where: { ...this.tenantWhere(user), deletedAt: IsNull() },
+      where: { deletedAt: IsNull() },
       order: { id: 'DESC' },
     });
   }
 
-  async findOneConfigComissao(id: number, user: JwtPayload) {
+  async findOneConfigComissao(id: number) {
     const item = await this.configComissoesRepo.findOne({
-      where: { id, ...this.tenantWhere(user), deletedAt: IsNull() },
+      where: { id, deletedAt: IsNull() },
     });
     if (!item) throw new NotFoundException('Configuração de comissão não encontrada');
     return item;
   }
 
-  createConfigComissao(body: Record<string, unknown>, user: JwtPayload) {
+  createConfigComissao(body: Record<string, unknown>) {
     const item = this.configComissoesRepo.create({
       ...(stripProtectedFields(body) as Partial<ConfigComissaoEntity>),
-      tenantId: tenantIdOf(user),
     });
     return this.configComissoesRepo.save(item);
   }
 
-  async updateConfigComissao(id: number, body: Record<string, unknown>, user: JwtPayload) {
-    const item = await this.findOneConfigComissao(id, user);
+  async updateConfigComissao(id: number, body: Record<string, unknown>) {
+    const item = await this.findOneConfigComissao(id);
     Object.assign(item, stripProtectedFields(body));
     return this.configComissoesRepo.save(item);
   }
 
-  async removeConfigComissao(id: number, user: JwtPayload) {
-    const item = await this.findOneConfigComissao(id, user);
+  async removeConfigComissao(id: number) {
+    const item = await this.findOneConfigComissao(id);
     await this.configComissoesRepo.softDelete(item.id);
   }
 
@@ -1860,17 +1825,16 @@ export class FinanceiroService {
   // o usuário escolhe uma conta é que o sistema compara (concilia) o extrato
   // importado com os lançamentos já existentes naquela conta.
 
-  async importarExtratoOfx(contaId: number | null, conteudo: string, user: JwtPayload) {
+  async importarExtratoOfx(contaId: number | null, conteudo: string) {
     const { banco, agencia, conta, transacoes } = parseOfx(conteudo);
 
     // Cada nova importação substitui a anterior — a tela mostra sempre só
     // o extrato do último arquivo importado, sem acumular importações antigas.
-    await this.limparExtratoBancario(user);
+    await this.limparExtratoBancario();
 
     const itens = transacoes.map((t) =>
       this.extratoBancarioRepo.create({
         contaId,
-        tenantId: tenantIdOf(user),
         data: t.data,
         descricao: t.descricao,
         valor: t.valor,
@@ -1890,9 +1854,8 @@ export class FinanceiroService {
     };
   }
 
-  findExtratoBancario(contaId: number | null, conciliado: string | undefined, user: JwtPayload) {
+  findExtratoBancario(contaId: number | null, conciliado: string | undefined) {
     const where: Record<string, unknown> = {
-      ...this.tenantWhere(user),
       deletedAt: IsNull(),
     };
     if (contaId != null) where.contaId = contaId;
@@ -1901,8 +1864,7 @@ export class FinanceiroService {
     return this.extratoBancarioRepo.find({ where, order: { data: 'DESC' } });
   }
 
-  private async buscarLancamentosSistema(contaId: number, user: JwtPayload) {
-    const tenantId = tenantIdOf(user);
+  private async buscarLancamentosSistema(contaId: number) {
 
     const receitasQb = this.receitasParcelasRepo
       .createQueryBuilder('rp')
@@ -1913,7 +1875,6 @@ export class FinanceiroService {
         'COALESCE(rp.valor_recebido, rp.valor) AS valor',
       ])
       .where('rp.conta_id = :contaId', { contaId })
-      .andWhere('rp.tenant_id = :tenantId', { tenantId })
       .andWhere('rp.deleted_at IS NULL')
       .andWhere("rp.status != 'estornado'");
 
@@ -1926,7 +1887,6 @@ export class FinanceiroService {
         '-COALESCE(dp.valor_pago, dp.valor) AS valor',
       ])
       .where('dp.conta_id = :contaId', { contaId })
-      .andWhere('dp.tenant_id = :tenantId', { tenantId })
       .andWhere('dp.deleted_at IS NULL')
       .andWhere("dp.status != 'estornado'");
 
@@ -1942,8 +1902,8 @@ export class FinanceiroService {
     }));
   }
 
-  async findLancamentosConciliacao(contaId: number, user: JwtPayload) {
-    const lancamentos = await this.buscarLancamentosSistema(contaId, user);
+  async findLancamentosConciliacao(contaId: number) {
+    const lancamentos = await this.buscarLancamentosSistema(contaId);
     return lancamentos.sort((a, b) => (a.data < b.data ? 1 : -1));
   }
 
@@ -1953,10 +1913,8 @@ export class FinanceiroService {
     contaId: number,
     periodoDe: string | undefined,
     periodoAte: string | undefined,
-    tipo: string | undefined,
-    user: JwtPayload,
+    tipo: string | undefined
   ) {
-    const tenantId = tenantIdOf(user);
 
     const receitasQb = this.receitasParcelasRepo
       .createQueryBuilder('rp')
@@ -1969,7 +1927,6 @@ export class FinanceiroService {
         'r.observacoes AS detalhamento',
       ])
       .where('rp.conta_id = :contaId', { contaId })
-      .andWhere('rp.tenant_id = :tenantId', { tenantId })
       .andWhere('rp.deleted_at IS NULL')
       .andWhere("rp.status != 'estornado'");
 
@@ -1984,7 +1941,6 @@ export class FinanceiroService {
         'd.observacoes AS detalhamento',
       ])
       .where('dp.conta_id = :contaId', { contaId })
-      .andWhere('dp.tenant_id = :tenantId', { tenantId })
       .andWhere('dp.deleted_at IS NULL')
       .andWhere("dp.status != 'estornado'");
 
@@ -2019,7 +1975,7 @@ export class FinanceiroService {
       .sort((a, b) => (a.data < b.data ? 1 : -1));
   }
 
-  async createMovimentacaoConta(body: Record<string, unknown>, user: JwtPayload) {
+  async createMovimentacaoConta(body: Record<string, unknown>) {
     const contaId = Number(body.contaId);
     const data = body.data as string;
     const tipo = body.tipo as string;
@@ -2048,8 +2004,7 @@ export class FinanceiroService {
           parcelas: [
             { valor, vencimento: data, dataRecebimento: data, valorRecebido: valor, contaId, status: 'pago' },
           ],
-        },
-        user,
+        }
       );
       await this.createDespesa(
         {
@@ -2060,8 +2015,7 @@ export class FinanceiroService {
           parcelas: [
             { valor, vencimento: data, dataPagamento: data, valorPago: valor, contaId: contaOrigemId, status: 'pago' },
           ],
-        },
-        user,
+        }
       );
     } else if (tipo === 'credito') {
       await this.createReceita(
@@ -2073,8 +2027,7 @@ export class FinanceiroService {
           parcelas: [
             { valor, vencimento: data, dataRecebimento: data, valorRecebido: valor, contaId, status: 'pago' },
           ],
-        },
-        user,
+        }
       );
     } else {
       await this.createDespesa(
@@ -2086,19 +2039,18 @@ export class FinanceiroService {
           parcelas: [
             { valor, vencimento: data, dataPagamento: data, valorPago: valor, contaId, status: 'pago' },
           ],
-        },
-        user,
+        }
       );
     }
 
     return { success: true };
   }
 
-  async conciliarExtrato(contaId: number, user: JwtPayload) {
+  async conciliarExtrato(contaId: number) {
     const extratoPendente = await this.extratoBancarioRepo.find({
-      where: { ...this.tenantWhere(user), deletedAt: IsNull(), conciliado: false },
+      where: { deletedAt: IsNull(), conciliado: false },
     });
-    const lancamentos = await this.buscarLancamentosSistema(contaId, user);
+    const lancamentos = await this.buscarLancamentosSistema(contaId);
 
     let conciliados = 0;
     const pendentes: ExtratoBancarioEntity[] = [];
@@ -2119,9 +2071,9 @@ export class FinanceiroService {
     return { conciliados, pendentes };
   }
 
-  async registrarLancamentoDeExtrato(extratoId: number, contaId: number, user: JwtPayload) {
+  async registrarLancamentoDeExtrato(extratoId: number, contaId: number) {
     const linha = await this.extratoBancarioRepo.findOne({
-      where: { id: extratoId, ...this.tenantWhere(user), deletedAt: IsNull() },
+      where: { id: extratoId, deletedAt: IsNull() },
     });
     if (!linha) throw new NotFoundException('Lançamento do extrato não encontrado');
 
@@ -2144,8 +2096,7 @@ export class FinanceiroService {
               status: 'pago',
             },
           ],
-        },
-        user,
+        }
       );
     } else {
       await this.createDespesa(
@@ -2164,8 +2115,7 @@ export class FinanceiroService {
               status: 'pago',
             },
           ],
-        },
-        user,
+        }
       );
     }
 
@@ -2175,9 +2125,9 @@ export class FinanceiroService {
     return { success: true };
   }
 
-  async limparExtratoBancario(user: JwtPayload) {
+  async limparExtratoBancario() {
     const itens = await this.extratoBancarioRepo.find({
-      where: { ...this.tenantWhere(user), deletedAt: IsNull() },
+      where: { deletedAt: IsNull() },
     });
     if (itens.length === 0) return { total: 0 };
     await this.extratoBancarioRepo.softDelete(itens.map((i) => i.id));
@@ -2186,8 +2136,7 @@ export class FinanceiroService {
 
   // ─── Relatórios ──────────────────────────────────────────────────────────────
 
-  async getFluxoCaixa(user: JwtPayload, query: Record<string, string>) {
-    const tenantId = tenantIdOf(user);
+  async getFluxoCaixa(query: Record<string, string>) {
     const periodoInicio = query.periodo_de ?? null;
     const periodoFim = query.periodo_ate ?? null;
     const escritorioId = query.escritorio_id ? Number(query.escritorio_id) : null;
@@ -2201,8 +2150,7 @@ export class FinanceiroService {
         `SUM(COALESCE(rp.valor_recebido, rp.valor)) AS total_receitas`,
         `0::numeric AS total_despesas`,
       ])
-      .where('rp.tenant_id = :tenantId', { tenantId })
-      .andWhere('rp.deleted_at IS NULL')
+      .where('rp.deleted_at IS NULL')
       .andWhere("rp.status != 'estornado'");
 
     if (periodoInicio) receitasQb.andWhere('rp.vencimento >= :periodoInicio', { periodoInicio });
@@ -2229,8 +2177,7 @@ export class FinanceiroService {
         `0::numeric AS total_receitas`,
         `SUM(COALESCE(dp.valor_pago, dp.valor)) AS total_despesas`,
       ])
-      .where('dp.tenant_id = :tenantId', { tenantId })
-      .andWhere('dp.deleted_at IS NULL')
+      .where('dp.deleted_at IS NULL')
       .andWhere("dp.status != 'estornado'");
 
     if (periodoInicio) despesasQb.andWhere('dp.vencimento >= :periodoInicio', { periodoInicio });
@@ -2274,8 +2221,7 @@ export class FinanceiroService {
       .sort((a, b) => a.mes.localeCompare(b.mes));
   }
 
-  async getDre(user: JwtPayload, query: Record<string, string>) {
-    const tenantId = tenantIdOf(user);
+  async getDre(query: Record<string, string>) {
     const periodoInicio = query.periodo_de ?? null;
     const periodoFim = query.periodo_ate ?? null;
 
@@ -2286,8 +2232,7 @@ export class FinanceiroService {
         `'receita' AS tipo`,
         `SUM(r.total_liquido) AS total`,
       ])
-      .where('r.tenant_id = :tenantId', { tenantId })
-      .andWhere('r.deleted_at IS NULL')
+      .where('r.deleted_at IS NULL')
       .andWhere("r.status != 'cancelado'");
 
     if (periodoInicio) receitasQb.andWhere('r.data >= :periodoInicio', { periodoInicio });
@@ -2302,8 +2247,7 @@ export class FinanceiroService {
         `'despesa' AS tipo`,
         `SUM(d.total_compra) AS total`,
       ])
-      .where('d.tenant_id = :tenantId', { tenantId })
-      .andWhere('d.deleted_at IS NULL')
+      .where('d.deleted_at IS NULL')
       .andWhere("d.status != 'cancelado'");
 
     if (periodoInicio) despesasQb.andWhere('d.data_compra >= :periodoInicio', { periodoInicio });

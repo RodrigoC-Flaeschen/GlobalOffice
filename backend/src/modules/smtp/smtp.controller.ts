@@ -15,8 +15,8 @@ export class SmtpController {
 
   @Get()
   @ApiOperation({ summary: 'Carregar configuração SMTP' })
-  findOne(@CurrentUser() user: JwtPayload) {
-    return this.service.findOne(user);
+  findOne() {
+    return this.service.findOne();
   }
 
   @Put()

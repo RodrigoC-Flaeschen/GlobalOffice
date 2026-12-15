@@ -4,7 +4,6 @@ import { Repository } from 'typeorm';
 import { IsString, IsOptional } from 'class-validator';
 import { IaConfigEntity } from './entities/ia-config.entity';
 import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
-import { tenantIdOf } from 'src/common/tenant';
 import { maskSecret, nextSecretValue } from 'src/common/security/secret-box';
 import { assertAdministrador } from '../auth/full-access';
 
@@ -29,27 +28,23 @@ export class IaConfigService {
     private readonly repo: Repository<IaConfigEntity>,
   ) {}
 
-  private tenantWhere(user: JwtPayload, provider: string) {
-    return { tenantId: tenantIdOf(user), provider };
-  }
 
   /** Para a tela: a chave nunca volta inteira. */
-  async findOne(user: JwtPayload, provider: string): Promise<IaConfigDto> {
-    const cfg = await this.loadConfig(user, provider);
+  async findOne(provider: string): Promise<IaConfigDto> {
+    const cfg = await this.loadConfig(provider);
     return { email: cfg.email, token: maskSecret(cfg.token) };
   }
 
-  private async loadConfig(user: JwtPayload, provider: string): Promise<IaConfigDto> {
-    const record = await this.repo.findOne({ where: this.tenantWhere(user, provider) });
+  private async loadConfig(provider: string): Promise<IaConfigDto> {
+    const record = await this.repo.findOne({ where: { provider } });
     return { email: record?.email ?? '', token: record?.token ?? '' };
   }
 
   async save(user: JwtPayload, provider: string, dto: IaConfigDto): Promise<IaConfigDto> {
     assertAdministrador(user, 'a integração de IA');
-    const tenantId = tenantIdOf(user);
-    let record = await this.repo.findOne({ where: this.tenantWhere(user, provider) });
+    let record = await this.repo.findOne({ where: { provider } });
     if (!record) {
-      record = this.repo.create({ tenantId, provider });
+      record = this.repo.create({ provider });
     }
     record.email = dto.email ?? '';
     record.token = nextSecretValue(dto.token, record.token);
@@ -118,11 +113,10 @@ export class IaConfigService {
   }
 
   async test(
-    user: JwtPayload,
     provider: string,
     mensagem: string,
   ): Promise<{ resposta: string }> {
-    const cfg = await this.loadConfig(user, provider);
+    const cfg = await this.loadConfig(provider);
     if (!cfg.token) throw new BadRequestException('Token não informado. Salve a configuração antes de testar.');
 
     const corpo = mensagem?.trim() || 'Olá! Este é um teste de integração do Global Office.';

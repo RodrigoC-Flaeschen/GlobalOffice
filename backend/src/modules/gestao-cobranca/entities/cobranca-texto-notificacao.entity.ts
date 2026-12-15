@@ -12,9 +12,6 @@ export class CobrancaTextoNotificacaoEntity {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: true })
-  tenantId: string | null;
-
   @Column({ length: 200 })
   titulo: string;
 

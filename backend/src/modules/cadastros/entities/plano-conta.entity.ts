@@ -10,9 +10,6 @@ export class PlanoContaEntity {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: false })
-  tenantId: string;
-
   @Column({ type: 'varchar', length: 20, nullable: true })
   opcao: string | null;
 

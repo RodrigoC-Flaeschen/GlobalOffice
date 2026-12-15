@@ -1,6 +1,5 @@
 /*
  * AtendimentosEntity — representa registros de atendimentos a clientes.
- * tenant_id null indica registro do usuário master (Qualidata).
  */
 import {
   Column,
@@ -14,9 +13,6 @@ import {
 export class AtendimentosEntity {
   @PrimaryGeneratedColumn()
   id: number;
-
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: false })
-  tenantId: string;
 
   @Column({ name: 'pessoa_id', type: 'integer', nullable: true })
   pessoaId: number | null;

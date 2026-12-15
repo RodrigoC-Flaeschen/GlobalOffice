@@ -10,9 +10,6 @@ export class ReceitaItemEntity {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: true })
-  tenantId: string | null;
-
   @Column({ name: 'receita_id', type: 'int' })
   receitaId: number;
 
