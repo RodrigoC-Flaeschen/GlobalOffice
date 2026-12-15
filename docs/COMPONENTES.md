@@ -10,6 +10,7 @@ Toda tela nova usa estes componentes e utilitários, em vez de montar a sua pró
   (relatório impresso, `style={{...}}`, cores de categoria), use `cor` de `styles/cores.ts`.
   Nada de `#hex` solto no código.
 - **Menu lateral**: fundo `bg-menu` (os logos do menu foram feitos para ele).
+- **Rótulos de campo**: `labelCls` (12 px, letra normal: "Data de vencimento"). Nada de rótulo em caixa alta.
 - **Fontes miúdas**: `text-2xs` (10 px), `text-3xs` (9 px), `text-theme-xs` (11 px). Nada de `text-[10px]`.
 
 ## Formatação (`utils/formatar.ts`)
@@ -37,3 +38,12 @@ Valor vazio ou inválido vira `—`.
 
 Também em uso: `ConfirmDialog` (confirmação de exclusão, já usa `Janela` e `Botao`),
 `Pagination`, `Toast`, `IdBadge` e `SimpleTableCrud` (tabelas de um campo só).
+
+## Topo e navegação
+
+- O topo mostra o **cliente logado** (`user.clienteNome`) e a **busca rápida** (`layout/BuscaRapida.tsx`, atalho Ctrl+K),
+  que acha telas do menu do usuário e, para quem tem Cadastro de Pessoas, clientes pelo nome.
+- O menu é buscado uma vez só (`MenuProvider` em `hooks/useMenu.ts`) e compartilhado.
+- Endereço sem tela: se está no menu do usuário, aparece "Tela em desenvolvimento" com o nome dela;
+  se não está, "Página não encontrada" (`pages/EmDesenvolvimentoPage.tsx`).
+- Avisos: use `Toast` (`success`, `error`, `info`) ou erro junto do campo (`fieldErrorCls`). Nunca `alert()`.
