@@ -1,4 +1,5 @@
 import { SidebarProvider, useSidebar } from "../context/SidebarContext";
+import { MenuProvider } from "../hooks/useMenu";
 import { Suspense } from "react";
 import { Outlet } from "react-router";
 import { CarregandoPagina } from "../components/common/CarregandoPagina";
@@ -38,7 +39,9 @@ const LayoutContent: React.FC = () => {
 const AppLayout: React.FC = () => {
   return (
     <SidebarProvider>
-      <LayoutContent />
+      <MenuProvider>
+        <LayoutContent />
+      </MenuProvider>
     </SidebarProvider>
   );
 };

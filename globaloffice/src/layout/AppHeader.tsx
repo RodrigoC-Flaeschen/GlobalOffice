@@ -1,13 +1,14 @@
 /*
  * AppHeader for GlobalOffice
- * Shows hamburger toggle, theme switcher, and logged-in user info
+ * Botão do menu, busca rápida (telas e clientes), cliente ativo, tema e usuário logado
  */
 
 import { useNavigate } from "react-router";
 import { useSidebar } from "../context/SidebarContext";
 import { ThemeToggleButton } from "../components/common/ThemeToggleButton";
 import { useAuth } from "../hooks/useAuth";
-import { User2, LogOut } from "lucide-react";
+import { User2, LogOut, Building2 } from "lucide-react";
+import BuscaRapida from "./BuscaRapida";
 
 const API_BASE = (import.meta.env.VITE_API_URL ?? "http://localhost:3000/api").replace(/\/api$/, "");
 
@@ -38,7 +39,7 @@ const AppHeader: React.FC = () => {
             isMobileOpen ? "bg-gray-100 dark:bg-white/[0.03]" : ""
           }`}
           onClick={handleToggle}
-          aria-label="Toggle Sidebar"
+          aria-label={isMobileOpen ? "Fechar menu" : "Abrir ou recolher o menu"}
         >
           {isMobileOpen ? (
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
@@ -61,8 +62,23 @@ const AppHeader: React.FC = () => {
           )}
         </button>
 
-        {/* Right side: theme toggle + user */}
+        {/* Busca rápida */}
+        <div className="flex-1 flex justify-center px-3 md:px-6 min-w-0">
+          <BuscaRapida />
+        </div>
+
+        {/* Cliente ativo, tema e usuário */}
         <div className="flex items-center gap-3">
+          {user?.clienteNome && (
+            <div
+              className="hidden lg:flex items-center gap-2 max-w-[260px] px-3 py-1.5 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700"
+              title={`Cliente: ${user.clienteNome}`}
+            >
+              <Building2 size={15} className="text-brand-600 dark:text-brand-300 flex-shrink-0" aria-hidden="true" />
+              <span className="sr-only">Cliente:</span>
+              <span className="text-xs font-medium text-gray-700 dark:text-gray-200 truncate">{user.clienteNome}</span>
+            </div>
+          )}
           <ThemeToggleButton />
 
           {user && (
@@ -85,6 +101,7 @@ const AppHeader: React.FC = () => {
               <button
                 onClick={handleLogout}
                 title="Sair"
+                aria-label="Sair do sistema"
                 className="p-2 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition"
               >
                 <LogOut size={16} />

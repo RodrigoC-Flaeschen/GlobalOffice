@@ -13,6 +13,8 @@ export interface User {
   userType: 'gerente' | 'operador';
   isMasterTenant?: boolean;
   tenantId: string | null;
+  /** Nome do cliente (escritório) do usuário, mostrado no topo da tela. */
+  clienteNome?: string | null;
   isController: boolean;
   editarAtendimentoFinanceiro: boolean;
   editarAtendimento: boolean;

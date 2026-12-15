@@ -267,7 +267,7 @@ const CadastroPessoasPage: React.FC = () => {
   const [cpfError, setCpfError] = useState("");
   const [cnpjError, setCnpjError] = useState("");
   const [busca, setBusca] = useState("");
-  const [toast, setToast] = useState<{type: 'success'|'error'; msg: string} | null>(null);
+  const [toast, setToast] = useState<{type: 'success'|'error'|'info'; msg: string} | null>(null);
   const [gruposClientesList, setGruposClientesList] = useState<{id: number; descricao: string}[]>([]);
   const [classificacoes, setClassificacoes] = useState<{id: number; descricao: string}[]>([]);
   const [ramosAtividade, setRamosAtividade] = useState<{id: number; descricao: string}[]>([]);
@@ -387,7 +387,7 @@ const CadastroPessoasPage: React.FC = () => {
     }
   };
 
-  const showToast = (type: 'success'|'error', msg: string) => {
+  const showToast = (type: 'success'|'error'|'info', msg: string) => {
     setToast({ type, msg });
     setTimeout(() => setToast(null), 3500);
   };
@@ -434,6 +434,17 @@ const CadastroPessoasPage: React.FC = () => {
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Veio da busca rápida do topo: abre a ficha do cliente escolhido.
+  const abrirPessoaId = (location.state as { abrirPessoaId?: number } | null)?.abrirPessoaId;
+  useEffect(() => {
+    if (!abrirPessoaId) return;
+    navigate(location.pathname, { replace: true, state: {} });
+    api.get(`/v1/pessoas/${abrirPessoaId}`)
+      .then(r => openEdit((r.data?.data ?? r.data) as Pessoa))
+      .catch(() => showToast("error", "Não foi possível abrir o cadastro deste cliente."));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [abrirPessoaId]);
 
   useEffect(() => {
     Promise.all([
@@ -1222,7 +1233,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                         {iconBtn(<BarChart2 size={13} />, "Relatório de cadastro", () => handlePrintPessoa(item))}
                         {iconBtn(<Mail size={13} />, "eMail de boas vindas", () => handleBoasVindas(item))}
                         {user?.isMasterTenant && iconBtn(<Settings size={13} />, "Configurar produtos contratados", () => openContratoModal(item))}
-                        {!user?.isMasterTenant && iconBtn(<ClipboardList size={13} />, "Distribuir tarefas", () => alert("Tarefas: em desenvolvimento"))}
+                        {!user?.isMasterTenant && iconBtn(<ClipboardList size={13} />, "Distribuir tarefas", () => showToast("info", "Distribuir tarefas ainda está em desenvolvimento."))}
                       </div>
                     </td>
                   </tr>
@@ -1699,7 +1710,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
 
               {/* Tipo — sempre visível em ambas as abas */}
               <div>
-                <label className="block text-2xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">Tipo</label>
+                <label className="block text-rotulo font-medium text-gray-600 dark:text-gray-300 mb-2">Tipo</label>
                 <div className="flex flex-wrap gap-4">
                   {([
                     ["Cliente", "tipoCliente"],
@@ -2414,7 +2425,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                     </div>
                     <div className="flex gap-4 items-start">
                       <div className="flex-1">
-                        <label className="block text-2xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Status do Contrato</label>
+                        <label className="block text-rotulo font-medium text-gray-500 mb-1">Status do Contrato</label>
                         <select
                           value={contratoForm.statusContrato}
                           onChange={e => setContratoForm(f => ({ ...f, statusContrato: e.target.value }))}
@@ -2428,7 +2439,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                       </div>
                       {contratoForm.statusContrato === 'trial' && (
                         <div className="w-48">
-                          <label className="block text-2xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Dias de Trial</label>
+                          <label className="block text-rotulo font-medium text-gray-500 mb-1">Dias de Trial</label>
                           <input
                             type="number"
                             min="1"
@@ -2494,7 +2505,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                         </label>
                         {contratoForm.modJuridico && (
                           <div className="px-3 pb-3 bg-purple-50 dark:bg-purple-900/10 border-t border-purple-100 dark:border-purple-800">
-                            <label className="block text-2xs font-semibold text-purple-600 uppercase tracking-wide mb-1 mt-2">Quantidade de Processos Contratados</label>
+                            <label className="block text-rotulo font-medium text-purple-600 mb-1 mt-2">Quantidade de Processos Contratados</label>
                             <input
                               type="number"
                               min="1"

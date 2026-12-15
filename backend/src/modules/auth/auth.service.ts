@@ -238,6 +238,7 @@ export class AuthService {
     await this.refreshTokenRepo.save(
       this.refreshTokenRepo.create({ userId: user.id, token: hashToken(refreshToken), expiresAt }),
     );
+    const cliente = await this.tenantDoUsuario(user);
 
     return {
       accessToken,
@@ -248,6 +249,8 @@ export class AuthService {
         userType: user.tipo,
         isMasterTenant,
         tenantId: user.tenantId,
+        // Nome do cliente (escritório) mostrado no topo da tela.
+        clienteNome: cliente?.nome ?? null,
         isController: user.isController,
         editarAtendimentoFinanceiro: user.editarAtendimentoFinanceiro ?? false,
         editarAtendimento: user.editarAtendimento ?? false,
@@ -516,6 +519,8 @@ export class AuthService {
       modules = await this.activeModules(user.tenantId);
     }
 
+    const cliente = await this.tenantDoUsuario(user);
+
     return {
       id: user.id,
       name: user.nome,
@@ -523,6 +528,8 @@ export class AuthService {
       userType: user.tipo,
       isMasterTenant,
       tenantId: user.tenantId,
+      // Nome do cliente (escritório) mostrado no topo da tela.
+      clienteNome: cliente?.nome ?? null,
       isController: user.isController,
       editarAtendimentoFinanceiro: user.editarAtendimentoFinanceiro ?? false,
       editarAtendimento: user.editarAtendimento ?? false,

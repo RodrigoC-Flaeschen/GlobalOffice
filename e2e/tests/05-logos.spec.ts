@@ -25,7 +25,7 @@ test.describe('Logos e ícone da aba', () => {
     await expect(page.locator('aside img[alt="Qualidata"]')).toHaveCount(0);
 
     // Recolhe o menu e tira o mouse de cima dele (passar o mouse abre o menu de novo)
-    await page.getByLabel('Toggle Sidebar').click();
+    await page.getByLabel('Abrir ou recolher o menu').click();
     await page.mouse.move(900, 400);
     await imagemCarregou(page, 'aside img[alt="Qualidata"]');
     await expect(page.locator('aside img[alt="Global Office"]')).toHaveCount(0);
