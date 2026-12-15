@@ -50,6 +50,27 @@ function Rodar([string]$comando) {
     return $LASTEXITCODE
 }
 
+# Antes de reconstruir, guarda uma cópia de todos os bancos (central e dos clientes) em
+# %USERPROFILE%\GlobalOffice-backups\<data>-atualizacao\bancos.sql. Se o banco ainda não
+# existe (primeira instalação), não há o que guardar. Devolve $false se o backup falhar.
+function FazerBackup {
+    $db = (cmd /c 'docker compose ps -q --status running db 2>nul' | Out-String).Trim()
+    if (-not $db) {
+        Escrever 'Banco ainda não está rodando: sem backup antes desta atualização.'
+        return $true
+    }
+    $pasta = Join-Path $env:USERPROFILE ('GlobalOffice-backups\{0}-atualizacao' -f (Get-Date -Format 'yyyy-MM-dd_HHmm'))
+    New-Item -ItemType Directory -Force -Path $pasta | Out-Null
+    $arquivo = Join-Path $pasta 'bancos.sql'
+    Escrever "Fazendo backup dos bancos em $arquivo ..."
+    cmd /c "docker compose exec -T db pg_dumpall -U globaloffice_owner > `"$arquivo`" 2>nul"
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $arquivo) -or (Get-Item $arquivo).Length -eq 0) {
+        Escrever 'ERRO: o backup dos bancos falhou. A atualização foi cancelada para não arriscar os dados.'
+        return $false
+    }
+    return $true
+}
+
 # Só uma atualização por vez (o atalho e a tarefa podem coincidir)
 $trava = New-Object System.Threading.Mutex($false, 'Local\GlobalOfficeAtualizacao')
 $peguei = $false
@@ -118,6 +139,10 @@ try {
         }
 
         $versao = (git rev-parse HEAD).Trim()
+        if (-not (FazerBackup)) {
+            Set-Content -Path $estado -Value "falhou:$versao" -Encoding ASCII
+            exit 1
+        }
         if ((Rodar 'docker compose up -d --build') -ne 0) {
             Set-Content -Path $estado -Value "falhou:$versao" -Encoding ASCII
             Escrever 'ERRO: o docker compose falhou. Veja as linhas acima. Não vou tentar de novo até sair outra versão.'
@@ -148,6 +173,7 @@ try {
 
     Escrever 'Reconstruindo o ambiente (docker compose up -d --build). Pode levar alguns minutos...'
     $versao = (git rev-parse HEAD).Trim()
+    if (-not (FazerBackup)) { exit 1 }
     if ((Rodar 'docker compose up -d --build') -ne 0) {
         Set-Content -Path $estado -Value "falhou:$versao" -Encoding ASCII
         Escrever 'ERRO: o docker compose falhou. Veja as mensagens acima.'

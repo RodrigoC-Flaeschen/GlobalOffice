@@ -18,6 +18,7 @@
  *      clientes ou à Qualidata
  *   6. (clientes antigos) copia os dados do cliente que estavam no banco central
  *   7. ajusta as sequências e grava tenants.db_name no banco central
+ *   8. (clientes antigos) apaga do banco central a cópia conferida dos dados do cliente
  */
 import { Client } from 'pg';
 import { DataSource } from 'typeorm';
@@ -187,7 +188,101 @@ export class TenantDatabaseProvisioner {
     await this.fixSequences(db);
     await this.markReady(tenantId, db);
     this.log(`Cliente ${tenantId} migrado para o banco ${db}`);
+    await this.limparCopiaNoCentral(tenantId, db);
     return db;
+  }
+
+  /**
+   * Apaga do banco central a cópia dos dados de um cliente que já tem banco próprio.
+   * Antes de apagar, confere tabela por tabela que cada registro do central existe no
+   * banco do cliente (mesmo id); se faltar algum, não apaga nada. O cadastro do cliente
+   * (tenants) e os módulos contratados continuam no central. Devolve linhas apagadas.
+   */
+  async limparCopiaNoCentral(tenantId: string, db: string): Promise<number> {
+    this.assertName(db);
+    const jobs = await this.withClient(this.opts.centralDb, async (src) => {
+      const tables = (await this.tenantTables(src)).filter(
+        (t) => t !== 'tenants' && !MIRROR_TABLES.includes(t),
+      );
+      return [
+        ...Object.entries(LINKED_TABLES).map(([table, where]) => ({
+          table,
+          where,
+        })),
+        ...tables.map((table) => ({ table, where: 'tenant_id = $1' })),
+      ];
+    });
+
+    await this.withClient(this.opts.centralDb, (src) =>
+      this.withClient(db, async (dst) => {
+        const noCliente = new Set(await this.allTables(dst));
+        for (const job of jobs) {
+          const ids = (
+            await src.query(
+              `SELECT COALESCE(array_agg(id), '{}') AS ids FROM ${q(job.table)} WHERE ${job.where}`,
+              [tenantId],
+            )
+          ).rows[0].ids as unknown[];
+          if (ids.length === 0) continue;
+          if (!noCliente.has(job.table)) {
+            throw new Error(
+              `Limpeza cancelada: ${job.table} tem ${ids.length} registro(s) no central e não existe no banco ${db}`,
+            );
+          }
+          const r = await dst.query(
+            `SELECT count(*)::int AS n FROM ${q(job.table)} WHERE id = ANY($1)`,
+            [ids],
+          );
+          if (r.rows[0].n !== ids.length) {
+            throw new Error(
+              `Limpeza cancelada: ${job.table} tem ${ids.length} registro(s) no central e só ${r.rows[0].n} no banco ${db}`,
+            );
+          }
+        }
+      }),
+    );
+
+    return this.withClient(this.opts.centralDb, async (c) => {
+      let apagadas = 0;
+      await c.query('BEGIN');
+      try {
+        let pendentes = jobs;
+        while (pendentes.length > 0) {
+          const falharam: typeof jobs = [];
+          for (const job of pendentes) {
+            await c.query('SAVEPOINT limpeza');
+            try {
+              const r = await c.query(
+                `DELETE FROM ${q(job.table)} WHERE ${job.where}`,
+                [tenantId],
+              );
+              apagadas += r.rowCount ?? 0;
+              await c.query('RELEASE SAVEPOINT limpeza');
+            } catch (err: any) {
+              await c.query('ROLLBACK TO SAVEPOINT limpeza');
+              if (err?.code !== '23503') throw err; // só chave estrangeira é adiada
+              falharam.push(job);
+            }
+          }
+          if (falharam.length === pendentes.length) {
+            throw new Error(
+              `Limpeza cancelada: chaves estrangeiras em ${falharam.map((j) => j.table).join(', ')}`,
+            );
+          }
+          pendentes = falharam;
+        }
+        await c.query('COMMIT');
+      } catch (err) {
+        await c.query('ROLLBACK').catch(() => undefined);
+        throw err;
+      }
+      if (apagadas > 0) {
+        this.log(
+          `Cópia do cliente ${tenantId} apagada do banco central (${apagadas} registros)`,
+        );
+      }
+      return apagadas;
+    });
   }
 
   /**

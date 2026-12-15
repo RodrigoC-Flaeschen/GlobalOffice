@@ -6,7 +6,8 @@
  *
  * 1. Clientes que ainda estão no banco central ganham o próprio banco: a estrutura é
  *    criada, os dados do cliente são copiados e conferidos, e só então o sistema passa a
- *    usar o banco novo. Os dados antigos ficam no banco central como cópia de segurança.
+ *    usar o banco novo. Depois a cópia dos dados que ficou no banco central é apagada
+ *    (o atualizar.bat da homologação faz backup de todos os bancos antes).
  *    (--somente-atualizar pula este passo.)
  * 2. Aplica as migrations novas no banco de cada cliente.
  *    Bancos com o nome antigo (go_<uuid>) são renomeados para GlobalOffice_<número>.
@@ -58,6 +59,8 @@ async function main() {
           console.log(`>> ${t.nome}: renomeando ${t.dbName}`);
           t.dbName = await provisioner.renameLegacy(t.id, t.dbName);
         }
+        // Cópia antiga dos dados do cliente que ficou no banco central (conferida antes).
+        await provisioner.limparCopiaNoCentral(t.id, t.dbName);
       } else if (!somenteAtualizar) {
         console.log(`>> ${t.nome}: criando o banco próprio e copiando os dados`);
         t.dbName = await provisioner.migrateExisting(t.id);

@@ -180,6 +180,72 @@ d('Um banco de dados para cada cliente (e2e)', () => {
     } finally {
       await a.end();
     }
+
+    // A cópia que ficou no banco central foi conferida e apagada; o cadastro do cliente
+    // e os módulos contratados continuam no central.
+    for (const tabela of ['fin_receitas', 'users']) {
+      const r = await central.query(
+        `SELECT count(*)::int AS n FROM ${tabela} WHERE tenant_id = ANY($1::uuid[])`,
+        [[tenantA, tenantB]],
+      );
+      expect(r.rows[0].n).toBe(0);
+    }
+    const modulos = await central.query(
+      `SELECT count(*)::int AS n FROM tenant_modules WHERE tenant_id = ANY($1::uuid[])`,
+      [[tenantA, tenantB]],
+    );
+    expect(modulos.rows[0].n).toBe(2);
+  });
+
+  it('a limpeza do central só apaga a cópia do próprio cliente e pode rodar de novo', async () => {
+    // Cópia que sobrou no central de uma receita que existe no banco de A...
+    const a = await dbOf(tenantA);
+    let idA: number;
+    try {
+      idA = (await a.query(`SELECT id FROM fin_receitas ORDER BY id LIMIT 1`)).rows[0].id as number;
+    } finally {
+      await a.end();
+    }
+    await central.query(
+      `INSERT INTO fin_receitas (id, tenant_id, data, total_liquido) VALUES ($1, $2, '2026-01-01', 321)`,
+      [idA, tenantA],
+    );
+    // ...e uma linha de B no central (que não existe no banco de B).
+    const idB = (
+      await central.query(
+        `INSERT INTO fin_receitas (tenant_id, data, total_liquido) VALUES ($1, '2026-04-04', 4) RETURNING id`,
+        [tenantB],
+      )
+    ).rows[0].id as number;
+    try {
+      const dbA = await nomeDoBanco(tenantA);
+      expect(await provisioner.limparCopiaNoCentral(tenantA, dbA)).toBe(1);
+      // A linha de B continua no central.
+      const b = await central.query(`SELECT 1 FROM fin_receitas WHERE id = $1`, [idB]);
+      expect(b.rowCount).toBe(1);
+      // Rodar de novo não apaga nada nem dá erro.
+      expect(await provisioner.limparCopiaNoCentral(tenantA, dbA)).toBe(0);
+    } finally {
+      await central.query(`DELETE FROM fin_receitas WHERE id = ANY($1::int[])`, [[idA, idB]]);
+    }
+  });
+
+  it('a limpeza do central não apaga nada se faltar registro no banco do cliente', async () => {
+    const receita = (
+      await central.query(
+        `INSERT INTO fin_receitas (tenant_id, data, total_liquido) VALUES ($1, '2026-03-03', 9) RETURNING id`,
+        [tenantA],
+      )
+    ).rows[0].id as number;
+    try {
+      await expect(
+        provisioner.limparCopiaNoCentral(tenantA, await nomeDoBanco(tenantA)),
+      ).rejects.toThrow(/Limpeza cancelada: fin_receitas/);
+      const r = await central.query(`SELECT 1 FROM fin_receitas WHERE id = $1`, [receita]);
+      expect(r.rowCount).toBe(1);
+    } finally {
+      await central.query(`DELETE FROM fin_receitas WHERE id = $1`, [receita]);
+    }
   });
 
   it('o que o cliente grava vai para o banco dele, não para o central', async () => {
@@ -304,6 +370,27 @@ d('Um banco de dados para cada cliente (e2e)', () => {
       .post('/api/v1/auth/refresh')
       .send({ refreshToken: trocado })
       .expect(401);
+  });
+
+  it('cliente sem banco próprio é recusado no login (nunca usa o banco central)', async () => {
+    const doc = randomDoc();
+    const semBanco = (
+      await central.query(
+        `INSERT INTO tenants (nome, cnpj, status) VALUES ('E2E Sem Banco', $1, 'ativo') RETURNING id`,
+        [doc],
+      )
+    ).rows[0].id as string;
+    try {
+      const res = await api()
+        .post('/api/v1/auth/login')
+        .send({ cnpj: doc, login: 'gerente', password: SENHA })
+        .expect(503);
+      expect(JSON.stringify(res.body)).toContain(
+        'O banco de dados deste cliente ainda não foi criado',
+      );
+    } finally {
+      await central.query(`DELETE FROM tenants WHERE id = $1`, [semBanco]);
+    }
   });
 
   it('a Qualidata entra e renova a sessão usando o banco central', async () => {
