@@ -14,6 +14,7 @@ import { Toast } from "../../components/common/Toast";
 import { ConfirmDialog } from "../../components/common/ConfirmDialog";
 import { Pagination } from "../../components/common/Pagination";
 import { IdBadge } from "../../components/common/IdBadge";
+import { formatarNumero as formatCurrency } from "../../utils/formatar";
 
 interface Servico {
   id: number;
@@ -84,9 +85,6 @@ const EXIGIBILIDADES = [
   { value: "6", label: "Suspensa por Decisão Judicial" },
   { value: "7", label: "Suspensa por Procedimento Administrativo" },
 ];
-
-const formatCurrency = (num: number) =>
-  num.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const emptyForm = () => ({
   codigo: "", exigibilidade: "", identNaoExigibilidade: "", numeroProcesso: "",

@@ -10,6 +10,7 @@ import { api } from '../../../services/api';
 import { IdBadge } from '../../../components/common/IdBadge';
 import { usePagination } from '../../../hooks/usePagination';
 import { Pagination } from '../../../components/common/Pagination';
+import { formatarMesAno as fmtMes, formatarNumero as fmtNum } from "../../../utils/formatar";
 
 interface IndiceCorrecao {
   id: number | string;
@@ -27,17 +28,6 @@ interface ResultadoAtualizacao {
 }
 
 const INDICES = ["IGPDI", "IGPM", "INCCM", "INPC", "IPCA", "IPCAE", "SELIC"];
-
-const fmtMes = (mes: string) => {
-  if (!mes) return "—";
-  const [ano, m] = mes.split("-");
-  return `${m}/${ano}`;
-};
-
-const fmtNum = (v: number | string, decimais = 4) => {
-  const n = parseFloat(String(v));
-  return isNaN(n) ? "—" : n.toFixed(decimais);
-};
 
 const IndicesCorrecaoPage: React.FC = () => {
   const [indice, setIndice] = useState("");

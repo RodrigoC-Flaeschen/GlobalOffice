@@ -44,6 +44,7 @@ import { IdBadge } from "../../../components/common/IdBadge";
 import { NovaPessoaModal } from "../../../components/common/NovaPessoaModal";
 import { DetalheCobrancaModal } from "./DetalheCobrancaModal";
 import { api, getErrorMessage } from "../../../services/api";
+import { formatarData as fmtDate, formatarMoeda as fmtMoney } from "../../../utils/formatar";
 
 const TABS = ["Clientes", "Cobrança", "Tarefas"] as const;
 type Tab = (typeof TABS)[number];
@@ -208,12 +209,6 @@ const parseCurrencyBR = (v: string): number => {
   const d = v.replace(/\D/g, "");
   return d ? parseInt(d, 10) / 100 : 0;
 };
-
-const fmtMoney = (v: number | null | undefined) =>
-  v != null ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "—";
-
-const fmtDate = (d: string | null | undefined) =>
-  d ? new Date(d + "T12:00:00").toLocaleDateString("pt-BR") : "—";
 
 const situacaoBadge = (situacao: string) => {
   const map: Record<string, string> = {

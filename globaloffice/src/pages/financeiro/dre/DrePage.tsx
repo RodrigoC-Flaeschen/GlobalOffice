@@ -15,6 +15,7 @@ import { useToast } from "../../../hooks/useToast";
 import { Toast } from "../../../components/common/Toast";
 import { DateInput } from "../../../components/ui/DateInput";
 import { FileText, Loader2 } from "lucide-react";
+import { formatarMoeda as fmtMoney } from "../../../utils/formatar";
 
 interface DreLinhaRaw {
   classificacao_id: string | null;
@@ -37,9 +38,6 @@ const EMPTY: DreData = {
   totalDespesas: 0,
   resultado: 0,
 };
-
-const fmtMoney = (v: number | null | undefined) =>
-  v != null ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "—";
 
 export default function DrePage() {
   const [data, setData] = useState<DreData>(EMPTY);

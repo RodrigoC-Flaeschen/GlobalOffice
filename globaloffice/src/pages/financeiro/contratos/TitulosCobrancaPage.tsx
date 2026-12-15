@@ -34,9 +34,7 @@ import { api, getErrorMessage } from "../../../services/api";
 import { useToast } from "../../../hooks/useToast";
 import { Toast } from "../../../components/common/Toast";
 import { IdBadge } from "../../../components/common/IdBadge";
-
-const fmtMoney = (v: number | null | undefined) =>
-  v != null ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "—";
+import { formatarMoeda as fmtMoney } from "../../../utils/formatar";
 
 interface OpcaoSelect {
   id: number;

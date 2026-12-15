@@ -26,9 +26,7 @@ import { Toast } from "../../../components/common/Toast";
 import { DateInput } from "../../../components/ui/DateInput";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { htmlSeguro } from "../../../utils/htmlSeguro";
-
-const fmtMoney = (v: number | null | undefined) =>
-  v != null ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "—";
+import { formatarMoeda as fmtMoney } from "../../../utils/formatar";
 
 interface ContaFinanceira {
   id: number;

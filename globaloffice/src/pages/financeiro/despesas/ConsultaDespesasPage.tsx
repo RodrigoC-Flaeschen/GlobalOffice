@@ -35,6 +35,7 @@ import { IdBadge } from "../../../components/common/IdBadge";
 import { DateInput } from "../../../components/ui/DateInput";
 import { Loader2, Search, X, Eye, FileText, Printer, Eraser } from "lucide-react";
 import { htmlSeguro } from "../../../utils/htmlSeguro";
+import { formatarData as fmtDate, formatarMoeda as fmtMoney } from "../../../utils/formatar";
 
 interface Despesa {
   id: number;
@@ -101,14 +102,6 @@ const statusBadge = (s: string) => {
     </span>
   );
 };
-
-const fmtMoney = (v: number | null | undefined) =>
-  v != null
-    ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`
-    : "—";
-
-const fmtDate = (d: string | null | undefined) =>
-  d ? new Date(d.slice(0, 10) + "T12:00:00").toLocaleDateString("pt-BR") : "—";
 
 const STATUS_OPTIONS = ["Todos", "Em aberto", "Quitados"] as const;
 

@@ -28,6 +28,7 @@ import { Toast } from "../../../components/common/Toast";
 import { DateInput } from "../../../components/ui/DateInput";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { TrendingUp, Loader2, Eraser, BarChart2, Search, X, Eye } from "lucide-react";
+import { formatarMesAno as fmtMes, formatarMoeda as fmtMoney } from "../../../utils/formatar";
 
 interface FluxoMes {
   mes: string;
@@ -40,15 +41,6 @@ interface OpcaoSelect {
   id: number;
   descricao: string;
 }
-
-const fmtMoney = (v: number | null | undefined) =>
-  v != null ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "—";
-
-const fmtMes = (m: string) => {
-  if (!m) return "—";
-  const [ano, mes] = m.split("-");
-  return `${mes}/${ano}`;
-};
 
 type OpcaoFluxo = "Geral" | "Mensal" | "Resultado financeiro";
 

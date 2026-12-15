@@ -14,6 +14,7 @@ import { Toast } from "../../components/common/Toast";
 import { ConfirmDialog } from "../../components/common/ConfirmDialog";
 import { Pagination } from "../../components/common/Pagination";
 import { IdBadge } from "../../components/common/IdBadge";
+import { formatarNumero as formatCurrency } from "../../utils/formatar";
 
 interface Taxa {
   id: number;
@@ -30,9 +31,6 @@ interface PlanoContasItem { id: number; descricao: string; codigo?: string | nul
 interface TabelaItem { id: number; descricao: string; }
 
 const MOEDAS = ["BRL", "USD", "EUR"];
-
-const formatCurrency = (num: number) =>
-  num.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const empty = (): Omit<Taxa, "id"> => ({
   codigo: "", descricao: "", planoContas: "", valor: null, moeda: "BRL",

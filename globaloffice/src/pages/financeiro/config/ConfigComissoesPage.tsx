@@ -19,6 +19,7 @@ import { Toast } from "../../../components/common/Toast";
 import { ConfirmDialog } from "../../../components/common/ConfirmDialog";
 import { Pagination } from "../../../components/common/Pagination";
 import { IdBadge } from "../../../components/common/IdBadge";
+import { formatarPercentual as fmtPercent } from "../../../utils/formatar";
 
 interface ConfigComissao {
   id: number;
@@ -47,9 +48,6 @@ const toDecimal = (v: string) => {
   const n = parseFloat(v.replace(/\./g, "").replace(",", "."));
   return isNaN(n) ? 0 : n;
 };
-
-const fmtPercent = (v: number | null | undefined) =>
-  v != null ? `${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}%` : "—";
 
 export default function ConfigComissoesPage() {
   const [items, setItems] = useState<ConfigComissao[]>([]);

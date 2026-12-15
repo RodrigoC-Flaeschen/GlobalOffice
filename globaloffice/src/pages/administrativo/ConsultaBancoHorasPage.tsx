@@ -26,6 +26,7 @@ import { Eraser, FileText, Printer, Search, X } from "lucide-react";
 import { DateInput } from "../../components/ui/DateInput";
 import { useAuthContext } from "../../context/AuthContext";
 import { htmlSeguro } from "../../utils/htmlSeguro";
+import { formatarNumero as fmtValor } from "../../utils/formatar";
 
 interface BancoHoras {
   id: number;
@@ -268,7 +269,6 @@ td.num{text-align:right}
 @media print{body{padding:0}.group,.cliente-section{page-break-inside:avoid}}`;
 
     // ── Extrato do cliente: agrupado por cliente, com sub-resumo por advogado ─
-    const fmtValor = (v: number) => v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const calcValor = (b: BancoHoras) => {
       const rph = Number(b.valorDiferenciado ?? 0);
       if (!rph) return 0;

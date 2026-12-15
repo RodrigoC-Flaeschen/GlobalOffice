@@ -37,6 +37,7 @@ import { IdBadge } from "../../../components/common/IdBadge";
 import { DateInput } from "../../../components/ui/DateInput";
 import { Eye, Loader2, Search, X, Eraser, Printer, FileText, SlidersHorizontal } from "lucide-react";
 import { htmlSeguro } from "../../../utils/htmlSeguro";
+import { formatarMoeda as fmtMoney } from "../../../utils/formatar";
 
 interface Rascunho {
   id: number;
@@ -58,9 +59,6 @@ interface OpcaoSimples {
   id: number;
   nome: string;
 }
-
-const fmtMoney = (v: number | null | undefined) =>
-  v != null ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "—";
 
 function SituacaoBadge({ situacao }: { situacao: string }) {
   const s = (situacao ?? "").toLowerCase();

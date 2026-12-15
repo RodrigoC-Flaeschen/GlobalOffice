@@ -24,6 +24,7 @@ import { ConfirmDialog } from "../../../components/common/ConfirmDialog";
 import { Pagination } from "../../../components/common/Pagination";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { Loader2, Search, X, RotateCcw } from "lucide-react";
+import { formatarData as fmtDate, formatarMoeda as fmtMoney } from "../../../utils/formatar";
 
 interface Receita {
   id: number;
@@ -55,12 +56,6 @@ const statusBadge = (s: string) => {
     </span>
   );
 };
-
-const fmtMoney = (v: number | null | undefined) =>
-  v != null ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "—";
-
-const fmtDate = (d: string | null | undefined) =>
-  d ? new Date(d + "T12:00:00").toLocaleDateString("pt-BR") : "—";
 
 export default function EstornosReceitasPage() {
   const [items, setItems] = useState<Receita[]>([]);

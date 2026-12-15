@@ -55,6 +55,7 @@ import {
   CheckCircle2, RotateCcw, Paperclip, Check,
   Send, FileCode2, FileText, Mail, FileEdit, Ban, Printer, Eraser,
 } from "lucide-react";
+import { formatarData as fmtDate, formatarMoeda as fmtMoney } from "../../../utils/formatar";
 
 interface Receita {
   id: number;
@@ -166,14 +167,6 @@ const situacaoBadge = (s: string) => {
     </span>
   );
 };
-
-const fmtMoney = (v: number | string | null | undefined) =>
-  v != null
-    ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`
-    : "—";
-
-const fmtDate = (d: string | null | undefined) =>
-  d ? new Date(d.slice(0, 10) + "T12:00:00").toLocaleDateString("pt-BR") : "—";
 
 const emptyHeaderForm = () => ({
   data: hojeISO(),
@@ -1066,7 +1059,6 @@ export default function LancamentoReceitasPage() {
       documento: "",
     });
   };
-
 
   const handleEstornar = (p: ReceitaParcela) => {
     if (!editing) return;

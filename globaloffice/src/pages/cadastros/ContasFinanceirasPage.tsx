@@ -19,6 +19,7 @@ import { Toast } from "../../components/common/Toast";
 import { ConfirmDialog } from "../../components/common/ConfirmDialog";
 import { Pagination } from "../../components/common/Pagination";
 import { IdBadge } from "../../components/common/IdBadge";
+import { formatarMoeda as fmtVal } from "../../utils/formatar";
 
 interface ContaFinanceira {
   id: number;
@@ -162,8 +163,6 @@ export default function ContasFinanceirasPage() {
 
   const f = (field: keyof ReturnType<typeof empty>) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setForm(prev => ({ ...prev, [field]: e.target.value }));
-
-  const fmtVal = (v: number | null) => v != null ? `R$ ${Number(v).toFixed(2).replace(".", ",")}` : "—";
 
   return (
     <div className="space-y-4">

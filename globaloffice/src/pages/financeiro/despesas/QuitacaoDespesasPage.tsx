@@ -32,6 +32,7 @@ import { Pagination } from "../../../components/common/Pagination";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { DateInput } from "../../../components/ui/DateInput";
 import { CheckCircle, Loader2, Search, X } from "lucide-react";
+import { formatarData as fmtDate, formatarMoeda as fmtMoney } from "../../../utils/formatar";
 
 interface Despesa {
   id: number;
@@ -44,14 +45,6 @@ interface Despesa {
   observacoes: string | null;
   status: string;
 }
-
-const fmtMoney = (v: number | null | undefined) =>
-  v != null
-    ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`
-    : "—";
-
-const fmtDate = (d: string | null | undefined) =>
-  d ? new Date(d + "T12:00:00").toLocaleDateString("pt-BR") : "—";
 
 const emptyQuitarForm = () => ({
   dataPagamento: "",

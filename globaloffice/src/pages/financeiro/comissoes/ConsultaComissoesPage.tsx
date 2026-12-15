@@ -22,6 +22,7 @@ import { Toast } from "../../../components/common/Toast";
 import { DateInput } from "../../../components/ui/DateInput";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { htmlSeguro } from "../../../utils/htmlSeguro";
+import { formatarMoeda as fmtCurrency } from "../../../utils/formatar";
 
 interface Comissao {
   id: number;
@@ -37,9 +38,6 @@ interface Comissao {
 }
 
 const MOCK_COMISSOES: Comissao[] = [];
-
-const fmtCurrency = (v: number) =>
-  `R$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`;
 
 type Situacao = "Todos" | "Em Aberto" | "Quitados";
 

@@ -19,6 +19,7 @@ import { api } from "../../../services/api";
 import { useToast } from "../../../hooks/useToast";
 import { Toast } from "../../../components/common/Toast";
 import { IdBadge } from "../../../components/common/IdBadge";
+import { formatarMoeda as fmtCurrency } from "../../../utils/formatar";
 
 interface Comissao {
   id: number;
@@ -40,9 +41,6 @@ const maskMesAno = (v: string): string => {
   if (d.length <= 2) return d;
   return `${d.slice(0, 2)}/${d.slice(2)}`;
 };
-
-const fmtCurrency = (v: number) =>
-  `R$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`;
 
 export default function ControleComissoesPage() {
   const [items] = useState<Comissao[]>(MOCK_COMISSOES);

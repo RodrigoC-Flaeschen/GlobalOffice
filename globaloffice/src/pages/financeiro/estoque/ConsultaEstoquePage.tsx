@@ -16,12 +16,10 @@ import { Toast } from "../../../components/common/Toast";
 import { DateInput } from "../../../components/ui/DateInput";
 import { api } from "../../../services/api";
 import { htmlSeguro } from "../../../utils/htmlSeguro";
+import { formatarData as fmtDate } from "../../../utils/formatar";
 
 const normalizar = (s: string) =>
   s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-
-const fmtDate = (d: string) =>
-  d ? new Date(d.slice(0, 10) + "T12:00:00").toLocaleDateString("pt-BR") : "—";
 
 type MovTipo = "entrada" | "saida" | "transferencia";
 

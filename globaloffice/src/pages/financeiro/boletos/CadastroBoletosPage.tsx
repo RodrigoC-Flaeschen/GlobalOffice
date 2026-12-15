@@ -39,6 +39,7 @@ import { Pagination } from "../../../components/common/Pagination";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { DateInput } from "../../../components/ui/DateInput";
 import { htmlSeguro } from "../../../utils/htmlSeguro";
+import { formatarMoeda as fmtCurrency } from "../../../utils/formatar";
 
 interface Boleto {
   id: string;
@@ -61,9 +62,6 @@ interface Boleto {
   emailAlternativo: string;
   homologacao: boolean;
 }
-
-const fmtCurrency = (v: number | null | undefined) =>
-  v != null ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "—";
 
 const statusBadge = (status: string) => {
   const map: Record<string, string> = {

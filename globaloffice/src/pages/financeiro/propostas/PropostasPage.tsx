@@ -31,12 +31,7 @@ import { ConfirmDialog } from "../../../components/common/ConfirmDialog";
 import { DateInput } from "../../../components/ui/DateInput";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { htmlSeguro } from "../../../utils/htmlSeguro";
-
-const fmtMoney = (v: number | null | undefined) =>
-  v != null ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "—";
-
-const fmtDate = (d: string) =>
-  d ? new Date(d + "T12:00:00").toLocaleDateString("pt-BR") : "—";
+import { formatarData as fmtDate, formatarMoeda as fmtMoney, formatarNumero as formatCurrencyBR } from "../../../utils/formatar";
 
 type PropostaStatus = "rascunho" | "enviada" | "aprovada" | "rejeitada";
 
@@ -92,9 +87,6 @@ interface Servico {
 
 const normalizar = (s: string) =>
   s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-
-const formatCurrencyBR = (num: number) =>
-  num.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const parseCurrencyBR = (s: string) =>
   parseFloat(s.replace(/\./g, "").replace(",", ".")) || 0;

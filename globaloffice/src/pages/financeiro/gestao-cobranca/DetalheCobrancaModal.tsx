@@ -11,6 +11,7 @@ import { DateInput } from "../../../components/ui/DateInput";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { api, getErrorMessage } from "../../../services/api";
 import { useAuth } from "../../../hooks/useAuth";
+import { formatarMoeda as fmtMoney } from "../../../utils/formatar";
 
 const parseCurrencyBR = (v: string): number => {
   const d = v.replace(/\D/g, "");
@@ -18,9 +19,6 @@ const parseCurrencyBR = (v: string): number => {
 };
 
 const formatCurrencyBR = (n: number): string => maskCurrency(String(Math.round(n * 100)));
-
-const fmtMoney = (v: number | string | null | undefined) =>
-  v != null ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "—";
 
 const todayISO = (): string => new Date().toISOString().slice(0, 10);
 

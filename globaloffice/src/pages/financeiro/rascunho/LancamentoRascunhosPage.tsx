@@ -41,6 +41,7 @@ import { Pagination } from "../../../components/common/Pagination";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { DateInput } from "../../../components/ui/DateInput";
 import { Loader2, Search, X, Eye, Pencil, Trash2, CheckCircle2, Plus } from "lucide-react";
+import { formatarMoeda as fmtMoney } from "../../../utils/formatar";
 
 interface Rascunho {
   id: number;
@@ -108,9 +109,6 @@ const statusBadge = (s: string) => {
     </span>
   );
 };
-
-const fmtMoney = (v: number | null | undefined) =>
-  v != null ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "—";
 
 const hojeISO = () => new Date().toISOString().slice(0, 10);
 

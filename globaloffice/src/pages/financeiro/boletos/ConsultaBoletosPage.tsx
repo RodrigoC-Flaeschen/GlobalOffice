@@ -25,6 +25,7 @@ import { Toast } from "../../../components/common/Toast";
 import { Pagination } from "../../../components/common/Pagination";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { DateInput } from "../../../components/ui/DateInput";
+import { formatarMoeda as fmtCurrency } from "../../../utils/formatar";
 
 interface Boleto {
   id: string;
@@ -40,9 +41,6 @@ const MOCK_BOLETOS: Boleto[] = [];
 type StatusFiltro = "Todos" | "Aberto" | "Pago" | "Cancelado";
 
 const STATUS_OPTIONS: StatusFiltro[] = ["Todos", "Aberto", "Pago", "Cancelado"];
-
-const fmtCurrency = (v: number | null | undefined) =>
-  v != null ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "—";
 
 const statusBadge = (status: string) => {
   const map: Record<string, string> = {

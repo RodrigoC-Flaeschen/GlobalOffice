@@ -30,6 +30,7 @@ import { ConfirmDialog } from "../../../components/common/ConfirmDialog";
 import { DateInput } from "../../../components/ui/DateInput";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { api, getErrorMessage } from "../../../services/api";
+import { formatarData as fmtDate } from "../../../utils/formatar";
 
 const normalizar = (s: string) =>
   s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -39,9 +40,6 @@ interface ProdutoEstoque {
   codigo: string | null;
   descricao: string;
 }
-
-const fmtDate = (d: string) =>
-  d ? new Date(d.slice(0, 10) + "T12:00:00").toLocaleDateString("pt-BR") : "—";
 
 const parseQtde = (v: string) => Number(v.replace(",", ".")) || 0;
 

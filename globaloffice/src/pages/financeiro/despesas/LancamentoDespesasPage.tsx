@@ -55,6 +55,7 @@ import {
   Plus, Pencil, Trash2, Loader2, Search, X, Eye,
   CheckCircle2, RotateCcw, Paperclip, Check, Eraser,
 } from "lucide-react";
+import { formatarData as fmtDate, formatarMoeda as fmtMoney } from "../../../utils/formatar";
 
 interface Despesa {
   id: number;
@@ -129,14 +130,6 @@ const statusBadge = (s: string) => {
     </span>
   );
 };
-
-const fmtMoney = (v: number | string | null | undefined) =>
-  v != null
-    ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`
-    : "—";
-
-const fmtDate = (d: string | null | undefined) =>
-  d ? new Date(d.slice(0, 10) + "T12:00:00").toLocaleDateString("pt-BR") : "—";
 
 const emptyHeaderForm = () => ({
   dataCompra: "",
@@ -952,7 +945,6 @@ export default function LancamentoDespesasPage() {
       documento: "",
     });
   };
-
 
   const handleEstornar = (p: DespesaParcela) => {
     if (!editing) return;
