@@ -8,7 +8,7 @@
  * clientes. A aplicação no dia a dia continua usando o usuário restrito (appRole).
  *
  * Passos para um cliente:
- *   1. CREATE DATABASE go_<id>
+ *   1. CREATE DATABASE GlobalOffice_<número sequencial, 3 dígitos> (GlobalOffice_001, 002...)
  *   2. aplica todas as migrations (estrutura completa, independente dos módulos: quem
  *      bloqueia módulo não contratado é a checagem de módulos, que lê o banco central)
  *   3. libera o usuário restrito da aplicação (GRANTs), para o RLS valer
@@ -23,6 +23,7 @@ import { Client } from 'pg';
 import { DataSource } from 'typeorm';
 import {
   PgCredentials,
+  isLegacyTenantDatabaseName,
   isValidTenantDatabaseName,
   tenantDatabaseName,
 } from './tenant-databases';
@@ -110,6 +111,26 @@ export class TenantDatabaseProvisioner {
     });
   }
 
+  /**
+   * Nome do próximo banco de cliente: GlobalOffice_ + o próximo número da numeração dos
+   * bancos (001, 002...). Pula números cujo banco já exista (sobra de tentativa anterior).
+   */
+  async nextDbName(): Promise<string> {
+    return this.withClient(this.opts.centralDb, async (c) => {
+      for (let tentativa = 0; tentativa < 100; tentativa++) {
+        const r = await c.query(`SELECT app_next_tenant_db_number() AS n`);
+        const db = tenantDatabaseName(Number(r.rows[0].n));
+        const usado = await c.query(
+          `SELECT 1 FROM pg_database WHERE datname = $1
+           UNION ALL SELECT 1 FROM tenants WHERE db_name = $1`,
+          [db],
+        );
+        if (!usado.rowCount) return db;
+      }
+      throw new Error('Não foi possível achar um número livre para o banco do cliente');
+    });
+  }
+
   async databaseExists(db: string): Promise<boolean> {
     return this.withClient(this.opts.centralDb, async (c) => {
       const r = await c.query(`SELECT 1 FROM pg_database WHERE datname = $1`, [
@@ -144,7 +165,7 @@ export class TenantDatabaseProvisioner {
   async provisionNew(tenantId: string): Promise<string> {
     const current = await this.getDbName(tenantId);
     if (current) return current;
-    const db = tenantDatabaseName(tenantId);
+    const db = await this.nextDbName();
     await this.prepareDatabase(tenantId, db);
     await this.fixSequences(db);
     await this.markReady(tenantId, db);
@@ -159,13 +180,45 @@ export class TenantDatabaseProvisioner {
   async migrateExisting(tenantId: string): Promise<string> {
     const current = await this.getDbName(tenantId);
     if (current) return current;
-    const db = tenantDatabaseName(tenantId);
+    const db = await this.nextDbName();
     await this.prepareDatabase(tenantId, db);
     const copied = await this.copyTenantData(tenantId, db);
     await this.verifyCounts(tenantId, db, copied);
     await this.fixSequences(db);
     await this.markReady(tenantId, db);
     this.log(`Cliente ${tenantId} migrado para o banco ${db}`);
+    return db;
+  }
+
+  /**
+   * Banco criado com o nome antigo (go_<uuid>): passa para GlobalOffice_<próximo número>.
+   * O PostgreSQL só renomeia um banco sem ninguém conectado, então as conexões abertas
+   * nele são encerradas antes (a API volta a conectar sozinha, já no nome novo).
+   * Devolve o nome que ficou valendo.
+   */
+  async renameLegacy(tenantId: string, oldDb: string): Promise<string> {
+    if (!isLegacyTenantDatabaseName(oldDb)) return oldDb;
+    const db = await this.nextDbName();
+    await this.withClient(this.opts.centralDb, async (c) => {
+      await c
+        .query(
+          `SELECT pg_terminate_backend(pid) FROM pg_stat_activity
+            WHERE datname = $1 AND pid <> pg_backend_pid()`,
+          [oldDb],
+        )
+        .catch(() => undefined);
+      try {
+        await c.query(`ALTER DATABASE ${q(oldDb)} RENAME TO ${q(db)}`);
+      } catch (err) {
+        throw new Error(
+          `Não foi possível renomear ${oldDb} para ${db}: ${(err as Error).message}. ` +
+            `Se a API estiver usando o banco, pare a API e rode o comando de novo.`,
+        );
+      }
+    });
+    await this.markReady(tenantId, db);
+    await this.syncMirror(tenantId, db);
+    this.log(`Banco ${oldDb} renomeado para ${db}`);
     return db;
   }
 

@@ -23,7 +23,7 @@ if [ "${SEED_HOMOLOGACAO:-1}" = "1" ] && \
   echo ">> Banco de homologação antigo: recriando do zero (só dados de teste)"
   psql -q -v ON_ERROR_STOP=1 -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
   # Bancos dos clientes de teste também recomeçam do zero.
-  for db in $(psql -Atqc "SELECT datname FROM pg_database WHERE datname ~ '^go_[0-9a-f]{32}$'"); do
+  for db in $(psql -Atqc "SELECT datname FROM pg_database WHERE datname ~ '^(GlobalOffice_[0-9]{3,}|go_[0-9a-f]{32})$'"); do
     psql -q -v ON_ERROR_STOP=1 -c "DROP DATABASE \"$db\" WITH (FORCE)"
   done
 fi
