@@ -6,8 +6,9 @@ export class TabelaItemEntity extends SuperEntity {
   @Column({ length: 80 })
   tipo: string;
 
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: true })
-  tenantId: string | null;
+  /** Item global (tabela fiscal do governo), mantido pela Qualidata. */
+  @Column({ type: 'boolean', default: false })
+  global: boolean;
 
   @Column({ length: 300 })
   descricao: string;

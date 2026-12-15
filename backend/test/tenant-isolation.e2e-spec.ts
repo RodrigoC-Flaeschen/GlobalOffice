@@ -84,8 +84,8 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
     bancos = await criarBancosDosClientes(DB!, [tenantA, tenantB]);
     for (const t of [tenantA, tenantB]) {
       await bancos[t].query(
-        `INSERT INTO users (tenant_id, nome, login, senha_hash, tipo, is_active, is_controller) VALUES ($1, 'Gerente', 'gerente', $2, 'gerente', true, true)`,
-        [t, hash],
+        `INSERT INTO users (nome, login, senha_hash, tipo, is_active, is_controller) VALUES ('Gerente', 'gerente', $1, 'gerente', true, true)`,
+        [hash],
       );
     }
     receitaA = (

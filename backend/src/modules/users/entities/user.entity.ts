@@ -1,7 +1,7 @@
 /*
  * User entity — represents a system user (master, admin, or operacional).
- * tenantId is always set: Qualidata (master) users belong to the Qualidata tenant.
- * login is used for authentication (unique per tenant).
+ * Cada banco tem os usuários de um só cliente (no central, os da Qualidata).
+ * login is used for authentication (unique in the database).
  */
 import { Column, Entity, Index, Generated } from 'typeorm';
 import { SuperUuidWithSoftDeleteEntity } from 'src/database/entities/super-uuid-with-soft-delete.entity';
@@ -27,13 +27,11 @@ export interface HorarioAcesso {
 }
 
 @Entity('users')
-@Index(['tenantId', 'login'], { unique: true, where: '"deleted_at" IS NULL' })
+@Index(['login'], { unique: true, where: '"deleted_at" IS NULL' })
 export class UserEntity extends SuperUuidWithSoftDeleteEntity {
   @Column({ name: 'chave', type: 'bigint', nullable: true, insert: false, update: false })
   chave: number;
 
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: false })
-  tenantId: string;
 
   @Column({ length: 150 })
   nome: string;

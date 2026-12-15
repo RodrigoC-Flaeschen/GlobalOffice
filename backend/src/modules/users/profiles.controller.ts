@@ -16,8 +16,8 @@ export class ProfilesController {
 
   @Get()
   @ApiOperation({ summary: 'Listar perfis' })
-  findAll(@CurrentUser() user: JwtPayload) {
-    return this.service.findAllProfiles(user);
+  findAll() {
+    return this.service.findAllProfiles();
   }
 
   @Post()
@@ -28,8 +28,8 @@ export class ProfilesController {
 
   @Get(':id')
   @ApiOperation({ summary: 'Detalhe do perfil com permissões' })
-  findOne(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
-    return this.service.findOneProfile(id, user);
+  findOne(@Param('id', ParseIntPipe) id: number) {
+    return this.service.findOneProfile(id);
   }
 
   @Patch(':id')

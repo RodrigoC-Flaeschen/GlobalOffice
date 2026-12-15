@@ -68,16 +68,15 @@ d('Segurança: permissões, configurações e uploads (e2e)', () => {
     bancos = await criarBancosDosClientes(DB!, [tenant]);
     perfilRestrito = (
       await banco().query(
-        `INSERT INTO profiles (tenant_id, nome) VALUES ($1, 'Restrito') RETURNING id`,
-        [tenant],
+        `INSERT INTO profiles (nome) VALUES ('Restrito') RETURNING id`,
       )
     ).rows[0].id;
     const novoUsuario = async (login: string, tipo: string, perfilId: number | null) =>
       (
         await banco().query(
-          `INSERT INTO users (tenant_id, nome, login, senha_hash, tipo, perfil_id, is_active, is_controller)
-           VALUES ($1, $2, $2, $3, $4, $5, true, false) RETURNING id`,
-          [tenant, login, hash, tipo, perfilId],
+          `INSERT INTO users (nome, login, senha_hash, tipo, perfil_id, is_active, is_controller)
+           VALUES ($1, $1, $2, $3, $4, true, false) RETURNING id`,
+          [login, hash, tipo, perfilId],
         )
       ).rows[0].id as string;
     ids.admin = await novoUsuario('admin', 'gerente', null); // gerente sem perfil = acesso total

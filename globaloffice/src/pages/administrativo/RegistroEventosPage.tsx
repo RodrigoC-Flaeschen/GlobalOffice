@@ -35,7 +35,8 @@ interface Evento {
   id: number;
   dia: string;
   evento: string;
-  tenantId?: string | null;
+  /** Item global (feriado nacional, tabela fiscal), mantido pela Qualidata. */
+  global?: boolean;
 }
 
 const emptyForm = { dia: "", evento: "" };
@@ -181,7 +182,7 @@ const RegistroEventosPage: React.FC = () => {
                 <td className={tdIdCls}><IdBadge id={item.id} /></td>
                 <td className={tdAcoesCls}>
                   <div className="flex gap-1 items-center">
-                    {(item.tenantId === null || item.tenantId === undefined) && !user?.isMasterTenant ? (
+                    {item.global && !user?.isMasterTenant ? (
                       <span className="flex items-center gap-1 text-xs text-gray-400 dark:text-gray-500 px-1.5" title="Feriado nacional — não editável">
                         <Lock size={13} /> Sistema
                       </span>

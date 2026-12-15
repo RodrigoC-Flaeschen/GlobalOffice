@@ -20,8 +20,8 @@ export class UsersController {
 
   @Get()
   @ApiOperation({ summary: 'Listar usuários' })
-  findAll(@CurrentUser() user: JwtPayload, @Query() pagination: PaginationDto) {
-    return this.service.findAllUsers(user, pagination);
+  findAll(@Query() pagination: PaginationDto) {
+    return this.service.findAllUsers(pagination);
   }
 
   @Post()
@@ -32,8 +32,8 @@ export class UsersController {
 
   @Get(':id')
   @ApiOperation({ summary: 'Detalhe do usuário' })
-  findOne(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: JwtPayload) {
-    return this.service.findOneUser(id, user);
+  findOne(@Param('id', ParseUUIDPipe) id: string) {
+    return this.service.findOneUser(id);
   }
 
   @Patch(':id')

@@ -22,9 +22,9 @@ SET LOCAL app.rls_bypass = 'on';
 DO \$\$
 DECLARE t text; pendentes int; passada int := 0;
 BEGIN
-  -- Apaga as linhas dos outros clientes em todas as tabelas com tenant_id. Uma tabela
-  -- que ainda é usada por outra fica para a próxima passada; as ligações com
-  -- "ON DELETE CASCADE" levam junto as linhas filhas que não têm tenant_id.
+  -- Apaga as linhas dos outros clientes nas tabelas que ainda têm tenant_id (módulos
+  -- contratados). Os dados dos clientes ficam nos bancos deles, apagados acima. Uma
+  -- tabela que ainda é usada por outra fica para a próxima passada.
   LOOP
     passada := passada + 1;
     pendentes := 0;

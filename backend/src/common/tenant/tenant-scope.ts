@@ -49,6 +49,8 @@ const PROTECTED_FIELDS = new Set([
   'deletedAt',
   'deleted_at',
   'chave',
+  // Item de catálogo global (feriado nacional, tabela fiscal) só nasce pela Qualidata.
+  'global',
 ]);
 
 /** Cópia rasa do objeto sem os campos protegidos. */

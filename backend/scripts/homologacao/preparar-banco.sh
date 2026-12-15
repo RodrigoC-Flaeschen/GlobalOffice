@@ -50,8 +50,8 @@ if [ "${SEED_HOMOLOGACAO:-1}" = "1" ]; then
 fi
 
 echo ">> Bancos dos clientes (um banco por cliente)"
-# Cria o banco de cada cliente que ainda está no banco central (copiando os dados) e
-# aplica as migrations novas nos bancos que já existem.
+# Cria o banco de cada cliente que ainda não tem um e aplica as migrations novas nos
+# bancos que já existem.
 if [ -f dist/scripts/bancos-clientes.js ]; then
   node dist/scripts/bancos-clientes.js
 else

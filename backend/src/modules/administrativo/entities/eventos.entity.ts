@@ -1,6 +1,6 @@
 /*
  * EventosEntity — representa eventos do calendário do escritório.
- * tenant_id null indica registro do usuário master (Qualidata).
+ * global = true indica o catálogo de feriados administrado pela Qualidata.
  */
 import {
   Column,
@@ -15,8 +15,8 @@ export class EventosEntity {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: true })
-  tenantId: string | null;
+  @Column({ type: 'boolean', default: false })
+  global: boolean;
 
   @Column({ type: 'varchar', length: 5, nullable: true })
   dia: string | null;

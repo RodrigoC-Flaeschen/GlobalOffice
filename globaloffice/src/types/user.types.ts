@@ -7,7 +7,6 @@ export interface UserProfile {
   id: number;
   nome: string;
   descricao?: string;
-  tenantId?: string;
 }
 
 export interface Permission {
@@ -40,7 +39,6 @@ export interface SystemUser {
   isController: boolean;
   isActive: boolean;
   dataExpiracao?: string;
-  tenantId?: string;
   createdAt: string;
   gender?: 'M' | 'F';
   photoUrl?: string;

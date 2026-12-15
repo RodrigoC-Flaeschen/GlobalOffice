@@ -29,18 +29,17 @@ export class TabelasController {
   @ApiOperation({ summary: 'Listar itens de uma tabela auxiliar' })
   findAll(
     @Param('tipo') tipo: string,
-    @CurrentUser() user: JwtPayload,
     @Query('parentId') parentId?: string,
   ) {
     if (!this.service.isAllowed(tipo)) throw new BadRequestException('Tabela inválida');
-    return this.service.findAll(tipo, user, parentId ? +parentId : undefined);
+    return this.service.findAll(tipo, parentId ? +parentId : undefined);
   }
 
   @Post(':tipo')
   @ApiOperation({ summary: 'Criar item em uma tabela auxiliar' })
-  create(@Param('tipo') tipo: string, @CurrentUser() user: JwtPayload, @Body() body: { descricao: string; parentId?: number; codigo?: string }) {
+  create(@Param('tipo') tipo: string, @Body() body: { descricao: string; parentId?: number; codigo?: string }) {
     if (!this.service.isAllowed(tipo)) throw new BadRequestException('Tabela inválida');
-    return this.service.create(tipo, user, body.descricao, body.parentId, body.codigo);
+    return this.service.create(tipo, body.descricao, body.parentId, body.codigo);
   }
 
   @Put(':tipo/:id')

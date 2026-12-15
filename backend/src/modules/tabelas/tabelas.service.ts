@@ -7,20 +7,6 @@ import { TenantEntity } from '../tenants/entities/tenant.entity';
 import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
 import { TenantContext, TenantDatabaseService, tenantIdOf } from 'src/common/tenant';
 
-// Tipos cujos registros com tenant_id IS NULL são códigos de sistema (tabelas fiscais do governo)
-// e devem ser visíveis para TODOS os tenants. Todo o resto é dado do usuário e deve ser isolado por tenant.
-const SYSTEM_GLOBAL_TYPES = new Set([
-  'cfop',
-  'csosn',
-  'cst-cofins',
-  'cst-icms',
-  'cst-ipi',
-  'cst-pis',
-  'natureza-operacao',
-  'origem-mercadorias',
-  'tipo-operacao',
-]);
-
 const ALLOWED_TYPES = new Set([
   // já existentes
   'classificacoes-clientes',
@@ -104,51 +90,39 @@ export class TabelasService {
     private readonly tenantDatabases: TenantDatabaseService,
   ) {}
 
-  async findAll(tipo: string, user: JwtPayload, parentId?: number) {
+  async findAll(tipo: string, parentId?: number) {
+    // O banco do cliente tem os itens dele e os globais (tabelas fiscais do governo,
+    // copiadas do banco central).
     const qb = this.repo.createQueryBuilder('t')
       .where('t.tipo = :tipo', { tipo })
       .andWhere('t.deleted_at IS NULL')
       .orderBy('t.descricao', 'ASC');
-    // Tipos fiscais do governo (CFOP, CST, etc.): registros com tenant_id IS NULL são globais e visíveis a todos.
-    // Demais tipos: apenas registros do próprio tenant são visíveis (isolamento completo entre clientes).
-    if (SYSTEM_GLOBAL_TYPES.has(tipo)) {
-      qb.andWhere('(t.tenant_id = :tid OR t.tenant_id IS NULL)', { tid: tenantIdOf(user) });
-    } else {
-      qb.andWhere('t.tenant_id = :tid', { tid: tenantIdOf(user) });
-    }
     if (parentId !== undefined) {
       qb.andWhere('t.parent_id = :parentId', { parentId });
     }
     return qb.getMany();
   }
 
-  async findOne(tipo: string, id: number, user: JwtPayload) {
-    const qb = this.repo.createQueryBuilder('t')
+  async findOne(tipo: string, id: number) {
+    const item = await this.repo.createQueryBuilder('t')
       .where('t.id = :id', { id })
       .andWhere('t.tipo = :tipo', { tipo })
-      .andWhere('t.deleted_at IS NULL');
-    if (SYSTEM_GLOBAL_TYPES.has(tipo)) {
-      qb.andWhere('(t.tenant_id = :tid OR t.tenant_id IS NULL)', { tid: tenantIdOf(user) });
-    } else {
-      qb.andWhere('t.tenant_id = :tid', { tid: tenantIdOf(user) });
-    }
-    const item = await qb.getOne();
+      .andWhere('t.deleted_at IS NULL')
+      .getOne();
     if (!item) throw new NotFoundException('Item não encontrado');
     return item;
   }
 
-  async create(tipo: string, user: JwtPayload, descricao: string, parentId?: number, codigo?: string) {
-    // Usa sempre o tenantId real do usuário (inclusive master).
-    // tenant_id IS NULL é reservado exclusivamente para os tipos fiscais globais
-    // (SYSTEM_GLOBAL_TYPES) pré-carregados via migração — garantido por CHECK no banco.
-    const tenantId = tenantIdOf(user);
-    const item = this.repo.create({ tipo, tenantId, descricao, parentId: parentId ?? null, codigo: codigo ?? null });
+  async create(tipo: string, descricao: string, parentId?: number, codigo?: string) {
+    // Item novo é sempre do próprio cliente (inclusive da Qualidata). Itens globais são só
+    // as tabelas fiscais (GLOBAL_TABELA_TIPOS) carregadas pelas migrations (CHECK no banco).
+    const item = this.repo.create({ tipo, global: false, descricao, parentId: parentId ?? null, codigo: codigo ?? null });
     return this.repo.save(item);
   }
 
   async update(tipo: string, id: number, user: JwtPayload, descricao: string, parentId?: number, codigo?: string) {
-    const item = await this.findOne(tipo, id, user);
-    if (!user.isMasterTenant && item.tenantId === null) {
+    const item = await this.findOne(tipo, id);
+    if (!user.isMasterTenant && item.global) {
       throw new ForbiddenException('Registros do sistema não podem ser editados.');
     }
     item.descricao = descricao;
@@ -156,19 +130,19 @@ export class TabelasService {
     if (parentId !== undefined) item.parentId = parentId;
     if (codigo !== undefined) item.codigo = codigo ?? null;
     const saved = await this.repo.save(item);
-    if (item.tenantId === null) await this.tenantDatabases.syncCatalogsAll();
+    if (item.global) await this.tenantDatabases.syncCatalogsAll();
     return saved;
   }
 
   async remove(tipo: string, id: number, user: JwtPayload) {
-    const item = await this.findOne(tipo, id, user);
-    if (!user.isMasterTenant && item.tenantId === null) {
+    const item = await this.findOne(tipo, id);
+    if (!user.isMasterTenant && item.global) {
       throw new ForbiddenException('Registros do sistema não podem ser excluídos.');
     }
     item.deletedAt = new Date();
     await this.repo.save(item);
     // Registros globais ficam no banco central e são copiados para o banco de cada cliente.
-    if (item.tenantId === null) await this.tenantDatabases.syncCatalogsAll();
+    if (item.global) await this.tenantDatabases.syncCatalogsAll();
   }
 
   isAllowed(tipo: string) {

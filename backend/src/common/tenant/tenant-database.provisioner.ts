@@ -413,16 +413,16 @@ export class TenantDatabaseProvisioner {
         for (const table of CATALOG_TABLES) {
           // Banco novo: troca as cargas das migrations pelos registros do banco central
           // (mesmos ids, para as ligações entre tabelas continuarem valendo).
-          if (fresh) await dst.query(`DELETE FROM ${q(table)} WHERE tenant_id IS NULL`);
-          await this.copyRows(src, dst, table, 'tenant_id IS NULL', [], 'update');
+          if (fresh) await dst.query(`DELETE FROM ${q(table)} WHERE global`);
+          await this.copyRows(src, dst, table, 'global', [], 'update');
           // Globais apagados no banco central saem também do banco do cliente (quando
           // nenhum registro do cliente aponta para eles).
           const ids = await src.query(
-            `SELECT COALESCE(array_agg(id), '{}') AS ids FROM ${q(table)} WHERE tenant_id IS NULL`,
+            `SELECT COALESCE(array_agg(id), '{}') AS ids FROM ${q(table)} WHERE global`,
           );
           await dst
             .query(
-              `DELETE FROM ${q(table)} WHERE tenant_id IS NULL AND NOT (id = ANY($1::int[]))`,
+              `DELETE FROM ${q(table)} WHERE global AND NOT (id = ANY($1::int[]))`,
               [ids.rows[0].ids],
             )
             .catch(() => undefined);
@@ -441,10 +441,8 @@ export class TenantDatabaseProvisioner {
       const steps: { table: string; sql: string; params: unknown[] }[] = [];
       for (const table of await this.allTables(dst)) {
         if (TABELAS_SEM_DADOS_DE_CLIENTE.includes(table)) continue;
-        // Catálogos: ficam só os itens globais (tenant_id NULL).
-        const keepGlobal = CATALOG_TABLES.includes(table)
-          ? ' AND tenant_id IS NOT NULL'
-          : '';
+        // Catálogos: ficam só os itens globais.
+        const keepGlobal = CATALOG_TABLES.includes(table) ? ' AND NOT global' : '';
         steps.push({
           table,
           sql: `DELETE FROM ${q(table)} WHERE TRUE${keepGlobal}`,
@@ -461,7 +459,7 @@ export class TenantDatabaseProvisioner {
       // Tabelas fiscais globais fora da lista oficial não pertencem ao cliente.
       await dst
         .query(
-          `DELETE FROM tabelas_itens WHERE tenant_id IS NULL AND NOT (tipo = ANY($1::text[]))`,
+          `DELETE FROM tabelas_itens WHERE global AND NOT (tipo = ANY($1::text[]))`,
           [GLOBAL_TABELA_TIPOS],
         )
         .catch(() => undefined);
