@@ -6,7 +6,7 @@
  *   1. escolhe o banco de dados. Cada cliente tem o próprio banco (ver
  *      tenant-databases.ts). Usuários de clientes vão para o banco deles; a Qualidata,
  *      as rotas públicas (login) e as rotinas agendadas vão para o banco central.
- *      Clientes ainda não migrados para um banco próprio continuam no banco central.
+ *      Cliente sem banco próprio é recusado (nunca usa o banco central).
  *
  *   2. informa ao banco qual tenant está ativo, através de duas variáveis de sessão lidas
  *      pelas policies criadas na migration EnableRowLevelSecurity (segunda camada):

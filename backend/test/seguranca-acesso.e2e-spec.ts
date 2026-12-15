@@ -13,6 +13,7 @@ import { existsSync, readdirSync } from 'fs';
 import { join } from 'path';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
+import { apagarBancosDosClientes, criarBancosDosClientes } from './bancos-e2e';
 
 const DB = process.env.E2E_POSTGRES_DB;
 const d = DB ? describe : describe.skip;
@@ -32,6 +33,9 @@ d('Segurança: permissões, configurações e uploads (e2e)', () => {
   let perfilRestrito: number;
   const ids: Record<string, string> = {};
   const tokens: Record<string, string> = {};
+  /** Conexão com o banco próprio do cliente (onde ficam os dados dele). */
+  let bancos: Record<string, Client> = {};
+  const banco = () => bancos[tenant];
 
   const api = () => request(app.getHttpServer());
   const auth = (quem: string) => ({ Authorization: `Bearer ${tokens[quem]}` });
@@ -79,6 +83,7 @@ d('Segurança: permissões, configurações e uploads (e2e)', () => {
     ids.gerenteRestrito = await novoUsuario('gerente2', 'gerente', perfilRestrito);
     ids.operador = await novoUsuario('operador', 'operador', perfilRestrito);
     ids.operador2 = await novoUsuario('operador2', 'operador', perfilRestrito);
+    bancos = await criarBancosDosClientes(DB!, [tenant]);
 
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = moduleRef.createNestApplication();
@@ -88,10 +93,12 @@ d('Segurança: permissões, configurações e uploads (e2e)', () => {
     tokens.admin = await login('admin');
     tokens.gerenteRestrito = await login('gerente2');
     tokens.operador = await login('operador');
-  });
+  }, 300_000);
 
   afterAll(async () => {
+    if (app) await app.close();
     if (owner) {
+      await apagarBancosDosClientes(owner, bancos);
       await owner.query(
         `DELETE FROM refresh_tokens WHERE user_id IN (SELECT id FROM users WHERE tenant_id = $1)`,
         [tenant],
@@ -103,7 +110,6 @@ d('Segurança: permissões, configurações e uploads (e2e)', () => {
       await owner.query(`DELETE FROM tenants WHERE id = $1`, [tenant]);
       await owner.end();
     }
-    if (app) await app.close();
   });
 
   describe('usuários', () => {
@@ -175,9 +181,9 @@ d('Segurança: permissões, configurações e uploads (e2e)', () => {
         .set(auth('admin'))
         .send({ password: 'Provisoria123' })
         .expect(204);
-      const u = await owner.query(`SELECT trocar_senha FROM users WHERE id = $1`, [ids.operador2]);
+      const u = await banco().query(`SELECT trocar_senha FROM users WHERE id = $1`, [ids.operador2]);
       expect(u.rows[0].trocar_senha).toBe(true);
-      const t = await owner.query(`SELECT count(*)::int AS n FROM refresh_tokens WHERE user_id = $1`, [ids.operador2]);
+      const t = await banco().query(`SELECT count(*)::int AS n FROM refresh_tokens WHERE user_id = $1`, [ids.operador2]);
       expect(t.rows[0].n).toBe(0);
     });
   });
@@ -200,11 +206,11 @@ d('Segurança: permissões, configurações e uploads (e2e)', () => {
       const senha = (res.body.data ?? res.body).senha as string;
       expect(senha).not.toContain('senha-smtp-secreta');
       // guardada criptografada no banco
-      const row = await owner.query(`SELECT senha FROM smtp_configs WHERE tenant_id = $1`, [tenant]);
+      const row = await banco().query(`SELECT senha FROM smtp_configs WHERE tenant_id = $1`, [tenant]);
       expect(row.rows[0].senha.startsWith('enc:v1:')).toBe(true);
       // salvar de novo com a máscara mantém a senha
       await api().put('/api/v1/smtp').set(auth('admin')).send({ ...cfg, senha }).expect(200);
-      const row2 = await owner.query(`SELECT senha FROM smtp_configs WHERE tenant_id = $1`, [tenant]);
+      const row2 = await banco().query(`SELECT senha FROM smtp_configs WHERE tenant_id = $1`, [tenant]);
       expect(row2.rows[0].senha.startsWith('enc:v1:')).toBe(true);
     });
 

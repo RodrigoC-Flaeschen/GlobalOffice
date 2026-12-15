@@ -62,7 +62,11 @@ async function main() {
         console.log(`>> ${t.nome}: criando o banco próprio e copiando os dados`);
         t.dbName = await provisioner.migrateExisting(t.id);
       } else {
-        console.log(`>> ${t.nome}: continua no banco central`);
+        // Sem banco próprio a API recusa o acesso do cliente: avisa e conta como falha.
+        falhas++;
+        console.error(
+          `!! ${t.nome}: ainda sem banco próprio (rode sem --somente-atualizar)`,
+        );
         continue;
       }
       await provisioner.syncCatalogs(t.dbName);

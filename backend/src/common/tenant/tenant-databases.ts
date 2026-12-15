@@ -3,13 +3,14 @@
  *
  * O banco central guarda o cadastro dos clientes (tenants), os módulos contratados e os
  * dados da Qualidata. Cada cliente tem o próprio banco, cujo nome fica em tenants.db_name.
- * Enquanto db_name estiver vazio, o cliente ainda usa o banco central (clientes antigos
- * que não passaram pelo comando de migração).
+ * Dados de cliente nunca ficam no banco central: cliente sem banco próprio recebe erro
+ * (o comando dist/scripts/bancos-clientes.js cria o banco que faltar).
  *
  * TenantConnectionRouter é usado pela camada de conexão (rls-connection.ts): para cada
  * conexão pedida dentro do contexto de um cliente, devolve uma conexão do pool do banco
  * desse cliente.
  */
+import { ServiceUnavailableException } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
 import {
   ConnectionRouter,
@@ -94,8 +95,9 @@ export class TenantDatabaseRegistry {
 }
 
 /**
- * Entrega conexões do banco do cliente ativo. Conexões de Qualidata, login, cron e de
- * clientes ainda sem banco próprio seguem para o banco central (retorna null).
+ * Entrega conexões do banco do cliente ativo. Conexões de Qualidata, login e cron seguem
+ * para o banco central (retorna null). Cliente sem banco próprio é recusado, para que os
+ * dados dele nunca sejam lidos ou gravados no banco central.
  */
 export class TenantConnectionRouter implements ConnectionRouter {
   private readonly pools = new Map<string, Pool>();
@@ -109,7 +111,11 @@ export class TenantConnectionRouter implements ConnectionRouter {
   async obtain(settings: RlsSettings): Promise<ObtainedConnection | null> {
     if (settings.bypass === 'on' || !settings.tenantId) return null;
     const db = await this.registry.resolve(settings.tenantId);
-    if (!db) return null;
+    if (!db) {
+      throw new ServiceUnavailableException(
+        'O banco de dados deste cliente ainda não foi criado. Avise o suporte da Qualidata.',
+      );
+    }
     const client: PoolClient = await this.poolFor(db).connect();
     return [
       client as unknown as ObtainedConnection[0],

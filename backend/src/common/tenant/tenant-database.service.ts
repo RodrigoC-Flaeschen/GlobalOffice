@@ -6,7 +6,7 @@
  *  - mantém no banco do cliente a cópia do cadastro dele e dos módulos contratados;
  *  - repassa aos bancos de clientes os catálogos globais alterados pela Qualidata.
  *
- * BANCO_POR_CLIENTE=0 desliga tudo isso (todos os clientes ficam no banco central).
+ * Não existe mais o modo "banco único": dados de cliente nunca ficam no banco central.
  */
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -24,7 +24,6 @@ import { MASTER_CNPJ } from './tenant-scope';
 @Injectable()
 export class TenantDatabaseService implements OnModuleDestroy {
   private readonly logger = new Logger(TenantDatabaseService.name);
-  readonly enabled: boolean;
   readonly registry: TenantDatabaseRegistry;
   private readonly router: TenantConnectionRouter;
   private readonly provisioner: TenantDatabaseProvisioner;
@@ -33,8 +32,6 @@ export class TenantDatabaseService implements OnModuleDestroy {
     @InjectDataSource() private readonly dataSource: DataSource,
     config: ConfigService,
   ) {
-    this.enabled = config.get<string>('BANCO_POR_CLIENTE', '1') !== '0';
-
     const host = config.get<string>('POSTGRES_HOST', 'localhost');
     const port = Number(config.get('POSTGRES_PORT', 5432));
     const appUser = config.get<string>('POSTGRES_USER', 'postgres');
@@ -73,10 +70,7 @@ export class TenantDatabaseService implements OnModuleDestroy {
 
   /** Instala a escolha de banco + RLS nas conexões (chamado pelo TenancyModule). */
   install(): void {
-    installRlsConnectionHook(
-      this.dataSource,
-      this.enabled ? this.router : undefined,
-    );
+    installRlsConnectionHook(this.dataSource, this.router);
   }
 
   /** Nome do banco do cliente, lido no banco central (função SECURITY DEFINER, sem RLS). */
@@ -92,7 +86,6 @@ export class TenantDatabaseService implements OnModuleDestroy {
 
   /** Cria o banco do cliente, se ainda não existir. */
   async ensureDatabase(tenantId: string): Promise<void> {
-    if (!this.enabled) return;
     try {
       await this.provisioner.provisionNew(tenantId);
     } finally {
@@ -102,14 +95,12 @@ export class TenantDatabaseService implements OnModuleDestroy {
 
   /** Atualiza, no banco do cliente, a cópia do cadastro e dos módulos contratados. */
   async syncMirror(tenantId: string): Promise<void> {
-    if (!this.enabled) return;
     const db = await this.provisioner.getDbName(tenantId);
     if (db) await this.provisioner.syncMirror(tenantId, db);
   }
 
   /** Repassa os catálogos globais (feriados, tabelas fiscais) a todos os clientes. */
   async syncCatalogsAll(): Promise<void> {
-    if (!this.enabled) return;
     for (const t of await this.provisioner.listTenants(MASTER_CNPJ)) {
       if (!t.dbName) continue;
       try {
