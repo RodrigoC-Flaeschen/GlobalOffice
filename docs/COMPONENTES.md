@@ -1,0 +1,39 @@
+# Componentes e padrões visuais do app
+
+Toda tela nova usa estes componentes e utilitários, em vez de montar a sua própria versão.
+
+## Cores e tamanhos
+
+- **Cores**: só as do tema (`globaloffice/src/index.css`, bloco `@theme`). A cor da marca é a
+  escala `brand-*` (azul do logo, `#1E6FD9`), a mesma do site institucional.
+  Nas telas use as classes (`bg-brand-600`, `text-gray-700`...). Onde a classe não chega
+  (relatório impresso, `style={{...}}`, cores de categoria), use `cor` de `styles/cores.ts`.
+  Nada de `#hex` solto no código.
+- **Menu lateral**: fundo `bg-menu` (os logos do menu foram feitos para ele).
+- **Fontes miúdas**: `text-2xs` (10 px), `text-3xs` (9 px), `text-theme-xs` (11 px). Nada de `text-[10px]`.
+
+## Formatação (`utils/formatar.ts`)
+
+| Função | Exemplo |
+|---|---|
+| `formatarMoeda(v)` | `R$ 1.234,56` |
+| `formatarNumero(v, casas)` | `1.234,56` |
+| `formatarPercentual(v)` | `12,50%` |
+| `formatarData(d)` | `08/12/2026` |
+| `formatarDataHora(d)` | `08/12/2026 10:05` |
+| `formatarMesAno("2026-12")` | `12/2026` |
+
+Valor vazio ou inválido vira `—`.
+
+## Componentes (`components/ui`)
+
+| Componente | Para quê |
+|---|---|
+| `Janela` | Toda janela (modal). Fecha com Esc (`aoFechar`), segura o Tab, foca o primeiro campo e devolve o foco ao fechar. |
+| `Botao` | Botões `primario`, `secundario`, `perigo`, `discreto`. `carregando` trava o clique duplo. |
+| `EtiquetaStatus` | Status (aberto, quitado, cancelado...) com texto amigável e cor do tema. Status novo: inclua na tabela do componente. |
+| `ListaVazia` | Lista ou tabela vazia, com a ação que resolve (`acao`). `comoLinha` dentro de `<tbody>`, `compacto` em listas dentro de formulário. |
+| `DateInput`, `FileDropZone` | Data dd/mm/aaaa e envio de arquivos. |
+
+Também em uso: `ConfirmDialog` (confirmação de exclusão, já usa `Janela` e `Botao`),
+`Pagination`, `Toast`, `IdBadge` e `SimpleTableCrud` (tabelas de um campo só).
