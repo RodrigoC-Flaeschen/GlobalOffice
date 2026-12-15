@@ -17,6 +17,7 @@ import * as bcrypt from 'bcrypt';
 import { randomInt } from 'crypto';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
+import { apagarBancosDosClientes, criarBancosDosClientes } from './bancos-e2e';
 
 const DB = process.env.E2E_POSTGRES_DB;
 const d = DB ? describe : describe.skip;
@@ -45,6 +46,8 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
   let receitaA: number;
   let tokenA: string;
   let tokenB: string;
+  /** Conexão com o banco próprio de cada cliente. */
+  let bancos: Record<string, Client> = {};
 
   const api = () => request(app.getHttpServer());
   const login = async (cnpj: string) => {
@@ -89,6 +92,8 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
       )
     ).rows[0].id;
 
+    bancos = await criarBancosDosClientes(DB!, [tenantA, tenantB]);
+
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -98,10 +103,12 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
 
     tokenA = await login(docA);
     tokenB = await login(docB);
-  });
+  }, 300_000);
 
   afterAll(async () => {
+    if (app) await app.close();
     if (owner) {
+      await apagarBancosDosClientes(owner, bancos);
       const ids = [tenantA, tenantB].filter(Boolean);
       await owner.query(
         `DELETE FROM fin_receitas_parcelas WHERE tenant_id = ANY($1::uuid[])`,
@@ -151,7 +158,6 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
       ]);
       await owner.end();
     }
-    if (app) await app.close();
   });
 
   describe('módulos contratados', () => {
@@ -341,7 +347,7 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
         [tenantA, 'E2EBusca Carla'],
         [tenantB, 'E2EBusca Daniel'],
       ]) {
-        await owner.query(
+        await bancos[tenant].query(
           `INSERT INTO pessoas (tenant_id, nome) VALUES ($1, $2)`,
           [tenant, nome],
         );
@@ -426,7 +432,7 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
     it('Consulta de Despesas: cada título traz o pago, o em aberto e o vencido, só do próprio cliente', async () => {
       const novaDespesa = async (tenant: string) =>
         (
-          await owner.query(
+          await bancos[tenant].query(
             `INSERT INTO fin_despesas (tenant_id, data_compra, total_compra) VALUES ($1, '2026-01-01', 700) RETURNING id`,
             [tenant],
           )
@@ -442,7 +448,7 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
         status: string,
         pago: number | null,
       ) =>
-        owner.query(
+        bancos[tenant].query(
           `INSERT INTO fin_despesas_parcelas (tenant_id, despesa_id, numero_parcela, valor, vencimento, status, valor_pago)
            VALUES ($1, $2, $3, $4, ${venc}, $5, $6)`,
           [tenant, despesa, n, valor, status, pago],
@@ -462,13 +468,15 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
         totalAberto: 450,
         totalVencido: 150,
       });
-      // A despesa do cliente B não aparece para o cliente A.
-      expect(lista.map((d) => d.id)).not.toContain(idB);
+      // A despesa do cliente B (no banco dele) não aparece para o cliente A.
+      // Cada banco tem a própria numeração, então a conferência é pela quantidade.
+      expect(idB).toBeDefined();
+      expect(lista).toHaveLength(1);
     });
 
     it('Consulta de Receitas: cada título traz o recebido, o em aberto e o vencido', async () => {
       const id = (
-        await owner.query(
+        await bancos[tenantA].query(
           `INSERT INTO fin_receitas (tenant_id, data, total_liquido) VALUES ($1, '2026-01-01', 600) RETURNING id`,
           [tenantA],
         )
@@ -480,7 +488,7 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
         status: string,
         recebido: number | null,
       ) =>
-        owner.query(
+        bancos[tenantA].query(
           `INSERT INTO fin_receitas_parcelas (tenant_id, receita_id, numero_parcela, valor, vencimento, status, valor_recebido)
            VALUES ($1, $2, $3, $4, ${venc}, $5, $6)`,
           [tenantA, id, n, valor, status, recebido],
@@ -490,7 +498,7 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
       await parcela(3, 300, 'CURRENT_DATE + 5', 'aberto', null);
       // Parcela excluída não conta.
       await parcela(4, 999, 'CURRENT_DATE - 3', 'aberto', null);
-      await owner.query(
+      await bancos[tenantA].query(
         `UPDATE fin_receitas_parcelas SET deleted_at = now() WHERE receita_id = $1 AND numero_parcela = 4`,
         [id],
       );
@@ -554,14 +562,14 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
         .expect(201);
       const criada = res.body.data ?? res.body;
       expect(criada.id).toBeDefined();
-      expect(criada.id).not.toBe(receitaA);
-      // A resposta da receita não traz o tenant; confere direto no banco.
-      const { rows: nova } = await owner.query(
+      // A receita nasce no banco do cliente B (cada banco tem a própria numeração);
+      // a resposta não traz o tenant, então confere direto no banco.
+      const { rows: nova } = await bancos[tenantB].query(
         `SELECT tenant_id FROM fin_receitas WHERE id = $1`,
         [criada.id],
       );
       expect(nova[0].tenant_id).toBe(tenantB);
-      const { rows } = await owner.query(
+      const { rows } = await bancos[tenantA].query(
         `SELECT tenant_id, total_liquido FROM fin_receitas WHERE id = $1`,
         [receitaA],
       );
@@ -571,7 +579,7 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
 
     it('o banco recusa registro sem tenant (NOT NULL)', async () => {
       await expect(
-        owner.query(
+        bancos[tenantA].query(
           `INSERT INTO fin_receitas (tenant_id, data, total_liquido) VALUES (NULL, '2026-01-01', 1)`,
         ),
       ).rejects.toThrow(/null value in column "tenant_id"/);

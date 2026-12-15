@@ -21,6 +21,10 @@ Decisões tomadas:
 2. **A Qualidata continua no banco central.** Ela é quem cadastra os clientes.
 3. **O isolamento passa a ter três camadas**: banco separado, filtro `tenant_id` no código e RLS
    dentro de cada banco.
+4. **Não existe mais o modo "banco único".** Dado de cliente nunca é lido nem gravado no
+   banco central: se um cliente ainda não tiver banco próprio, a API recusa o acesso com a
+   mensagem "O banco de dados deste cliente ainda não foi criado" até o comando
+   `node dist/scripts/bancos-clientes.js` criar o banco dele.
 
 ## Nome dos bancos
 

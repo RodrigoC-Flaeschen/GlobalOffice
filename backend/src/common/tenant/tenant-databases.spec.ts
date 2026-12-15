@@ -1,4 +1,5 @@
 import {
+  BANCO_CENTRAL,
   TenantConnectionRouter,
   TenantDatabaseRegistry,
   isLegacyTenantDatabaseName,
@@ -85,6 +86,12 @@ describe('Banco por cliente: escolha da conexão', () => {
     expect(await router.obtain({ tenantId: '', bypass: 'off' })).toBeNull();
   });
 
+  it('Qualidata dentro do próprio contexto (login, renovação) usa o banco central', async () => {
+    const { router, pools } = fakeRouter({ [T1]: BANCO_CENTRAL });
+    expect(await router.obtain({ tenantId: T1, bypass: 'off' })).toBeNull();
+    expect(pools).toEqual([]);
+  });
+
   it('cliente com banco próprio usa o banco dele', async () => {
     const { router, pools } = fakeRouter({
       [T1]: tenantDatabaseName(1),
@@ -95,9 +102,12 @@ describe('Banco por cliente: escolha da conexão', () => {
     expect(pools).toEqual([tenantDatabaseName(1), tenantDatabaseName(2)]);
   });
 
-  it('cliente ainda não migrado continua no banco central', async () => {
-    const { router } = fakeRouter({});
-    expect(await router.obtain({ tenantId: T1, bypass: 'off' })).toBeNull();
+  it('cliente sem banco próprio é recusado (nunca usa o banco central)', async () => {
+    const { router, pools } = fakeRouter({});
+    await expect(
+      router.obtain({ tenantId: T1, bypass: 'off' }),
+    ).rejects.toThrow('O banco de dados deste cliente ainda não foi criado');
+    expect(pools).toEqual([]);
   });
 
   it('a camada de conexão usa o roteador e aplica o RLS na conexão do cliente', async () => {

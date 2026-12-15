@@ -306,6 +306,38 @@ d('Um banco de dados para cada cliente (e2e)', () => {
       .expect(401);
   });
 
+  it('a Qualidata entra e renova a sessão usando o banco central', async () => {
+    const master = (
+      await central.query(
+        `SELECT id FROM tenants WHERE regexp_replace(cnpj, '[^0-9]', '', 'g') = '26481887000170'`,
+      )
+    ).rows[0].id as string;
+    const userId = (
+      await central.query(
+        `INSERT INTO users (tenant_id, nome, login, senha_hash, tipo, is_active, is_controller)
+         VALUES ($1, 'E2E Master', 'e2e-master', $2, 'gerente', true, true) RETURNING id`,
+        [master, await bcrypt.hash(SENHA, 10)],
+      )
+    ).rows[0].id as string;
+    try {
+      const { cookie } = await login('26481887000170', 'e2e-master');
+      await api()
+        .post('/api/v1/auth/refresh')
+        .set('Cookie', cookie.split(';')[0])
+        .send({})
+        .expect((res) => expect([200, 201]).toContain(res.status));
+      // A sessão da Qualidata fica no banco central.
+      const r = await central.query(
+        `SELECT count(*)::int AS n FROM refresh_tokens WHERE user_id = $1`,
+        [userId],
+      );
+      expect(r.rows[0].n).toBeGreaterThan(0);
+    } finally {
+      await central.query(`DELETE FROM refresh_tokens WHERE user_id = $1`, [userId]);
+      await central.query(`DELETE FROM users WHERE id = $1`, [userId]);
+    }
+  });
+
   it('senha inicial: obriga a troca antes de usar o sistema', async () => {
     const primeiro = await login(docA, 'novato', '123456');
     expect(primeiro.body.user.trocarSenha).toBe(true);
