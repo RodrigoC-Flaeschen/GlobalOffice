@@ -4,7 +4,7 @@ import {
   inputCls, labelCls, btnPrimaryCls, btnSecondaryCls, iconBtnCls,
   modalOverlayCls, modalHeaderCls, modalTitleCls, modalFooterCls,
   thCls, tdCls, trRowCls, tableCardCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
-  searchInputCls,
+  searchInputCls, fieldErrorCls,
 } from "../../styles/form";
 import { api } from "../../services/api";
 import { useToast } from "../../hooks/useToast";
@@ -75,6 +75,7 @@ const divider = (label: string) => (
 );
 
 export default function ProdutosPage() {
+  const [erroFoto, setErroFoto] = useState("");
   const [items, setItems] = useState<Produto[]>([]);
   const [loading, setLoading] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
@@ -108,10 +109,11 @@ export default function ProdutosPage() {
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 10 * 1024 * 1024) {
-      alert("A foto deve ter no máximo 10MB.");
+      setErroFoto("A foto deve ter no máximo 10 MB. Escolha uma imagem menor.");
       e.target.value = "";
       return;
     }
+    setErroFoto("");
     setPhotoFile(file);
     const reader = new FileReader();
     reader.onload = (ev) => setPhotoPreview(ev.target?.result as string);
@@ -419,6 +421,7 @@ export default function ProdutosPage() {
                         <span>📷 Selecionar imagem</span>
                         <input type="file" accept="image/*" className="hidden" onChange={handlePhotoChange} />
                       </label>
+                      {erroFoto && <p role="alert" className={fieldErrorCls}>{erroFoto}</p>}
                     </div>
                     <div className="w-12 h-12 rounded-full overflow-hidden bg-gray-200 dark:bg-gray-600 flex-shrink-0 border-2 border-gray-300 dark:border-gray-500">
                       {photoPreview

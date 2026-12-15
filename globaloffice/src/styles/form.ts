@@ -15,8 +15,9 @@ export const inputCls =
 
 export const selectCls = inputCls;
 
+// Rótulo do campo: 12 px, letra normal ("Data de vencimento"), para ler com facilidade.
 export const labelCls =
-  "block text-2xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1";
+  "block text-rotulo font-medium text-gray-600 dark:text-gray-300 mb-1";
 
 export const textareaCls = inputCls + " resize-y min-h-[72px]";
 

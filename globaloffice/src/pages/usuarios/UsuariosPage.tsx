@@ -15,7 +15,7 @@ import { Toast } from '../../components/common/Toast';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { IdBadge } from '../../components/common/IdBadge';
 import { Pagination } from '../../components/common/Pagination';
-import { inputCls as sharedInputCls, selectCls, labelCls as sharedLabelCls, maskCpf, maskPhone, iconBtnCls, iconBtnDangerCls } from '../../styles/form';
+import { inputCls as sharedInputCls, selectCls, labelCls as sharedLabelCls, maskCpf, maskPhone, iconBtnCls, iconBtnDangerCls, fieldErrorCls } from '../../styles/form';
 import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 
@@ -77,6 +77,7 @@ const UserForm: React.FC<UserFormProps> = ({
   empresas,
   sindicatos: _sindicatos,
 }) => {
+  const [erroFoto, setErroFoto] = useState('');
   const [form, setForm] = useState({
     nome: initial?.nome || '',
     login: initial?.login || '',
@@ -180,10 +181,11 @@ const UserForm: React.FC<UserFormProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 10 * 1024 * 1024) {
-      alert('A foto deve ter no máximo 10MB. Por favor, selecione uma imagem menor.');
+      setErroFoto('A foto deve ter no máximo 10 MB. Escolha uma imagem menor.');
       e.target.value = '';
       return;
     }
+    setErroFoto('');
     setPhotoFile(file);
     const reader = new FileReader();
     reader.onload = (ev) => setPhotoPreview(ev.target?.result as string);
@@ -296,6 +298,7 @@ const UserForm: React.FC<UserFormProps> = ({
               <span>📷 Selecionar imagem</span>
               <input type="file" accept="image/*" className="hidden" onChange={handlePhotoChange} />
             </label>
+            {erroFoto && <p role="alert" className={fieldErrorCls}>{erroFoto}</p>}
           </div>
           <div className="w-12 h-12 rounded-full overflow-hidden bg-gray-200 dark:bg-gray-600 flex-shrink-0 border-2 border-gray-300 dark:border-gray-500">
             {photoPreview
@@ -1213,7 +1216,7 @@ export const UsuariosPage: React.FC = () => {
               {/* Linha de inclusão */}
               <div className="flex gap-3 items-end">
                 <div className="flex-1">
-                  <label className="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Módulo</label>
+                  <label className="block text-rotulo font-medium text-gray-600 dark:text-gray-300 mb-1">Módulo</label>
                   <select
                     value={novoModulo}
                     onChange={e => { setNovoModulo(e.target.value); setNovaFuncao(""); }}
@@ -1224,7 +1227,7 @@ export const UsuariosPage: React.FC = () => {
                   </select>
                 </div>
                 <div className="flex-1">
-                  <label className="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Função</label>
+                  <label className="block text-rotulo font-medium text-gray-600 dark:text-gray-300 mb-1">Função</label>
                   <select
                     value={novaFuncao}
                     onChange={e => setNovaFuncao(e.target.value)}
@@ -1346,7 +1349,7 @@ export const UsuariosPage: React.FC = () => {
               {/* Linha de inclusão */}
               <div className="flex gap-3 items-end">
                 <div className="flex-1">
-                  <label className="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Módulo</label>
+                  <label className="block text-rotulo font-medium text-gray-600 dark:text-gray-300 mb-1">Módulo</label>
                   <select
                     value={novoModuloAtalho}
                     onChange={e => { setNovoModuloAtalho(e.target.value); setNovoAtalho(""); }}
@@ -1357,7 +1360,7 @@ export const UsuariosPage: React.FC = () => {
                   </select>
                 </div>
                 <div className="flex-1">
-                  <label className="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Tela</label>
+                  <label className="block text-rotulo font-medium text-gray-600 dark:text-gray-300 mb-1">Tela</label>
                   <select
                     value={novoAtalho}
                     onChange={e => setNovoAtalho(e.target.value)}

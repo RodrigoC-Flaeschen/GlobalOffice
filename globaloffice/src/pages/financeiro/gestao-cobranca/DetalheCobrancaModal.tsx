@@ -991,7 +991,7 @@ export function DetalheCobrancaModal({
                             />
                           </div>
                           <div className="flex flex-col justify-end h-full">
-                            <label className="block text-2xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Qtd</label>
+                            <label className="block text-rotulo font-medium text-gray-600 dark:text-gray-300">Qtd</label>
                           </div>
                         </div>
                       </div>

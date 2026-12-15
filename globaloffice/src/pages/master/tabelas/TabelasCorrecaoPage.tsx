@@ -133,7 +133,7 @@ const TabelasCorrecaoPage: React.FC = () => {
           await api.delete(`/v1/tabelas/tabelas-correcao/${item.id}`);
           load();
         } catch {
-          alert("Erro ao excluir.");
+          setError("Não foi possível excluir o registro. Tente de novo.");
         }
       },
     });

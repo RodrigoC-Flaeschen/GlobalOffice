@@ -37,6 +37,9 @@ layer(base);
   --text-theme-xs--line-height: 16px;
   /* Textos miúdos (rótulos de campo, contadores, observações). Em px: não encolhem com o font-size 90% da raiz. */
   --text-2xs: 10px;
+  /* Rótulo dos campos de formulário (B4: legível, sem caixa alta). */
+  --text-rotulo: 12px;
+  --text-rotulo--line-height: 16px;
   --text-3xs: 9px;
 
   --color-current: currentColor;

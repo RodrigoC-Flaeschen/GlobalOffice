@@ -304,7 +304,7 @@ export function NovaPessoaModal({ open, onClose, onSaved, pessoaId }: NovaPessoa
 
           {/* Tipo */}
           <div>
-            <label className="block text-2xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">Tipo</label>
+            <label className="block text-rotulo font-medium text-gray-600 dark:text-gray-300 mb-2">Tipo</label>
             <div className="flex flex-wrap gap-4">
               {([
                 ["Cliente", "tipoCliente"],
