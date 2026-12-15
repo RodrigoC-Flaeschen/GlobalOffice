@@ -27,6 +27,9 @@ import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 import { useErrosCampos } from "../../hooks/useErrosCampos";
 import { MensagemCampo } from "../../components/ui/MensagemCampo";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 
 interface ConfigFolha {
   id: number;
@@ -226,7 +229,7 @@ export default function ConfiguracoesFolhaPage() {
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useEstadoNaUrl<string>("busca", "");
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState<ConfigFolha>(emptyForm());
   const imgMarcaRef = useRef<HTMLInputElement>(null);
@@ -253,7 +256,8 @@ export default function ConfiguracoesFolhaPage() {
     [items, search]
   );
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const setF = <K extends keyof ConfigFolha>(k: K, v: ConfigFolha[K]) =>
     setForm((p) => ({ ...p, [k]: v }));
@@ -362,7 +366,7 @@ export default function ConfiguracoesFolhaPage() {
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
-                <th className={thCls}>Nome</th>
+                <ThOrdenavel ordem={ordem} campo="nome" className={thCls}>Nome</ThOrdenavel>
                 <th className={thCls}>Marca d'água</th>
                 <th className={thCls}>Cabeçalho</th>
                 <th className={thCls}>Rodapé</th>

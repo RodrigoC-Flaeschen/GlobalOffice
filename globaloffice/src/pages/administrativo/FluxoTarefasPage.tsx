@@ -27,6 +27,9 @@ import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 import { useErrosCampos } from "../../hooks/useErrosCampos";
 import { MensagemCampo } from "../../components/ui/MensagemCampo";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 
 interface TarefaVinculada {
   localId: number;
@@ -59,7 +62,7 @@ export default function FluxoTarefasPage() {
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useEstadoNaUrl<string>("busca", "");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<FluxoTarefa | null>(null);
   const [form, setForm] = useState(emptyForm);
@@ -115,7 +118,8 @@ export default function FluxoTarefasPage() {
     [items, search]
   );
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const openNew = () => {
     setEditing(null);
@@ -264,10 +268,10 @@ export default function FluxoTarefasPage() {
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
-                <th className={thCls}>Título do Fluxo</th>
-                <th className={thCls}>Classificação</th>
-                <th className={thCls}>Matéria</th>
-                <th className={thCls}>Gestor</th>
+                <ThOrdenavel ordem={ordem} campo="titulo" className={thCls}>Título do Fluxo</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="classificacao" className={thCls}>Classificação</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="materia" className={thCls}>Matéria</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="gestor" className={thCls}>Gestor</ThOrdenavel>
                 <th className={thIdCls}>Id</th>
                 <th className={thAcoesCls}>Ações</th>
               </tr>

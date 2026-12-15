@@ -37,6 +37,10 @@ import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
 import { Janela } from "../../../components/ui/Janela";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
+import { cn } from "../../../utils";
 
 interface Contrato {
   id: number;
@@ -58,10 +62,10 @@ export default function ConsultaContratosPage() {
   const [items, setItems] = useState<Contrato[]>([]);
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const [statusFiltro, setStatusFiltro] = useState("Todos");
-  const [periodoDE, setPeriodoDE] = useState("");
-  const [periodoATE, setPeriodoATE] = useState("");
+  const [periodoDE, setPeriodoDE] = useEstadoNaUrl<string>("periodoDE", "");
+  const [periodoATE, setPeriodoATE] = useEstadoNaUrl<string>("periodoATE", "");
   const [detailItem, setDetailItem] = useState<Contrato | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
 
@@ -97,7 +101,8 @@ export default function ConsultaContratosPage() {
     });
   }, [items, statusFiltro, periodoDE, periodoATE, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const openDetail = (c: Contrato) => {
     setDetailItem(c);
@@ -180,11 +185,11 @@ export default function ConsultaContratosPage() {
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
-                <th className={thCls}>Data Início</th>
-                <th className={thCls}>Número</th>
-                <th className={thCls}>Cliente</th>
-                <th className={thCls}>Valor</th>
-                <th className={thCls}>Status</th>
+                <ThOrdenavel ordem={ordem} campo="dataInicio" className={cn(thCls, "text-right")}>Data Início</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="numero" className={thCls}>Número</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="cliente" className={thCls}>Cliente</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="valor" className={cn(thCls, "text-right")}>Valor</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="status" className={thCls}>Status</ThOrdenavel>
                 <th className={thIdCls}>Id</th>
                 <th className={thAcoesCls}>Ações</th>
               </tr>
@@ -203,10 +208,10 @@ export default function ConsultaContratosPage() {
               ) : (
                 paginatedItems.map((c) => (
                   <tr key={c.id} className={trRowCls}>
-                    <td className={tdCls}>{fmtDate(c.dataInicio)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(c.dataInicio)}</td>
                     <td className={tdCls}>{c.numero || "—"}</td>
                     <td className={tdCls}>{c.cliente || "—"}</td>
-                    <td className={tdCls}>{fmtMoney(c.valor)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtMoney(c.valor)}</td>
                     <td className={tdCls}>{statusBadge(c.status)}</td>
                     <td className={tdIdCls}>
                       <IdBadge id={c.id} />

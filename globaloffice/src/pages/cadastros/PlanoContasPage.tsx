@@ -25,6 +25,9 @@ import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { useErrosCampos } from "../../hooks/useErrosCampos";
 import { MensagemCampo } from "../../components/ui/MensagemCampo";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 
 interface PlanoConta {
   id: number;
@@ -55,7 +58,7 @@ export default function PlanoContasPage() {
   const [formError, setFormError] = useState("");
   // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
   const campos = useErrosCampos();
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const { toast, showToast } = useToast();
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
@@ -86,7 +89,8 @@ export default function PlanoContasPage() {
     );
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const openNew = () => { setEditing(null); setForm(empty()); setFormError(""); campos.limparTodos(); setModalOpen(true); };
   const openEdit = (item: PlanoConta) => {
@@ -190,11 +194,11 @@ export default function PlanoContasPage() {
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  <th className={thCls}>Índice</th>
-                  <th className={thCls}>Nome da Conta</th>
-                  <th className={thCls}>Nível</th>
-                  <th className={thCls}>Opção</th>
-                  <th className={thCls}>Tipo</th>
+                  <ThOrdenavel ordem={ordem} campo="indice" className={thCls}>Índice</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="nome" className={thCls}>Nome da Conta</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="nivel" className={thCls}>Nível</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="opcao" className={thCls}>Opção</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="tipo" className={thCls}>Tipo</ThOrdenavel>
                   <th className={thCls}>Conta Mãe</th>
                   <th className={thIdCls}>ID</th>
                   <th className={thAcoesCls}>Ações</th>

@@ -24,6 +24,7 @@ import {
 import { cor } from "../../styles/cores";
 import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 
+import { DateInput } from "../../components/ui/DateInput";
 interface CalendarEvent {
   id: string;
   title: string;
@@ -167,11 +168,11 @@ const CalendarioPage: React.FC = () => {
           </div>
           <div>
             <label htmlFor="calendario-periodo-de" className={labelCls}>Período de</label>
-            <input id="calendario-periodo-de" type="date" value={filtroPeriodoInicio} onChange={e => setFiltroPeriodoInicio(e.target.value)} className={inputCls} />
+            <DateInput id="calendario-periodo-de" value={filtroPeriodoInicio} onChange={e => setFiltroPeriodoInicio(e.target.value)} className={inputCls} />
           </div>
           <div>
             <label htmlFor="calendario-periodo-ate" className={labelCls}>Período até</label>
-            <input id="calendario-periodo-ate" type="date" value={filtroPeriodoFim} onChange={e => setFiltroPeriodoFim(e.target.value)} className={inputCls} />
+            <DateInput id="calendario-periodo-ate" value={filtroPeriodoFim} onChange={e => setFiltroPeriodoFim(e.target.value)} className={inputCls} />
           </div>
         </div>
         <div className="mt-3 flex justify-end">

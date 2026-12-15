@@ -33,6 +33,10 @@ import { ListaVazia } from "../../components/ui/ListaVazia";
 import { cor } from "../../styles/cores";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
+import { cn } from "../../utils";
 
 interface AgendaAtendimento {
   id: number;
@@ -91,18 +95,18 @@ const AgendaAtendimentoPage: React.FC = () => {
   const [form, setForm] = useState(emptyForm);
   const [confirmadoEmHora, setConfirmadoEmHora] = useState("");
   const [saving, setSaving] = useState(false);
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const { user } = useAuthContext();
   const { toast, showToast } = useToast();
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
-  const [filterExecutor, setFilterExecutor] = useState("");
-  const [filterSetor, setFilterSetor] = useState("");
-  const [filterDataInicio, setFilterDataInicio] = useState("");
-  const [filterDataFim, setFilterDataFim] = useState("");
-  const [filterSituacao, setFilterSituacao] = useState("Não atendidos");
-  const [filterCliente, setFilterCliente] = useState("");
-  const [filterOpcaoImpressao, setFilterOpcaoImpressao] = useState("Relatório completo");
+  const [filterExecutor, setFilterExecutor] = useEstadoNaUrl<string>("executor", "");
+  const [filterSetor, setFilterSetor] = useEstadoNaUrl<string>("setor", "");
+  const [filterDataInicio, setFilterDataInicio] = useEstadoNaUrl<string>("dataInicio", "");
+  const [filterDataFim, setFilterDataFim] = useEstadoNaUrl<string>("dataFim", "");
+  const [filterSituacao, setFilterSituacao] = useEstadoNaUrl<string>("situacao", "Não atendidos");
+  const [filterCliente, setFilterCliente] = useEstadoNaUrl<string>("cliente", "");
+  const [filterOpcaoImpressao, setFilterOpcaoImpressao] = useEstadoNaUrl<string>("opcaoImpressao", "Relatório completo");
   const [enviandoEmailId, setEnviandoEmailId] = useState<number | null>(null);
   const [loadingWaMsgId, setLoadingWaMsgId] = useState<number | null>(null);
   const [loadingWaAbrirId, setLoadingWaAbrirId] = useState<number | null>(null);
@@ -252,7 +256,8 @@ const AgendaAtendimentoPage: React.FC = () => {
       });
   }, [items, filterExecutor, filterSetor, filterDataInicio, filterDataFim, filterSituacao, filterCliente, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const handleImprimir = () => {
     const isCompleto = filterOpcaoImpressao === "Relatório completo";
@@ -790,14 +795,14 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
         <table className="w-full">
           <thead className="bg-gray-50 dark:bg-gray-700 border-b border-gray-100 dark:border-gray-700">
             <tr>
-              <th className={thCls}>Data</th>
-              <th className={thCls}>Início</th>
-              <th className={thCls}>Fim</th>
-              <th className={thCls}>Nome do Cliente</th>
-              <th className={thCls}>Assunto</th>
-              <th className={thCls}>Executor</th>
-              <th className={thCls}>Atendido em</th>
-              <th className={thCls}>Atendido por</th>
+              <ThOrdenavel ordem={ordem} campo="data" className={cn(thCls, "text-right")}>Data</ThOrdenavel>
+              <ThOrdenavel ordem={ordem} campo="horaInicio" className={cn(thCls, "text-right")}>Início</ThOrdenavel>
+              <ThOrdenavel ordem={ordem} campo="horaFim" className={cn(thCls, "text-right")}>Fim</ThOrdenavel>
+              <ThOrdenavel ordem={ordem} campo="clienteNome" className={thCls}>Nome do Cliente</ThOrdenavel>
+              <ThOrdenavel ordem={ordem} campo="assunto" className={thCls}>Assunto</ThOrdenavel>
+              <ThOrdenavel ordem={ordem} campo="executor" className={thCls}>Executor</ThOrdenavel>
+              <ThOrdenavel ordem={ordem} campo="confirmadoEm" className={thCls}>Atendido em</ThOrdenavel>
+              <ThOrdenavel ordem={ordem} campo="confirmadoPor" className={thCls}>Atendido por</ThOrdenavel>
               <th className={thIdCls}>Id</th>
               <th className={thAcoesCls + " !text-center"}>Ações</th>
             </tr>
@@ -811,9 +816,9 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
               <ListaVazia comoLinha colunas={10} titulo="Nenhum atendimento agendado" acao={{ rotulo: "Agendar atendimento", aoClicar: openNew }} filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
             ) : paginatedItems.map(item => (
               <tr key={item.id} className={trRowCls + (selectedIds.has(item.id) ? " !bg-brand-50 dark:!bg-brand-900/20" : "")}>
-                <td className={tdCls}>{fmtDate(item.data)}</td>
-                <td className={tdCls}>{item.horaInicio}</td>
-                <td className={tdCls}>{item.horaFim}</td>
+                <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(item.data)}</td>
+                <td className={cn(tdCls, "text-right tabular-nums")}>{item.horaInicio}</td>
+                <td className={cn(tdCls, "text-right tabular-nums")}>{item.horaFim}</td>
                 <td className={tdCls}>{item.clienteNome}</td>
                 <td className={tdCls}>{item.assunto}</td>
                 <td className={tdCls}>{item.executor}</td>

@@ -20,7 +20,10 @@ import { cor } from "../../../styles/cores";
 import { EsqueletoFormulario, EsqueletoTabela } from "../../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
 
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 interface Pessoa {
   id: number | string;
   nome: string;
@@ -130,7 +133,7 @@ const LABEL_LAYOUTS: Record<string, LabelLayout> = {
 const ConsultaPessoasPage: React.FC = () => {
   const [filtros, setFiltros] = useState<Filtros>(emptyFiltros);
   const [items, setItems] = useState<Pessoa[]>([]);
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const itensFiltrados = React.useMemo(() => {
     if (!busca.trim()) return items;
     const q = busca.toLowerCase();
@@ -138,7 +141,8 @@ const ConsultaPessoasPage: React.FC = () => {
       [p.nome, p.cpfCnpj ?? "", p.cidade ?? "", p.email ?? ""].some((f) => f.toLowerCase().includes(q))
     );
   }, [items, busca]);
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(itensFiltrados);
+  const ordem = useOrdenacao(itensFiltrados);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
   const [searched, setSearched] = useState(false);
@@ -793,10 +797,10 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  {["Nome / Razão Social", "CPF / CNPJ", "Cidade", "UF", "Telefone", "Celular", "eMail", "Opção", "Id"].map((h) => (
-                    <th key={h} className={h === "Id" ? thIdCls : "px-3 py-4 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider"}>
+                  {([["Nome / Razão Social", "nome"], ["CPF / CNPJ", "cpfCnpj"], ["Cidade", "cidade"], ["UF", "uf"], ["Telefone", "telefone"], ["Celular", "celular"], ["eMail", "email"], ["Opção", null], ["Id", null]] as [string, string | null][]).map(([h, campo]) => (
+                    <ThOrdenavel key={h} ordem={ordem} campo={campo} className={h === "Id" ? thIdCls : "px-3 py-4 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider"}>
                       {h}
-                    </th>
+                    </ThOrdenavel>
                   ))}
                   <th className="px-3 py-4 text-center text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Ações</th>
                 </tr>

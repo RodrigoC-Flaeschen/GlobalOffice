@@ -31,6 +31,10 @@ import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 import { useErrosCampos } from "../../hooks/useErrosCampos";
 import { MensagemCampo } from "../../components/ui/MensagemCampo";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
+import { cn } from "../../utils";
 
 const API_BASE = (import.meta.env.VITE_API_URL ?? "http://localhost:3000/api").replace(/\/api$/, "");
 
@@ -104,8 +108,8 @@ export default function DocumentosDigitalizadosPage() {
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [busca, setBusca] = useState("");
-  const [filtroOrigem, setFiltroOrigem] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
+  const [filtroOrigem, setFiltroOrigem] = useEstadoNaUrl<string>("origem", "");
   const [modalOpen, setModalOpen] = useState(false);
   const [docForm, setDocForm] = useState<DocForm>(emptyDocForm);
   const [, setIsDragging] = useState(false);
@@ -114,7 +118,7 @@ export default function DocumentosDigitalizadosPage() {
 
   // Filtro por cliente
   const [clienteNome, setClienteNome] = useState("");
-  const [filtroCliente, setFiltroCliente] = useState("");
+  const [filtroCliente, setFiltroCliente] = useEstadoNaUrl<string>("cliente", "");
   const [sugestoes, setSugestoes] = useState<PessoaSugestao[]>([]);
   const [sugestoesOpen, setSugestoesOpen] = useState(false);
   const [buscandoCliente, setBuscandoCliente] = useState(false);
@@ -217,7 +221,8 @@ export default function DocumentosDigitalizadosPage() {
     [items, busca, filtroOrigem, filtroCliente]
   );
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const handleSave = async () => {
     if (!docForm.pessoaId) { showToast("error", "Selecione um cliente"); return; }
@@ -372,11 +377,11 @@ export default function DocumentosDigitalizadosPage() {
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
-                <th className={thCls}>Cliente</th>
-                <th className={thCls}>Tipo / Título</th>
-                <th className={thCls}>Arquivo / Descrição</th>
-                <th className={thCls}>Data</th>
-                <th className={thCls + " w-28"}>Origem</th>
+                <ThOrdenavel ordem={ordem} campo="clienteNome" className={thCls}>Cliente</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="tipoDocumento" className={thCls}>Tipo / Título</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="arquivoNome" className={thCls}>Arquivo / Descrição</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="data" className={cn(thCls, "text-right")}>Data</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="origem" className={thCls + " w-28"}>Origem</ThOrdenavel>
                 <th className={thAcoesCls + " w-20"}>Ações</th>
               </tr>
             </thead>
@@ -404,7 +409,7 @@ export default function DocumentosDigitalizadosPage() {
                           <span className="text-gray-500 dark:text-gray-400 text-xs">{item.descricao}</span>
                         ) : "—"}
                       </td>
-                      <td className={tdCls}>{fmtDate(item.data || item.createdAt)}</td>
+                      <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(item.data || item.createdAt)}</td>
                       <td className={tdCls}>
                         <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${ORIGEM_COLORS[item.origem] ?? ""}`}>
                           {ORIGEM_LABELS[item.origem] ?? item.origem}

@@ -27,6 +27,10 @@ import { ListaVazia } from "../../components/ui/ListaVazia";
 import { cor } from "../../styles/cores";
 import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
+import { cn } from "../../utils";
 
 interface Atendimento {
   id: number;
@@ -71,7 +75,7 @@ export default function ConsultaAtendimentoPage() {
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
   const [tentativa, setTentativa] = useState(0);
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const [filters, setFilters] = useState(emptyFilters);
   const [tipoRelatorio, setTipoRelatorio] = useState(TIPO_RELATORIO[0]);
   const [comDetalhamento, setComDetalhamento] = useState(false);
@@ -162,7 +166,8 @@ export default function ConsultaAtendimentoPage() {
     }).sort((a, b) => (b.data || "").localeCompare(a.data || ""));
   }, [atendimentos, filters, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const clearFilters = () => { setFilters(emptyFilters); setBusca(""); setClienteSugestoes([]); };
 
@@ -526,12 +531,12 @@ td{padding:5px 8px;border:1px solid ${cor.gray200};vertical-align:top}tr:nth-chi
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
-                <th className={thCls}>Cliente</th>
-                <th className={thCls}>Data</th>
-                <th className={thCls}>Tipo de Atendimento</th>
-                <th className={thCls}>Assunto</th>
-                <th className={thCls}>Executor</th>
-                <th className={thCls}>Forma</th>
+                <ThOrdenavel ordem={ordem} campo="clienteNome" className={thCls}>Cliente</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="data" className={cn(thCls, "text-right")}>Data</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="tipoAtendimento" className={thCls}>Tipo de Atendimento</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="assunto" className={thCls}>Assunto</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="executor" className={thCls}>Executor</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="opcao" className={thCls}>Forma</ThOrdenavel>
                 {comDetalhamento && <th className={thCls}>Detalhamento</th>}
                 <th className={thCls + " w-12"}>ID</th>
               </tr>
@@ -547,7 +552,7 @@ td{padding:5px 8px;border:1px solid ${cor.gray200};vertical-align:top}tr:nth-chi
                 paginatedItems.map(a => (
                   <tr key={a.id} className={trRowCls}>
                     <td className={tdCls}>{a.clienteNome || "—"}</td>
-                    <td className={tdCls}>{a.data ? fmtDate(a.data) : "—"}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{a.data ? fmtDate(a.data) : "—"}</td>
                     <td className={tdCls}>{a.tipoAtendimento || "—"}</td>
                     <td className={tdCls}>{a.assunto || "—"}</td>
                     <td className={tdCls}>{a.executor || "—"}</td>

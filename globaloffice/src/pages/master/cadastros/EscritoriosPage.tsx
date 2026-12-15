@@ -20,8 +20,12 @@ import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
 import { useErrosCampos } from "../../../hooks/useErrosCampos";
 import { MensagemCampo } from "../../../components/ui/MensagemCampo";
+import { documentoRepetidoNaLista, erroDocumento } from "../../../utils/documento";
 import { emailValido } from "../../../utils/formatar";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
 
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 interface Empresa {
   id: number;
   razaoSocial: string;
@@ -79,7 +83,7 @@ const EscritoriosPage: React.FC = () => {
   const [formError, setFormError] = useState("");
   // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
   const campos = useErrosCampos();
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const [cepLoading, setCepLoading] = useState(false);
   const [empresas, setEmpresas] = useState<Empresa[]>([]);
   const [empresaSelecionada, setEmpresaSelecionada] = useState<Empresa | null>(null);
@@ -115,7 +119,8 @@ const EscritoriosPage: React.FC = () => {
     });
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(itensFiltrados);
+  const ordem = useOrdenacao(itensFiltrados);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const load = useCallback(async (empresaId?: number) => {
     setLoading(true);
@@ -183,10 +188,20 @@ const EscritoriosPage: React.FC = () => {
     setFormError(""); campos.limparTodos();
   };
 
+  /** CNPJ com dígito certo e que não seja de outro escritório já cadastrado. */
+  const conferirCnpj = () =>
+    erroDocumento(form.cnpj, "cnpj") ??
+    documentoRepetidoNaLista(items, form.cnpj, (e) => e.cnpj, (e) => `o escritório ${e.escritorio}`, editing?.id);
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.escritorio.trim()) {
       campos.marcar("escritorio", "Nome do escritório é obrigatório.");
+      return;
+    }
+    const erroCnpj = conferirCnpj();
+    if (erroCnpj) {
+      campos.marcar("cnpj", erroCnpj);
       return;
     }
     if (!emailValido(form.email)) {
@@ -207,6 +222,11 @@ const EscritoriosPage: React.FC = () => {
       showToast('success', editing ? 'Escritório alterado com sucesso!' : 'Escritório cadastrado com sucesso!');
     } catch (err: any) {
       const msg = err?.response?.data?.message || "Erro ao salvar. Tente novamente.";
+      // CNPJ que já é de outro escritório: o aviso aparece no próprio campo.
+      if (err?.response?.status === 409) {
+        campos.marcar("cnpj", msg);
+        return;
+      }
       setFormError(msg);
       showToast('error', msg);
     } finally {
@@ -329,10 +349,10 @@ const EscritoriosPage: React.FC = () => {
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  {["Nome do Escritório", "CNPJ", "Telefone", "Id", "Ações"].map((h) => (
-                    <th key={h} className={h === "Id" ? thIdCls : h === "Ações" ? thAcoesCls : "px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-left"}>
+                  {([["Nome do Escritório", "escritorio"], ["CNPJ", "cnpj"], ["Telefone", "telefone"], ["Id", null], ["Ações", null]] as [string, string | null][]).map(([h, campo]) => (
+                    <ThOrdenavel key={h} ordem={ordem} campo={campo} className={h === "Id" ? thIdCls : h === "Ações" ? thAcoesCls : "px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-left"}>
                       {h}
-                    </th>
+                    </ThOrdenavel>
                   ))}
                 </tr>
               </thead>
@@ -399,8 +419,11 @@ const EscritoriosPage: React.FC = () => {
                     value={form.cnpj || ''}
                     onChange={(e) => setForm((p) => ({ ...p, cnpj: maskCnpj(e.target.value) }))}
                     placeholder="00.000.000/0000-00"
-                    className={inputCls}
+                    {...campos.props("cnpj")}
+                    onBlur={() => campos.avisar("cnpj", conferirCnpj())}
+                    className={campos.cls("cnpj", inputCls)}
                   />
+                  <MensagemCampo campos={campos} nome="cnpj" />
                 </div>
                 <div>
                   <label htmlFor="escritorios-inscricao-estadual" className={labelCls}>Inscrição Estadual</label>

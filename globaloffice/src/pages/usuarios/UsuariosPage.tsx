@@ -21,6 +21,7 @@ import { ListaVazia } from "../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 
+import { DateInput } from "../../components/ui/DateInput";
 type ModalMode = null | "create" | "edit";
 
 const DIAS_SEMANA = [
@@ -551,12 +552,12 @@ const UserForm: React.FC<UserFormProps> = ({
         </div>
         <div className="shrink-0">
           <label htmlFor="usuarios-bloquear-a-partir-de" className={labelCls}>Bloquear a partir de</label>
-          <input id="usuarios-bloquear-a-partir-de"
-            type="date"
-            value={form.dataExpiracao}
-            onChange={(e) => set('dataExpiracao', e.target.value)}
-            className={`${inputCls} w-36`}
-          />
+          <DateInput id="usuarios-bloquear-a-partir-de"
+      
+      value={form.dataExpiracao}
+      onChange={(e) => set('dataExpiracao', e.target.value)}
+      className={`${inputCls} w-36`}
+     />
         </div>
         <div className="shrink-0">
           <label htmlFor="usuarios-editar-atendimento" className={labelCls}>Editar atendimento</label>

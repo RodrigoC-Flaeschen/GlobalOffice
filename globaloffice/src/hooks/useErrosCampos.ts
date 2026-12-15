@@ -38,6 +38,20 @@ export function useErrosCampos() {
     focarCampo(campo);
   }, []);
 
+  /**
+   * Marca o erro sem mexer no cursor. Para conferir um campo ao sair dele (ex.: CPF inválido):
+   * a pessoa vê o aviso, mas pode seguir preenchendo o resto.
+   */
+  const avisar = useCallback((campo: string, mensagem: string | null | undefined) => {
+    setErros((e) => {
+      if (mensagem) return e[campo] === mensagem ? e : { ...e, [campo]: mensagem };
+      if (!(campo in e)) return e;
+      const { [campo]: _removido, ...resto } = e;
+      void _removido;
+      return resto;
+    });
+  }, []);
+
   /** Confere várias regras de uma vez. Devolve true se está tudo certo. */
   const validar = useCallback((regras: Regras) => {
     const novos: Record<string, string> = {};
@@ -73,7 +87,7 @@ export function useErrosCampos() {
   /** Classe do campo, com o destaque quando há erro. */
   const cls = (campo: string, base: string) => (erros[campo] ? cn(base, campoComErroCls) : base);
 
-  return { erros, marcar, validar, limpar, limparTodos, erro, idErro, props, cls };
+  return { erros, marcar, avisar, validar, limpar, limparTodos, erro, idErro, props, cls };
 }
 
 export type ErrosCampos = ReturnType<typeof useErrosCampos>;

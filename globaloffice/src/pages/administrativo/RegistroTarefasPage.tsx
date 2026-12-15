@@ -24,6 +24,10 @@ import type { Tarefa } from "../../components/administrativo/TarefaModal";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
+import { cn } from "../../utils";
 
 const getRowCls = (situacao: string) => {
   if (situacao === "atrasada")
@@ -47,7 +51,7 @@ export default function RegistroTarefasPage() {
   const [tarefas, setTarefas] = useState<Tarefa[]>([]);
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Tarefa | null>(null);
   const [filters, setFilters] = useState(emptyFilters);
@@ -115,7 +119,8 @@ export default function RegistroTarefasPage() {
     });
   }, [tarefas, activeFilters, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const handleDelete = useCallback((id: number) => {
     askConfirm({
@@ -221,13 +226,13 @@ export default function RegistroTarefasPage() {
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
-                <th className={thCls}>Prazo</th>
-                <th className={thCls}>Executor responsável</th>
-                <th className={thCls}>Setor responsável</th>
-                <th className={thCls}>Cliente</th>
-                <th className={thCls}>Tarefa</th>
-                <th className={thCls}>Solicitação</th>
-                <th className="pl-2 pr-0 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap text-center w-10">Status</th>
+                <ThOrdenavel ordem={ordem} campo="prazo" className={cn(thCls, "text-right")}>Prazo</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="executor" className={thCls}>Executor responsável</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="setorResponsavel" className={thCls}>Setor responsável</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="clienteNome" className={thCls}>Cliente</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="tipoTarefa" className={thCls}>Tarefa</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="dataSolicitacao" className={thCls}>Solicitação</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="statusKanban" className="pl-2 pr-0 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap text-center w-10">Status</ThOrdenavel>
                 <th className={thIdCls}>Id</th>
                 <th className={thAcoesCls}>Ações</th>
               </tr>
@@ -242,7 +247,7 @@ export default function RegistroTarefasPage() {
               ) : (
                 paginatedItems.map((t) => (
                   <tr key={t.id} className={getRowCls(t.situacao)}>
-                    <td className={tdCls}>{fmtDate(t.prazo)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(t.prazo)}</td>
                     <td className={tdCls}>{t.executor}</td>
                     <td className={tdCls}>{t.setorResponsavel}</td>
                     <td className={tdCls}>{t.clienteNome}</td>

@@ -39,6 +39,10 @@ import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 import { useErrosCampos } from "../../../hooks/useErrosCampos";
 import { MensagemCampo } from "../../../components/ui/MensagemCampo";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
+import { cn } from "../../../utils";
 
 interface Despesa {
   id: number;
@@ -63,7 +67,7 @@ export default function QuitacaoDespesasPage() {
   const [items, setItems] = useState<Despesa[]>([]);
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const [quitarItem, setQuitarItem] = useState<Despesa | null>(null);
   const [quitarOpen, setQuitarOpen] = useState(false);
   const [quitarForm, setQuitarForm] = useState(emptyQuitarForm());
@@ -102,8 +106,9 @@ export default function QuitacaoDespesasPage() {
     );
   }, [items, busca]);
 
+  const ordem = useOrdenacao(filtered);
   const { page, setPage, totalPages, paginatedItems, total, pageSize } =
-    usePagination(filtered);
+    usePagination(ordem.itens, undefined, { naUrl: true });
 
   const openQuitar = (item: Despesa) => {
     setQuitarItem(item);
@@ -189,10 +194,10 @@ export default function QuitacaoDespesasPage() {
               <table className="w-full">
                 <thead className="bg-gray-50 dark:bg-gray-700/50 border-b border-gray-100 dark:border-gray-700">
                   <tr>
-                    <th className={thCls}>Vencimento</th>
-                    <th className={thCls}>Documento</th>
-                    <th className={thCls}>Fornecedor</th>
-                    <th className={thCls}>Valor Total</th>
+                    <ThOrdenavel ordem={ordem} campo="data" className={cn(thCls, "text-right")}>Vencimento</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="numeroDocumento" className={thCls}>Documento</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="fornecedor" className={thCls}>Fornecedor</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="totalCompra" className={cn(thCls, "text-right")}>Valor Total</ThOrdenavel>
                     <th className={thIdCls}>Id</th>
                     <th className={thAcoesCls}>Ações</th>
                   </tr>
@@ -203,10 +208,10 @@ export default function QuitacaoDespesasPage() {
                   ) : (
                     paginatedItems.map((item) => (
                       <tr key={item.id} className={trRowCls}>
-                        <td className={tdCls}>{fmtDate(item.data)}</td>
+                        <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(item.data)}</td>
                         <td className={tdCls}>{item.numeroDocumento ?? "—"}</td>
                         <td className={tdCls}>{item.fornecedor ?? "—"}</td>
-                        <td className={tdCls}>{fmtMoney(item.totalCompra)}</td>
+                        <td className={cn(tdCls, "text-right tabular-nums")}>{fmtMoney(item.totalCompra)}</td>
                         <td className={tdIdCls}>
                           <IdBadge id={item.id} />
                         </td>

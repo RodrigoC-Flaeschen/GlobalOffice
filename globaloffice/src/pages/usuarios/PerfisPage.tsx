@@ -20,6 +20,9 @@ import { Janela } from "../../components/ui/Janela";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 import { ListaVazia } from "../../components/ui/ListaVazia";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 
 type ModalMode = null | "create" | "edit" | "permissions";
 
@@ -697,7 +700,7 @@ export const PerfisPage: React.FC = () => {
   const [selectedProfile, setSelectedProfile] = useState<UserProfile | null>(null);
   const [formLoading, setFormLoading] = useState(false);
   const [formError, setFormError] = useState("");
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const { toast, showToast } = useToast();
   const [confirmDialog, setConfirmDialog] = useState<{ open: boolean; label: string; onConfirm: () => void | Promise<unknown> }>({
     open: false, label: "", onConfirm: () => {},
@@ -711,7 +714,8 @@ export const PerfisPage: React.FC = () => {
     );
   }, [profiles, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(perfisFiltrados);
+  const ordem = useOrdenacao(perfisFiltrados);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const loadProfiles = useCallback(async () => {
     setIsLoading(true);
@@ -849,12 +853,8 @@ export const PerfisPage: React.FC = () => {
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  <th className="text-left px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Nome
-                  </th>
-                  <th className="text-left px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Descrição
-                  </th>
+                  <ThOrdenavel ordem={ordem} campo="nome" className="text-left px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Nome</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="descricao" className="text-left px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Descrição</ThOrdenavel>
                   <th className={thAcoesCls}>
                     Ações
                   </th>

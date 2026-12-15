@@ -48,6 +48,10 @@ import { Janela } from "../../../components/ui/Janela";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
+import { cn } from "../../../utils";
 
 interface Rascunho {
   id: number;
@@ -141,7 +145,7 @@ export default function LancamentoRascunhosPage() {
   const [form, setForm] = useState(empty());
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
 
   const { toast, showToast } = useToast();
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
@@ -444,7 +448,8 @@ export default function LancamentoRascunhosPage() {
     return items.filter((r) => r.cliente?.toLowerCase().includes(q) || r.processo?.toLowerCase().includes(q));
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const openNew = () => {
     setEditing(null);
@@ -628,12 +633,12 @@ export default function LancamentoRascunhosPage() {
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
-                <th className={thCls}>Data</th>
-                <th className={thCls}>Cliente</th>
-                <th className={thCls}>Valor</th>
-                <th className={thCls}>Centro de Custos</th>
-                <th className={thCls}>Processo</th>
-                <th className={thCls}>Situação</th>
+                <ThOrdenavel ordem={ordem} campo="data" className={cn(thCls, "text-right")}>Data</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="cliente" className={thCls}>Cliente</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="valorTotal" className={cn(thCls, "text-right")}>Valor</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="centroCustos" className={thCls}>Centro de Custos</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="processo" className={thCls}>Processo</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="situacao" className={thCls}>Situação</ThOrdenavel>
                 <th className={thIdCls}>Id</th>
                 <th className={thAcoesCls}>Ações</th>
               </tr>
@@ -652,9 +657,9 @@ export default function LancamentoRascunhosPage() {
               ) : (
                 paginatedItems.map((r) => (
                   <tr key={r.id} className={trRowCls}>
-                    <td className={tdCls}>{fmtDate(r.data)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(r.data)}</td>
                     <td className={tdCls}>{r.cliente || "—"}</td>
-                    <td className={tdCls}>{fmtMoney(r.valorTotal)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtMoney(r.valorTotal)}</td>
                     <td className={tdCls}>{r.centroCustos || "—"}</td>
                     <td className={tdCls}>{r.processo || "—"}</td>
                     <td className={tdCls}>{statusBadge(r.situacao)}</td>

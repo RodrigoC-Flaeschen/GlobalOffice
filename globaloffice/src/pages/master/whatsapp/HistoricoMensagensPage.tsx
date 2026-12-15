@@ -8,6 +8,7 @@ import { Pagination } from "../../../components/common/Pagination";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
 
 interface LogItem {
   id: number;
@@ -35,7 +36,7 @@ const HistoricoMensagensPage: React.FC = () => {
   const [items, setItems] = useState<LogItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
 
   const temModulo =
     user?.isMasterTenant || (user?.modules ?? []).includes("whatsapp");
@@ -71,7 +72,7 @@ const HistoricoMensagensPage: React.FC = () => {
     );
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(itensFiltrados);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(itensFiltrados, undefined, { naUrl: true });
 
   if (!temModulo) {
     return <ServicoNaoContratado titulo="Histórico de Mensagens" />;

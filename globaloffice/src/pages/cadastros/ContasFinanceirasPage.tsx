@@ -26,6 +26,10 @@ import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { useErrosCampos } from "../../hooks/useErrosCampos";
 import { MensagemCampo } from "../../components/ui/MensagemCampo";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
+import { cn } from "../../utils";
 
 interface ContaFinanceira {
   id: number;
@@ -71,7 +75,7 @@ export default function ContasFinanceirasPage() {
   const [formError, setFormError] = useState("");
   // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
   const campos = useErrosCampos();
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const { toast, showToast } = useToast();
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
@@ -102,7 +106,8 @@ export default function ContasFinanceirasPage() {
     );
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const openNew = () => { setEditing(null); setForm(empty()); setFormError(""); campos.limparTodos(); setModalOpen(true); };
   const openEdit = (item: ContaFinanceira) => {
@@ -212,13 +217,13 @@ export default function ContasFinanceirasPage() {
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  <th className={thCls}>Nome da Conta</th>
-                  <th className={thCls}>Conta Banco</th>
-                  <th className={thCls}>Agência</th>
-                  <th className={thCls}>Conta Corrente</th>
-                  <th className={thCls}>Banco</th>
-                  <th className={thCls}>Saldo de Abertura</th>
-                  <th className={thCls}>Saldo Atual</th>
+                  <ThOrdenavel ordem={ordem} campo="descricao" className={thCls}>Nome da Conta</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="numeroBanco" className={thCls}>Conta Banco</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="agencia" className={thCls}>Agência</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="numeroConta" className={thCls}>Conta Corrente</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="banco" className={thCls}>Banco</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="saldoInicial" className={cn(thCls, "text-right")}>Saldo de Abertura</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="saldoAtual" className={cn(thCls, "text-right")}>Saldo Atual</ThOrdenavel>
                   <th className={thIdCls}>ID</th>
                   <th className={thAcoesCls}>Ações</th>
                 </tr>
@@ -231,8 +236,8 @@ export default function ContasFinanceirasPage() {
                     <td className={tdCls}>{item.agencia ?? "—"}</td>
                     <td className={tdCls}>{item.numeroConta ?? "—"}</td>
                     <td className={tdCls}>{item.banco ?? "—"}</td>
-                    <td className={tdCls}>{fmtVal(item.saldoInicial)}</td>
-                    <td className={tdCls}>{fmtVal(item.saldoAtual)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtVal(item.saldoInicial)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtVal(item.saldoAtual)}</td>
                     <td className={tdIdCls}><IdBadge id={item.id} /></td>
                     <td className={tdAcoesCls}>
                       <div className="flex items-center justify-center gap-1">

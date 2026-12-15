@@ -42,6 +42,10 @@ import { ListaVazia } from "../../../components/ui/ListaVazia";
 import { cor } from "../../../styles/cores";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
+import { cn } from "../../../utils";
 
 interface Receita {
   id: number;
@@ -128,24 +132,24 @@ export default function ConsultaReceitasPage() {
   const [items, setItems] = useState<Receita[]>([]);
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
-  const [busca, setBusca] = useState("");
-  const [statusFiltro, setStatusFiltro] = useState<(typeof STATUS_OPTIONS)[number]>("Todos");
-  const [periodoDE, setPeriodoDE] = useState("");
-  const [periodoATE, setPeriodoATE] = useState("");
-  const [vencimentoDE, setVencimentoDE] = useState("");
-  const [vencimentoATE, setVencimentoATE] = useState("");
-  const [filtroCliente, setFiltroCliente] = useState("");
-  const [filtroClienteId, setFiltroClienteId] = useState<number | null>(null);
-  const [filtroVendedor, setFiltroVendedor] = useState("");
-  const [filtroVendedorId, setFiltroVendedorId] = useState<number | null>(null);
-  const [filtroEscritorioId, setFiltroEscritorioId] = useState("");
-  const [filtroCentroCustoId, setFiltroCentroCustoId] = useState("");
-  const [filtroFormaPagamentoId, setFiltroFormaPagamentoId] = useState("");
-  const [filtroTipoOperacaoId, setFiltroTipoOperacaoId] = useState("");
-  const [filtroSerieId, setFiltroSerieId] = useState("");
-  const [filtroSituacao, setFiltroSituacao] = useState<"todas" | "transmitidas" | "pendentes">("todas");
-  const [recebimentoDE, setRecebimentoDE] = useState("");
-  const [recebimentoATE, setRecebimentoATE] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
+  const [statusFiltro, setStatusFiltro] = useEstadoNaUrl<(typeof STATUS_OPTIONS)[number]>("status", "Todos");
+  const [periodoDE, setPeriodoDE] = useEstadoNaUrl<string>("periodoDE", "");
+  const [periodoATE, setPeriodoATE] = useEstadoNaUrl<string>("periodoATE", "");
+  const [vencimentoDE, setVencimentoDE] = useEstadoNaUrl<string>("vencimentoDE", "");
+  const [vencimentoATE, setVencimentoATE] = useEstadoNaUrl<string>("vencimentoATE", "");
+  const [filtroCliente, setFiltroCliente] = useEstadoNaUrl<string>("cliente", "");
+  const [filtroClienteId, setFiltroClienteId] = useEstadoNaUrl<number | null>("clienteId", null);
+  const [filtroVendedor, setFiltroVendedor] = useEstadoNaUrl<string>("vendedor", "");
+  const [filtroVendedorId, setFiltroVendedorId] = useEstadoNaUrl<number | null>("vendedorId", null);
+  const [filtroEscritorioId, setFiltroEscritorioId] = useEstadoNaUrl<string>("escritorioId", "");
+  const [filtroCentroCustoId, setFiltroCentroCustoId] = useEstadoNaUrl<string>("centroCustoId", "");
+  const [filtroFormaPagamentoId, setFiltroFormaPagamentoId] = useEstadoNaUrl<string>("formaPagamentoId", "");
+  const [filtroTipoOperacaoId, setFiltroTipoOperacaoId] = useEstadoNaUrl<string>("tipoOperacaoId", "");
+  const [filtroSerieId, setFiltroSerieId] = useEstadoNaUrl<string>("serieId", "");
+  const [filtroSituacao, setFiltroSituacao] = useEstadoNaUrl<"todas" | "transmitidas" | "pendentes">("situacao", "todas");
+  const [recebimentoDE, setRecebimentoDE] = useEstadoNaUrl<string>("recebimentoDE", "");
+  const [recebimentoATE, setRecebimentoATE] = useEstadoNaUrl<string>("recebimentoATE", "");
   const [detailItem, setDetailItem] = useState<Receita | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailItens, setDetailItens] = useState<TituloItem[]>([]);
@@ -314,8 +318,9 @@ export default function ConsultaReceitasPage() {
     return items.filter((r) => r.cliente?.toLowerCase().includes(q));
   }, [items, busca]);
 
+  const ordem = useOrdenacao(filtered);
   const { page, setPage, totalPages, paginatedItems, total, pageSize } =
-    usePagination(filtered);
+    usePagination(ordem.itens, undefined, { naUrl: true });
 
   const openDetail = (item: Receita) => {
     setDetailItem(item);
@@ -898,14 +903,14 @@ export default function ConsultaReceitasPage() {
               <table className="w-full">
                 <thead className="bg-gray-50 dark:bg-gray-700/50 border-b border-gray-100 dark:border-gray-700">
                   <tr>
-                    <th className={thCls}>Data</th>
-                    <th className={thCls}>Nota</th>
-                    <th className={thCls}>RPS</th>
-                    <th className={thCls}>Cliente</th>
-                    <th className={thCls}>Total Liq.</th>
-                    <th className={thCls}>Status</th>
-                    <th className={thCls}>Situação</th>
-                    <th className={thCls}>Escritório</th>
+                    <ThOrdenavel ordem={ordem} campo="data" className={cn(thCls, "text-right")}>Data</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="nota" className={thCls}>Nota</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="rps" className={thCls}>RPS</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="cliente" className={thCls}>Cliente</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="totalLiquido" className={cn(thCls, "text-right")}>Total Liq.</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="status" className={thCls}>Status</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="situacao" className={thCls}>Situação</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="escritorio" className={thCls}>Escritório</ThOrdenavel>
                     <th className={thIdCls}>Id</th>
                     <th className={thAcoesCls}>Ações</th>
                   </tr>
@@ -916,11 +921,11 @@ export default function ConsultaReceitasPage() {
                   ) : (
                     paginatedItems.map((item) => (
                       <tr key={item.id} className={trRowCls}>
-                        <td className={tdCls}>{fmtDate(item.data)}</td>
+                        <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(item.data)}</td>
                         <td className={tdCls}>{item.nota ?? "—"}</td>
                         <td className={tdCls}>{item.rps ?? "—"}</td>
                         <td className={tdCls}>{item.cliente ?? "—"}</td>
-                        <td className={tdCls}>{fmtMoney(item.totalLiquido)}</td>
+                        <td className={cn(tdCls, "text-right tabular-nums")}>{fmtMoney(item.totalLiquido)}</td>
                         <td className={tdCls}>{statusBadge(item.status)}</td>
                         <td className={tdCls}>{situacaoBadge(item.situacao)}</td>
                         <td className={tdCls}>{item.escritorio ?? "—"}</td>

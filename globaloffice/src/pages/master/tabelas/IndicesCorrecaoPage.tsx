@@ -12,7 +12,11 @@ import { usePagination } from '../../../hooks/usePagination';
 import { Pagination } from '../../../components/common/Pagination';
 import { formatarMesAno as fmtMes, formatarNumero as fmtNum } from "../../../utils/formatar";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
 
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { cn } from "../../../utils";
 interface IndiceCorrecao {
   id: number | string;
   mes: string;
@@ -30,12 +34,15 @@ interface ResultadoAtualizacao {
 
 const INDICES = ["IGPDI", "IGPM", "INCCM", "INPC", "IPCA", "IPCAE", "SELIC"];
 
+
+/** Colunas de número e data: alinhadas à direita. */
+const DIREITA = new Set(["Período", "Percentual (%)", "Fator", "Fator Acumulado"]);
 const IndicesCorrecaoPage: React.FC = () => {
   const [indice, setIndice] = useState("");
   const [periodo, setPeriodo] = useState("");
   const [variacao, setVariacao] = useState("");
   const [items, setItems] = useState<IndiceCorrecao[]>([]);
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
 
   const itensFiltrados = useMemo(() => {
     if (!busca.trim()) return items;
@@ -47,7 +54,8 @@ const IndicesCorrecaoPage: React.FC = () => {
     );
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(itensFiltrados);
+  const ordem = useOrdenacao(itensFiltrados);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
   const [loading, setLoading] = useState(false);
   const [atualizando, setAtualizando] = useState(false);
   const [resultados, setResultados] = useState<ResultadoAtualizacao[] | null>(null);
@@ -237,18 +245,18 @@ const IndicesCorrecaoPage: React.FC = () => {
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  {["Período", "Percentual (%)", "Fator", "Fator Acumulado", "Id"].map((h) => (
-                    <th key={h} className={h === "Id" ? thIdCls : "px-3 py-4 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider"}>{h}</th>
+                  {([["Período", "mes"], ["Percentual (%)", "percentual"], ["Fator", "fator"], ["Fator Acumulado", "fatorAcumulado"], ["Id", null]] as [string, string | null][]).map(([h, campo]) => (
+                    <ThOrdenavel key={h} ordem={ordem} campo={campo} className={cn(h === "Id" ? thIdCls : "px-3 py-4 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider", DIREITA.has(h) && "text-right")}>{h}</ThOrdenavel>
                   ))}
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
                 {paginatedItems.map((item) => (
                   <tr key={item.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition">
-                    <td className="px-3 py-3 text-sm font-medium text-gray-800 dark:text-white">{fmtMes(item.mes)}</td>
-                    <td className="px-3 py-3 text-sm text-gray-500 dark:text-gray-400">{fmtNum(item.percentual, 4)}%</td>
-                    <td className="px-3 py-3 text-sm text-gray-500 dark:text-gray-400">{fmtNum(item.fator, 8)}</td>
-                    <td className="px-3 py-3 text-sm text-gray-500 dark:text-gray-400">{fmtNum(item.fatorAcumulado, 8)}</td>
+                    <td className="px-3 py-3 text-sm font-medium text-gray-800 dark:text-white text-right tabular-nums">{fmtMes(item.mes)}</td>
+                    <td className="px-3 py-3 text-sm text-gray-500 dark:text-gray-400 text-right tabular-nums">{fmtNum(item.percentual, 4)}%</td>
+                    <td className="px-3 py-3 text-sm text-gray-500 dark:text-gray-400 text-right tabular-nums">{fmtNum(item.fator, 8)}</td>
+                    <td className="px-3 py-3 text-sm text-gray-500 dark:text-gray-400 text-right tabular-nums">{fmtNum(item.fatorAcumulado, 8)}</td>
                     <td className={tdIdCls}><IdBadge id={item.id} /></td>
                   </tr>
                 ))}

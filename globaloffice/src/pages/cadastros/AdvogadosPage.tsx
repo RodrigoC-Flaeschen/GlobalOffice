@@ -22,6 +22,10 @@ import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { useErrosCampos } from "../../hooks/useErrosCampos";
 import { MensagemCampo } from "../../components/ui/MensagemCampo";
+import { erroDocumento } from "../../utils/documento";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 
 interface Advogado {
   id: number;
@@ -101,7 +105,7 @@ export default function AdvogadosPage() {
   const [formError, setFormError] = useState("");
   // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
   const campos = useErrosCampos();
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const [aba, setAba] = useState<Aba>("principal");
   const [cepLoadingPess, setCepLoadingPess] = useState(false);
   const [cepLoadingComm, setCepLoadingComm] = useState(false);
@@ -159,7 +163,8 @@ export default function AdvogadosPage() {
     );
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const setF = (field: keyof ReturnType<typeof emptyForm>) =>
     (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
@@ -260,6 +265,11 @@ export default function AdvogadosPage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.nome.trim()) { campos.marcar("nome", "Nome é obrigatório."); setAba("principal"); return; }
+    // CPF e CNPJ com o dígito conferido, como no Cadastro de Pessoas.
+    const erroCpf = erroDocumento(form.cpf, "cpf");
+    if (erroCpf) { setAba("principal"); campos.marcar("cpf", erroCpf); return; }
+    const erroCnpj = erroDocumento(form.commCnpj, "cnpj");
+    if (erroCnpj) { setAba("comercial"); campos.marcar("commCnpj", erroCnpj); return; }
     setSaving(true); setFormError(""); campos.limparTodos();
     const payload = {
       ...form,
@@ -341,10 +351,10 @@ export default function AdvogadosPage() {
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  <th className={thCls}>Nome</th>
-                  <th className={thCls}>OAB</th>
-                  <th className={thCls}>Email</th>
-                  <th className={thCls}>Celular</th>
+                  <ThOrdenavel ordem={ordem} campo="nome" className={thCls}>Nome</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="oab" className={thCls}>OAB</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="pessEmail" className={thCls}>Email</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="pessCelular" className={thCls}>Celular</ThOrdenavel>
                   <th className={thIdCls}>ID</th>
                   <th className={thAcoesCls}>Ações</th>
                 </tr>
@@ -413,7 +423,8 @@ export default function AdvogadosPage() {
                       </div>
                       <div className="col-span-2">
                         <label htmlFor="advogados-cpf" className={labelCls}>CPF</label>
-                        <input id="advogados-cpf" value={form.cpf ?? ""} onChange={setMasked("cpf", maskCpf)} placeholder="000.000.000-00" className={inputCls} />
+                        <input id="advogados-cpf" value={form.cpf ?? ""} onChange={setMasked("cpf", maskCpf)} placeholder="000.000.000-00" {...campos.props("cpf")} onBlur={() => campos.avisar("cpf", erroDocumento(form.cpf, "cpf"))} className={campos.cls("cpf", inputCls)} />
+                        <MensagemCampo campos={campos} nome="cpf" />
                       </div>
                       <div className="col-span-2">
                         <label htmlFor="advogados-rg" className={labelCls}>RG</label>
@@ -640,7 +651,8 @@ export default function AdvogadosPage() {
                       </div>
                       <div className="w-48">
                         <label htmlFor="advogados-cnpj" className={labelCls}>CNPJ</label>
-                        <input id="advogados-cnpj" value={form.commCnpj ?? ""} onChange={setMasked("commCnpj", maskCnpj)} placeholder="00.000.000/0000-00" className={inputCls} />
+                        <input id="advogados-cnpj" value={form.commCnpj ?? ""} onChange={setMasked("commCnpj", maskCnpj)} placeholder="00.000.000/0000-00" {...campos.props("commCnpj")} onBlur={() => campos.avisar("commCnpj", erroDocumento(form.commCnpj, "cnpj"))} className={campos.cls("commCnpj", inputCls)} />
+                        <MensagemCampo campos={campos} nome="commCnpj" />
                       </div>
                     </div>
 

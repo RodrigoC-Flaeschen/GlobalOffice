@@ -27,6 +27,9 @@ import { ConfirmDialog } from "../../../components/common/ConfirmDialog";
 import { Pagination } from "../../../components/common/Pagination";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
 
 interface TextoNotificacao {
   id: number;
@@ -89,7 +92,7 @@ export default function TextosNotificacaoPage() {
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
 
   const emailMensagemRef = useRef<HTMLTextAreaElement>(null);
   const whatsappMensagemRef = useRef<HTMLTextAreaElement>(null);
@@ -116,7 +119,8 @@ export default function TextosNotificacaoPage() {
     return textos.filter((t) => t.titulo.toLowerCase().includes(q));
   }, [textos, busca]);
 
-  const { page, setPage, totalPages, paginatedItems } = usePagination(textosFiltrados, 10);
+  const ordenacao = useOrdenacao(textosFiltrados);
+  const { page, setPage, totalPages, paginatedItems } = usePagination(ordenacao.itens, 10, { naUrl: true });
 
   const inserirToken = (
     ref: React.RefObject<HTMLTextAreaElement | null>,
@@ -380,9 +384,9 @@ export default function TextosNotificacaoPage() {
           <table className="w-full text-sm">
             <thead>
               <tr>
-                <th className={thCls}>Título</th>
-                <th className={thCls}>Ordem</th>
-                <th className={thCls}>Repetições</th>
+                <ThOrdenavel ordem={ordenacao} campo="titulo" className={thCls}>Título</ThOrdenavel>
+                <ThOrdenavel ordem={ordenacao} campo="ordemDisparo" className={thCls}>Ordem</ThOrdenavel>
+                <ThOrdenavel ordem={ordenacao} campo="numeroRepeticoes" className={thCls}>Repetições</ThOrdenavel>
                 <th className={thIdCls}>Id</th>
                 <th className={thAcoesCls}>Ações</th>
               </tr>

@@ -21,8 +21,12 @@ import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
 import { useErrosCampos, type ErrosCampos } from "../../../hooks/useErrosCampos";
 import { MensagemCampo } from "../../../components/ui/MensagemCampo";
+import { documentoRepetidoNaLista, erroDocumento } from "../../../utils/documento";
 import { emailValido } from "../../../utils/formatar";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
 
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 interface Empresa {
   id: number | string;
   razaoSocial: string;
@@ -137,7 +141,7 @@ const EmpresasPage: React.FC = () => {
   const [formError, setFormError] = useState("");
   // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
   const campos = useErrosCampos();
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [cepLoading, setCepLoading] = useState(false);
   const logoRef = useRef<HTMLInputElement>(null);
@@ -158,7 +162,8 @@ const EmpresasPage: React.FC = () => {
     });
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(itensFiltrados);
+  const ordem = useOrdenacao(itensFiltrados);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -250,11 +255,28 @@ const EmpresasPage: React.FC = () => {
     setFormError(""); campos.limparTodos();
   };
 
+  /** CNPJ com dígito certo e que não seja de outra empresa já cadastrada. */
+  const conferirCnpj = () =>
+    erroDocumento(form.cnpj, "cnpj") ??
+    documentoRepetidoNaLista(items, form.cnpj, (e) => e.cnpj, (e) => `a empresa ${e.razaoSocial}`, editing?.id);
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.razaoSocial?.trim()) {
       campos.marcar("razaoSocial", "Razão Social é obrigatória.");
       setSection("identificacao");
+      return;
+    }
+    const erroCnpj = conferirCnpj();
+    if (erroCnpj) {
+      campos.marcar("cnpj", erroCnpj);
+      setSection("identificacao");
+      return;
+    }
+    const erroCnpjContador = erroDocumento(form.cnpjContador, "cnpj");
+    if (erroCnpjContador) {
+      campos.marcar("cnpjContador", erroCnpjContador);
+      setSection("contador");
       return;
     }
     if (!emailValido(form.emailFinanceiro)) {
@@ -280,6 +302,12 @@ const EmpresasPage: React.FC = () => {
       showToast('success', editing ? 'Empresa alterada com sucesso!' : 'Empresa cadastrada com sucesso!');
     } catch (err: any) {
       const msg = err?.response?.data?.message || "Erro ao salvar. Tente novamente.";
+      // CNPJ que já é de outra empresa: o aviso aparece no próprio campo.
+      if (err?.response?.status === 409) {
+        setSection("identificacao");
+        campos.marcar("cnpj", msg);
+        return;
+      }
       setFormError(msg);
       showToast('error', msg);
     } finally {
@@ -368,8 +396,8 @@ const EmpresasPage: React.FC = () => {
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  {["Nome da Empresa", "CNPJ", "Nome de Fantasia", "Telefone", "Principal", "Id", "Ações"].map((h) => (
-                    <th key={h} className={h === "Id" ? thIdCls : h === "Ações" ? thAcoesCls : "px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-left"}>{h}</th>
+                  {([["Nome da Empresa", "razaoSocial"], ["CNPJ", "cnpj"], ["Nome de Fantasia", "fantasia"], ["Telefone", "telefone"], ["Principal", "principal"], ["Id", null], ["Ações", null]] as [string, string | null][]).map(([h, campo]) => (
+                    <ThOrdenavel key={h} ordem={ordem} campo={campo} className={h === "Id" ? thIdCls : h === "Ações" ? thAcoesCls : "px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-left"}>{h}</ThOrdenavel>
                   ))}
                 </tr>
               </thead>
@@ -463,8 +491,11 @@ const EmpresasPage: React.FC = () => {
                         value={form.cnpj || ""}
                         onChange={(e) => setForm((prev) => ({ ...prev, cnpj: maskCnpj(e.target.value) }))}
                         placeholder="00.000.000/0000-00"
-                        className={inputCls}
+                        {...campos.props("cnpj")}
+                        onBlur={() => campos.avisar("cnpj", conferirCnpj())}
+                        className={campos.cls("cnpj", inputCls)}
                       />
+                      <MensagemCampo campos={campos} nome="cnpj" />
                     </div>
                     <div className="flex-1" />
                     <div className="flex items-center gap-2 pb-1">
@@ -648,8 +679,11 @@ const EmpresasPage: React.FC = () => {
                         value={form.cnpjContador || ""}
                         onChange={(e) => setForm((prev) => ({ ...prev, cnpjContador: maskCnpj(e.target.value) }))}
                         placeholder="00.000.000/0000-00"
-                        className={inputCls}
+                        {...campos.props("cnpjContador")}
+                        onBlur={() => campos.avisar("cnpjContador", erroDocumento(form.cnpjContador, "cnpj"))}
+                        className={campos.cls("cnpjContador", inputCls)}
                       />
+                      <MensagemCampo campos={campos} nome="cnpjContador" />
                     </div>
                   </div>
                   {/* Linha 2: Código contábil + Envia NFe */}

@@ -33,6 +33,10 @@ import { Pagination } from "../../../components/common/Pagination";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { DateInput } from "../../../components/ui/DateInput";
 import { Janela } from "../../../components/ui/Janela";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
+import { cn } from "../../../utils";
 
 interface RemessaArquivo {
   id: string;
@@ -60,7 +64,7 @@ const FORM_VAZIO: GerarRemessaForm = {
 
 export default function ArquivoRemessaPage() {
   const [itens] = useState<RemessaArquivo[]>(MOCK_REMESSA);
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const [modalAberto, setModalAberto] = useState(false);
   const [form, setForm] = useState<GerarRemessaForm>(FORM_VAZIO);
   const { toast, showToast } = useToast();
@@ -85,7 +89,8 @@ export default function ArquivoRemessaPage() {
     });
   }, [itens, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   return (
     <div className="space-y-4">
@@ -133,8 +138,8 @@ export default function ArquivoRemessaPage() {
           <table className="w-full text-sm">
             <thead className="border-b border-gray-200 dark:border-white/10">
               <tr>
-                <th className={thCls}>Data</th>
-                <th className={thCls}>Arquivo</th>
+                <ThOrdenavel ordem={ordem} campo="data" className={cn(thCls, "text-right")}>Data</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="arquivo" className={thCls}>Arquivo</ThOrdenavel>
                 <th className={thIdCls}>Id</th>
                 <th className={thAcoesCls}>Ações</th>
               </tr>
@@ -152,7 +157,7 @@ export default function ArquivoRemessaPage() {
               ) : (
                 paginatedItems.map((r) => (
                   <tr key={r.id} className={trRowCls}>
-                    <td className={tdCls}>{fmtDate(r.data)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(r.data)}</td>
                     <td className={tdCls}>{r.arquivo}</td>
                     <td className={tdIdCls}><IdBadge id={r.id} /></td>
                     <td className={tdAcoesCls}>

@@ -29,7 +29,9 @@ import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 
+import { DateInput } from "../../components/ui/DateInput";
 interface AgendaGeral {
   id: number;
   data: string;
@@ -70,17 +72,17 @@ const AgendaGeralPage: React.FC = () => {
   const [editing, setEditing] = useState<AgendaGeral | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const { toast, showToast } = useToast();
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
-  const [filterExecutor, setFilterExecutor] = useState("");
-  const [filterCompromisso, setFilterCompromisso] = useState("");
-  const [filterDataInicio, setFilterDataInicio] = useState("");
-  const [filterDataFim, setFilterDataFim] = useState("");
-  const [filterSituacao, setFilterSituacao] = useState("Todos");
-  const [filterCliente, setFilterCliente] = useState("");
+  const [filterExecutor, setFilterExecutor] = useEstadoNaUrl<string>("executor", "");
+  const [filterCompromisso, setFilterCompromisso] = useEstadoNaUrl<string>("compromisso", "");
+  const [filterDataInicio, setFilterDataInicio] = useEstadoNaUrl<string>("dataInicio", "");
+  const [filterDataFim, setFilterDataFim] = useEstadoNaUrl<string>("dataFim", "");
+  const [filterSituacao, setFilterSituacao] = useEstadoNaUrl<string>("situacao", "Todos");
+  const [filterCliente, setFilterCliente] = useEstadoNaUrl<string>("cliente", "");
   const [filterFontes, setFilterFontes] = useState<Set<string>>(new Set());
   const [showFilters, setShowFilters] = useState(false);
 
@@ -121,7 +123,7 @@ const AgendaGeralPage: React.FC = () => {
     });
   }, [items, filterExecutor, filterCompromisso, filterDataInicio, filterDataFim, filterSituacao, filterCliente, filterFontes, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered, undefined, { naUrl: true });
 
   const toggleSelect = (id: number) => {
     setSelectedIds(prev => {
@@ -270,11 +272,11 @@ const AgendaGeralPage: React.FC = () => {
             </div>
             <div>
               <label htmlFor="agenda-geral-periodo-inicio" className={labelCls}>Período início</label>
-              <input id="agenda-geral-periodo-inicio" type="date" value={filterDataInicio} onChange={e => setFilterDataInicio(e.target.value)} className={inputCls} />
+              <DateInput id="agenda-geral-periodo-inicio" value={filterDataInicio} onChange={e => setFilterDataInicio(e.target.value)} className={inputCls} />
             </div>
             <div>
               <label htmlFor="agenda-geral-periodo-fim" className={labelCls}>Período fim</label>
-              <input id="agenda-geral-periodo-fim" type="date" value={filterDataFim} onChange={e => setFilterDataFim(e.target.value)} className={inputCls} />
+              <DateInput id="agenda-geral-periodo-fim" value={filterDataFim} onChange={e => setFilterDataFim(e.target.value)} className={inputCls} />
             </div>
             <div>
               <label htmlFor="agenda-geral-cliente" className={labelCls}>Cliente</label>
@@ -397,7 +399,7 @@ const AgendaGeralPage: React.FC = () => {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="agenda-geral-data" className={labelCls}>Data</label>
-                  <input id="agenda-geral-data" type="date" value={form.data} onChange={e => setField("data", e.target.value)} className={inputCls} />
+                  <DateInput id="agenda-geral-data" value={form.data} onChange={e => setField("data", e.target.value)} className={inputCls} />
                 </div>
                 <div>
                   <label htmlFor="agenda-geral-cor" className={labelCls}>Cor</label>

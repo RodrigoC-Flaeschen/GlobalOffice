@@ -41,6 +41,10 @@ import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
+import { cn } from "../../utils";
 
 interface Cronometro {
   id: number;
@@ -91,7 +95,7 @@ export default function CronometrosPage() {
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState(emptyForm());
@@ -358,7 +362,8 @@ export default function CronometrosPage() {
     );
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(itensFiltrados);
+  const ordem = useOrdenacao(itensFiltrados);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const setField = (key: keyof ReturnType<typeof emptyForm>, value: string | number | boolean) =>
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -417,12 +422,12 @@ export default function CronometrosPage() {
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
-                <th className={thCls}>Início</th>
+                <ThOrdenavel ordem={ordem} campo="inicio" className={cn(thCls, "text-right")}>Início</ThOrdenavel>
                 <th className={thCls}>Tempo</th>
-                <th className={thCls}>Processo</th>
-                <th className={thCls}>Cliente</th>
-                <th className={thCls}>Tarefa</th>
-                <th className={thCls}>Status</th>
+                <ThOrdenavel ordem={ordem} campo="processo" className={thCls}>Processo</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="clienteNome" className={thCls}>Cliente</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="tarefa" className={thCls}>Tarefa</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="status" className={thCls}>Status</ThOrdenavel>
                 <th className={thAcoesCls}>Ações</th>
               </tr>
             </thead>
@@ -436,7 +441,7 @@ export default function CronometrosPage() {
               ) : (
                 paginatedItems.map((c) => (
                   <tr key={c.id} className={trRowCls}>
-                    <td className={tdCls}>{new Date(c.inicio).toLocaleString("pt-BR")}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{new Date(c.inicio).toLocaleString("pt-BR")}</td>
                     <td className={`${tdCls} font-mono font-semibold ${c.status === "em-andamento" ? "text-green-600 dark:text-green-400" : ""}`}>
                       {computeTempo(c)}
                     </td>

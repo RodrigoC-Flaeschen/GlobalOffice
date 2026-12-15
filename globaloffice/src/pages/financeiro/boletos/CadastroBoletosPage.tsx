@@ -43,6 +43,10 @@ import { formatarMoeda as fmtCurrency } from "../../../utils/formatar";
 import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
 import { Janela } from "../../../components/ui/Janela";
 import { cor } from "../../../styles/cores";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
+import { cn } from "../../../utils";
 
 interface Boleto {
   id: string;
@@ -89,7 +93,7 @@ export default function CadastroBoletosPage() {
       return next;
     });
   };
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const [modalOpen, setModalOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState(FORM_VAZIO);
@@ -136,10 +140,10 @@ export default function CadastroBoletosPage() {
   const [filtCliente, setFiltCliente] = useState("");
   const [filtEscritorio, setFiltEscritorio] = useState("");
   const [filtModelo, setFiltModelo] = useState("");
-  const [vencDe, setVencDe] = useState("");
-  const [vencAte, setVencAte] = useState("");
-  const [geradoDe, setGeradoDe] = useState("");
-  const [geradoAte, setGeradoAte] = useState("");
+  const [vencDe, setVencDe] = useEstadoNaUrl<string>("vencDe", "");
+  const [vencAte, setVencAte] = useEstadoNaUrl<string>("vencAte", "");
+  const [geradoDe, setGeradoDe] = useEstadoNaUrl<string>("geradoDe", "");
+  const [geradoAte, setGeradoAte] = useEstadoNaUrl<string>("geradoAte", "");
   const [situacao, setSituacao] = useState<Situacao>("Todos");
   const [emailFiltro, setEmailFiltro] = useState<EmailFiltro>("Não aplica");
   const [relatorio, setRelatorio] = useState<RelatorioOpcao>("Por Cliente");
@@ -399,7 +403,8 @@ export default function CadastroBoletosPage() {
     });
   }, [boletos, busca, filtCliente, filtEscritorio, filtModelo, vencDe, vencAte, geradoDe, geradoAte, emailFiltro, situacao]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const handleImprimir = () => {
     const now = new Date().toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -767,13 +772,13 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
           <table className="w-full text-sm">
             <thead className="border-b border-gray-200 dark:border-white/10">
               <tr>
-                <th className={`${thCls} !px-2`}>Data Emissão</th>
-                <th className={`${thCls} !px-2`}>Cliente</th>
-                <th className={`${thCls} !px-2`}>Valor</th>
-                <th className={`${thCls} !px-2`}>Vencimento</th>
-                <th className={`${thCls} !px-2`}>Status</th>
-                <th className={`${thCls} !px-2`}>Nota</th>
-                <th className={`${thCls} !px-2`}>RPS</th>
+                <ThOrdenavel ordem={ordem} campo="dataEmissao" className={cn(`${thCls} !px-2`, "text-right")}>Data Emissão</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="cliente" className={`${thCls} !px-2`}>Cliente</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="valor" className={cn(`${thCls} !px-2`, "text-right")}>Valor</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="vencimento" className={cn(`${thCls} !px-2`, "text-right")}>Vencimento</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="status" className={`${thCls} !px-2`}>Status</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="nota" className={`${thCls} !px-2`}>Nota</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="rps" className={`${thCls} !px-2`}>RPS</ThOrdenavel>
                 <th className={thIdCls}>Id</th>
                 <th className={`${thAcoesCls} !text-center`}>Ações</th>
               </tr>
@@ -799,10 +804,10 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
               ) : (
                 paginatedItems.map((b) => (
                   <tr key={b.id} className={trRowCls}>
-                    <td className={`${tdCls} !px-2`}>{fmtDate(b.dataEmissao)}</td>
+                    <td className={cn(`${tdCls} !px-2`, "text-right tabular-nums")}>{fmtDate(b.dataEmissao)}</td>
                     <td className={`${tdCls} !px-2`}>{b.cliente}</td>
-                    <td className={`${tdCls} !px-2`}>{fmtCurrency(b.valor)}</td>
-                    <td className={`${tdCls} !px-2`}>{fmtDate(b.vencimento)}</td>
+                    <td className={cn(`${tdCls} !px-2`, "text-right tabular-nums")}>{fmtCurrency(b.valor)}</td>
+                    <td className={cn(`${tdCls} !px-2`, "text-right tabular-nums")}>{fmtDate(b.vencimento)}</td>
                     <td className={`${tdCls} !px-2`}>{statusBadge(b.status)}</td>
                     <td className={`${tdCls} !px-2`}>{b.nota || "—"}</td>
                     <td className={`${tdCls} !px-2`}>{b.rps || "—"}</td>

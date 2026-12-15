@@ -32,6 +32,10 @@ import { ListaVazia } from "../../components/ui/ListaVazia";
 import { cor } from "../../styles/cores";
 import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
+import { cn } from "../../utils";
 
 interface BancoHoras {
   id: number;
@@ -90,7 +94,7 @@ export default function ConsultaBancoHorasPage() {
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
   const [tentativa, setTentativa] = useState(0);
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const showFilters = true;
   const [filters, setFilters] = useState(defaultFilters);
 
@@ -215,7 +219,8 @@ export default function ConsultaBancoHorasPage() {
     });
   }, [data, filters, busca, clientesDoGrupo]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const [tipoRelatorio, setTipoRelatorio] = useState<TipoRelatorio>(TIPOS_RELATORIO[0]);
   const [previewModal, setPreviewModal] = useState<{ open: boolean; html: string }>({ open: false, html: "" });
@@ -821,12 +826,12 @@ td.num{text-align:right}
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
-                <th className={thCls}>Data</th>
+                <ThOrdenavel ordem={ordem} campo="data" className={cn(thCls, "text-right")}>Data</ThOrdenavel>
                 {hasJuridico && <th className={thCls}>Processo</th>}
-                <th className={thCls}>Executor</th>
-                <th className={thCls}>Cliente</th>
-                <th className={thCls}>Tarefa</th>
-                <th className={thCls}>Tempo</th>
+                <ThOrdenavel ordem={ordem} campo="executor" className={thCls}>Executor</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="clienteNome" className={thCls}>Cliente</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="tarefa" className={thCls}>Tarefa</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="tempoTotal" className={thCls}>Tempo</ThOrdenavel>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
@@ -839,7 +844,7 @@ td.num{text-align:right}
               ) : (
                 paginatedItems.map((b) => (
                   <tr key={b.id} className={trRowCls}>
-                    <td className={tdCls}>{fmtDate(b.data)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(b.data)}</td>
                     {hasJuridico && <td className={tdCls}>{b.processo}</td>}
                     <td className={tdCls}>{b.executor}</td>
                     <td className={tdCls}>{b.clienteNome}</td>

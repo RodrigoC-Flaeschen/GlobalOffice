@@ -11,6 +11,9 @@ import { ConfirmDialog } from "../../components/common/ConfirmDialog";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 import { ListaVazia } from "../../components/ui/ListaVazia";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 
 interface HonorariosItem {
   id: number;
@@ -30,7 +33,7 @@ const TabelaHonorariosPage: React.FC = () => {
   const [descricao, setDescricao] = useState("");
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const { toast, showToast } = useToast();
   const [confirmDialog, setConfirmDialog] = useState<{ open: boolean; item: HonorariosItem | null }>({ open: false, item: null });
 
@@ -64,7 +67,8 @@ const TabelaHonorariosPage: React.FC = () => {
     return items.filter(i => String(i.id).includes(q) || (i.codigo ?? "").toLowerCase().includes(q) || i.descricao.toLowerCase().includes(q));
   }, [items, busca]);
 
-  const { page, totalPages, paginatedItems, total, pageSize, setPage } = usePagination(itemsFiltrados);
+  const ordem = useOrdenacao(itemsFiltrados);
+  const { page, totalPages, paginatedItems, total, pageSize, setPage } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const startEdit = (item: HonorariosItem) => {
     setEditingItem(item); setCodigo(item.codigo ?? ""); setDescricao(item.descricao); setFormError("");
@@ -185,8 +189,8 @@ const TabelaHonorariosPage: React.FC = () => {
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  <th className="text-left px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider w-28">Código</th>
-                  <th className="text-left px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Descrição</th>
+                  <ThOrdenavel ordem={ordem} campo="codigo" className="text-left px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider w-28">Código</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="descricao" className="text-left px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Descrição</ThOrdenavel>
                   <th className={thIdCls}>ID</th>
                   <th className={thAcoesCls}>Ações</th>
                 </tr>

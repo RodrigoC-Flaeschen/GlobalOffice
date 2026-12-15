@@ -25,6 +25,10 @@ import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { useErrosCampos } from "../../hooks/useErrosCampos";
 import { MensagemCampo } from "../../components/ui/MensagemCampo";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
+import { cn } from "../../utils";
 
 interface FormaPagamento {
   id: number;
@@ -58,7 +62,7 @@ export default function FormasPagamentoPage() {
   const [formError, setFormError] = useState("");
   // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
   const campos = useErrosCampos();
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const [modelosBoleto] = useState<TabelaItem[]>([]);
   const { toast, showToast } = useToast();
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
@@ -89,7 +93,8 @@ export default function FormasPagamentoPage() {
     );
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const openNew = () => { setEditing(null); setForm(empty()); setFormError(""); campos.limparTodos(); setModalOpen(true); };
   const openEdit = (item: FormaPagamento) => {
@@ -190,13 +195,13 @@ export default function FormasPagamentoPage() {
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  <th className={thCls}>Descrição</th>
-                  <th className={thCls}>Abreviatura</th>
-                  <th className={thCls}>Nº Parcelas</th>
-                  <th className={thCls}>Permite Desconto</th>
-                  <th className={thCls}>Intervalo Parcelas</th>
-                  <th className={thCls}>Pgto Todo Dia</th>
-                  <th className={thCls}>Prazo 1ª Parcela</th>
+                  <ThOrdenavel ordem={ordem} campo="descricao" className={thCls}>Descrição</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="abreviatura" className={thCls}>Abreviatura</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="numParcelas" className={cn(thCls, "text-right")}>Nº Parcelas</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="permiteDesconto" className={thCls}>Permite Desconto</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="intervaloParcelas" className={cn(thCls, "text-right")}>Intervalo Parcelas</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="pagamentoTodoDia" className={thCls}>Pgto Todo Dia</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="prazoPrimeiraParcela" className={cn(thCls, "text-right")}>Prazo 1ª Parcela</ThOrdenavel>
                   <th className={thIdCls}>ID</th>
                   <th className={thAcoesCls}>Ações</th>
                 </tr>
@@ -206,13 +211,13 @@ export default function FormasPagamentoPage() {
                   <tr key={item.id} className={trRowCls}>
                     <td className={`${tdCls} font-medium text-gray-800 dark:text-white`}>{item.descricao}</td>
                     <td className={tdCls}>{item.abreviatura ?? "—"}</td>
-                    <td className={tdCls}>{item.numParcelas ?? 0}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{item.numParcelas ?? 0}</td>
                     <td className={tdCls}>
                       {item.permiteDesconto ? <span className="inline-flex items-center gap-1 text-green-600 dark:text-green-400"><Check size={13} /> Sim</span> : <span className="text-gray-400">Não</span>}
                     </td>
-                    <td className={tdCls}>{item.intervaloParcelas ?? 0}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{item.intervaloParcelas ?? 0}</td>
                     <td className={tdCls}>{item.pagamentoTodoDia ?? 0}</td>
-                    <td className={tdCls}>{item.prazoPrimeiraParcela ?? 0}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{item.prazoPrimeiraParcela ?? 0}</td>
                     <td className={tdIdCls}><IdBadge id={item.id} /></td>
                     <td className={tdAcoesCls}>
                       <div className="flex items-center justify-center gap-1">

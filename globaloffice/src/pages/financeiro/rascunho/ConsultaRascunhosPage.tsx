@@ -44,6 +44,10 @@ import { ListaVazia } from "../../../components/ui/ListaVazia";
 import { cor } from "../../../styles/cores";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
+import { cn } from "../../../utils";
 
 interface Rascunho {
   id: number;
@@ -83,7 +87,7 @@ export default function ConsultaRascunhosPage() {
   const [items, setItems] = useState<Rascunho[]>([]);
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const { toast, showToast } = useToast();
 
   // ─── Cliente (autocomplete) ─────────────────────────────────────────────
@@ -121,12 +125,12 @@ export default function ConsultaRascunhosPage() {
 
   // ─── Demais filtros ──────────────────────────────────────────────────────
   const [processo, setProcesso] = useState("");
-  const [periodoDe, setPeriodoDe] = useState("");
-  const [periodoAte, setPeriodoAte] = useState("");
-  const [vencimentoDe, setVencimentoDe] = useState("");
-  const [vencimentoAte, setVencimentoAte] = useState("");
-  const [fechamentoDe, setFechamentoDe] = useState("");
-  const [fechamentoAte, setFechamentoAte] = useState("");
+  const [periodoDe, setPeriodoDe] = useEstadoNaUrl<string>("periodoDe", "");
+  const [periodoAte, setPeriodoAte] = useEstadoNaUrl<string>("periodoAte", "");
+  const [vencimentoDe, setVencimentoDe] = useEstadoNaUrl<string>("vencimentoDe", "");
+  const [vencimentoAte, setVencimentoAte] = useEstadoNaUrl<string>("vencimentoAte", "");
+  const [fechamentoDe, setFechamentoDe] = useEstadoNaUrl<string>("fechamentoDe", "");
+  const [fechamentoAte, setFechamentoAte] = useEstadoNaUrl<string>("fechamentoAte", "");
   const [opcaoRelatorio, setOpcaoRelatorio] = useState<"cliente" | "vencimento_parcela">("cliente");
   const [incluirParcelamento, setIncluirParcelamento] = useState(false);
 
@@ -191,7 +195,8 @@ export default function ConsultaRascunhosPage() {
     return items.filter((item) => [item.cliente ?? "", item.processo ?? ""].some((f) => f.toLowerCase().includes(q)));
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const openDetail = (item: Rascunho) => {
     setDetailItem(item);
@@ -372,11 +377,11 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
-                <th className={thCls}>Data</th>
-                <th className={thCls}>Cliente</th>
-                <th className={thCls + " text-right"}>Valor</th>
-                <th className={thCls}>Centro de Custos</th>
-                <th className={thCls}>Processo</th>
+                <ThOrdenavel ordem={ordem} campo="data" className={cn(thCls, "text-right")}>Data</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="cliente" className={thCls}>Cliente</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="valorTotal" className={thCls + " text-right"}>Valor</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="centroCustos" className={thCls}>Centro de Custos</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="processo" className={thCls}>Processo</ThOrdenavel>
                 <th className={thIdCls}>ID</th>
                 <th className={thAcoesCls}>Ações</th>
               </tr>
@@ -391,7 +396,7 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
               ) : (
                 paginatedItems.map((item) => (
                   <tr key={item.id} className={trRowCls}>
-                    <td className={tdCls}>{fmtDate(item.data)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(item.data)}</td>
                     <td className={tdCls}>{item.cliente || "—"}</td>
                     <td className={tdCls + " text-right font-medium"}>{fmtMoney(item.valorTotal)}</td>
                     <td className={tdCls}>{item.centroCustos || "—"}</td>

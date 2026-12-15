@@ -16,7 +16,12 @@ import { Pagination } from '../../../components/common/Pagination';
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
 
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { cn } from "../../../utils";
+import { DateInput } from "../../../components/ui/DateInput";
 interface RegistroCorrecao {
   id: number | string;
   data: string;
@@ -41,11 +46,14 @@ const TABELAS = [
   "Personalizada",
 ];
 
+
+/** Colunas de número e data: alinhadas à direita. */
+const DIREITA = new Set(["Data", "Valor", "Percentual"]);
 const TabelasCorrecaoPage: React.FC = () => {
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
   const [tabelaSelecionada, setTabelaSelecionada] = useState(TABELAS[0]);
   const [items, setItems] = useState<RegistroCorrecao[]>([]);
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
 
   const itensFiltrados = useMemo(() => {
     if (!busca.trim()) return items;
@@ -58,7 +66,8 @@ const TabelasCorrecaoPage: React.FC = () => {
     );
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(itensFiltrados);
+  const ordem = useOrdenacao(itensFiltrados);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
   const [publishing, setPublishing] = useState(false);
@@ -201,7 +210,7 @@ const TabelasCorrecaoPage: React.FC = () => {
         <form onSubmit={handleAdd} className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
           <div>
             <label htmlFor="tabelas-correcao-data" className={labelCls}>Data</label>
-            <input id="tabelas-correcao-data" type="date" required value={formData} onChange={(e) => setFormData(e.target.value)} className={inputCls} />
+            <DateInput id="tabelas-correcao-data" required value={formData} onChange={(e) => setFormData(e.target.value)} className={inputCls} />
           </div>
           <div>
             <label htmlFor="tabelas-correcao-valor" className={labelCls}>Valor</label>
@@ -264,17 +273,17 @@ const TabelasCorrecaoPage: React.FC = () => {
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  {["Data", "Valor", "Percentual", "Moeda", "Id", "Ações"].map((h) => (
-                    <th key={h} className={h === "Id" ? thIdCls : h === "Ações" ? thAcoesCls : "px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-left"}>{h}</th>
+                  {([["Data", "data"], ["Valor", "valor"], ["Percentual", "percentual"], ["Moeda", "moeda"], ["Id", null], ["Ações", null]] as [string, string | null][]).map(([h, campo]) => (
+                    <ThOrdenavel key={h} ordem={ordem} campo={campo} className={cn(h === "Id" ? thIdCls : h === "Ações" ? thAcoesCls : "px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-left", DIREITA.has(h) && "text-right")}>{h}</ThOrdenavel>
                   ))}
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
                 {paginatedItems.map((item) => (
                   <tr key={item.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition">
-                    <td className="px-3 py-3 text-sm font-medium text-gray-800 dark:text-white">{fmtDate(item.data)}</td>
-                    <td className="px-3 py-3 text-sm text-gray-500 dark:text-gray-400">{item.valor}</td>
-                    <td className="px-3 py-3 text-sm text-gray-500 dark:text-gray-400">{item.percentual}</td>
+                    <td className="px-3 py-3 text-sm font-medium text-gray-800 dark:text-white text-right tabular-nums">{fmtDate(item.data)}</td>
+                    <td className="px-3 py-3 text-sm text-gray-500 dark:text-gray-400 text-right tabular-nums">{item.valor}</td>
+                    <td className="px-3 py-3 text-sm text-gray-500 dark:text-gray-400 text-right tabular-nums">{item.percentual}</td>
                     <td className="px-3 py-3 text-sm text-gray-500 dark:text-gray-400">{item.moeda}</td>
                     <td className={tdIdCls}><IdBadge id={item.id} /></td>
                     <td className={tdAcoesCls}>

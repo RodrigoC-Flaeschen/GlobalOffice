@@ -28,6 +28,10 @@ import { formatarData as fmtDate, formatarMoeda as fmtMoney } from "../../../uti
 import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
+import { cn } from "../../../utils";
 
 interface Receita {
   id: number;
@@ -50,7 +54,7 @@ export default function EstornosReceitasPage() {
   const [items, setItems] = useState<Receita[]>([]);
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
 
   const { toast, showToast } = useToast();
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
@@ -82,7 +86,8 @@ export default function EstornosReceitasPage() {
     );
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const handleEstornar = (item: Receita) => {
     askConfirm({
@@ -151,11 +156,11 @@ export default function EstornosReceitasPage() {
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
-                <th className={thCls}>Data</th>
-                <th className={thCls}>Nº Doc</th>
-                <th className={thCls}>Cliente</th>
-                <th className={thCls}>Total Líquido</th>
-                <th className={thCls}>Status</th>
+                <ThOrdenavel ordem={ordem} campo="data" className={cn(thCls, "text-right")}>Data</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="numeroDocumento" className={thCls}>Nº Doc</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="cliente" className={thCls}>Cliente</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="totalLiquido" className={cn(thCls, "text-right")}>Total Líquido</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="status" className={thCls}>Status</ThOrdenavel>
                 <th className={thIdCls}>Id</th>
                 <th className={thAcoesCls}>Ações</th>
               </tr>
@@ -175,10 +180,10 @@ export default function EstornosReceitasPage() {
               ) : (
                 paginatedItems.map((item) => (
                   <tr key={item.id} className={trRowCls}>
-                    <td className={tdCls}>{fmtDate(item.data)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(item.data)}</td>
                     <td className={tdCls}>{item.numeroDocumento || "—"}</td>
                     <td className={tdCls}>{item.cliente || "—"}</td>
-                    <td className={tdCls}>{fmtMoney(item.totalLiquido)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtMoney(item.totalLiquido)}</td>
                     <td className={tdCls}>{statusBadge(item.status)}</td>
                     <td className={tdIdCls}>
                       <IdBadge id={item.id} />

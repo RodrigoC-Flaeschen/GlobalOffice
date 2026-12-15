@@ -27,6 +27,9 @@ import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 
 interface Evento {
   id: number;
@@ -42,7 +45,7 @@ const RegistroEventosPage: React.FC = () => {
   const [items, setItems] = useState<Evento[]>([]);
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Evento | null>(null);
   const [form, setForm] = useState(emptyForm);
@@ -74,7 +77,8 @@ const RegistroEventosPage: React.FC = () => {
     );
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(itensFiltrados);
+  const ordem = useOrdenacao(itensFiltrados);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const openNew = () => { setEditing(null); setForm(emptyForm); setModalOpen(true); };
   const openEdit = (item: Evento) => { setEditing(item); setForm({ dia: item.dia, evento: item.evento }); setModalOpen(true); };
@@ -157,8 +161,8 @@ const RegistroEventosPage: React.FC = () => {
         <table className="w-full">
           <thead className="bg-gray-50 dark:bg-gray-700 border-b border-gray-100 dark:border-gray-700">
             <tr>
-              <th className={thCls} style={{ width: 90 }}>Dia</th>
-              <th className={thCls}>Evento</th>
+              <ThOrdenavel ordem={ordem} campo="dia" className={thCls} style={{ width: 90 }}>Dia</ThOrdenavel>
+              <ThOrdenavel ordem={ordem} campo="evento" className={thCls}>Evento</ThOrdenavel>
               <th className={thIdCls}>Id</th>
               <th className={thAcoesCls}>Ações</th>
             </tr>

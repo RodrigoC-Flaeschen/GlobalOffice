@@ -46,6 +46,10 @@ import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
+import { cn } from "../../utils";
 
 interface LancamentoBH {
   id: number;
@@ -108,7 +112,7 @@ export default function LancamentoAtividadesPage() {
   const [form, setForm] = useState<Partial<LancamentoBH>>(emptyForm());
   const [periodoDE, setPeriodoDE] = useState(defaultPeriodo.de);
   const [periodoATE, setPeriodoATE] = useState(defaultPeriodo.ate);
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const [areasOpts, setAreasOpts] = useState<string[]>([]);
   const [executoresOpts, setExecutoresOpts] = useState<string[]>([]);
   const [setoresOpts, setSetoresOpts] = useState<string[]>([]);
@@ -167,7 +171,8 @@ export default function LancamentoAtividadesPage() {
     });
   }, [items, periodoDE, periodoATE, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const setField = <K extends keyof LancamentoBH>(key: K, value: LancamentoBH[K]) => {
     setForm((prev) => {
@@ -329,12 +334,12 @@ export default function LancamentoAtividadesPage() {
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
-                <th className={thCls}>Data</th>
+                <ThOrdenavel ordem={ordem} campo="inicio" className={cn(thCls, "text-right")}>Data</ThOrdenavel>
                 {hasJuridico && <th className={thCls}>Processo</th>}
-                <th className={thCls}>Executor</th>
-                <th className={thCls}>Cliente</th>
-                <th className={thCls}>Tarefa</th>
-                <th className={thCls}>Tempo</th>
+                <ThOrdenavel ordem={ordem} campo="executor" className={thCls}>Executor</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="clienteNome" className={thCls}>Cliente</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="tarefa" className={thCls}>Tarefa</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="tempoTotal" className={thCls}>Tempo</ThOrdenavel>
                 <th className={thIdCls}>Id</th>
                 <th className={thAcoesCls}>Ações</th>
               </tr>
@@ -349,7 +354,7 @@ export default function LancamentoAtividadesPage() {
               ) : (
                 paginatedItems.map((b) => (
                   <tr key={b.id} className={trRowCls}>
-                    <td className={tdCls}>{fmtDate(b.inicio ?? b.data)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(b.inicio ?? b.data)}</td>
                     {hasJuridico && <td className={tdCls}>{b.processo}</td>}
                     <td className={tdCls}>{b.executor}</td>
                     <td className={tdCls}>{b.clienteNome}</td>

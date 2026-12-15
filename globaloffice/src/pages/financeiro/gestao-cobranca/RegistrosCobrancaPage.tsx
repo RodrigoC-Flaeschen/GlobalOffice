@@ -48,6 +48,7 @@ import { formatarData as fmtDate, formatarMoeda as fmtMoney } from "../../../uti
 import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
 import { Janela } from "../../../components/ui/Janela";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
 
 const TABS = ["Clientes", "Cobrança", "Tarefas"] as const;
 type Tab = (typeof TABS)[number];
@@ -224,7 +225,7 @@ export default function RegistrosCobrancaPage() {
   // ─── Aba Clientes ─────────────────────────────────────────────────────
   const [clientes, setClientes] = useState<Cliente[]>([]);
   const [clientesLoading, setClientesLoading] = useState(false);
-  const [buscaCliente, setBuscaCliente] = useState("");
+  const [buscaCliente, setBuscaCliente] = useEstadoNaUrl<string>("buscaCliente", "");
 
   const loadClientes = useCallback(() => {
     setClientesLoading(true);
@@ -357,11 +358,11 @@ export default function RegistrosCobrancaPage() {
   const [unidadesCliente, setUnidadesCliente] = useState<UnidadeOpcao[]>([]);
   const [cobrancas, setCobrancas] = useState<Cobranca[]>([]);
   const [cobrancasLoading, setCobrancasLoading] = useState(false);
-  const [buscaCobranca, setBuscaCobranca] = useState("");
-  const [filtroPrazo, setFiltroPrazo] = useState("mais_30");
-  const [filtroStatus, setFiltroStatus] = useState("em_aberto");
-  const [filtroNegociacao, setFiltroNegociacao] = useState("");
-  const [filtroTipoCobranca, setFiltroTipoCobranca] = useState("");
+  const [buscaCobranca, setBuscaCobranca] = useEstadoNaUrl<string>("buscaCobranca", "");
+  const [filtroPrazo, setFiltroPrazo] = useEstadoNaUrl<string>("prazo", "mais_30");
+  const [filtroStatus, setFiltroStatus] = useEstadoNaUrl<string>("status", "em_aberto");
+  const [filtroNegociacao, setFiltroNegociacao] = useEstadoNaUrl<string>("negociacao", "");
+  const [filtroTipoCobranca, setFiltroTipoCobranca] = useEstadoNaUrl<string>("tipoCobranca", "");
 
   useEffect(() => {
     if (!clienteSelecionado) {
@@ -411,7 +412,7 @@ export default function RegistrosCobrancaPage() {
     paginatedItems: cobrancasPaginadas,
     total: cobrancaTotal,
     pageSize: cobrancaPageSize,
-  } = usePagination(cobrancasFiltradas, 10);
+  } = usePagination(cobrancasFiltradas, 10, { naUrl: true });
 
   // ─── Modal Nova Cobrança ────────────────────────────────────────────────
   const [cobrancaModalOpen, setCobrancaModalOpen] = useState(false);
@@ -697,13 +698,13 @@ export default function RegistrosCobrancaPage() {
   const [salvandoTarefa, setSalvandoTarefa] = useState(false);
   const [tiposTarefaOpts, setTiposTarefaOpts] = useState<string[]>([]);
   const [selecionadosTarefas, setSelecionadosTarefas] = useState<Set<number>>(new Set());
-  const [filtroSituacaoTarefas, setFiltroSituacaoTarefas] = useState<"andamento" | "concluidas" | "todas">("andamento");
-  const [filtroTipoTarefas, setFiltroTipoTarefas] = useState("");
-  const [filtroExecutorTarefas, setFiltroExecutorTarefas] = useState("");
-  const [filtroUnidadeTarefas, setFiltroUnidadeTarefas] = useState("");
-  const [filtroPrazoDe, setFiltroPrazoDe] = useState("");
-  const [filtroPrazoAte, setFiltroPrazoAte] = useState("");
-  const [buscaTarefas, setBuscaTarefas] = useState("");
+  const [filtroSituacaoTarefas, setFiltroSituacaoTarefas] = useEstadoNaUrl<"andamento" | "concluidas" | "todas">("situacaoTarefas", "andamento");
+  const [filtroTipoTarefas, setFiltroTipoTarefas] = useEstadoNaUrl<string>("tipoTarefas", "");
+  const [filtroExecutorTarefas, setFiltroExecutorTarefas] = useEstadoNaUrl<string>("executorTarefas", "");
+  const [filtroUnidadeTarefas, setFiltroUnidadeTarefas] = useEstadoNaUrl<string>("unidadeTarefas", "");
+  const [filtroPrazoDe, setFiltroPrazoDe] = useEstadoNaUrl<string>("prazoDe", "");
+  const [filtroPrazoAte, setFiltroPrazoAte] = useEstadoNaUrl<string>("prazoAte", "");
+  const [buscaTarefas, setBuscaTarefas] = useEstadoNaUrl<string>("buscaTarefas", "");
 
   const loadTarefas = useCallback(() => {
     if (!clienteSelecionado) {

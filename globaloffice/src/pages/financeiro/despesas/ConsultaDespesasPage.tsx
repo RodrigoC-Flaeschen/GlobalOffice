@@ -42,6 +42,10 @@ import { ListaVazia } from "../../../components/ui/ListaVazia";
 import { cor } from "../../../styles/cores";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
+import { cn } from "../../../utils";
 
 interface Despesa {
   id: number;
@@ -115,17 +119,17 @@ export default function ConsultaDespesasPage() {
   const [items, setItems] = useState<Despesa[]>([]);
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
-  const [busca, setBusca] = useState("");
-  const [statusFiltro, setStatusFiltro] = useState<(typeof STATUS_OPTIONS)[number]>("Todos");
-  const [periodoDE, setPeriodoDE] = useState("");
-  const [periodoATE, setPeriodoATE] = useState("");
-  const [vencimentoDE, setVencimentoDE] = useState("");
-  const [vencimentoATE, setVencimentoATE] = useState("");
-  const [filtroFornecedor, setFiltroFornecedor] = useState("");
-  const [filtroFornecedorId, setFiltroFornecedorId] = useState<number | null>(null);
-  const [filtroEscritorioId, setFiltroEscritorioId] = useState("");
-  const [filtroCentroCustoId, setFiltroCentroCustoId] = useState("");
-  const [filtroFormaPagamentoId, setFiltroFormaPagamentoId] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
+  const [statusFiltro, setStatusFiltro] = useEstadoNaUrl<(typeof STATUS_OPTIONS)[number]>("status", "Todos");
+  const [periodoDE, setPeriodoDE] = useEstadoNaUrl<string>("periodoDE", "");
+  const [periodoATE, setPeriodoATE] = useEstadoNaUrl<string>("periodoATE", "");
+  const [vencimentoDE, setVencimentoDE] = useEstadoNaUrl<string>("vencimentoDE", "");
+  const [vencimentoATE, setVencimentoATE] = useEstadoNaUrl<string>("vencimentoATE", "");
+  const [filtroFornecedor, setFiltroFornecedor] = useEstadoNaUrl<string>("fornecedor", "");
+  const [filtroFornecedorId, setFiltroFornecedorId] = useEstadoNaUrl<number | null>("fornecedorId", null);
+  const [filtroEscritorioId, setFiltroEscritorioId] = useEstadoNaUrl<string>("escritorioId", "");
+  const [filtroCentroCustoId, setFiltroCentroCustoId] = useEstadoNaUrl<string>("centroCustoId", "");
+  const [filtroFormaPagamentoId, setFiltroFormaPagamentoId] = useEstadoNaUrl<string>("formaPagamentoId", "");
   const [detailItem, setDetailItem] = useState<Despesa | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailItens, setDetailItens] = useState<TituloItem[]>([]);
@@ -240,8 +244,9 @@ export default function ConsultaDespesasPage() {
     return items.filter((d) => d.fornecedor?.toLowerCase().includes(q));
   }, [items, busca]);
 
+  const ordem = useOrdenacao(filtered);
   const { page, setPage, totalPages, paginatedItems, total, pageSize } =
-    usePagination(filtered);
+    usePagination(ordem.itens, undefined, { naUrl: true });
 
   const openDetail = (item: Despesa) => {
     setDetailItem(item);
@@ -671,11 +676,11 @@ export default function ConsultaDespesasPage() {
               <table className="w-full">
                 <thead className="bg-gray-50 dark:bg-gray-700/50 border-b border-gray-100 dark:border-gray-700">
                   <tr>
-                    <th className={thCls}>Data</th>
-                    <th className={thCls}>Documento</th>
-                    <th className={thCls}>Fornecedor</th>
-                    <th className={thCls}>Valor Total</th>
-                    <th className={thCls}>Status</th>
+                    <ThOrdenavel ordem={ordem} campo="dataCompra" className={cn(thCls, "text-right")}>Data</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="numeroDocumento" className={thCls}>Documento</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="fornecedor" className={thCls}>Fornecedor</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="totalCompra" className={cn(thCls, "text-right")}>Valor Total</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="status" className={thCls}>Status</ThOrdenavel>
                     <th className={thIdCls}>Id</th>
                     <th className={thAcoesCls}>Ações</th>
                   </tr>
@@ -686,10 +691,10 @@ export default function ConsultaDespesasPage() {
                   ) : (
                     paginatedItems.map((item) => (
                       <tr key={item.id} className={trRowCls}>
-                        <td className={tdCls}>{fmtDate(item.dataCompra)}</td>
+                        <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(item.dataCompra)}</td>
                         <td className={tdCls}>{item.numeroDocumento ?? "—"}</td>
                         <td className={tdCls}>{item.fornecedor ?? "—"}</td>
-                        <td className={tdCls}>{fmtMoney(item.totalCompra)}</td>
+                        <td className={cn(tdCls, "text-right tabular-nums")}>{fmtMoney(item.totalCompra)}</td>
                         <td className={tdCls}>{statusBadge(item.status)}</td>
                         <td className={tdIdCls}>
                           <IdBadge id={item.id} />

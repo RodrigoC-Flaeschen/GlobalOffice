@@ -28,6 +28,10 @@ import type { Tarefa } from "../../components/administrativo/TarefaModal";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
+import { cn } from "../../utils";
 
 const getRowCls = (situacao: string) => {
   if (situacao === "atrasada")
@@ -50,7 +54,7 @@ export default function QuadroAtividadesPage() {
   const [tarefas, setTarefas] = useState<Tarefa[]>([]);
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useEstadoNaUrl<string>("busca", "");
   const [filters, setFilters] = useState(emptyFilters);
   const [optsExecutor, setOptsExecutor] = useState<string[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
@@ -94,7 +98,8 @@ export default function QuadroAtividadesPage() {
     });
   }, [tarefas, filters, search]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const handleDelete = useCallback((id: number) => {
     askConfirm({
@@ -200,12 +205,12 @@ export default function QuadroAtividadesPage() {
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
-                <th className={thCls}>Prazo final</th>
-                <th className={thCls}>Executor responsável</th>
-                <th className={thCls}>Tarefa</th>
-                <th className={thCls}>Data solicitação</th>
-                <th className={thCls}>Atividade</th>
-                <th className="pl-2 pr-0 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap text-center w-10">Status</th>
+                <ThOrdenavel ordem={ordem} campo="prazo" className={cn(thCls, "text-right")}>Prazo final</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="executor" className={thCls}>Executor responsável</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="tipoTarefa" className={thCls}>Tarefa</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="dataSolicitacao" className={cn(thCls, "text-right")}>Data solicitação</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="atividade" className={thCls}>Atividade</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="statusKanban" className="pl-2 pr-0 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap text-center w-10">Status</ThOrdenavel>
                 <th className={thIdCls}>Id</th>
                 <th className={thAcoesCls}>Ações</th>
               </tr>
@@ -220,10 +225,10 @@ export default function QuadroAtividadesPage() {
               ) : (
                 paginatedItems.map((t) => (
                   <tr key={t.id} className={getRowCls(t.situacao)}>
-                    <td className={tdCls}>{fmtDate(t.prazo)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(t.prazo)}</td>
                     <td className={tdCls}>{t.executor}</td>
                     <td className={tdCls}>{t.tipoTarefa}</td>
-                    <td className={tdCls}>{fmtDate(t.dataSolicitacao)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(t.dataSolicitacao)}</td>
                     <td className={tdCls}>{t.atividade}</td>
                     <td className="pl-2 pr-0 py-3 text-center">
                       <span title={{ novas: "Nova", andamento: "Andamento", conferencia: "Conferência", concluidas: "Concluída" }[t.statusKanban] ?? t.statusKanban}

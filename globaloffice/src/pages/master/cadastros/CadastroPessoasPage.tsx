@@ -1930,7 +1930,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                     </div>
                     <div className="w-36">
                       <label htmlFor="cadastro-pessoas-data-de-nascimento" className={labelCls}>Data de Nascimento</label>
-                      <input id="cadastro-pessoas-data-de-nascimento" type="date" value={pf.dataNascimento} onChange={(e) => setPf((p) => ({ ...p, dataNascimento: e.target.value }))} className={inputCls} />
+                      <DateInput id="cadastro-pessoas-data-de-nascimento" value={pf.dataNascimento} onChange={(e) => setPf((p) => ({ ...p, dataNascimento: e.target.value }))} className={inputCls} />
                     </div>
                   </div>
 
@@ -1981,7 +1981,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                     </div>
                     <div className="w-36">
                       <label htmlFor="cadastro-pessoas-nasc-conjuge" className={labelCls}>Nasc. Cônjuge</label>
-                      <input id="cadastro-pessoas-nasc-conjuge" type="date" value={pf.nascimentoConjuge} onChange={(e) => setPf((p) => ({ ...p, nascimentoConjuge: e.target.value }))} className={inputCls} />
+                      <DateInput id="cadastro-pessoas-nasc-conjuge" value={pf.nascimentoConjuge} onChange={(e) => setPf((p) => ({ ...p, nascimentoConjuge: e.target.value }))} className={inputCls} />
                     </div>
                   </div>
 

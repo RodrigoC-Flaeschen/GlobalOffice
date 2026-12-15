@@ -23,6 +23,9 @@ import { Janela } from "../../../components/ui/Janela";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
 
 interface ConfigBoleto {
   id: number;
@@ -150,7 +153,7 @@ export default function ConfigBoletosPage() {
   const [form, setForm] = useState(empty());
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const { toast, showToast } = useToast();
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
@@ -183,7 +186,8 @@ export default function ConfigBoletosPage() {
     );
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const openNew = () => { setEditing(null); setForm(empty()); setFormError(""); setModalOpen(true); };
   const openEdit = (item: ConfigBoleto) => {
@@ -324,14 +328,14 @@ export default function ConfigBoletosPage() {
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  <th className={thCls}>Modelo</th>
-                  <th className={thCls}>Nº Banco</th>
-                  <th className={thCls}>Banco</th>
-                  <th className={thCls}>Agência</th>
-                  <th className={thCls}>Cód. Cedente</th>
-                  <th className={thCls}>Convênio</th>
-                  <th className={thCls}>Carteira</th>
-                  <th className={thCls}>Cedente</th>
+                  <ThOrdenavel ordem={ordem} campo="modelo" className={thCls}>Modelo</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="numeroBanco" className={thCls}>Nº Banco</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="banco" className={thCls}>Banco</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="agencia" className={thCls}>Agência</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="codCedente" className={thCls}>Cód. Cedente</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="convenio" className={thCls}>Convênio</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="carteira" className={thCls}>Carteira</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="cedente" className={thCls}>Cedente</ThOrdenavel>
                   <th className={thIdCls}>ID</th>
                   <th className={thAcoesCls}>Ações</th>
                 </tr>

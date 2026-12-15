@@ -9,6 +9,7 @@ import { verificarDocumentoRepetido } from "../../utils/documentoPessoa";
 import { Janela } from "../ui/Janela";
 import { EsqueletoFormulario } from "../ui/Esqueleto";
 
+import { DateInput } from "../ui/DateInput";
 interface PfForm {
   tipoCliente: boolean; tipoFornecedor: boolean; tipoVendedor: boolean;
   tipoAuxiliar: boolean; tipoFuncionario: boolean; tipoParteAdversa: boolean;
@@ -410,7 +411,7 @@ export function NovaPessoaModal({ open, onClose, onSaved, pessoaId }: NovaPessoa
               <div className="flex flex-wrap gap-3">
                 <div className="w-32"><label htmlFor="nova-pessoa-telefone" className={labelCls}>Telefone</label><input id="nova-pessoa-telefone" value={pf.telefone} onChange={(e) => setPf((p) => ({ ...p, telefone: maskPhone(e.target.value) }))} placeholder="(61) 3333-3333" className={inputCls} /></div>
                 <div className="w-32"><label htmlFor="nova-pessoa-celular" className={labelCls}>Celular</label><input id="nova-pessoa-celular" value={pf.celular} onChange={(e) => setPf((p) => ({ ...p, celular: maskPhone(e.target.value) }))} placeholder="(61) 99999-9999" className={inputCls} /></div>
-                <div className="w-36"><label htmlFor="nova-pessoa-data-de-nascimento" className={labelCls}>Data de Nascimento</label><input id="nova-pessoa-data-de-nascimento" type="date" value={pf.dataNascimento} onChange={(e) => setPf((p) => ({ ...p, dataNascimento: e.target.value }))} className={inputCls} /></div>
+                <div className="w-36"><label htmlFor="nova-pessoa-data-de-nascimento" className={labelCls}>Data de Nascimento</label><DateInput id="nova-pessoa-data-de-nascimento" value={pf.dataNascimento} onChange={(e) => setPf((p) => ({ ...p, dataNascimento: e.target.value }))} className={inputCls} /></div>
               </div>
               <div className="flex flex-wrap gap-3">
                 <div className="w-40"><label htmlFor="nova-pessoa-rg" className={labelCls}>RG</label><input id="nova-pessoa-rg" value={pf.rg} onChange={(e) => setPf((p) => ({ ...p, rg: e.target.value }))} className={inputCls} /></div>
@@ -431,7 +432,7 @@ export function NovaPessoaModal({ open, onClose, onSaved, pessoaId }: NovaPessoa
               </div>
               <div className="flex flex-wrap gap-3">
                 <div className="w-[420px]"><label htmlFor="nova-pessoa-conjuge" className={labelCls}>Cônjuge</label><input id="nova-pessoa-conjuge" value={pf.conjuge} onChange={(e) => setPf((p) => ({ ...p, conjuge: e.target.value }))} className={inputCls} /></div>
-                <div className="w-36"><label htmlFor="nova-pessoa-nasc-conjuge" className={labelCls}>Nasc. Cônjuge</label><input id="nova-pessoa-nasc-conjuge" type="date" value={pf.nascimentoConjuge} onChange={(e) => setPf((p) => ({ ...p, nascimentoConjuge: e.target.value }))} className={inputCls} /></div>
+                <div className="w-36"><label htmlFor="nova-pessoa-nasc-conjuge" className={labelCls}>Nasc. Cônjuge</label><DateInput id="nova-pessoa-nasc-conjuge" value={pf.nascimentoConjuge} onChange={(e) => setPf((p) => ({ ...p, nascimentoConjuge: e.target.value }))} className={inputCls} /></div>
               </div>
               <div className="flex gap-3">
                 <div className="flex-1"><label htmlFor="nova-pessoa-nome-da-mae" className={labelCls}>Nome da Mãe</label><input id="nova-pessoa-nome-da-mae" value={pf.nomeMae} onChange={(e) => setPf((p) => ({ ...p, nomeMae: e.target.value }))} className={inputCls} /></div>

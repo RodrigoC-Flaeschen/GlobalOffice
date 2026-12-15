@@ -20,6 +20,9 @@ import { campoComErroCls } from '../../hooks/useErrosCampos';
 import { cn } from '../../utils';
 import { EsqueletoTabela } from "../ui/Esqueleto";
 import { ErroCarregamento } from "../ui/ErroCarregamento";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 
 interface SimpleItem {
   id: number | string;
@@ -42,7 +45,7 @@ export const SimpleTableCrud: React.FC<Props> = ({ title, apiPath, itemLabel, fe
   const [descricao, setDescricao] = useState("");
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const { toast, showToast } = useToast();
   const [confirmDialog, setConfirmDialog] = useState<{ open: boolean; item: SimpleItem | null }>({ open: false, item: null });
 
@@ -54,7 +57,8 @@ export const SimpleTableCrud: React.FC<Props> = ({ title, apiPath, itemLabel, fe
     );
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(itemsFiltrados);
+  const ordem = useOrdenacao(itemsFiltrados);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -247,9 +251,7 @@ export const SimpleTableCrud: React.FC<Props> = ({ title, apiPath, itemLabel, fe
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  <th className="text-left px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Descrição
-                  </th>
+                  <ThOrdenavel ordem={ordem} campo="descricao" className="text-left px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Descrição</ThOrdenavel>
                   <th className="text-right px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider w-16 whitespace-nowrap">
                     ID
                   </th>

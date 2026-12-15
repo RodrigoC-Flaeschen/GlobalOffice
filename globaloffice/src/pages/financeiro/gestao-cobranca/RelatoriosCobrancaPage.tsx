@@ -34,6 +34,10 @@ import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
 import { Janela } from "../../../components/ui/Janela";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
 import { cor } from "../../../styles/cores";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
+import { cn } from "../../../utils";
 
 interface Cliente {
   id: number;
@@ -168,19 +172,19 @@ export default function RelatoriosCobrancaPage() {
 
   // ─── Demais filtros ──────────────────────────────────────────────────────
   const [unidadeBusca, setUnidadeBusca] = useState("");
-  const [dataDividaDe, setDataDividaDe] = useState("");
-  const [dataDividaAte, setDataDividaAte] = useState("");
-  const [vencimentoDe, setVencimentoDe] = useState("");
-  const [vencimentoAte, setVencimentoAte] = useState("");
-  const [inadimplenciaDe, setInadimplenciaDe] = useState("");
-  const [inadimplenciaAte, setInadimplenciaAte] = useState("");
-  const [contatosDe, setContatosDe] = useState("");
-  const [contatosAte, setContatosAte] = useState("");
+  const [dataDividaDe, setDataDividaDe] = useEstadoNaUrl<string>("dataDividaDe", "");
+  const [dataDividaAte, setDataDividaAte] = useEstadoNaUrl<string>("dataDividaAte", "");
+  const [vencimentoDe, setVencimentoDe] = useEstadoNaUrl<string>("vencimentoDe", "");
+  const [vencimentoAte, setVencimentoAte] = useEstadoNaUrl<string>("vencimentoAte", "");
+  const [inadimplenciaDe, setInadimplenciaDe] = useEstadoNaUrl<string>("inadimplenciaDe", "");
+  const [inadimplenciaAte, setInadimplenciaAte] = useEstadoNaUrl<string>("inadimplenciaAte", "");
+  const [contatosDe, setContatosDe] = useEstadoNaUrl<string>("contatosDe", "");
+  const [contatosAte, setContatosAte] = useEstadoNaUrl<string>("contatosAte", "");
   const [statusCobranca, setStatusCobranca] = useState("todas");
   const [acordo, setAcordo] = useState("todas");
   const [situacao, setSituacao] = useState("todas");
   const [opcaoRelatorio, setOpcaoRelatorio] = useState("extrato_inadimplencia");
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
 
   const limparFiltros = () => {
     setClienteNomeBusca("");
@@ -254,7 +258,8 @@ export default function RelatoriosCobrancaPage() {
     });
   }, [cobrancas, clienteIds, unidadeBusca, dataDividaDe, dataDividaAte, vencimentoDe, vencimentoAte, inadimplenciaDe, inadimplenciaAte, contatosDe, contatosAte, busca]);
 
-  const { page, setPage, totalPages, paginatedItems } = usePagination(cobrancasFiltradas, 10);
+  const ordem = useOrdenacao(cobrancasFiltradas);
+  const { page, setPage, totalPages, paginatedItems } = usePagination(ordem.itens, 10, { naUrl: true });
 
   // ─── Visualizar detalhe ─────────────────────────────────────────────────
   const [detalheCobranca, setDetalheCobranca] = useState<Cobranca | null>(null);
@@ -529,16 +534,16 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
           <table className="w-full text-sm">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
-                <th className={thCls}>Unidade</th>
-                <th className={thCls}>Proprietário</th>
-                <th className={thCls}>Data</th>
-                <th className={thCls}>Dias</th>
-                <th className={thCls}>Valor Total</th>
+                <ThOrdenavel ordem={ordem} campo="unidade" className={thCls}>Unidade</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="proprietario" className={thCls}>Proprietário</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="dataVencimento" className={cn(thCls, "text-right")}>Data</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="dias" className={thCls}>Dias</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="valorTotal" className={cn(thCls, "text-right")}>Valor Total</ThOrdenavel>
                 <th className={thCls} style={{ width: 70 }}>Inadim<br />plências</th>
-                <th className={thCls}>Último contato</th>
-                <th className={thCls} style={{ width: 102, whiteSpace: "normal" }}>Tipo de Cobrança</th>
-                <th className={thCls}>Situação</th>
-                <th className={thCls}>Negociação</th>
+                <ThOrdenavel ordem={ordem} campo="ultimoContatoDetalhamento" className={thCls}>Último contato</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="tipoCobranca" className={thCls} style={{ width: 102, whiteSpace: "normal" }}>Tipo de Cobrança</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="situacao" className={thCls}>Situação</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="negociacao" className={thCls}>Negociação</ThOrdenavel>
                 <th className={thIdCls}>Id</th>
                 <th className={thAcoesCls}>Ações</th>
               </tr>
@@ -555,9 +560,9 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
                   <tr key={c.id} className={trRowCls}>
                     <td className={tdCls}>{c.unidade ?? "—"}</td>
                     <td className={tdCls}>{c.proprietario ?? "—"}</td>
-                    <td className={tdCls}>{fmtDate(c.dataVencimento)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(c.dataVencimento)}</td>
                     <td className={tdCls}>{c.dias}</td>
-                    <td className={tdCls}>{fmtMoney(c.valorTotal)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtMoney(c.valorTotal)}</td>
                     <td className={tdCls}>{c.inadimplencias}</td>
                     <td
                       className={tdCls}

@@ -47,6 +47,9 @@ import { Janela } from "../../../components/ui/Janela";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
 
 interface Contrato {
   id: number;
@@ -93,7 +96,7 @@ export default function CadastroContratosPage() {
   const [form, setForm] = useState(emptyForm());
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const [statusFiltro, setStatusFiltro] = useState("todos");
   const [detailItem, setDetailItem] = useState<Contrato | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
@@ -229,7 +232,8 @@ export default function CadastroContratosPage() {
     return lista;
   }, [items, busca, statusFiltro]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const openNew = () => {
     setEditing(null);
@@ -409,11 +413,11 @@ export default function CadastroContratosPage() {
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
-                <th className={thCls}>Assinatura</th>
-                <th className={thCls}>Número</th>
-                <th className={thCls}>Cliente</th>
-                <th className={thCls}>Validade</th>
-                <th className={thCls}>Status</th>
+                <ThOrdenavel ordem={ordem} campo="dataInicio" className={thCls}>Assinatura</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="numero" className={thCls}>Número</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="cliente" className={thCls}>Cliente</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="dataFim" className={thCls}>Validade</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="status" className={thCls}>Status</ThOrdenavel>
                 <th className={thIdCls}>Id</th>
                 <th className={thAcoesCls}>Ações</th>
               </tr>
