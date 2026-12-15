@@ -43,6 +43,10 @@ BEGIN
     IF passada >= 15 THEN RAISE EXCEPTION 'Não consegui apagar tudo: % tabelas ainda presas', pendentes; END IF;
   END LOOP;
   DELETE FROM tenants WHERE id <> '$MASTER';
+  -- Numeração dos bancos de clientes volta a começar em GlobalOffice_001.
+  IF to_regclass('public.tenant_db_numero_seq') IS NOT NULL THEN
+    ALTER SEQUENCE tenant_db_numero_seq RESTART WITH 1;
+  END IF;
 END \$\$;
 COMMIT;
 SQL

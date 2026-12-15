@@ -8,7 +8,7 @@
  * clientes. A aplicação no dia a dia continua usando o usuário restrito (appRole).
  *
  * Passos para um cliente:
- *   1. CREATE DATABASE GlobalOffice_<código do cliente, 3 dígitos> (ex.: GlobalOffice_009)
+ *   1. CREATE DATABASE GlobalOffice_<número sequencial, 3 dígitos> (GlobalOffice_001, 002...)
  *   2. aplica todas as migrations (estrutura completa, independente dos módulos: quem
  *      bloqueia módulo não contratado é a checagem de módulos, que lê o banco central)
  *   3. libera o usuário restrito da aplicação (GRANTs), para o RLS valer
@@ -111,14 +111,23 @@ export class TenantDatabaseProvisioner {
     });
   }
 
-  /** Código do cliente (tenants.chave, o número que aparece nas telas). */
-  async getCodigo(tenantId: string): Promise<number> {
+  /**
+   * Nome do próximo banco de cliente: GlobalOffice_ + o próximo número da numeração dos
+   * bancos (001, 002...). Pula números cujo banco já exista (sobra de tentativa anterior).
+   */
+  async nextDbName(): Promise<string> {
     return this.withClient(this.opts.centralDb, async (c) => {
-      const r = await c.query(`SELECT chave FROM tenants WHERE id = $1`, [tenantId]);
-      if (!r.rowCount || r.rows[0].chave == null) {
-        throw new Error(`Cliente ${tenantId} não encontrado no cadastro central`);
+      for (let tentativa = 0; tentativa < 100; tentativa++) {
+        const r = await c.query(`SELECT app_next_tenant_db_number() AS n`);
+        const db = tenantDatabaseName(Number(r.rows[0].n));
+        const usado = await c.query(
+          `SELECT 1 FROM pg_database WHERE datname = $1
+           UNION ALL SELECT 1 FROM tenants WHERE db_name = $1`,
+          [db],
+        );
+        if (!usado.rowCount) return db;
       }
-      return Number(r.rows[0].chave);
+      throw new Error('Não foi possível achar um número livre para o banco do cliente');
     });
   }
 
@@ -133,19 +142,18 @@ export class TenantDatabaseProvisioner {
 
   /** Clientes (exceto a Qualidata) e o banco de cada um. */
   async listTenants(masterCnpj: string): Promise<
-    { id: string; nome: string; codigo: number; dbName: string | null }[]
+    { id: string; nome: string; dbName: string | null }[]
   > {
     return this.withClient(this.opts.centralDb, async (c) => {
       const r = await c.query(
-        `SELECT id, nome, chave, db_name FROM tenants
+        `SELECT id, nome, db_name FROM tenants
           WHERE regexp_replace(cnpj, '[^0-9]', '', 'g') <> $1
-          ORDER BY chave`,
+          ORDER BY created_at`,
         [masterCnpj],
       );
       return r.rows.map((row) => ({
         id: row.id,
         nome: row.nome,
-        codigo: Number(row.chave),
         dbName: row.db_name,
       }));
     });
@@ -157,7 +165,7 @@ export class TenantDatabaseProvisioner {
   async provisionNew(tenantId: string): Promise<string> {
     const current = await this.getDbName(tenantId);
     if (current) return current;
-    const db = tenantDatabaseName(await this.getCodigo(tenantId));
+    const db = await this.nextDbName();
     await this.prepareDatabase(tenantId, db);
     await this.fixSequences(db);
     await this.markReady(tenantId, db);
@@ -172,7 +180,7 @@ export class TenantDatabaseProvisioner {
   async migrateExisting(tenantId: string): Promise<string> {
     const current = await this.getDbName(tenantId);
     if (current) return current;
-    const db = tenantDatabaseName(await this.getCodigo(tenantId));
+    const db = await this.nextDbName();
     await this.prepareDatabase(tenantId, db);
     const copied = await this.copyTenantData(tenantId, db);
     await this.verifyCounts(tenantId, db, copied);
@@ -183,20 +191,14 @@ export class TenantDatabaseProvisioner {
   }
 
   /**
-   * Banco criado com o nome antigo (go_<uuid>): passa para GlobalOffice_<código>.
+   * Banco criado com o nome antigo (go_<uuid>): passa para GlobalOffice_<próximo número>.
    * O PostgreSQL só renomeia um banco sem ninguém conectado, então as conexões abertas
    * nele são encerradas antes (a API volta a conectar sozinha, já no nome novo).
    * Devolve o nome que ficou valendo.
    */
   async renameLegacy(tenantId: string, oldDb: string): Promise<string> {
     if (!isLegacyTenantDatabaseName(oldDb)) return oldDb;
-    const db = tenantDatabaseName(await this.getCodigo(tenantId));
-    if (await this.databaseExists(db)) {
-      throw new Error(
-        `Não foi possível renomear ${oldDb}: já existe um banco ${db}. ` +
-          `Confira qual dos dois tem os dados do cliente antes de continuar.`,
-      );
-    }
+    const db = await this.nextDbName();
     await this.withClient(this.opts.centralDb, async (c) => {
       await c
         .query(

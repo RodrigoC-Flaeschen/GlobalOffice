@@ -19,7 +19,6 @@ import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
 import { TenantDatabaseProvisioner } from '../src/common/tenant/tenant-database.provisioner';
 import { TenantDatabaseService } from '../src/common/tenant/tenant-database.service';
-import { tenantDatabaseName } from '../src/common/tenant/tenant-databases';
 
 const DB = process.env.E2E_POSTGRES_DB;
 const d = DB ? describe : describe.skip;
@@ -61,10 +60,10 @@ d('Um banco de dados para cada cliente (e2e)', () => {
     const refreshToken = decodeURIComponent(cookie.split(';')[0].slice('go_sessao='.length));
     return { ...body, accessToken: body.accessToken as string, refreshToken, cookie, body };
   };
-  /** Nome esperado do banco: GlobalOffice_ + código do cliente (tenants.chave). */
+  /** Banco do cliente gravado no cadastro central. */
   const nomeDoBanco = async (tenantId: string) => {
-    const r = await central.query(`SELECT chave FROM tenants WHERE id = $1`, [tenantId]);
-    return tenantDatabaseName(r.rows[0].chave);
+    const r = await central.query(`SELECT db_name FROM tenants WHERE id = $1`, [tenantId]);
+    return r.rows[0].db_name as string;
   };
   const dbOf = async (tenantId: string) => {
     const c = new Client({ ...creds(), database: await nomeDoBanco(tenantId) });
@@ -135,9 +134,8 @@ d('Um banco de dados para cada cliente (e2e)', () => {
     if (central) {
       const ids = [tenantA, tenantB, tenantNovo].filter(Boolean);
       for (const id of ids) {
-        await central.query(
-          `DROP DATABASE IF EXISTS "${await nomeDoBanco(id)}" WITH (FORCE)`,
-        );
+        const db = await nomeDoBanco(id);
+        if (db) await central.query(`DROP DATABASE IF EXISTS "${db}" WITH (FORCE)`);
         await central.query(
           `DROP DATABASE IF EXISTS "go_${id.replace(/-/g, '')}" WITH (FORCE)`,
         );
@@ -162,10 +160,11 @@ d('Um banco de dados para cada cliente (e2e)', () => {
         [[tenantA, tenantB]],
       )
     ).rows;
-    for (const r of rows) {
-      expect(r.db_name).toMatch(/^GlobalOffice_[0-9]{3,}$/);
-      expect(r.db_name).toBe(await nomeDoBanco(r.id));
-    }
+    for (const r of rows) expect(r.db_name).toMatch(/^GlobalOffice_[0-9]{3,}$/);
+    // Numeração sequencial: o cliente seguinte ganha o número seguinte.
+    const numero = (db: string) => Number(db.slice('GlobalOffice_'.length));
+    const [dbA, dbB] = [tenantA, tenantB].map((id) => rows.find((r) => r.id === id)!.db_name);
+    expect(numero(dbB)).toBe(numero(dbA) + 1);
 
     const a = await dbOf(tenantA);
     try {
@@ -371,18 +370,19 @@ d('Um banco de dados para cada cliente (e2e)', () => {
     }
   }, 300_000);
 
-  it('banco com o nome antigo (go_<id>) é renomeado para GlobalOffice_<código>', async () => {
-    const novo = await nomeDoBanco(tenantB);
+  it('banco com o nome antigo (go_<id>) é renomeado para GlobalOffice_<número>', async () => {
+    const atual = await nomeDoBanco(tenantB);
     const antigo = `go_${tenantB.replace(/-/g, '')}`;
     // Simula um cliente criado antes do padrão novo.
     await central.query(
       `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()`,
-      [novo],
+      [atual],
     );
-    await central.query(`ALTER DATABASE "${novo}" RENAME TO "${antigo}"`);
+    await central.query(`ALTER DATABASE "${atual}" RENAME TO "${antigo}"`);
     await central.query(`UPDATE tenants SET db_name = $2 WHERE id = $1`, [tenantB, antigo]);
 
-    expect(await provisioner.renameLegacy(tenantB, antigo)).toBe(novo);
+    const novo = await provisioner.renameLegacy(tenantB, antigo);
+    expect(novo).toMatch(/^GlobalOffice_[0-9]{3,}$/);
     const r = await central.query(`SELECT db_name FROM tenants WHERE id = $1`, [tenantB]);
     expect(r.rows[0].db_name).toBe(novo);
     const existe = await central.query(

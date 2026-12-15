@@ -25,14 +25,14 @@ const LEGACY_DB_RE = /^go_[0-9a-f]{32}$/;
 const DB_RE = /^GlobalOffice_[0-9]{3,}$/;
 
 /**
- * Nome do banco de um cliente: GlobalOffice_ + código do cliente (tenants.chave, o mesmo
- * número que aparece nas telas) com pelo menos 3 dígitos. Ex.: código 9 → GlobalOffice_009;
- * código 1234 → GlobalOffice_1234.
+ * Nome do banco de um cliente: GlobalOffice_ + número sequencial do banco (numeração
+ * própria, começa em 1) com pelo menos 3 dígitos. Ex.: 1 → GlobalOffice_001;
+ * 1234 → GlobalOffice_1234.
  */
 export function tenantDatabaseName(codigo: number | string): string {
   const n = typeof codigo === 'string' ? codigo.trim() : String(codigo);
   if (!/^[0-9]+$/.test(n) || Number(n) < 1) {
-    throw new Error(`Código de cliente inválido: ${codigo}`);
+    throw new Error(`Número de banco de cliente inválido: ${codigo}`);
   }
   return `${TENANT_DB_PREFIX}${String(Number(n)).padStart(3, '0')}`;
 }

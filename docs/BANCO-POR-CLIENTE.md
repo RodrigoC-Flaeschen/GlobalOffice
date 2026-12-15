@@ -8,7 +8,7 @@ Até aqui todos os clientes ficavam no mesmo banco, separados pela coluna `tenan
 | Banco | O que guarda |
 |---|---|
 | **Central** (`globaloffice`) | Cadastro dos clientes (`tenants`), módulos contratados (`tenant_modules`, `tenant_features`), configurações gerais (`sistema_configs`), índices de correção e todos os dados da própria Qualidata (cadastro de pessoas, contratos etc.). |
-| **Cliente** (`GlobalOffice_<código do cliente>`, ex. `GlobalOffice_009`) | Todos os dados do cliente: usuários, perfis, pessoas, agenda, financeiro, jurídico, cobrança, WhatsApp... Também recebe uma cópia do próprio cadastro (`tenants`) e dos módulos contratados, só para manter as ligações entre tabelas. |
+| **Cliente** (`GlobalOffice_001`, `GlobalOffice_002`...) | Todos os dados do cliente: usuários, perfis, pessoas, agenda, financeiro, jurídico, cobrança, WhatsApp... Também recebe uma cópia do próprio cadastro (`tenants`) e dos módulos contratados, só para manter as ligações entre tabelas. |
 
 Decisões tomadas:
 
@@ -24,11 +24,14 @@ Decisões tomadas:
 
 ## Nome dos bancos
 
-O banco de cada cliente se chama **`GlobalOffice_` + o código do cliente com 3 dígitos**. O
-código é o número sequencial do cliente no cadastro central (`tenants.chave`), então o
-cliente de código 9 fica no banco `GlobalOffice_009`, o de código 15 em `GlobalOffice_015` e,
-passando de 999, o número só cresce (`GlobalOffice_1000`). O código nunca muda, então o nome
-do banco também não.
+O banco de cada cliente se chama **`GlobalOffice_` + um número sequencial com 3 dígitos**:
+o primeiro banco de cliente criado é `GlobalOffice_001`, o segundo `GlobalOffice_002` e assim
+por diante (passando de 999, o número só cresce: `GlobalOffice_1000`). A numeração é própria
+dos bancos (sequência `tenant_db_numero_seq` no banco central), começa em 1 e nunca volta
+atrás, então o nome do banco de um cliente não muda. O número de cada cliente fica gravado em
+`tenants.db_name`. Se a criação de um banco falhar no meio, aquele número é pulado.
+
+Na homologação, `zerar-clientes.sh` volta a numeração para 001.
 
 Como o nome tem letras maiúsculas, no SQL ele precisa ir entre aspas duplas, por exemplo
 `DROP DATABASE "GlobalOffice_009"`. No DBeaver/pgAdmin e no `pg_dump -d GlobalOffice_009`
@@ -45,7 +48,7 @@ Quando o perfil master cadastra um cliente (Cadastro de Pessoas + Contrato, ou a
 Clientes) e informa os módulos contratados, o sistema:
 
 1. grava o cliente e os módulos no banco central;
-2. cria o banco `GlobalOffice_<código>` e aplica a estrutura (migrations);
+2. cria o banco `GlobalOffice_<próximo número>` e aplica a estrutura (migrations);
 3. libera o acesso do usuário restrito da aplicação a esse banco (para o RLS valer);
 4. copia o cadastro do cliente, os módulos contratados e os catálogos gerais (feriados e tabelas
    fiscais);

@@ -15,7 +15,7 @@ const T1 = '00000000-0000-4000-a000-000000000001';
 const T2 = '00000000-0000-4000-a000-000000000002';
 
 describe('Banco por cliente: nome do banco', () => {
-  it('gera GlobalOffice_ + código do cliente com 3 dígitos', () => {
+  it('gera GlobalOffice_ + número sequencial com 3 dígitos', () => {
     expect(tenantDatabaseName(1)).toBe('GlobalOffice_001');
     expect(tenantDatabaseName(9)).toBe('GlobalOffice_009');
     expect(tenantDatabaseName('42')).toBe('GlobalOffice_042');
@@ -23,7 +23,7 @@ describe('Banco por cliente: nome do banco', () => {
     expect(isValidTenantDatabaseName(tenantDatabaseName(9))).toBe(true);
   });
 
-  it('recusa código que não é número positivo (evita SQL com nome arbitrário)', () => {
+  it('recusa número que não é inteiro positivo (evita SQL com nome arbitrário)', () => {
     expect(() => tenantDatabaseName('x"; DROP DATABASE y; --')).toThrow();
     expect(() => tenantDatabaseName(0)).toThrow();
     expect(() => tenantDatabaseName(-1)).toThrow();
