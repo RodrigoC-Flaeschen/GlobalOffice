@@ -432,7 +432,7 @@ export default function CronometrosPage() {
               ) : erroCarga ? (
                 <ErroCarregamento comoLinha colunas={7} aoTentarDeNovo={() => load()} />
               ) : paginatedItems.length === 0 ? (
-                <ListaVazia comoLinha colunas={7} titulo="Nenhum cronômetro encontrado" />
+                <ListaVazia comoLinha colunas={7} titulo="Nenhum cronômetro encontrado" filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
               ) : (
                 paginatedItems.map((c) => (
                   <tr key={c.id} className={trRowCls}>

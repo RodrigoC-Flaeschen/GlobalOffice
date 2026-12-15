@@ -15,6 +15,7 @@ import { usePagination } from '../../../hooks/usePagination';
 import { Pagination } from '../../../components/common/Pagination';
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
 
 interface RegistroCorrecao {
   id: number | string;
@@ -257,11 +258,7 @@ const TabelasCorrecaoPage: React.FC = () => {
         ) : erroCarga ? (
           <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
-            <Table2 size={48} className="mb-4" />
-            <p className="text-lg font-medium">Nenhum registro encontrado</p>
-            <p className="text-sm mt-1">Adicione registros acima ou selecione outra tabela</p>
-          </div>
+          <ListaVazia icone={<Table2 size={36} strokeWidth={1.5} />} titulo="Nenhum registro encontrado" descricao={"Adicione registros acima ou selecione outra tabela"} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">

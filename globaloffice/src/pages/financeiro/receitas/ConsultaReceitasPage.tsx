@@ -912,7 +912,7 @@ export default function ConsultaReceitasPage() {
                 </thead>
                 <tbody className="divide-y divide-gray-50 dark:divide-gray-700">
                   {paginatedItems.length === 0 ? (
-                    <ListaVazia comoLinha colunas={10} titulo="Nenhuma receita encontrada" />
+                    <ListaVazia comoLinha colunas={10} titulo="Nenhuma receita encontrada" filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
                   ) : (
                     paginatedItems.map((item) => (
                       <tr key={item.id} className={trRowCls}>

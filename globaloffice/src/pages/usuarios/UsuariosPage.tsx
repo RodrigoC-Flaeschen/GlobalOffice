@@ -1054,11 +1054,7 @@ export const UsuariosPage: React.FC = () => {
         ) : loadError ? (
           <ErroCarregamento aoTentarDeNovo={() => loadUsers()} />
         ) : users.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
-            <Users size={48} className="mb-4" />
-            <p className="text-lg font-medium">Nenhum usuário cadastrado</p>
-            <p className="text-sm mt-1">Clique em "Novo Usuário" para começar</p>
-          </div>
+          <ListaVazia icone={<Users size={36} strokeWidth={1.5} />} titulo="Nenhum usuário cadastrado" acao={{ rotulo: "Cadastrar usuário", aoClicar: () => { setSelectedUser(null); setFormError(""); setModalMode("create"); } }} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">

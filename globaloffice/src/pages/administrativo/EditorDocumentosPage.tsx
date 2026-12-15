@@ -310,7 +310,7 @@ export default function EditorDocumentosPage() {
               ) : erroCarga ? (
                 <ErroCarregamento comoLinha colunas={3} aoTentarDeNovo={() => loadData()} />
               ) : paginatedItems.length === 0 ? (
-                <ListaVazia comoLinha colunas={3} titulo="Nenhum template encontrado" />
+                <ListaVazia comoLinha colunas={3} titulo="Nenhum template cadastrado" acao={{ rotulo: "Cadastrar template", aoClicar: openNew }} filtro={search.trim() ? { termo: search, aoLimpar: () => setSearch("") } : undefined} />
               ) : (
                 paginatedItems.map((item) => (
                   <tr key={item.id} className={trRowCls}>

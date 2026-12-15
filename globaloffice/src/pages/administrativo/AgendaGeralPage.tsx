@@ -343,7 +343,7 @@ const AgendaGeralPage: React.FC = () => {
             ) : erroCarga ? (
               <ErroCarregamento comoLinha colunas={11} aoTentarDeNovo={() => load()} />
             ) : paginatedItems.length === 0 ? (
-              <ListaVazia comoLinha colunas={11} titulo="Nenhum registro encontrado" />
+              <ListaVazia comoLinha colunas={11} titulo="Nenhum compromisso na agenda" acao={{ rotulo: "Cadastrar compromisso", aoClicar: openNew }} filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
             ) : paginatedItems.map(item => (
               <tr key={item.id} className={trRowCls}>
                 <td className={tdCls}>

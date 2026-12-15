@@ -549,7 +549,7 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
                   <td colSpan={12} className="text-center py-8 text-gray-400">Carregando...</td>
                 </tr>
               ) : paginatedItems.length === 0 ? (
-                <ListaVazia comoLinha colunas={12} titulo="Nenhuma cobrança encontrada" />
+                <ListaVazia comoLinha colunas={12} titulo="Nenhuma cobrança encontrada" filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
               ) : (
                 paginatedItems.map((c) => (
                   <tr key={c.id} className={trRowCls}>

@@ -18,6 +18,7 @@ import { Pagination } from '../../../components/common/Pagination';
 import { Janela } from "../../../components/ui/Janela";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
 
 interface Empresa {
   id: number | string;
@@ -335,11 +336,7 @@ const EmpresasPage: React.FC = () => {
         ) : erroCarga ? (
           <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
-            <Building2 size={48} className="mb-4" />
-            <p className="text-lg font-medium">Nenhuma empresa cadastrada</p>
-            <p className="text-sm mt-1">Clique em "Nova" para adicionar</p>
-          </div>
+          <ListaVazia icone={<Building2 size={36} strokeWidth={1.5} />} titulo="Nenhuma empresa cadastrada" acao={{ rotulo: "Cadastrar empresa", aoClicar: openCreate }} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">

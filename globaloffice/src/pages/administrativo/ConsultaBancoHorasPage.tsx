@@ -835,7 +835,7 @@ td.num{text-align:right}
               ) : erroCarga ? (
                 <ErroCarregamento comoLinha colunas={hasJuridico ? 6 : 5} oQue="o banco de horas" aoTentarDeNovo={() => setTentativa((t) => t + 1)} />
               ) : paginatedItems.length === 0 ? (
-                <ListaVazia comoLinha colunas={hasJuridico ? 6 : 5} titulo="Nenhum registro encontrado" />
+                <ListaVazia comoLinha colunas={hasJuridico ? 6 : 5} titulo="Nenhum lançamento no banco de horas" filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
               ) : (
                 paginatedItems.map((b) => (
                   <tr key={b.id} className={trRowCls}>

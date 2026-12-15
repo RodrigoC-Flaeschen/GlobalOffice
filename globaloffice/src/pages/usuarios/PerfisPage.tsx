@@ -19,6 +19,7 @@ import { useAuthContext } from '../../context/AuthContext';
 import { Janela } from "../../components/ui/Janela";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { ListaVazia } from "../../components/ui/ListaVazia";
 
 type ModalMode = null | "create" | "edit" | "permissions";
 
@@ -842,11 +843,7 @@ export const PerfisPage: React.FC = () => {
         ) : loadError ? (
           <ErroCarregamento aoTentarDeNovo={() => loadProfiles()} />
         ) : profiles.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
-            <Shield size={48} className="mb-4" />
-            <p className="text-lg font-medium">Nenhum perfil cadastrado</p>
-            <p className="text-sm mt-1">Clique em "Novo Perfil" para começar</p>
-          </div>
+          <ListaVazia icone={<Shield size={36} strokeWidth={1.5} />} titulo="Nenhum perfil cadastrado" acao={{ rotulo: "Cadastrar perfil", aoClicar: () => { setSelectedProfile(null); setFormError(""); setModalMode("create"); } }} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">

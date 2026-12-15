@@ -230,7 +230,7 @@ const ConsultaCalendarioPage: React.FC = () => {
             ) : erroCarga ? (
               <ErroCarregamento comoLinha colunas={9} aoTentarDeNovo={() => load()} />
             ) : paginatedItems.length === 0 ? (
-              <ListaVazia comoLinha colunas={9} titulo="Nenhum registro encontrado" />
+              <ListaVazia comoLinha colunas={9} titulo="Nenhum evento no calendário" filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
             ) : paginatedItems.map((item, idx) => (
               <tr key={`${item.fonte}-${item.id}-${idx}`} className={trRowCls}>
                 <td className={tdCls}>

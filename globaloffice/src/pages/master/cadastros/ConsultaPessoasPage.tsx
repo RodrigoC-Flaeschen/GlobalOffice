@@ -19,6 +19,7 @@ import { Janela } from "../../../components/ui/Janela";
 import { cor } from "../../../styles/cores";
 import { EsqueletoFormulario, EsqueletoTabela } from "../../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
 
 interface Pessoa {
   id: number | string;
@@ -786,11 +787,7 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
         ) : erroCarga ? (
           <ErroCarregamento aoTentarDeNovo={() => handleFilter()} />
         ) : items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
-            <Users size={48} className="mb-4" />
-            <p className="text-lg font-medium">Nenhuma pessoa encontrada</p>
-            <p className="text-sm mt-1">Tente ajustar os filtros de busca</p>
-          </div>
+          <ListaVazia icone={<Users size={36} strokeWidth={1.5} />} titulo="Nenhuma pessoa encontrada" descricao={"Tente ajustar os filtros de busca"} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">

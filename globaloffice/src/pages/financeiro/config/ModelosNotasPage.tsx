@@ -207,7 +207,7 @@ export default function ModelosNotasPage() {
               ) : erroCarga ? (
                 <ErroCarregamento comoLinha colunas={4} aoTentarDeNovo={() => load()} />
               ) : filtered.length === 0 ? (
-                <ListaVazia comoLinha colunas={4} titulo="Nenhum modelo encontrado" />
+                <ListaVazia comoLinha colunas={4} titulo="Nenhum modelo cadastrado" acao={{ rotulo: "Cadastrar modelo", aoClicar: openNew }} filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
               ) : (
                 filtered.map((m) => (
                   <tr key={m.id} className={trRowCls}>

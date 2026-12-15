@@ -17,6 +17,7 @@ import { Pagination } from '../../../components/common/Pagination';
 import { Janela } from "../../../components/ui/Janela";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
 
 interface Empresa {
   id: number;
@@ -313,15 +314,7 @@ const EscritoriosPage: React.FC = () => {
         ) : erroCarga ? (
           <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
-            <Building size={48} className="mb-4" />
-            <p className="text-lg font-medium">Nenhum escritório cadastrado</p>
-            <p className="text-sm mt-1">
-              {empresaSelecionada
-                ? `Nenhum escritório encontrado para ${nomeEmpresa(empresaSelecionada)}`
-                : 'Clique em "Novo" para adicionar'}
-            </p>
-          </div>
+          <ListaVazia icone={<Building size={36} strokeWidth={1.5} />} titulo="Nenhum escritório cadastrado" descricao={empresaSelecionada ? `Nenhum escritório encontrado para ${nomeEmpresa(empresaSelecionada)}` : undefined} acao={{ rotulo: "Cadastrar escritório", aoClicar: empresaSelecionada ? openCreate : () => showToast("error", "Selecione uma empresa antes de cadastrar um escritório.") }} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">

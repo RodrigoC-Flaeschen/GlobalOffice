@@ -393,7 +393,7 @@ export default function TextosNotificacaoPage() {
                   <td colSpan={5} className="text-center py-8 text-gray-400">Carregando...</td>
                 </tr>
               ) : paginatedItems.length === 0 ? (
-                <ListaVazia comoLinha colunas={5} titulo="Nenhum registro encontrado" />
+                <ListaVazia comoLinha colunas={5} titulo="Nenhum texto cadastrado" filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
               ) : (
                 paginatedItems.map((t) => (
                   <tr key={t.id} className={trRowCls}>

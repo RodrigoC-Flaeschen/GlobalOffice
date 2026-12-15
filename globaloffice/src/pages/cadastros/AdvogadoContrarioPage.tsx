@@ -19,6 +19,7 @@ import { DateInput } from "../../components/ui/DateInput";
 import { Janela } from "../../components/ui/Janela";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { ListaVazia } from "../../components/ui/ListaVazia";
 
 interface AdvContrario {
   id: number;
@@ -288,9 +289,9 @@ export default function AdvogadoContrarioPage() {
         ) : erroCarga ? (
           <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Scale size={48} className="mb-4" /><p className="text-lg font-medium">Nenhum registro cadastrado</p></div>
+          <ListaVazia icone={<Scale size={36} strokeWidth={1.5} />} titulo="Nenhum registro cadastrado" acao={{ rotulo: "Cadastrar registro", aoClicar: openNew }} />
         ) : filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Search size={48} className="mb-4" /><p>Nenhum resultado para "{busca}"</p></div>
+          <ListaVazia icone={<Search size={36} strokeWidth={1.5} />} titulo={`Nenhum resultado para "${busca}"`} descricao="Confira a grafia ou tente outro termo." acao={{ rotulo: "Limpar busca", aoClicar: () => setBusca("") }} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">

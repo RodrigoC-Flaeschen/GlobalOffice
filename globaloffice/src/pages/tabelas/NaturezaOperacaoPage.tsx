@@ -10,6 +10,7 @@ import { Toast } from "../../components/common/Toast";
 import { ConfirmDialog } from "../../components/common/ConfirmDialog";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { ListaVazia } from "../../components/ui/ListaVazia";
 
 interface NaturezaItem {
   id: number;
@@ -156,15 +157,9 @@ const NaturezaOperacaoPage: React.FC = () => {
         ) : erroCarga ? (
           <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
-            <List size={48} className="mb-4" />
-            <p className="text-lg font-medium">Nenhum registro ainda</p>
-            <p className="text-sm mt-1">Use o campo acima para adicionar a primeira Natureza da Operação</p>
-          </div>
+          <ListaVazia icone={<List size={36} strokeWidth={1.5} />} titulo="Nenhum registro ainda" descricao={"Use o campo acima para adicionar a primeira Natureza da Operação"} acao={{ rotulo: "Cadastrar natureza da operação", aoClicar: () => inputRef.current?.focus() }} />
         ) : itemsFiltrados.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
-            <Search size={48} className="mb-4" /><p className="text-lg font-medium">Nenhum resultado para "{busca}"</p>
-          </div>
+          <ListaVazia icone={<Search size={36} strokeWidth={1.5} />} titulo={`Nenhum resultado para "${busca}"`} descricao="Confira a grafia ou tente outro termo." acao={{ rotulo: "Limpar busca", aoClicar: () => setBusca("") }} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">

@@ -423,7 +423,7 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (
-                <ListaVazia comoLinha colunas={6} titulo="Nenhum lançamento encontrado" />
+                <ListaVazia comoLinha colunas={6} titulo="Nenhum lançamento encontrado" filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
               ) : (
                 filtered.map((i) => (
                   <tr key={i.id} className={trRowCls}>

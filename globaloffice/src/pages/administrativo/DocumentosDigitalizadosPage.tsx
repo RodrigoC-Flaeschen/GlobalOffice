@@ -382,7 +382,7 @@ export default function DocumentosDigitalizadosPage() {
               ) : erroCarga ? (
                 <ErroCarregamento comoLinha colunas={6} aoTentarDeNovo={() => loadData()} />
               ) : paginatedItems.length === 0 ? (
-                <ListaVazia comoLinha colunas={6} titulo="Nenhum documento encontrado" />
+                <ListaVazia comoLinha colunas={6} titulo="Nenhum documento digitalizado" acao={{ rotulo: "Cadastrar documento", aoClicar: () => setModalOpen(true) }} filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
               ) : (
                 paginatedItems.map((item) => {
                   const downloadUrl = buildDownloadUrl(item.arquivoPath);

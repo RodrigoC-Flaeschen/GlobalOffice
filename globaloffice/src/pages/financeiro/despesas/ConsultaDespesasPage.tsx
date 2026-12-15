@@ -682,7 +682,7 @@ export default function ConsultaDespesasPage() {
                 </thead>
                 <tbody className="divide-y divide-gray-50 dark:divide-gray-700">
                   {paginatedItems.length === 0 ? (
-                    <ListaVazia comoLinha colunas={7} titulo="Nenhuma despesa encontrada" />
+                    <ListaVazia comoLinha colunas={7} titulo="Nenhuma despesa encontrada" filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
                   ) : (
                     paginatedItems.map((item) => (
                       <tr key={item.id} className={trRowCls}>

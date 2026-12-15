@@ -169,7 +169,7 @@ const RegistroEventosPage: React.FC = () => {
             ) : erroCarga ? (
               <ErroCarregamento comoLinha colunas={4} aoTentarDeNovo={() => load()} />
             ) : paginatedItems.length === 0 ? (
-              <ListaVazia comoLinha colunas={4} titulo="Nenhum evento cadastrado" />
+              <ListaVazia comoLinha colunas={4} titulo="Nenhum evento cadastrado" acao={{ rotulo: "Cadastrar evento", aoClicar: openNew }} filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
             ) : paginatedItems.map(item => (
               <tr key={item.id} className={trRowCls}>
                 <td className={tdCls} style={{ width: 90 }}>{fmtDate(item.dia)}</td>

@@ -547,7 +547,7 @@ td{padding:5px 8px;border:1px solid ${cor.gray200};vertical-align:top}tr:nth-chi
               ) : erroCarga ? (
                 <ErroCarregamento comoLinha colunas={10} oQue="as tarefas" aoTentarDeNovo={carregarTarefas} />
               ) : paginatedItems.length === 0 ? (
-                <ListaVazia comoLinha colunas={10} titulo="Nenhum registro encontrado" />
+                <ListaVazia comoLinha colunas={10} titulo="Nenhuma tarefa cadastrada" filtro={busca.trim() || Object.values(filters).some(Boolean) ? { termo: busca, aoLimpar: () => { setBusca(""); clearFilters(); } } : undefined} />
               ) : (
                 paginatedItems.map((t) => (
                   <tr key={t.id} className={getRowCls(t.situacao)}>

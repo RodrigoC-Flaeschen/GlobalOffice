@@ -22,6 +22,7 @@ import { IdBadge } from "../../components/common/IdBadge";
 import { Janela } from "../../components/ui/Janela";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { ListaVazia } from "../../components/ui/ListaVazia";
 
 interface FormaPagamento {
   id: number;
@@ -177,9 +178,9 @@ export default function FormasPagamentoPage() {
         ) : erroCarga ? (
           <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400"><CreditCard size={48} className="mb-4" /><p className="text-lg font-medium">Nenhuma forma de pagamento cadastrada</p></div>
+          <ListaVazia icone={<CreditCard size={36} strokeWidth={1.5} />} titulo="Nenhuma forma de pagamento cadastrada" acao={{ rotulo: "Cadastrar forma de pagamento", aoClicar: openNew }} />
         ) : filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Search size={48} className="mb-4" /><p>Nenhum resultado para "{busca}"</p></div>
+          <ListaVazia icone={<Search size={36} strokeWidth={1.5} />} titulo={`Nenhum resultado para "${busca}"`} descricao="Confira a grafia ou tente outro termo." acao={{ rotulo: "Limpar busca", aoClicar: () => setBusca("") }} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">

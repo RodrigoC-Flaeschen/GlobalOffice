@@ -808,7 +808,7 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
             ) : erroCarga ? (
               <ErroCarregamento comoLinha colunas={10} aoTentarDeNovo={() => load()} />
             ) : paginatedItems.length === 0 ? (
-              <ListaVazia comoLinha colunas={10} titulo="Nenhum registro encontrado" />
+              <ListaVazia comoLinha colunas={10} titulo="Nenhum atendimento agendado" acao={{ rotulo: "Agendar atendimento", aoClicar: openNew }} filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
             ) : paginatedItems.map(item => (
               <tr key={item.id} className={trRowCls + (selectedIds.has(item.id) ? " !bg-brand-50 dark:!bg-brand-900/20" : "")}>
                 <td className={tdCls}>{fmtDate(item.data)}</td>

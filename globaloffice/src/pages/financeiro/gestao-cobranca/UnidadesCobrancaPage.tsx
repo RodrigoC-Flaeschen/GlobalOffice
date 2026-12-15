@@ -580,7 +580,7 @@ export default function UnidadesCobrancaPage() {
               ) : erroCarga ? (
                 <ErroCarregamento comoLinha colunas={5} aoTentarDeNovo={() => load()} />
               ) : filtered.length === 0 ? (
-                <ListaVazia comoLinha colunas={5} titulo="Nenhuma unidade encontrada" />
+                <ListaVazia comoLinha colunas={5} titulo="Nenhuma unidade cadastrada" acao={{ rotulo: "Cadastrar unidade", aoClicar: openNew }} filtro={search.trim() ? { termo: search, aoLimpar: () => setSearch("") } : undefined} />
               ) : (
                 filtered.map((u) => (
                   <tr key={u.id} className={trRowCls}>

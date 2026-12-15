@@ -238,7 +238,7 @@ export default function RegistroTarefasPage() {
               ) : erroCarga ? (
                 <ErroCarregamento comoLinha colunas={9} aoTentarDeNovo={() => loadData()} />
               ) : paginatedItems.length === 0 ? (
-                <ListaVazia comoLinha colunas={9} titulo="Nenhum registro encontrado" />
+                <ListaVazia comoLinha colunas={9} titulo="Nenhuma tarefa cadastrada" acao={{ rotulo: "Cadastrar tarefa", aoClicar: () => { setEditing(null); setModalOpen(true); } }} filtro={busca.trim() || Object.values(activeFilters).some(Boolean) ? { termo: busca, aoLimpar: () => { setBusca(""); clearFilters(); } } : undefined} />
               ) : (
                 paginatedItems.map((t) => (
                   <tr key={t.id} className={getRowCls(t.situacao)}>

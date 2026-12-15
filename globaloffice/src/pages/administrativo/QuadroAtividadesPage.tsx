@@ -216,7 +216,7 @@ export default function QuadroAtividadesPage() {
               ) : erroCarga ? (
                 <ErroCarregamento comoLinha colunas={8} aoTentarDeNovo={() => loadData()} />
               ) : paginatedItems.length === 0 ? (
-                <ListaVazia comoLinha colunas={8} titulo="Nenhum registro encontrado" />
+                <ListaVazia comoLinha colunas={8} titulo="Nenhuma atividade no quadro" filtro={search.trim() || Object.values(filters).some(Boolean) ? { termo: search, aoLimpar: () => { setSearch(""); clearFilters(); } } : undefined} />
               ) : (
                 paginatedItems.map((t) => (
                   <tr key={t.id} className={getRowCls(t.situacao)}>

@@ -11,6 +11,7 @@ import { IdBadge } from '../../../components/common/IdBadge';
 import { usePagination } from '../../../hooks/usePagination';
 import { Pagination } from '../../../components/common/Pagination';
 import { formatarMesAno as fmtMes, formatarNumero as fmtNum } from "../../../utils/formatar";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
 
 interface IndiceCorrecao {
   id: number | string;
@@ -227,11 +228,7 @@ const IndicesCorrecaoPage: React.FC = () => {
             {atualizando && <p className="text-sm text-gray-500">Buscando dados no Banco Central do Brasil...</p>}
           </div>
         ) : items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
-            <TrendingUp size={48} className="mb-4" />
-            <p className="text-lg font-medium">Nenhum índice encontrado</p>
-            <p className="text-sm mt-1">Clique em "Atualizar índices (BCB)" para importar os dados do Banco Central</p>
-          </div>
+          <ListaVazia icone={<TrendingUp size={36} strokeWidth={1.5} />} titulo="Nenhum índice encontrado" />
         ) : (
           <div className="overflow-x-auto">
             <div className="px-6 py-3 border-b border-gray-100 dark:border-gray-700 text-xs text-gray-500 dark:text-gray-400">

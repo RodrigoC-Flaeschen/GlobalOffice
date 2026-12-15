@@ -372,7 +372,7 @@ export default function ConfiguracoesFolhaPage() {
               ) : erroCarga ? (
                 <ErroCarregamento comoLinha colunas={6} aoTentarDeNovo={() => loadData()} />
               ) : paginatedItems.length === 0 ? (
-                <ListaVazia comoLinha colunas={6} titulo="Nenhuma configuração cadastrada" />
+                <ListaVazia comoLinha colunas={6} titulo="Nenhuma configuração cadastrada" acao={{ rotulo: "Cadastrar configuração", aoClicar: openNew }} filtro={search.trim() ? { termo: search, aoLimpar: () => setSearch("") } : undefined} />
               ) : (
                 paginatedItems.map((item) => (
                   <tr key={item.id} className={trRowCls}>

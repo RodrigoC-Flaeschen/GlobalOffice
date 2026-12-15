@@ -345,7 +345,7 @@ export default function LancamentoAtividadesPage() {
               ) : erroCarga ? (
                 <ErroCarregamento comoLinha colunas={hasJuridico ? 8 : 7} aoTentarDeNovo={() => load()} />
               ) : paginatedItems.length === 0 ? (
-                <ListaVazia comoLinha colunas={hasJuridico ? 8 : 7} titulo="Nenhum registro encontrado" />
+                <ListaVazia comoLinha colunas={hasJuridico ? 8 : 7} titulo="Nenhuma atividade lançada" acao={{ rotulo: "Lançar atividade", aoClicar: openNew }} filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
               ) : (
                 paginatedItems.map((b) => (
                   <tr key={b.id} className={trRowCls}>

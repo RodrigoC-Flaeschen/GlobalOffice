@@ -542,7 +542,7 @@ td{padding:5px 8px;border:1px solid ${cor.gray200};vertical-align:top}tr:nth-chi
               ) : erroCarga ? (
                 <ErroCarregamento comoLinha colunas={comDetalhamento ? 8 : 7} oQue="os atendimentos" aoTentarDeNovo={() => setTentativa((t) => t + 1)} />
               ) : paginatedItems.length === 0 ? (
-                <ListaVazia comoLinha colunas={comDetalhamento ? 8 : 7} titulo="Nenhum registro encontrado" />
+                <ListaVazia comoLinha colunas={comDetalhamento ? 8 : 7} titulo="Nenhum atendimento registrado" filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
               ) : (
                 paginatedItems.map(a => (
                   <tr key={a.id} className={trRowCls}>

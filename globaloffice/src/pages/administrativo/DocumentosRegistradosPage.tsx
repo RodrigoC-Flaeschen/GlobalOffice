@@ -114,7 +114,7 @@ export default function DocumentosRegistradosPage() {
               ) : erroCarga ? (
                 <ErroCarregamento comoLinha colunas={6} oQue="os documentos" aoTentarDeNovo={carregar} />
               ) : paginatedItems.length === 0 ? (
-                <ListaVazia comoLinha colunas={6} titulo="Nenhum documento encontrado" />
+                <ListaVazia comoLinha colunas={6} titulo="Nenhum documento registrado" filtro={search.trim() ? { termo: search, aoLimpar: () => setSearch("") } : undefined} />
               ) : (
                 paginatedItems.map((item) => (
                   <tr key={item.id} className={trRowCls}>

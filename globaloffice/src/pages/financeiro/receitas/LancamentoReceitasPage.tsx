@@ -1310,7 +1310,7 @@ export default function LancamentoReceitasPage() {
                 </thead>
                 <tbody className="divide-y divide-gray-50 dark:divide-gray-700">
                   {paginatedItems.length === 0 ? (
-                    <ListaVazia comoLinha colunas={12} titulo="Nenhuma receita encontrada" />
+                    <ListaVazia comoLinha colunas={12} titulo="Nenhuma receita lançada" filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
                   ) : (
                     paginatedItems.map((item) => (
                       <tr key={item.id} className={trRowCls}>

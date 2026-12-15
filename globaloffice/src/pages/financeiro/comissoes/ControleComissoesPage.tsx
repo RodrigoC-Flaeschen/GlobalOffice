@@ -221,7 +221,7 @@ export default function ControleComissoesPage() {
             </thead>
             <tbody className="divide-y divide-gray-50 dark:divide-gray-700">
               {filtered.length === 0 ? (
-                <ListaVazia comoLinha colunas={10} titulo="Nenhuma comissão encontrada" />
+                <ListaVazia comoLinha colunas={10} titulo="Nenhuma comissão encontrada" filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
               ) : (
                 filtered.map((c) => (
                   <tr key={c.id} className={trRowCls}>

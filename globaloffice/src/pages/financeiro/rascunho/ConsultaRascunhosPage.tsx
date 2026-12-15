@@ -387,7 +387,7 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
               ) : erroCarga ? (
                 <ErroCarregamento comoLinha colunas={7} aoTentarDeNovo={() => load()} />
               ) : paginatedItems.length === 0 ? (
-                <ListaVazia comoLinha colunas={7} titulo="Nenhum rascunho encontrado" />
+                <ListaVazia comoLinha colunas={7} titulo="Nenhum rascunho encontrado" filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
               ) : (
                 paginatedItems.map((item) => (
                   <tr key={item.id} className={trRowCls}>

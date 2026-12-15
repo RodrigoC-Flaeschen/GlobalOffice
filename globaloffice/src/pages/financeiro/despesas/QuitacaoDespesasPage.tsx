@@ -198,7 +198,7 @@ export default function QuitacaoDespesasPage() {
                 </thead>
                 <tbody className="divide-y divide-gray-50 dark:divide-gray-700">
                   {paginatedItems.length === 0 ? (
-                    <ListaVazia comoLinha colunas={6} titulo="Nenhuma despesa em aberto encontrada" />
+                    <ListaVazia comoLinha colunas={6} titulo="Nenhuma despesa em aberto" filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
                   ) : (
                     paginatedItems.map((item) => (
                       <tr key={item.id} className={trRowCls}>
