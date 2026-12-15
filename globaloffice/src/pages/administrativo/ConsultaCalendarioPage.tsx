@@ -6,7 +6,7 @@
  */
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { Pencil, Loader2, Search, Filter, Printer, Eraser } from "lucide-react";
+import { Pencil, Search, Filter, Printer, Eraser } from "lucide-react";
 import { api } from "../../services/api";
 import { useToast } from "../../hooks/useToast";
 import { usePagination } from "../../hooks/usePagination";
@@ -20,7 +20,15 @@ import {
   fmtDate,
 } from "../../styles/form";
 import { IdBadge } from "../../components/common/IdBadge";
+import { ListaVazia } from "../../components/ui/ListaVazia";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
+import { cn } from "../../utils";
 
+import { DateInput } from "../../components/ui/DateInput";
 interface EventoCalendario {
   id: number;
   fonte: string;
@@ -46,18 +54,20 @@ const addDays = (dateStr: string, days: number) => {
 const ConsultaCalendarioPage: React.FC = () => {
   const [items, setItems] = useState<EventoCalendario[]>([]);
   const [loading, setLoading] = useState(false);
-  const [busca, setBusca] = useState("");
-  const { toast, showToast } = useToast();
+  const [erroCarga, setErroCarga] = useState(false);
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
+  const { toast } = useToast();
 
   const [showFilters, setShowFilters] = useState(true);
   const today = todayStr();
   const [filterDataInicio, setFilterDataInicio] = useState(today);
   const [filterDataFim, setFilterDataFim] = useState(addDays(today, 15));
   const [filterFontes, setFilterFontes] = useState<Set<string>>(new Set(["Atendimento", "Agenda Geral"]));
-  const [filterResponsavel, setFilterResponsavel] = useState("");
+  const [filterResponsavel, setFilterResponsavel] = useEstadoNaUrl<string>("responsavel", "");
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const [atendRes, geralRes] = await Promise.all([
         api.get("/v1/administrativo/agendas-atendimento"),
@@ -100,7 +110,7 @@ const ConsultaCalendarioPage: React.FC = () => {
       );
       setItems(combined);
     } catch {
-      showToast("error", "Erro ao carregar eventos");
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
@@ -142,7 +152,8 @@ const ConsultaCalendarioPage: React.FC = () => {
     });
   }, [items, filterDataInicio, filterDataFim, filterFontes, filterResponsavel, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   return (
     <div className="space-y-4">
@@ -169,16 +180,16 @@ const ConsultaCalendarioPage: React.FC = () => {
       {showFilters && (
         <div className="bg-white dark:bg-gray-800 rounded-2xl p-4 border border-gray-100 dark:border-gray-700 grid grid-cols-2 md:grid-cols-4 gap-4">
           <div>
-            <label className={labelCls}>Período de</label>
-            <input type="date" value={filterDataInicio} onChange={e => setFilterDataInicio(e.target.value)} className={inputCls} />
+            <label htmlFor="consulta-calendario-periodo-de" className={labelCls}>Período de</label>
+            <DateInput id="consulta-calendario-periodo-de" value={filterDataInicio} onChange={e => setFilterDataInicio(e.target.value)} className={inputCls} />
           </div>
           <div>
-            <label className={labelCls}>Período até</label>
-            <input type="date" value={filterDataFim} onChange={e => setFilterDataFim(e.target.value)} className={inputCls} />
+            <label htmlFor="consulta-calendario-periodo-ate" className={labelCls}>Período até</label>
+            <DateInput id="consulta-calendario-periodo-ate" value={filterDataFim} onChange={e => setFilterDataFim(e.target.value)} className={inputCls} />
           </div>
           <div>
-            <label className={labelCls}>Responsável</label>
-            <input value={filterResponsavel} onChange={e => setFilterResponsavel(e.target.value)} className={inputCls} placeholder="Responsável..." />
+            <label htmlFor="consulta-calendario-responsavel" className={labelCls}>Responsável</label>
+            <input id="consulta-calendario-responsavel" value={filterResponsavel} onChange={e => setFilterResponsavel(e.target.value)} className={inputCls} placeholder="Responsável..." />
           </div>
           <div>
             <label className={labelCls}>Fontes</label>
@@ -208,22 +219,24 @@ const ConsultaCalendarioPage: React.FC = () => {
         <table className="w-full">
           <thead className="bg-gray-50 dark:bg-gray-700 border-b border-gray-100 dark:border-gray-700">
             <tr>
-              <th className={thCls}>Fonte</th>
-              <th className={thCls}>Data</th>
-              <th className={thCls}>Início</th>
-              <th className={thCls}>Fim</th>
-              <th className={thCls}>Responsável</th>
-              <th className={thCls}>Compromisso</th>
-              <th className={thCls}>Cliente</th>
+              <ThOrdenavel ordem={ordem} campo="fonte" className={thCls}>Fonte</ThOrdenavel>
+              <ThOrdenavel ordem={ordem} campo="data" className={cn(thCls, "text-right")}>Data</ThOrdenavel>
+              <ThOrdenavel ordem={ordem} campo="horaInicio" className={cn(thCls, "text-right")}>Início</ThOrdenavel>
+              <ThOrdenavel ordem={ordem} campo="horaFim" className={cn(thCls, "text-right")}>Fim</ThOrdenavel>
+              <ThOrdenavel ordem={ordem} campo="responsavel" className={thCls}>Responsável</ThOrdenavel>
+              <ThOrdenavel ordem={ordem} campo="compromisso" className={thCls}>Compromisso</ThOrdenavel>
+              <ThOrdenavel ordem={ordem} campo="clienteNome" className={thCls}>Cliente</ThOrdenavel>
               <th className={thIdCls}>Id</th>
               <th className={thCls}>Ações</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
             {loading ? (
-              <tr><td colSpan={9} className="py-8 text-center text-gray-400"><Loader2 size={24} className="mx-auto animate-spin" /></td></tr>
+              <EsqueletoTabela comoLinhas colunas={9} />
+            ) : erroCarga ? (
+              <ErroCarregamento comoLinha colunas={9} aoTentarDeNovo={() => load()} />
             ) : paginatedItems.length === 0 ? (
-              <tr><td colSpan={9} className="py-8 text-center text-gray-400 text-sm">Nenhum registro encontrado</td></tr>
+              <ListaVazia comoLinha colunas={9} titulo="Nenhum evento no calendário" filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
             ) : paginatedItems.map((item, idx) => (
               <tr key={`${item.fonte}-${item.id}-${idx}`} className={trRowCls}>
                 <td className={tdCls}>
@@ -235,9 +248,9 @@ const ConsultaCalendarioPage: React.FC = () => {
                     {item.fonte}
                   </span>
                 </td>
-                <td className={tdCls}>{fmtDate(item.data)}</td>
-                <td className={tdCls}>{item.horaInicio}</td>
-                <td className={tdCls}>{item.horaFim}</td>
+                <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(item.data)}</td>
+                <td className={cn(tdCls, "text-right tabular-nums")}>{item.horaInicio}</td>
+                <td className={cn(tdCls, "text-right tabular-nums")}>{item.horaFim}</td>
                 <td className={tdCls}>{item.responsavel}</td>
                 <td className={tdCls}>{item.compromisso}</td>
                 <td className={tdCls}>{item.clienteNome}</td>

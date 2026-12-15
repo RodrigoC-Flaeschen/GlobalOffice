@@ -15,7 +15,15 @@ import { api } from '../../../services/api';
 import { useToast } from '../../../hooks/useToast';
 import { Toast } from '../../../components/common/Toast';
 import { htmlSeguro } from "../../../utils/htmlSeguro";
+import { Janela } from "../../../components/ui/Janela";
+import { cor } from "../../../styles/cores";
+import { EsqueletoFormulario, EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
 
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 interface Pessoa {
   id: number | string;
   nome: string;
@@ -125,7 +133,7 @@ const LABEL_LAYOUTS: Record<string, LabelLayout> = {
 const ConsultaPessoasPage: React.FC = () => {
   const [filtros, setFiltros] = useState<Filtros>(emptyFiltros);
   const [items, setItems] = useState<Pessoa[]>([]);
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const itensFiltrados = React.useMemo(() => {
     if (!busca.trim()) return items;
     const q = busca.toLowerCase();
@@ -133,8 +141,10 @@ const ConsultaPessoasPage: React.FC = () => {
       [p.nome, p.cpfCnpj ?? "", p.cidade ?? "", p.email ?? ""].some((f) => f.toLowerCase().includes(q))
     );
   }, [items, busca]);
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(itensFiltrados);
+  const ordem = useOrdenacao(itensFiltrados);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [searched, setSearched] = useState(false);
   const [detalhe, setDetalhe] = useState<Pessoa & Record<string, unknown> | null>(null);
   const [detalheLoading, setDetalheLoading] = useState(false);
@@ -245,6 +255,7 @@ const ConsultaPessoasPage: React.FC = () => {
 
   const handleFilter = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     setSearched(true);
     setShowSugestoes(false);
     try {
@@ -256,6 +267,7 @@ const ConsultaPessoasPage: React.FC = () => {
       setItems(Array.isArray(res.data) ? res.data : res.data?.data ?? []);
     } catch {
       setItems([]);
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
@@ -377,14 +389,14 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
 *{box-sizing:border-box;margin:0;padding:0}
 html{background-color:#fff;color-scheme:light}
 body{font-family:Arial,sans-serif;font-size:12px;color:#222;padding:28px;background-color:#fff}
-.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:12px;border-bottom:2px solid #1a56db}
-.system-name{font-size:22px;font-weight:800;color:#1a56db;letter-spacing:-0.5px}
+.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:12px;border-bottom:2px solid ${cor.brand600}}
+.system-name{font-size:22px;font-weight:800;color:${cor.brand600};letter-spacing:-0.5px}
 .header-date{font-size:10px;color:#888}
 .report-title{font-size:16px;font-weight:600;color:#333;margin-bottom:3px}
 .report-count{font-size:11px;color:#888;margin-bottom:12px}
 table{width:100%;border-collapse:collapse;margin-top:4px;font-size:11px}
-th{background:#f3f4f6;text-align:left;padding:5px 8px;font-size:9px;text-transform:uppercase;color:#666;border:1px solid #ddd}
-td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fafafa}
+th{background:${cor.gray100};text-align:left;padding:5px 8px;font-size:9px;text-transform:uppercase;color:#666;border:1px solid #ddd}
+td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{background:${cor.gray50}}
 .footer{margin-top:24px;font-size:10px;color:#bbb;text-align:right;border-top:1px solid #eee;padding-top:8px}
 </style></head><body>
   <div class="header-bar"><div class="system-name">GlobalOffice</div><div class="header-date">${now}</div></div>
@@ -497,16 +509,16 @@ body{font-family:Arial,sans-serif;background-color:#fff}
 html{background-color:#fff;color-scheme:light}
 body{font-family:Arial,sans-serif;font-size:12px;color:#222;padding:28px;background-color:#fff}
 .page-break{page-break-before:always;padding-top:28px}
-.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:12px;border-bottom:2px solid #1a56db}
-.system-name{font-size:22px;font-weight:800;color:#1a56db;letter-spacing:-0.5px}
+.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:12px;border-bottom:2px solid ${cor.brand600}}
+.system-name{font-size:22px;font-weight:800;color:${cor.brand600};letter-spacing:-0.5px}
 .header-date{font-size:10px;color:#888}
 h1{font-size:17px;color:#111;margin-bottom:3px}.subtitle{font-size:11px;color:#888;margin-bottom:12px}
-.tipos{margin-bottom:14px}.badge{display:inline-block;background:#e0e7ff;color:#3730a3;border-radius:9999px;padding:2px 9px;font-size:10px;font-weight:700;margin-right:4px}
+.tipos{margin-bottom:14px}.badge{display:inline-block;background:${cor.brand100};color:${cor.brand800};border-radius:9999px;padding:2px 9px;font-size:10px;font-weight:700;margin-right:4px}
 h2{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#555;border-bottom:1px solid #ddd;padding-bottom:4px;margin:18px 0 10px}
 .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px 16px;margin-bottom:4px}
 .field label{font-size:9px;font-weight:700;text-transform:uppercase;color:#999;display:block;margin-bottom:2px}.field span{font-size:12px;color:#222}
-table{width:100%;border-collapse:collapse;margin-top:6px;font-size:11px}th{background:#f3f4f6;text-align:left;padding:5px 8px;font-size:9px;text-transform:uppercase;color:#666;border:1px solid #ddd}
-td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fafafa}
+table{width:100%;border-collapse:collapse;margin-top:6px;font-size:11px}th{background:${cor.gray100};text-align:left;padding:5px 8px;font-size:9px;text-transform:uppercase;color:#666;border:1px solid #ddd}
+td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{background:${cor.gray50}}
 .empty{color:#aaa;font-style:italic;font-size:11px;margin-top:6px}
 .footer{margin-top:28px;font-size:10px;color:#bbb;text-align:right;border-top:1px solid #eee;padding-top:8px}
 </style></head><body>${corpos}</body></html>`;
@@ -581,8 +593,8 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
           <div className="flex flex-wrap gap-4">
             {/* Nome/Razão Social com autocomplete */}
             <div className="relative w-72" ref={inputRef}>
-              <label className={labelCls}>Nome / Razão Social</label>
-              <input
+              <label htmlFor="consulta-pessoas-nome-razao-social" className={labelCls}>Nome / Razão Social</label>
+              <input id="consulta-pessoas-nome-razao-social"
                 value={filtros.nome}
                 onChange={handleNomeChange}
                 onBlur={() => setTimeout(() => setShowSugestoes(false), 150)}
@@ -608,8 +620,8 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
 
             {/* Mês de Nascimento */}
             <div className="w-48">
-              <label className={labelCls}>Mês de Nascimento</label>
-              <select value={filtros.nascimentoMes} onChange={setF("nascimentoMes")} className={inputCls}>
+              <label htmlFor="consulta-pessoas-mes-de-nascimento" className={labelCls}>Mês de Nascimento</label>
+              <select id="consulta-pessoas-mes-de-nascimento" value={filtros.nascimentoMes} onChange={setF("nascimentoMes")} className={inputCls}>
                 <option value="">Todos os meses</option>
                 {MESES.map((m, i) => (
                   <option key={i} value={String(i + 1).padStart(2, "0")}>{m}</option>
@@ -672,16 +684,16 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
           {/* Linha 2: Cidade, Bairro, UF (estreito), Profissão */}
           <div className="flex flex-wrap gap-4">
             <div className="w-56">
-              <label className={labelCls}>Cidade</label>
-              <input value={filtros.cidade} onChange={setF("cidade")} placeholder="Cidade" className={inputCls} />
+              <label htmlFor="consulta-pessoas-cidade" className={labelCls}>Cidade</label>
+              <input id="consulta-pessoas-cidade" value={filtros.cidade} onChange={setF("cidade")} placeholder="Cidade" className={inputCls} />
             </div>
             <div className="w-56">
-              <label className={labelCls}>Bairro</label>
-              <input value={filtros.bairro} onChange={setF("bairro")} placeholder="Bairro" className={inputCls} />
+              <label htmlFor="consulta-pessoas-bairro" className={labelCls}>Bairro</label>
+              <input id="consulta-pessoas-bairro" value={filtros.bairro} onChange={setF("bairro")} placeholder="Bairro" className={inputCls} />
             </div>
             <div className="w-20">
-              <label className={labelCls}>UF</label>
-              <input value={filtros.uf} onChange={setF("uf")} placeholder="UF" maxLength={2} className={inputCls} />
+              <label htmlFor="consulta-pessoas-uf" className={labelCls}>UF</label>
+              <input id="consulta-pessoas-uf" value={filtros.uf} onChange={setF("uf")} placeholder="UF" maxLength={2} className={inputCls} />
             </div>
             <div className="relative w-56">
               <label className={labelCls}>Profissão</label>
@@ -740,8 +752,8 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               </div>
               {opcaoRelatorio === "etiquetas" && (
                 <div className="flex items-center gap-2">
-                  <label className={`${labelCls} mb-0 whitespace-nowrap`}>Modelo da etiqueta</label>
-                  <select value={modeloEtiqueta} onChange={(e) => setModeloEtiqueta(e.target.value)} className={`${inputCls} w-72`}>
+                  <label htmlFor="consulta-pessoas-modelo-da-etiqueta" className={`${labelCls} mb-0 whitespace-nowrap`}>Modelo da etiqueta</label>
+                  <select id="consulta-pessoas-modelo-da-etiqueta" value={modeloEtiqueta} onChange={(e) => setModeloEtiqueta(e.target.value)} className={`${inputCls} w-72`}>
                     <option value="">-- Selecionar --</option>
                     {MODELOS_ETIQUETA_PIMACO.map((modelo) => (
                       <option key={modelo} value={modelo}>{modelo}</option>
@@ -775,24 +787,20 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
       {/* Results */}
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
         {loading ? (
-          <div className="flex items-center justify-center py-16">
-            <Loader2 className="animate-spin text-gray-400" size={32} />
-          </div>
+          <EsqueletoTabela colunas={3} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => handleFilter()} />
         ) : items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
-            <Users size={48} className="mb-4" />
-            <p className="text-lg font-medium">Nenhuma pessoa encontrada</p>
-            <p className="text-sm mt-1">Tente ajustar os filtros de busca</p>
-          </div>
+          <ListaVazia icone={<Users size={36} strokeWidth={1.5} />} titulo="Nenhuma pessoa encontrada" descricao={"Tente ajustar os filtros de busca"} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  {["Nome / Razão Social", "CPF / CNPJ", "Cidade", "UF", "Telefone", "Celular", "eMail", "Opção", "Id"].map((h) => (
-                    <th key={h} className={h === "Id" ? thIdCls : "px-3 py-4 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider"}>
+                  {([["Nome / Razão Social", "nome"], ["CPF / CNPJ", "cpfCnpj"], ["Cidade", "cidade"], ["UF", "uf"], ["Telefone", "telefone"], ["Celular", "celular"], ["eMail", "email"], ["Opção", null], ["Id", null]] as [string, string | null][]).map(([h, campo]) => (
+                    <ThOrdenavel key={h} ordem={ordem} campo={campo} className={h === "Id" ? thIdCls : "px-3 py-4 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider"}>
                       {h}
-                    </th>
+                    </ThOrdenavel>
                   ))}
                   <th className="px-3 py-4 text-center text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Ações</th>
                 </tr>
@@ -812,7 +820,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                         {BADGES_CONFIG.filter(b => item[b.key]).length === 0
                           ? <span className="text-sm text-gray-400">—</span>
                           : BADGES_CONFIG.filter(b => item[b.key]).map(b => (
-                            <span key={b.key} title={b.title} className={`inline-flex items-center justify-center min-w-[22px] h-[22px] px-1 rounded-full text-[10px] font-bold ${b.color}`}>
+                            <span key={b.key} title={b.title} className={`inline-flex items-center justify-center min-w-[22px] h-[22px] px-1 rounded-full text-2xs font-bold ${b.color}`}>
                               {b.label}
                             </span>
                           ))
@@ -840,7 +848,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
 
       {/* Detalhe da pessoa */}
       {detalhe && (
-        <div className="fixed inset-0 bg-black/50 z-[999999] flex items-start justify-center pt-8 px-4 pb-4 overflow-y-auto">
+        <Janela aoFechar={() => setDetalhe(null)} className="fixed inset-0 bg-black/50 z-janela flex items-start justify-center pt-8 px-4 pb-4 overflow-y-auto">
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-2xl shadow-xl">
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700">
               <h2 className="text-lg font-semibold text-gray-800 dark:text-white">
@@ -851,9 +859,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               </button>
             </div>
             {detalheLoading ? (
-              <div className="flex items-center justify-center py-16">
-                <Loader2 className="animate-spin text-gray-400" size={32} />
-              </div>
+              <EsqueletoFormulario campos={8} />
             ) : (
               <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
                 <div><span className={labelCls}>Nome / Razão Social</span><p className="text-sm text-gray-700 dark:text-gray-300 mt-0.5">{(detalhe.nome as string) || "—"}</p></div>
@@ -872,7 +878,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                     {BADGES_CONFIG.filter(b => (detalhe as Record<string, unknown>)[b.key]).length === 0
                       ? <span className="text-sm text-gray-400">—</span>
                       : BADGES_CONFIG.filter(b => (detalhe as Record<string, unknown>)[b.key]).map(b => (
-                        <span key={b.key} title={b.title} className={`inline-flex items-center justify-center min-w-[22px] h-[22px] px-1 rounded-full text-[10px] font-bold ${b.color}`}>
+                        <span key={b.key} title={b.title} className={`inline-flex items-center justify-center min-w-[22px] h-[22px] px-1 rounded-full text-2xs font-bold ${b.color}`}>
                           {b.label}
                         </span>
                       ))
@@ -887,11 +893,11 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {previewModal.open && (
-        <div className="fixed inset-0 bg-black/50 z-[999998] flex items-center justify-center px-4">
+        <Janela aoFechar={() => setPreviewModal({ open: false, html: "" })} className="fixed inset-0 bg-black/50 z-janela flex items-center justify-center px-4">
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-4xl flex flex-col" style={{ height: "90vh" }}>
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700 shrink-0">
               <div className="flex items-center gap-3">
@@ -929,7 +935,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               </div>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

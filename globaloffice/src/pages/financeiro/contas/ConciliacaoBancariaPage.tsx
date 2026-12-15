@@ -17,12 +17,9 @@ import { useConfirmDialog } from "../../../hooks/useConfirmDialog";
 import { Toast } from "../../../components/common/Toast";
 import { ConfirmDialog } from "../../../components/common/ConfirmDialog";
 import { FileDropZone } from "../../../components/ui/FileDropZone";
-
-const fmtMoney = (v: number | null | undefined) =>
-  v != null ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "—";
-
-const fmtDate = (d: string) =>
-  d ? new Date(d + "T12:00:00").toLocaleDateString("pt-BR") : "—";
+import { formatarData as fmtDate, formatarMoeda as fmtMoney } from "../../../utils/formatar";
+import { Janela } from "../../../components/ui/Janela";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
 
 interface ContaFinanceira {
   id: number;
@@ -121,17 +118,21 @@ export default function ConciliacaoBancariaPage() {
       confirmLabel: "Apagar",
       variant: "danger",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete("/v1/financeiro/conciliacao/extrato");
-          setContaId("");
-          setArquivo(null);
-          setOfxInfo(null);
-          setConciliacaoFiltro("todos");
-          setExtrato([]);
-          showToast("success", "Campos e lançamentos do extrato apagados.");
-        } catch (err) {
-          showToast("error", getErrorMessage(err));
+          try {
+            await api.delete("/v1/financeiro/conciliacao/extrato");
+            setContaId("");
+            setArquivo(null);
+            setOfxInfo(null);
+            setConciliacaoFiltro("todos");
+            setExtrato([]);
+            showToast("success", "Campos e lançamentos do extrato apagados.");
+          } catch (err) {
+            showToast("error", getErrorMessage(err));
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -212,8 +213,8 @@ export default function ConciliacaoBancariaPage() {
 
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4 space-y-4">
         <div className="w-1/2">
-          <label className={labelCls}>Conta Bancária</label>
-          <select
+          <label htmlFor="conciliacao-bancaria-conta-bancaria" className={labelCls}>Conta Bancária</label>
+          <select id="conciliacao-bancaria-conta-bancaria"
             className={selectCls}
             value={contaId}
             onChange={(e) => { setContaId(e.target.value); setOfxInfo(null); }}
@@ -309,7 +310,7 @@ export default function ConciliacaoBancariaPage() {
                 {loadingExtrato ? (
                   <tr><td colSpan={5} className="text-center py-8"><Loader2 className="animate-spin text-gray-400 mx-auto" size={22} /></td></tr>
                 ) : filteredExtrato.length === 0 ? (
-                  <tr><td colSpan={5} className="text-center py-8 text-gray-400 text-sm">Nenhum lançamento encontrado</td></tr>
+                  <ListaVazia comoLinha colunas={5} titulo="Nenhum lançamento encontrado" />
                 ) : (
                   filteredExtrato.map((r) => (
                     <tr key={r.id} className={trRowCls}>
@@ -379,7 +380,7 @@ export default function ConciliacaoBancariaPage() {
                 ) : loadingSistema ? (
                   <tr><td colSpan={3} className="text-center py-8"><Loader2 className="animate-spin text-gray-400 mx-auto" size={22} /></td></tr>
                 ) : filteredSistema.length === 0 ? (
-                  <tr><td colSpan={3} className="text-center py-8 text-gray-400 text-sm">Nenhum lançamento encontrado</td></tr>
+                  <ListaVazia comoLinha colunas={3} titulo="Nenhum lançamento encontrado" />
                 ) : (
                   filteredSistema.map((r, i) => (
                     <tr key={i} className={trRowCls}>
@@ -447,7 +448,7 @@ export default function ConciliacaoBancariaPage() {
       </div>
 
       {pendentesModal.open && (
-        <div className="fixed inset-0 bg-black/50 z-[999998] flex items-center justify-center px-4">
+        <Janela aoFechar={() => setPendentesModal({ open: false, conciliados: 0, pendentes: [] })} className="fixed inset-0 bg-black/50 z-janela flex items-center justify-center px-4">
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col">
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700 shrink-0">
               <div>
@@ -503,7 +504,7 @@ export default function ConciliacaoBancariaPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {toast && <Toast type={toast.type} msg={toast.msg} />}

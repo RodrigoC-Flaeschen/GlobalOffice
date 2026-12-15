@@ -15,8 +15,13 @@ import { Toast } from '../../components/common/Toast';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { IdBadge } from '../../components/common/IdBadge';
 import { Pagination } from '../../components/common/Pagination';
-import { inputCls as sharedInputCls, selectCls, labelCls as sharedLabelCls, maskCpf, maskPhone, iconBtnCls, iconBtnDangerCls } from '../../styles/form';
+import { inputCls as sharedInputCls, selectCls, labelCls as sharedLabelCls, maskCpf, maskPhone, iconBtnCls, iconBtnDangerCls, fieldErrorCls } from '../../styles/form';
+import { Janela } from "../../components/ui/Janela";
+import { ListaVazia } from "../../components/ui/ListaVazia";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 
+import { DateInput } from "../../components/ui/DateInput";
 type ModalMode = null | "create" | "edit";
 
 const DIAS_SEMANA = [
@@ -75,6 +80,7 @@ const UserForm: React.FC<UserFormProps> = ({
   empresas,
   sindicatos: _sindicatos,
 }) => {
+  const [erroFoto, setErroFoto] = useState('');
   const [form, setForm] = useState({
     nome: initial?.nome || '',
     login: initial?.login || '',
@@ -178,10 +184,11 @@ const UserForm: React.FC<UserFormProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 10 * 1024 * 1024) {
-      alert('A foto deve ter no máximo 10MB. Por favor, selecione uma imagem menor.');
+      setErroFoto('A foto deve ter no máximo 10 MB. Escolha uma imagem menor.');
       e.target.value = '';
       return;
     }
+    setErroFoto('');
     setPhotoFile(file);
     const reader = new FileReader();
     reader.onload = (ev) => setPhotoPreview(ev.target?.result as string);
@@ -280,20 +287,21 @@ const UserForm: React.FC<UserFormProps> = ({
       {/* ── Linha 1: Nome + CPF + Foto ── */}
       <div className="grid grid-cols-12 gap-3 items-end">
         <div className="col-span-5">
-          <label className={labelCls}>Nome *</label>
-          <input required value={form.nome} onChange={(e) => set('nome', e.target.value)} className={inputCls} />
+          <label htmlFor="usuarios-nome" className={labelCls}>Nome *</label>
+          <input id="usuarios-nome" required value={form.nome} onChange={(e) => set('nome', e.target.value)} className={inputCls} />
         </div>
         <div className="col-span-3">
-          <label className={labelCls}>CPF</label>
-          <input value={form.cpf} onChange={(e) => set('cpf', maskCpf(e.target.value))} placeholder="000.000.000-00" className={inputCls} />
+          <label htmlFor="usuarios-cpf" className={labelCls}>CPF</label>
+          <input id="usuarios-cpf" value={form.cpf} onChange={(e) => set('cpf', maskCpf(e.target.value))} placeholder="000.000.000-00" className={inputCls} />
         </div>
         <div className="col-span-4 flex items-center gap-3 justify-end">
           <div className="flex flex-col items-end">
-            <label className={labelCls}>Foto do usuário</label>
-            <label className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-dashed border-brand-400 text-brand-600 dark:text-brand-400 text-[10px] font-medium cursor-pointer hover:bg-brand-50 dark:hover:bg-brand-900/20 transition">
+            <label htmlFor="usuarios-foto-do-usuario" className={labelCls}>Foto do usuário</label>
+            <label className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-dashed border-brand-400 text-brand-600 dark:text-brand-400 text-2xs font-medium cursor-pointer hover:bg-brand-50 dark:hover:bg-brand-900/20 transition">
               <span>📷 Selecionar imagem</span>
-              <input type="file" accept="image/*" className="hidden" onChange={handlePhotoChange} />
+              <input id="usuarios-foto-do-usuario" type="file" accept="image/*" className="hidden" onChange={handlePhotoChange} />
             </label>
+            {erroFoto && <p role="alert" className={fieldErrorCls}>{erroFoto}</p>}
           </div>
           <div className="w-12 h-12 rounded-full overflow-hidden bg-gray-200 dark:bg-gray-600 flex-shrink-0 border-2 border-gray-300 dark:border-gray-500">
             {photoPreview
@@ -307,8 +315,8 @@ const UserForm: React.FC<UserFormProps> = ({
       {/* ── Linha 2: Login + Senha + Confirma Senha ── */}
       <div className="grid grid-cols-3 gap-3">
         <div>
-          <label className={labelCls}>Login *</label>
-          <input required autoComplete="off" value={form.login} onChange={(e) => set('login', e.target.value)} className={inputCls} />
+          <label htmlFor="usuarios-login" className={labelCls}>Login *</label>
+          <input id="usuarios-login" required autoComplete="off" value={form.login} onChange={(e) => set('login', e.target.value)} className={inputCls} />
         </div>
         <div>
           <label className={labelCls}>{isEditing ? 'Nova Senha' : 'Senha *'}</label>
@@ -360,12 +368,12 @@ const UserForm: React.FC<UserFormProps> = ({
       {/* ── Contato ── */}
       <div className="flex items-end gap-3">
         <div className="w-1/2 shrink-0">
-          <label className={labelCls}>E-mail</label>
-          <input type="email" value={form.email} onChange={(e) => set('email', e.target.value)} className={inputCls} />
+          <label htmlFor="usuarios-e-mail" className={labelCls}>E-mail</label>
+          <input id="usuarios-e-mail" type="email" value={form.email} onChange={(e) => set('email', e.target.value)} className={inputCls} />
         </div>
         <div className="w-44 shrink-0">
-          <label className={labelCls}>Celular</label>
-          <input value={form.celular} onChange={(e) => set('celular', maskPhone(e.target.value))} placeholder="(00) 00000-0000" className={inputCls} />
+          <label htmlFor="usuarios-celular" className={labelCls}>Celular</label>
+          <input id="usuarios-celular" value={form.celular} onChange={(e) => set('celular', maskPhone(e.target.value))} placeholder="(00) 00000-0000" className={inputCls} />
         </div>
         <div className="shrink-0">
           <label className={labelCls}>Sexo</label>
@@ -390,8 +398,8 @@ const UserForm: React.FC<UserFormProps> = ({
       {/* ── Empresa / Escritório / Lotação ── */}
       <div className="grid grid-cols-3 gap-3">
         <div>
-          <label className={labelCls}>Empresa</label>
-          <select
+          <label htmlFor="usuarios-empresa" className={labelCls}>Empresa</label>
+          <select id="usuarios-empresa"
             value={selectedEmpresaId ?? ''}
             onChange={(e) => {
               const id = Number(e.target.value) || null;
@@ -406,8 +414,8 @@ const UserForm: React.FC<UserFormProps> = ({
           </select>
         </div>
         <div>
-          <label className={labelCls}>Escritório</label>
-          <select
+          <label htmlFor="usuarios-escritorio" className={labelCls}>Escritório</label>
+          <select id="usuarios-escritorio"
             value={form.escritorio}
             onChange={(e) => {
               set('escritorio', e.target.value);
@@ -423,8 +431,8 @@ const UserForm: React.FC<UserFormProps> = ({
           </select>
         </div>
         <div>
-          <label className={labelCls}>Lotação / Setor</label>
-          <select
+          <label htmlFor="usuarios-lotacao-setor" className={labelCls}>Lotação / Setor</label>
+          <select id="usuarios-lotacao-setor"
             value={form.lotacao}
             onChange={(e) => set('lotacao', e.target.value)}
             disabled={!selectedEscritorioId}
@@ -441,7 +449,7 @@ const UserForm: React.FC<UserFormProps> = ({
         <span className="text-xs font-semibold uppercase tracking-widest text-gray-400 dark:text-gray-500 whitespace-nowrap">Configuração de acesso</span>
         <div className="flex-1 border-t border-gray-300 dark:border-gray-600" />
         {isOperadorSelf && (
-          <span className="text-[10px] text-amber-500 font-medium whitespace-nowrap">Somente o Gerente pode alterar</span>
+          <span className="text-2xs text-amber-500 font-medium whitespace-nowrap">Somente o Gerente pode alterar</span>
         )}
       </div>
 
@@ -451,9 +459,9 @@ const UserForm: React.FC<UserFormProps> = ({
       {/* ── Tipo / Perfil ── */}
       <div className="flex items-start gap-8 pt-1">
         <div className="shrink-0">
-          <label className={labelCls}>Situação</label>
+          <label htmlFor="usuarios-situacao" className={labelCls}>Situação</label>
           <label className="flex items-center gap-2 cursor-pointer h-[30px] text-sm text-gray-700 dark:text-gray-300">
-            <input
+            <input id="usuarios-situacao"
               type="checkbox"
               checked={form.isActive}
               onChange={(e) => set('isActive', e.target.checked)}
@@ -487,8 +495,8 @@ const UserForm: React.FC<UserFormProps> = ({
           </div>
         </div>
         <div className="w-44">
-          <label className={labelCls}>Perfil</label>
-          <select
+          <label htmlFor="usuarios-perfil" className={labelCls}>Perfil</label>
+          <select id="usuarios-perfil"
             value={form.perfilId}
             onChange={(e) => { set('perfilId', e.target.value); if (e.target.value) setPerfilError(''); }}
             disabled={form.tipo !== 'operador'}
@@ -534,8 +542,8 @@ const UserForm: React.FC<UserFormProps> = ({
       {/* ── Sessão Min / Editar Atendimento / Atendimentos Financeiros ── */}
       <div className="flex items-end gap-8 pt-2">
         <div className="w-36 shrink-0">
-          <label className={labelCls}>Sessão Min</label>
-          <select value={form.sessaoMin} onChange={(e) => set('sessaoMin', e.target.value)} className={selectCls}>
+          <label htmlFor="usuarios-sessao-min" className={labelCls}>Sessão Min</label>
+          <select id="usuarios-sessao-min" value={form.sessaoMin} onChange={(e) => set('sessaoMin', e.target.value)} className={selectCls}>
             <option value="">-- Selecionar --</option>
             {[5, 10, 20, 30, 60, 90, 120, 180, 240].map((m) => (
               <option key={m} value={m}>{m} min</option>
@@ -543,18 +551,18 @@ const UserForm: React.FC<UserFormProps> = ({
           </select>
         </div>
         <div className="shrink-0">
-          <label className={labelCls}>Bloquear a partir de</label>
-          <input
-            type="date"
-            value={form.dataExpiracao}
-            onChange={(e) => set('dataExpiracao', e.target.value)}
-            className={`${inputCls} w-36`}
-          />
+          <label htmlFor="usuarios-bloquear-a-partir-de" className={labelCls}>Bloquear a partir de</label>
+          <DateInput id="usuarios-bloquear-a-partir-de"
+      
+      value={form.dataExpiracao}
+      onChange={(e) => set('dataExpiracao', e.target.value)}
+      className={`${inputCls} w-36`}
+     />
         </div>
         <div className="shrink-0">
-          <label className={labelCls}>Editar atendimento</label>
+          <label htmlFor="usuarios-editar-atendimento" className={labelCls}>Editar atendimento</label>
           <label className="flex items-center gap-2 cursor-pointer h-[30px] text-sm text-gray-700 dark:text-gray-300">
-            <input
+            <input id="usuarios-editar-atendimento"
               type="checkbox"
               checked={form.editarAtendimento}
               onChange={(e) => set('editarAtendimento', e.target.checked)}
@@ -564,9 +572,9 @@ const UserForm: React.FC<UserFormProps> = ({
           </label>
         </div>
         <div className="shrink-0">
-          <label className={labelCls}>Atendimentos Financeiros</label>
+          <label htmlFor="usuarios-atendimentos-financeiros" className={labelCls}>Atendimentos Financeiros</label>
           <label className="flex items-center gap-2 cursor-pointer h-[30px] text-sm text-gray-700 dark:text-gray-300">
-            <input
+            <input id="usuarios-atendimentos-financeiros"
               type="checkbox"
               checked={form.editarAtendimentoFinanceiro}
               onChange={(e) => set('editarAtendimentoFinanceiro', e.target.checked)}
@@ -622,9 +630,9 @@ const UserForm: React.FC<UserFormProps> = ({
 
       {/* ── Vincular cliente ── */}
       <div className="relative pt-2">
-        <label className={labelCls}>Vincular cliente para permissão de acesso</label>
+        <label htmlFor="usuarios-vincular-cliente-para-permissa" className={labelCls}>Vincular cliente para permissão de acesso</label>
         <div className="relative">
-          <input
+          <input id="usuarios-vincular-cliente-para-permissa"
             value={form.pessoaNome}
             onChange={(e) => buscarPessoas(e.target.value)}
             placeholder="Digite o nome do cliente para buscar..."
@@ -649,7 +657,7 @@ const UserForm: React.FC<UserFormProps> = ({
           )}
         </div>
         {form.pessoaId && (
-          <p className="text-[10px] text-brand-600 mt-0.5">ID vinculado: {form.pessoaId}</p>
+          <p className="text-2xs text-brand-600 mt-0.5">ID vinculado: {form.pessoaId}</p>
         )}
       </div>
 
@@ -763,7 +771,7 @@ export const UsuariosPage: React.FC = () => {
     ),
     [atalhosMap, modulosAtalho]
   );
-  const [confirmDialog, setConfirmDialog] = useState<{ open: boolean; label: string; onConfirm: () => void }>({
+  const [confirmDialog, setConfirmDialog] = useState<{ open: boolean; label: string; onConfirm: () => void | Promise<unknown> }>({
     open: false, label: "", onConfirm: () => {},
   });
 
@@ -971,13 +979,17 @@ export const UsuariosPage: React.FC = () => {
       open: true,
       label: user.nome,
       onConfirm: async () => {
-        setConfirmDialog((prev) => ({ ...prev, open: false }));
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await usersService.remove(user.id);
-          loadUsers();
-          showToast('success', `"${user.nome}" excluído com sucesso!`);
-        } catch (err) {
-          showToast('error', getErrorMessage(err) || 'Erro ao excluir. Tente novamente.');
+          try {
+            await usersService.remove(user.id);
+            loadUsers();
+            showToast('success', `"${user.nome}" excluído com sucesso!`);
+          } catch (err) {
+            showToast('error', getErrorMessage(err) || 'Erro ao excluir. Tente novamente.');
+          }
+        } finally {
+          setConfirmDialog((prev) => ({ ...prev, open: false }));
         }
       },
     });
@@ -1020,12 +1032,6 @@ export const UsuariosPage: React.FC = () => {
         )}
       </div>
 
-      {loadError && (
-        <div className="mb-4 bg-red-50 dark:bg-red-900/20 text-red-600 text-sm rounded-xl p-4">
-          {loadError}
-        </div>
-      )}
-
       {/* Busca rápida */}
       <div className="mb-4 relative">
         <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
@@ -1045,15 +1051,11 @@ export const UsuariosPage: React.FC = () => {
 
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
         {isLoading ? (
-          <div className="flex items-center justify-center py-16">
-            <Loader2 className="animate-spin text-gray-400" size={32} />
-          </div>
+          <EsqueletoTabela colunas={7} />
+        ) : loadError ? (
+          <ErroCarregamento aoTentarDeNovo={() => loadUsers()} />
         ) : users.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
-            <Users size={48} className="mb-4" />
-            <p className="text-lg font-medium">Nenhum usuário cadastrado</p>
-            <p className="text-sm mt-1">Clique em "Novo Usuário" para começar</p>
-          </div>
+          <ListaVazia icone={<Users size={36} strokeWidth={1.5} />} titulo="Nenhum usuário cadastrado" acao={{ rotulo: "Cadastrar usuário", aoClicar: () => { setSelectedUser(null); setFormError(""); setModalMode("create"); } }} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
@@ -1198,7 +1200,7 @@ export const UsuariosPage: React.FC = () => {
 
       {/* Modal — Definir Módulos com Acesso */}
       {modulosModalUser && (
-        <div className="fixed inset-0 bg-black/50 z-[999999] flex items-center justify-center px-4">
+        <Janela aoFechar={() => setModulosModalUser(null)} className="fixed inset-0 bg-black/50 z-janela flex items-center justify-center px-4">
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-2xl shadow-xl flex flex-col max-h-[85vh]">
             <div className="flex items-center justify-between p-5 border-b border-gray-100 dark:border-gray-700 shrink-0">
               <div>
@@ -1211,8 +1213,8 @@ export const UsuariosPage: React.FC = () => {
               {/* Linha de inclusão */}
               <div className="flex gap-3 items-end">
                 <div className="flex-1">
-                  <label className="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Módulo</label>
-                  <select
+                  <label htmlFor="usuarios-modulo" className="block text-rotulo font-medium text-gray-600 dark:text-gray-300 mb-1">Módulo</label>
+                  <select id="usuarios-modulo"
                     value={novoModulo}
                     onChange={e => { setNovoModulo(e.target.value); setNovaFuncao(""); }}
                     className={selectCls}
@@ -1222,8 +1224,8 @@ export const UsuariosPage: React.FC = () => {
                   </select>
                 </div>
                 <div className="flex-1">
-                  <label className="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Função</label>
-                  <select
+                  <label htmlFor="usuarios-funcao" className="block text-rotulo font-medium text-gray-600 dark:text-gray-300 mb-1">Função</label>
+                  <select id="usuarios-funcao"
                     value={novaFuncao}
                     onChange={e => setNovaFuncao(e.target.value)}
                     className={selectCls}
@@ -1257,11 +1259,7 @@ export const UsuariosPage: React.FC = () => {
                   </thead>
                   <tbody>
                     {modulosAcessoItens.length === 0 ? (
-                      <tr>
-                        <td colSpan={3} className="px-4 py-6 text-center text-sm text-gray-400 dark:text-gray-500">
-                          Nenhum módulo/função adicionado
-                        </td>
-                      </tr>
+                      <ListaVazia comoLinha compacto colunas={3} titulo="Nenhum módulo/função adicionado" />
                     ) : modulosAcessoItens.map((item, idx) => (
                       <tr key={idx} className="border-t border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50">
                         <td className="px-4 py-2.5 text-gray-700 dark:text-gray-300">
@@ -1290,12 +1288,12 @@ export const UsuariosPage: React.FC = () => {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {/* Modal — Integração com Google Calendar */}
       {calendarModalUser && (
-        <div className="fixed inset-0 bg-black/50 z-[999999] flex items-center justify-center px-4">
+        <Janela aoFechar={() => setCalendarModalUser(null)} className="fixed inset-0 bg-black/50 z-janela flex items-center justify-center px-4">
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-md shadow-xl flex flex-col max-h-[85vh]">
             <div className="flex items-center justify-between p-5 border-b border-gray-100 dark:border-gray-700 shrink-0">
               <div>
@@ -1307,8 +1305,8 @@ export const UsuariosPage: React.FC = () => {
             <div className="p-5 space-y-4 overflow-y-auto">
               <p className="text-xs text-gray-500 dark:text-gray-400">Informe o ID do calendário Google para sincronizar os compromissos deste usuário. O ID pode ser encontrado nas configurações do Google Calendar.</p>
               <div>
-                <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">ID do Calendário Google</label>
-                <input
+                <label htmlFor="usuarios-id-do-calendario-google" className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">ID do Calendário Google</label>
+                <input id="usuarios-id-do-calendario-google"
                   type="text"
                   value={calendarId}
                   onChange={e => setCalendarId(e.target.value)}
@@ -1330,12 +1328,12 @@ export const UsuariosPage: React.FC = () => {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {/* Modal — Atalhos na Tela Principal */}
       {atalhoModalUser && (
-        <div className="fixed inset-0 bg-black/50 z-[999999] flex items-start justify-center pt-6 px-4 pb-4 overflow-y-auto">
+        <Janela aoFechar={() => setAtalhoModalUser(null)} className="fixed inset-0 bg-black/50 z-janela flex items-start justify-center pt-6 px-4 pb-4 overflow-y-auto">
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-2xl shadow-xl flex flex-col max-h-[85vh]">
             <div className="flex items-center justify-between p-5 border-b border-gray-100 dark:border-gray-700 shrink-0">
               <div>
@@ -1348,8 +1346,8 @@ export const UsuariosPage: React.FC = () => {
               {/* Linha de inclusão */}
               <div className="flex gap-3 items-end">
                 <div className="flex-1">
-                  <label className="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Módulo</label>
-                  <select
+                  <label htmlFor="usuarios-modulo-2" className="block text-rotulo font-medium text-gray-600 dark:text-gray-300 mb-1">Módulo</label>
+                  <select id="usuarios-modulo-2"
                     value={novoModuloAtalho}
                     onChange={e => { setNovoModuloAtalho(e.target.value); setNovoAtalho(""); }}
                     className={selectCls}
@@ -1359,8 +1357,8 @@ export const UsuariosPage: React.FC = () => {
                   </select>
                 </div>
                 <div className="flex-1">
-                  <label className="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Tela</label>
-                  <select
+                  <label htmlFor="usuarios-tela" className="block text-rotulo font-medium text-gray-600 dark:text-gray-300 mb-1">Tela</label>
+                  <select id="usuarios-tela"
                     value={novoAtalho}
                     onChange={e => setNovoAtalho(e.target.value)}
                     className={selectCls}
@@ -1394,11 +1392,7 @@ export const UsuariosPage: React.FC = () => {
                   </thead>
                   <tbody>
                     {atalhosSelecionados.length === 0 ? (
-                      <tr>
-                        <td colSpan={3} className="px-4 py-6 text-center text-sm text-gray-400 dark:text-gray-500">
-                          Nenhum atalho adicionado
-                        </td>
-                      </tr>
+                      <ListaVazia comoLinha compacto colunas={3} titulo="Nenhum atalho adicionado" />
                     ) : atalhosSelecionados.map((path, idx) => {
                       const info = allAtalhosFlatDynamic.find(a => a.path === path);
                       return (
@@ -1432,12 +1426,12 @@ export const UsuariosPage: React.FC = () => {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {/* Modal */}
       {(modalMode === "create" || modalMode === "edit") && (
-        <div className="fixed inset-0 bg-black/50 z-[999999] flex items-start justify-center pt-8 px-4 pb-4 overflow-y-auto">
+        <Janela aoFechar={closeModal} className="fixed inset-0 bg-black/50 z-janela flex items-start justify-center pt-8 px-4 pb-4 overflow-y-auto">
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-4xl shadow-xl max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between p-6 border-b border-gray-100 dark:border-gray-700 sticky top-0 bg-white dark:bg-gray-800 z-10">
               <h2 className="text-lg font-semibold text-gray-800 dark:text-white">
@@ -1471,7 +1465,7 @@ export const UsuariosPage: React.FC = () => {
               />
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

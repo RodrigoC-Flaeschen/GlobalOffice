@@ -23,6 +23,13 @@ import {
   thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
   fmtDate,
 } from "../../styles/form";
+import { Janela } from "../../components/ui/Janela";
+import { ListaVazia } from "../../components/ui/ListaVazia";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 
 interface Evento {
   id: number;
@@ -37,7 +44,8 @@ const RegistroEventosPage: React.FC = () => {
   const { user } = useAuthContext();
   const [items, setItems] = useState<Evento[]>([]);
   const [loading, setLoading] = useState(false);
-  const [busca, setBusca] = useState("");
+  const [erroCarga, setErroCarga] = useState(false);
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Evento | null>(null);
   const [form, setForm] = useState(emptyForm);
@@ -47,11 +55,12 @@ const RegistroEventosPage: React.FC = () => {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/administrativo/eventos");
       setItems(Array.isArray(res.data) ? res.data : res.data.data ?? []);
     } catch {
-      showToast("error", "Erro ao carregar eventos");
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
@@ -68,7 +77,8 @@ const RegistroEventosPage: React.FC = () => {
     );
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(itensFiltrados);
+  const ordem = useOrdenacao(itensFiltrados);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const openNew = () => { setEditing(null); setForm(emptyForm); setModalOpen(true); };
   const openEdit = (item: Evento) => { setEditing(item); setForm({ dia: item.dia, evento: item.evento }); setModalOpen(true); };
@@ -100,13 +110,17 @@ const RegistroEventosPage: React.FC = () => {
     askConfirm({
       message: "Confirmar exclusão do evento?",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/administrativo/eventos/${id}`);
-          showToast("success", "Evento excluído");
-          load();
-        } catch {
-          showToast("error", "Erro ao excluir evento");
+          try {
+            await api.delete(`/v1/administrativo/eventos/${id}`);
+            showToast("success", "Evento excluído");
+            load();
+          } catch {
+            showToast("error", "Erro ao excluir evento");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -147,25 +161,19 @@ const RegistroEventosPage: React.FC = () => {
         <table className="w-full">
           <thead className="bg-gray-50 dark:bg-gray-700 border-b border-gray-100 dark:border-gray-700">
             <tr>
-              <th className={thCls} style={{ width: 90 }}>Dia</th>
-              <th className={thCls}>Evento</th>
+              <ThOrdenavel ordem={ordem} campo="dia" className={thCls} style={{ width: 90 }}>Dia</ThOrdenavel>
+              <ThOrdenavel ordem={ordem} campo="evento" className={thCls}>Evento</ThOrdenavel>
               <th className={thIdCls}>Id</th>
               <th className={thAcoesCls}>Ações</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
             {loading ? (
-              <tr>
-                <td colSpan={4} className="py-8 text-center text-gray-400">
-                  <Loader2 size={24} className="mx-auto animate-spin" />
-                </td>
-              </tr>
+              <EsqueletoTabela comoLinhas colunas={4} />
+            ) : erroCarga ? (
+              <ErroCarregamento comoLinha colunas={4} aoTentarDeNovo={() => load()} />
             ) : paginatedItems.length === 0 ? (
-              <tr>
-                <td colSpan={4} className="py-8 text-center text-gray-400 text-sm">
-                  Nenhum evento cadastrado
-                </td>
-              </tr>
+              <ListaVazia comoLinha colunas={4} titulo="Nenhum evento cadastrado" acao={{ rotulo: "Cadastrar evento", aoClicar: openNew }} filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
             ) : paginatedItems.map(item => (
               <tr key={item.id} className={trRowCls}>
                 <td className={tdCls} style={{ width: 90 }}>{fmtDate(item.dia)}</td>
@@ -215,7 +223,7 @@ const RegistroEventosPage: React.FC = () => {
       />
 
       {modalOpen && (
-        <div
+        <Janela aoFechar={() => setModalOpen(false)}
           className={modalOverlayCls}
           onClick={e => e.target === e.currentTarget && setModalOpen(false)}
         >
@@ -228,8 +236,8 @@ const RegistroEventosPage: React.FC = () => {
             </div>
             <div className="px-6 py-4 space-y-4">
               <div>
-                <label className={labelCls}>Dia</label>
-                <input
+                <label htmlFor="registro-eventos-dia" className={labelCls}>Dia</label>
+                <input id="registro-eventos-dia"
                   value={form.dia}
                   onChange={e => setForm(p => ({ ...p, dia: e.target.value }))}
                   className={inputCls}
@@ -238,8 +246,8 @@ const RegistroEventosPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className={labelCls}>Evento</label>
-                <input
+                <label htmlFor="registro-eventos-evento" className={labelCls}>Evento</label>
+                <input id="registro-eventos-evento"
                   value={form.evento}
                   onChange={e => setForm(p => ({ ...p, evento: e.target.value }))}
                   className={inputCls}
@@ -257,7 +265,7 @@ const RegistroEventosPage: React.FC = () => {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

@@ -5,7 +5,8 @@ interface ConfirmOptions {
   message: string;
   confirmLabel?: string;
   variant?: "danger" | "warning" | "primary";
-  onConfirm: () => void;
+  /** Pode ser assíncrona: a janela mostra "Excluindo…" e trava os botões até terminar. */
+  onConfirm: () => void | Promise<unknown>;
   onCancel?: () => void;
 }
 

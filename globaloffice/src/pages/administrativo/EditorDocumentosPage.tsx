@@ -30,6 +30,15 @@ import {
 // ImageIcon mantido para o botão de inserção de imagem no editor
 import { IdBadge } from "../../components/common/IdBadge";
 import { htmlSeguroTrecho } from "../../utils/htmlSeguro";
+import { Janela } from "../../components/ui/Janela";
+import { ListaVazia } from "../../components/ui/ListaVazia";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { useErrosCampos } from "../../hooks/useErrosCampos";
+import { MensagemCampo } from "../../components/ui/MensagemCampo";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 
 interface Template {
   id: number;
@@ -120,8 +129,9 @@ const VARIAVEIS_GRUPOS: VarGrupo[] = [
 export default function EditorDocumentosPage() {
   const [items, setItems] = useState<Template[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useEstadoNaUrl<string>("busca", "");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Template | null>(null);
   const [titulo, setTitulo] = useState("");
@@ -152,15 +162,18 @@ export default function EditorDocumentosPage() {
     links?.forEach(a => a.setAttribute("target", "_blank"));
   };
   const { toast, showToast } = useToast();
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
   const loadData = useCallback(() => {
     setLoading(true);
+    setErroCarga(false);
     api.get("/v1/administrativo/documentos/templates")
       .then((r) => setItems(Array.isArray(r.data) ? r.data : (r.data?.data ?? [])))
-      .catch(() => showToast("error", "Erro ao carregar templates"))
+      .catch(() => setErroCarga(true))
       .finally(() => setLoading(false));
-  }, [showToast]);
+  }, []);
 
   useEffect(() => { loadData(); }, [loadData]);
 
@@ -177,13 +190,14 @@ export default function EditorDocumentosPage() {
     [items, search]
   );
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const openNew = () => {
     setEditing(null);
     setTitulo("");
     setConfiguracaoFolhaId("");
-    setModalOpen(true);
+    campos.limparTodos(); setModalOpen(true);
     setTimeout(() => {
       if (editorRef.current) editorRef.current.innerHTML = "";
     }, 50);
@@ -193,7 +207,7 @@ export default function EditorDocumentosPage() {
     setEditing(t);
     setTitulo(t.titulo);
     setConfiguracaoFolhaId(t.configuracaoFolhaId ? String(t.configuracaoFolhaId) : "");
-    setModalOpen(true);
+    campos.limparTodos(); setModalOpen(true);
     setTimeout(() => {
       if (editorRef.current) editorRef.current.innerHTML = htmlSeguroTrecho(t.conteudo);
     }, 50);
@@ -214,7 +228,7 @@ export default function EditorDocumentosPage() {
   };
 
   const handleSave = async () => {
-    if (!titulo.trim()) { showToast("error", "Título é obrigatório"); return; }
+    if (!titulo.trim()) { campos.marcar("titulo", "Informe o título do documento."); return; }
     const conteudo = editorRef.current?.innerHTML ?? "";
     const payload = {
       titulo,
@@ -243,13 +257,17 @@ export default function EditorDocumentosPage() {
     askConfirm({
       message: "Deseja excluir este template?",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/administrativo/documentos/templates/${id}`);
-          setItems((prev) => prev.filter((i) => i.id !== id));
-          showToast("success", "Template excluído");
-        } catch {
-          showToast("error", "Erro ao excluir");
+          try {
+            await api.delete(`/v1/administrativo/documentos/templates/${id}`);
+            setItems((prev) => prev.filter((i) => i.id !== id));
+            showToast("success", "Template excluído");
+          } catch {
+            showToast("error", "Erro ao excluir");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -289,16 +307,18 @@ export default function EditorDocumentosPage() {
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
-                <th className={thCls}>Título do Documento</th>
+                <ThOrdenavel ordem={ordem} campo="titulo" className={thCls}>Título do Documento</ThOrdenavel>
                 <th className={thIdCls}>Id</th>
                 <th className={thAcoesCls}>Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
-                <tr><td colSpan={3} className="text-center py-10"><Loader2 size={20} className="animate-spin mx-auto text-gray-400" /></td></tr>
+                <EsqueletoTabela comoLinhas colunas={3} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={3} aoTentarDeNovo={() => loadData()} />
               ) : paginatedItems.length === 0 ? (
-                <tr><td colSpan={3} className="text-center py-10 text-sm text-gray-400">Nenhum template encontrado</td></tr>
+                <ListaVazia comoLinha colunas={3} titulo="Nenhum template cadastrado" acao={{ rotulo: "Cadastrar template", aoClicar: openNew }} filtro={search.trim() ? { termo: search, aoLimpar: () => setSearch("") } : undefined} />
               ) : (
                 paginatedItems.map((item) => (
                   <tr key={item.id} className={trRowCls}>
@@ -331,7 +351,7 @@ export default function EditorDocumentosPage() {
 
       {/* Modal — full width editor */}
       {modalOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={closeModal} className={modalOverlayCls}>
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-[98vw] max-w-[1400px] shadow-xl flex flex-col max-h-[96vh]">
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editing ? "Editar Documento" : "Editor de Documentos"}</h2>
@@ -342,12 +362,13 @@ export default function EditorDocumentosPage() {
               {/* Título + variáveis + configuração de folha em linha */}
               <div className="flex flex-wrap items-end gap-3">
                 <div className="flex-1 min-w-[200px]">
-                  <label className={labelCls}>Título do documento <span className="text-red-500">*</span></label>
-                  <input className={inputCls} value={titulo} onChange={(e) => setTitulo(e.target.value)} />
+                  <label htmlFor="editor-documentos-titulo-do-documento" className={labelCls}>Título do documento <span className="text-red-500">*</span></label>
+                  <input id="editor-documentos-titulo-do-documento" {...campos.props("titulo")} className={campos.cls("titulo", inputCls)} value={titulo} onChange={(e) => setTitulo(e.target.value)} />
+                  <MensagemCampo campos={campos} nome="titulo" />
                 </div>
                 <div className="min-w-[200px]">
-                  <label className={labelCls}>Configuração da folha</label>
-                  <select
+                  <label htmlFor="editor-documentos-configuracao-da-folha" className={labelCls}>Configuração da folha</label>
+                  <select id="editor-documentos-configuracao-da-folha"
                     className={`${inputCls} cursor-pointer`}
                     value={configuracaoFolhaId}
                     onChange={(e) => setConfiguracaoFolhaId(e.target.value)}
@@ -538,7 +559,7 @@ export default function EditorDocumentosPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

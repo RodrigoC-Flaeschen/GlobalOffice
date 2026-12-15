@@ -6,7 +6,10 @@ import { Loader2, X } from "lucide-react";
 import { api } from "../../services/api";
 import { useAuth } from "../../hooks/useAuth";
 import { verificarDocumentoRepetido } from "../../utils/documentoPessoa";
+import { Janela } from "../ui/Janela";
+import { EsqueletoFormulario } from "../ui/Esqueleto";
 
+import { DateInput } from "../ui/DateInput";
 interface PfForm {
   tipoCliente: boolean; tipoFornecedor: boolean; tipoVendedor: boolean;
   tipoAuxiliar: boolean; tipoFuncionario: boolean; tipoParteAdversa: boolean;
@@ -274,7 +277,7 @@ export function NovaPessoaModal({ open, onClose, onSaved, pessoaId }: NovaPessoa
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 z-[999999] flex items-start justify-center pt-8 px-4 pb-4 overflow-y-auto">
+    <Janela aoFechar={onClose} className="fixed inset-0 bg-black/50 z-janela flex items-start justify-center pt-8 px-4 pb-4 overflow-y-auto">
       <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-3xl shadow-xl">
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700">
           <h2 className="text-lg font-semibold text-gray-800 dark:text-white">{pessoaId ? "Dados do Cliente" : "Nova Pessoa"}</h2>
@@ -282,9 +285,7 @@ export function NovaPessoaModal({ open, onClose, onSaved, pessoaId }: NovaPessoa
         </div>
 
         {loadingData && (
-          <div className="flex items-center justify-center py-10 gap-2 text-sm text-gray-500">
-            <Loader2 size={18} className="animate-spin text-brand-500" /> Carregando dados...
-          </div>
+          <EsqueletoFormulario campos={8} />
         )}
 
         {!loadingData && (<>
@@ -303,7 +304,7 @@ export function NovaPessoaModal({ open, onClose, onSaved, pessoaId }: NovaPessoa
 
           {/* Tipo */}
           <div>
-            <label className="block text-[10px] font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">Tipo</label>
+            <label className="block text-rotulo font-medium text-gray-600 dark:text-gray-300 mb-2">Tipo</label>
             <div className="flex flex-wrap gap-4">
               {([
                 ["Cliente", "tipoCliente"],
@@ -326,13 +327,13 @@ export function NovaPessoaModal({ open, onClose, onSaved, pessoaId }: NovaPessoa
             <div className="space-y-4">
               <div className="flex flex-wrap items-end gap-3">
                 <div className="w-32">
-                  <label className={labelCls}>CPF</label>
-                  <input value={pf.cpf} onChange={(e) => { setCpfError(""); setPf((p) => ({ ...p, cpf: maskCpf(e.target.value) })); }} onBlur={() => { if (pf.cpf.replace(/\D/g,"").length === 11 && !validarCpf(pf.cpf)) setCpfError("CPF inválido"); else void checarDocumentoRepetido(pf.cpf, setCpfError); }} placeholder="000.000.000-00" className={inputCls + (cpfError ? " border-red-500 focus:ring-red-400" : "")} />
-                  {cpfError && <span className="text-[10px] text-red-500 mt-0.5 block">{cpfError}</span>}
+                  <label htmlFor="nova-pessoa-cpf" className={labelCls}>CPF</label>
+                  <input id="nova-pessoa-cpf" value={pf.cpf} onChange={(e) => { setCpfError(""); setPf((p) => ({ ...p, cpf: maskCpf(e.target.value) })); }} onBlur={() => { if (pf.cpf.replace(/\D/g,"").length === 11 && !validarCpf(pf.cpf)) setCpfError("CPF inválido"); else void checarDocumentoRepetido(pf.cpf, setCpfError); }} placeholder="000.000.000-00" className={inputCls + (cpfError ? " border-red-500 focus:ring-red-400" : "")} />
+                  {cpfError && <span className="text-2xs text-red-500 mt-0.5 block">{cpfError}</span>}
                 </div>
                 <div className="w-52">
-                  <label className={labelCls}>Classificação</label>
-                  <select value={pf.classificacao} onChange={(e) => setPf((p) => ({ ...p, classificacao: e.target.value }))} className={selectCls}>
+                  <label htmlFor="nova-pessoa-classificacao" className={labelCls}>Classificação</label>
+                  <select id="nova-pessoa-classificacao" value={pf.classificacao} onChange={(e) => setPf((p) => ({ ...p, classificacao: e.target.value }))} className={selectCls}>
                     <option value="">— Selecione —</option>
                     {classificacoes.map(c => <option key={c.id} value={c.descricao}>{c.descricao}</option>)}
                   </select>
@@ -352,28 +353,28 @@ export function NovaPessoaModal({ open, onClose, onSaved, pessoaId }: NovaPessoa
                 </div>
               </div>
               <div className="flex flex-wrap gap-3">
-                <div className="flex-1"><label className={labelCls}>Nome *</label><input required value={pf.nome} onChange={(e) => setPf((p) => ({ ...p, nome: e.target.value }))} placeholder="Nome completo" className={inputCls} /></div>
-                <div className="w-36"><label className={labelCls}>Tratamento</label><input value={pf.tratamento} onChange={(e) => setPf((p) => ({ ...p, tratamento: e.target.value }))} placeholder="Sr., Sra." className={inputCls} /></div>
-                <div className="w-32"><label className={labelCls}>Pasta Arq. Físico</label><input value={pf.pastaArqFisico} onChange={(e) => setPf((p) => ({ ...p, pastaArqFisico: e.target.value }))} className={inputCls} /></div>
+                <div className="flex-1"><label htmlFor="nova-pessoa-nome" className={labelCls}>Nome *</label><input id="nova-pessoa-nome" required value={pf.nome} onChange={(e) => setPf((p) => ({ ...p, nome: e.target.value }))} placeholder="Nome completo" className={inputCls} /></div>
+                <div className="w-36"><label htmlFor="nova-pessoa-tratamento" className={labelCls}>Tratamento</label><input id="nova-pessoa-tratamento" value={pf.tratamento} onChange={(e) => setPf((p) => ({ ...p, tratamento: e.target.value }))} placeholder="Sr., Sra." className={inputCls} /></div>
+                <div className="w-32"><label htmlFor="nova-pessoa-pasta-arq-fisico" className={labelCls}>Pasta Arq. Físico</label><input id="nova-pessoa-pasta-arq-fisico" value={pf.pastaArqFisico} onChange={(e) => setPf((p) => ({ ...p, pastaArqFisico: e.target.value }))} className={inputCls} /></div>
               </div>
               <div className="flex flex-wrap gap-3">
                 <div className="w-28">
-                  <label className={labelCls}>CEP {cepLoadingPf && <span className="text-brand-500 font-normal normal-case">buscando...</span>}</label>
-                  <input value={pf.cep} onChange={(e) => setPf((p) => ({ ...p, cep: e.target.value }))} onBlur={() => buscarCep(pf.cep, setCepLoadingPf, (d) => setPf((p) => ({ ...p, endereco: d.logradouro, bairro: d.bairro, cidade: d.localidade, uf: d.uf, codMunicipio: d.ibge })))} placeholder="00000-000" className={inputCls} />
+                  <label htmlFor="nova-pessoa-cep" className={labelCls}>CEP {cepLoadingPf && <span className="text-brand-500 font-normal normal-case">buscando...</span>}</label>
+                  <input id="nova-pessoa-cep" value={pf.cep} onChange={(e) => setPf((p) => ({ ...p, cep: e.target.value }))} onBlur={() => buscarCep(pf.cep, setCepLoadingPf, (d) => setPf((p) => ({ ...p, endereco: d.logradouro, bairro: d.bairro, cidade: d.localidade, uf: d.uf, codMunicipio: d.ibge })))} placeholder="00000-000" className={inputCls} />
                 </div>
-                <div className="flex-1"><label className={labelCls}>Endereço</label><input value={pf.endereco} onChange={(e) => setPf((p) => ({ ...p, endereco: e.target.value }))} placeholder="Rua, Av., etc." className={inputCls} /></div>
-                <div className="w-20"><label className={labelCls}>Nº</label><input value={pf.numero} onChange={(e) => setPf((p) => ({ ...p, numero: e.target.value }))} className={inputCls} /></div>
-                <div className="w-32"><label className={labelCls}>Cod. Município</label><input value={pf.codMunicipio} onChange={(e) => setPf((p) => ({ ...p, codMunicipio: e.target.value }))} className={inputCls} /></div>
+                <div className="flex-1"><label htmlFor="nova-pessoa-endereco" className={labelCls}>Endereço</label><input id="nova-pessoa-endereco" value={pf.endereco} onChange={(e) => setPf((p) => ({ ...p, endereco: e.target.value }))} placeholder="Rua, Av., etc." className={inputCls} /></div>
+                <div className="w-20"><label htmlFor="nova-pessoa-n" className={labelCls}>Nº</label><input id="nova-pessoa-n" value={pf.numero} onChange={(e) => setPf((p) => ({ ...p, numero: e.target.value }))} className={inputCls} /></div>
+                <div className="w-32"><label htmlFor="nova-pessoa-cod-municipio" className={labelCls}>Cod. Município</label><input id="nova-pessoa-cod-municipio" value={pf.codMunicipio} onChange={(e) => setPf((p) => ({ ...p, codMunicipio: e.target.value }))} className={inputCls} /></div>
               </div>
               <div className="flex gap-3">
-                <div className="w-[378px]"><label className={labelCls}>Complemento</label><input value={pf.complemento} onChange={(e) => setPf((p) => ({ ...p, complemento: e.target.value }))} className={inputCls} /></div>
-                <div className="w-[250px]"><label className={labelCls}>Bairro</label><input value={pf.bairro} onChange={(e) => setPf((p) => ({ ...p, bairro: e.target.value }))} className={inputCls} /></div>
+                <div className="w-[378px]"><label htmlFor="nova-pessoa-complemento" className={labelCls}>Complemento</label><input id="nova-pessoa-complemento" value={pf.complemento} onChange={(e) => setPf((p) => ({ ...p, complemento: e.target.value }))} className={inputCls} /></div>
+                <div className="w-[250px]"><label htmlFor="nova-pessoa-bairro" className={labelCls}>Bairro</label><input id="nova-pessoa-bairro" value={pf.bairro} onChange={(e) => setPf((p) => ({ ...p, bairro: e.target.value }))} className={inputCls} /></div>
               </div>
               <div className="flex flex-wrap gap-3">
-                <div className="w-[208px]"><label className={labelCls}>Cidade</label><input value={pf.cidade} onChange={(e) => setPf((p) => ({ ...p, cidade: e.target.value }))} className={inputCls} /></div>
+                <div className="w-[208px]"><label htmlFor="nova-pessoa-cidade" className={labelCls}>Cidade</label><input id="nova-pessoa-cidade" value={pf.cidade} onChange={(e) => setPf((p) => ({ ...p, cidade: e.target.value }))} className={inputCls} /></div>
                 <div className="w-20">
-                  <label className={labelCls}>UF</label>
-                  <select value={pf.uf} onChange={(e) => setPf((p) => ({ ...p, uf: e.target.value }))} className={selectCls}>
+                  <label htmlFor="nova-pessoa-uf" className={labelCls}>UF</label>
+                  <select id="nova-pessoa-uf" value={pf.uf} onChange={(e) => setPf((p) => ({ ...p, uf: e.target.value }))} className={selectCls}>
                     <option value="">—</option>
                     {UF_ESTADOS.map((u) => <option key={u} value={u}>{u}</option>)}
                   </select>
@@ -391,73 +392,73 @@ export function NovaPessoaModal({ open, onClose, onSaved, pessoaId }: NovaPessoa
                 </div>
               </div>
               <div className="flex flex-wrap gap-3">
-                <div className="w-[328px]"><label className={labelCls}>eMail</label><input type="email" value={pf.email} onChange={(e) => setPf((p) => ({ ...p, email: e.target.value }))} placeholder="email@dominio.com" className={inputCls} /></div>
+                <div className="w-[328px]"><label htmlFor="nova-pessoa-email" className={labelCls}>eMail</label><input id="nova-pessoa-email" type="email" value={pf.email} onChange={(e) => setPf((p) => ({ ...p, email: e.target.value }))} placeholder="email@dominio.com" className={inputCls} /></div>
                 <div className="w-40">
-                  <label className={labelCls}>Estado Civil</label>
-                  <select value={pf.estadoCivil} onChange={(e) => setPf((p) => ({ ...p, estadoCivil: e.target.value }))} className={selectCls}>
+                  <label htmlFor="nova-pessoa-estado-civil" className={labelCls}>Estado Civil</label>
+                  <select id="nova-pessoa-estado-civil" value={pf.estadoCivil} onChange={(e) => setPf((p) => ({ ...p, estadoCivil: e.target.value }))} className={selectCls}>
                     <option value="">— Selecione —</option>
                     {["Solteiro(a)","Casado(a)","Separado(a)","Desquitado(a)","Divorciado(a)","Viúvo(a)"].map((e) => <option key={e} value={e}>{e}</option>)}
                   </select>
                 </div>
                 <div className="w-[154px]">
-                  <label className={labelCls}>Vendedor/Parceiro</label>
-                  <select value={pf.vendedorParceiro} onChange={(e) => setPf((p) => ({ ...p, vendedorParceiro: e.target.value }))} className={selectCls}>
+                  <label htmlFor="nova-pessoa-vendedor-parceiro" className={labelCls}>Vendedor/Parceiro</label>
+                  <select id="nova-pessoa-vendedor-parceiro" value={pf.vendedorParceiro} onChange={(e) => setPf((p) => ({ ...p, vendedorParceiro: e.target.value }))} className={selectCls}>
                     <option value="">— Selecione —</option>
                     {vendedores.map(v => <option key={v.id} value={String(v.id)}>{v.nome}</option>)}
                   </select>
                 </div>
               </div>
               <div className="flex flex-wrap gap-3">
-                <div className="w-32"><label className={labelCls}>Telefone</label><input value={pf.telefone} onChange={(e) => setPf((p) => ({ ...p, telefone: maskPhone(e.target.value) }))} placeholder="(61) 3333-3333" className={inputCls} /></div>
-                <div className="w-32"><label className={labelCls}>Celular</label><input value={pf.celular} onChange={(e) => setPf((p) => ({ ...p, celular: maskPhone(e.target.value) }))} placeholder="(61) 99999-9999" className={inputCls} /></div>
-                <div className="w-36"><label className={labelCls}>Data de Nascimento</label><input type="date" value={pf.dataNascimento} onChange={(e) => setPf((p) => ({ ...p, dataNascimento: e.target.value }))} className={inputCls} /></div>
+                <div className="w-32"><label htmlFor="nova-pessoa-telefone" className={labelCls}>Telefone</label><input id="nova-pessoa-telefone" value={pf.telefone} onChange={(e) => setPf((p) => ({ ...p, telefone: maskPhone(e.target.value) }))} placeholder="(61) 3333-3333" className={inputCls} /></div>
+                <div className="w-32"><label htmlFor="nova-pessoa-celular" className={labelCls}>Celular</label><input id="nova-pessoa-celular" value={pf.celular} onChange={(e) => setPf((p) => ({ ...p, celular: maskPhone(e.target.value) }))} placeholder="(61) 99999-9999" className={inputCls} /></div>
+                <div className="w-36"><label htmlFor="nova-pessoa-data-de-nascimento" className={labelCls}>Data de Nascimento</label><DateInput id="nova-pessoa-data-de-nascimento" value={pf.dataNascimento} onChange={(e) => setPf((p) => ({ ...p, dataNascimento: e.target.value }))} className={inputCls} /></div>
               </div>
               <div className="flex flex-wrap gap-3">
-                <div className="w-40"><label className={labelCls}>RG</label><input value={pf.rg} onChange={(e) => setPf((p) => ({ ...p, rg: e.target.value }))} className={inputCls} /></div>
-                <div className="w-32"><label className={labelCls}>Órgão</label><input value={pf.orgaoRg} onChange={(e) => setPf((p) => ({ ...p, orgaoRg: e.target.value }))} placeholder="SSP/DF" className={inputCls} /></div>
-                <div className="w-32"><label className={labelCls}>CTPS</label><input value={pf.ctps} onChange={(e) => setPf((p) => ({ ...p, ctps: e.target.value }))} className={inputCls} /></div>
-                <div className="w-32"><label className={labelCls}>NIT</label><input value={pf.nit} onChange={(e) => setPf((p) => ({ ...p, nit: e.target.value }))} className={inputCls} /></div>
+                <div className="w-40"><label htmlFor="nova-pessoa-rg" className={labelCls}>RG</label><input id="nova-pessoa-rg" value={pf.rg} onChange={(e) => setPf((p) => ({ ...p, rg: e.target.value }))} className={inputCls} /></div>
+                <div className="w-32"><label htmlFor="nova-pessoa-orgao" className={labelCls}>Órgão</label><input id="nova-pessoa-orgao" value={pf.orgaoRg} onChange={(e) => setPf((p) => ({ ...p, orgaoRg: e.target.value }))} placeholder="SSP/DF" className={inputCls} /></div>
+                <div className="w-32"><label htmlFor="nova-pessoa-ctps" className={labelCls}>CTPS</label><input id="nova-pessoa-ctps" value={pf.ctps} onChange={(e) => setPf((p) => ({ ...p, ctps: e.target.value }))} className={inputCls} /></div>
+                <div className="w-32"><label htmlFor="nova-pessoa-nit" className={labelCls}>NIT</label><input id="nova-pessoa-nit" value={pf.nit} onChange={(e) => setPf((p) => ({ ...p, nit: e.target.value }))} className={inputCls} /></div>
               </div>
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className={labelCls}>Profissão</label>
-                  <select value={pf.profissao} onChange={(e) => setPf((p) => ({ ...p, profissao: e.target.value }))} className={selectCls}>
+                  <label htmlFor="nova-pessoa-profissao" className={labelCls}>Profissão</label>
+                  <select id="nova-pessoa-profissao" value={pf.profissao} onChange={(e) => setPf((p) => ({ ...p, profissao: e.target.value }))} className={selectCls}>
                     <option value="">— Selecione —</option>
                     {profissoes.map(p => <option key={p.id} value={p.descricao}>{p.descricao}</option>)}
                   </select>
                 </div>
-                <div><label className={labelCls}>Naturalidade</label><input value={pf.naturalidade} onChange={(e) => setPf((p) => ({ ...p, naturalidade: e.target.value }))} className={inputCls} /></div>
-                <div><label className={labelCls}>Nacionalidade</label><input value={pf.nacionalidade} onChange={(e) => setPf((p) => ({ ...p, nacionalidade: e.target.value }))} placeholder="Brasileiro(a)" className={inputCls} /></div>
+                <div><label htmlFor="nova-pessoa-naturalidade" className={labelCls}>Naturalidade</label><input id="nova-pessoa-naturalidade" value={pf.naturalidade} onChange={(e) => setPf((p) => ({ ...p, naturalidade: e.target.value }))} className={inputCls} /></div>
+                <div><label htmlFor="nova-pessoa-nacionalidade" className={labelCls}>Nacionalidade</label><input id="nova-pessoa-nacionalidade" value={pf.nacionalidade} onChange={(e) => setPf((p) => ({ ...p, nacionalidade: e.target.value }))} placeholder="Brasileiro(a)" className={inputCls} /></div>
               </div>
               <div className="flex flex-wrap gap-3">
-                <div className="w-[420px]"><label className={labelCls}>Cônjuge</label><input value={pf.conjuge} onChange={(e) => setPf((p) => ({ ...p, conjuge: e.target.value }))} className={inputCls} /></div>
-                <div className="w-36"><label className={labelCls}>Nasc. Cônjuge</label><input type="date" value={pf.nascimentoConjuge} onChange={(e) => setPf((p) => ({ ...p, nascimentoConjuge: e.target.value }))} className={inputCls} /></div>
+                <div className="w-[420px]"><label htmlFor="nova-pessoa-conjuge" className={labelCls}>Cônjuge</label><input id="nova-pessoa-conjuge" value={pf.conjuge} onChange={(e) => setPf((p) => ({ ...p, conjuge: e.target.value }))} className={inputCls} /></div>
+                <div className="w-36"><label htmlFor="nova-pessoa-nasc-conjuge" className={labelCls}>Nasc. Cônjuge</label><DateInput id="nova-pessoa-nasc-conjuge" value={pf.nascimentoConjuge} onChange={(e) => setPf((p) => ({ ...p, nascimentoConjuge: e.target.value }))} className={inputCls} /></div>
               </div>
               <div className="flex gap-3">
-                <div className="flex-1"><label className={labelCls}>Nome da Mãe</label><input value={pf.nomeMae} onChange={(e) => setPf((p) => ({ ...p, nomeMae: e.target.value }))} className={inputCls} /></div>
-                <div className="flex-1"><label className={labelCls}>Nome do Pai</label><input value={pf.nomePai} onChange={(e) => setPf((p) => ({ ...p, nomePai: e.target.value }))} className={inputCls} /></div>
+                <div className="flex-1"><label htmlFor="nova-pessoa-nome-da-mae" className={labelCls}>Nome da Mãe</label><input id="nova-pessoa-nome-da-mae" value={pf.nomeMae} onChange={(e) => setPf((p) => ({ ...p, nomeMae: e.target.value }))} className={inputCls} /></div>
+                <div className="flex-1"><label htmlFor="nova-pessoa-nome-do-pai" className={labelCls}>Nome do Pai</label><input id="nova-pessoa-nome-do-pai" value={pf.nomePai} onChange={(e) => setPf((p) => ({ ...p, nomePai: e.target.value }))} className={inputCls} /></div>
               </div>
               <div className="flex flex-wrap gap-3">
                 <div className="flex-1">
-                  <label className={labelCls}>Ramo da Atividade</label>
-                  <select value={pf.ramoAtividade} onChange={(e) => setPf((p) => ({ ...p, ramoAtividade: e.target.value }))} className={selectCls}>
+                  <label htmlFor="nova-pessoa-ramo-da-atividade" className={labelCls}>Ramo da Atividade</label>
+                  <select id="nova-pessoa-ramo-da-atividade" value={pf.ramoAtividade} onChange={(e) => setPf((p) => ({ ...p, ramoAtividade: e.target.value }))} className={selectCls}>
                     <option value="">— Selecione —</option>
                     {ramosAtividade.map(r => <option key={r.id} value={r.descricao}>{r.descricao}</option>)}
                   </select>
                 </div>
                 {(user?.isMasterTenant || user?.modules?.includes("juridico")) && (
                   <div className="flex-1">
-                    <label className={labelCls}>Tabela de Honorários</label>
-                    <select value={pf.tabelaHonorarios} onChange={(e) => setPf((p) => ({ ...p, tabelaHonorarios: e.target.value }))} className={selectCls}>
+                    <label htmlFor="nova-pessoa-tabela-de-honorarios" className={labelCls}>Tabela de Honorários</label>
+                    <select id="nova-pessoa-tabela-de-honorarios" value={pf.tabelaHonorarios} onChange={(e) => setPf((p) => ({ ...p, tabelaHonorarios: e.target.value }))} className={selectCls}>
                       <option value="">— Selecione —</option>
                       {tabelasHonorarios.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
                     </select>
                   </div>
                 )}
-                <div className="w-32"><label className={labelCls}>Valor-hora</label><input value={pf.valorHora} onChange={(e) => setPf((p) => ({ ...p, valorHora: e.target.value }))} placeholder="R$ 0,00" className={inputCls} /></div>
-                <div className="w-36"><label className={labelCls}>Matrícula</label><input value={pf.matricula} onChange={(e) => setPf((p) => ({ ...p, matricula: e.target.value }))} className={inputCls} /></div>
+                <div className="w-32"><label htmlFor="nova-pessoa-valor-hora" className={labelCls}>Valor-hora</label><input id="nova-pessoa-valor-hora" value={pf.valorHora} onChange={(e) => setPf((p) => ({ ...p, valorHora: e.target.value }))} placeholder="R$ 0,00" className={inputCls} /></div>
+                <div className="w-36"><label htmlFor="nova-pessoa-matricula" className={labelCls}>Matrícula</label><input id="nova-pessoa-matricula" value={pf.matricula} onChange={(e) => setPf((p) => ({ ...p, matricula: e.target.value }))} className={inputCls} /></div>
               </div>
-              <div><label className={labelCls}>Observações</label><textarea value={pf.observacoes} onChange={(e) => setPf((p) => ({ ...p, observacoes: e.target.value }))} placeholder="Observações gerais..." className={textareaCls} /></div>
+              <div><label htmlFor="nova-pessoa-observacoes" className={labelCls}>Observações</label><textarea id="nova-pessoa-observacoes" value={pf.observacoes} onChange={(e) => setPf((p) => ({ ...p, observacoes: e.target.value }))} placeholder="Observações gerais..." className={textareaCls} /></div>
             </div>
           )}
 
@@ -466,9 +467,9 @@ export function NovaPessoaModal({ open, onClose, onSaved, pessoaId }: NovaPessoa
             <div className="space-y-4">
               <div className="flex flex-wrap items-end gap-3">
                 <div className="w-52">
-                  <label className={labelCls}>CNPJ</label>
-                  <input value={pj.cnpj} onChange={(e) => { setCnpjError(""); setPj((p) => ({ ...p, cnpj: maskCnpj(e.target.value) })); }} onBlur={() => { if (pj.cnpj.replace(/\D/g,"").length === 14 && !validarCnpj(pj.cnpj)) setCnpjError("CNPJ inválido"); else void checarDocumentoRepetido(pj.cnpj, setCnpjError); }} placeholder="00.000.000/0000-00" className={inputCls + (cnpjError ? " border-red-500 focus:ring-red-400" : "")} />
-                  {cnpjError && <span className="text-[10px] text-red-500 mt-0.5 block">{cnpjError}</span>}
+                  <label htmlFor="nova-pessoa-cnpj" className={labelCls}>CNPJ</label>
+                  <input id="nova-pessoa-cnpj" value={pj.cnpj} onChange={(e) => { setCnpjError(""); setPj((p) => ({ ...p, cnpj: maskCnpj(e.target.value) })); }} onBlur={() => { if (pj.cnpj.replace(/\D/g,"").length === 14 && !validarCnpj(pj.cnpj)) setCnpjError("CNPJ inválido"); else void checarDocumentoRepetido(pj.cnpj, setCnpjError); }} placeholder="00.000.000/0000-00" className={inputCls + (cnpjError ? " border-red-500 focus:ring-red-400" : "")} />
+                  {cnpjError && <span className="text-2xs text-red-500 mt-0.5 block">{cnpjError}</span>}
                 </div>
                 <div className="ml-auto flex items-center gap-4 pb-1">
                   <label className="flex items-center gap-1.5 cursor-pointer">
@@ -485,13 +486,13 @@ export function NovaPessoaModal({ open, onClose, onSaved, pessoaId }: NovaPessoa
                 </div>
               </div>
               <div className="flex flex-wrap gap-3">
-                <div className="flex-1"><label className={labelCls}>Inscrição Estadual</label><input value={pj.inscricaoEstadual} onChange={(e) => setPj((p) => ({ ...p, inscricaoEstadual: e.target.value }))} className={inputCls} /></div>
-                <div className="flex-1"><label className={labelCls}>Inscrição Municipal</label><input value={pj.inscricaoMunicipal} onChange={(e) => setPj((p) => ({ ...p, inscricaoMunicipal: e.target.value }))} className={inputCls} /></div>
+                <div className="flex-1"><label htmlFor="nova-pessoa-inscricao-estadual" className={labelCls}>Inscrição Estadual</label><input id="nova-pessoa-inscricao-estadual" value={pj.inscricaoEstadual} onChange={(e) => setPj((p) => ({ ...p, inscricaoEstadual: e.target.value }))} className={inputCls} /></div>
+                <div className="flex-1"><label htmlFor="nova-pessoa-inscricao-municipal" className={labelCls}>Inscrição Municipal</label><input id="nova-pessoa-inscricao-municipal" value={pj.inscricaoMunicipal} onChange={(e) => setPj((p) => ({ ...p, inscricaoMunicipal: e.target.value }))} className={inputCls} /></div>
               </div>
               <div className="flex flex-wrap gap-3">
                 <div className="w-64">
-                  <label className={labelCls}>Contribuinte</label>
-                  <select value={pj.contribuinte} onChange={(e) => setPj((p) => ({ ...p, contribuinte: e.target.value }))} className={selectCls}>
+                  <label htmlFor="nova-pessoa-contribuinte" className={labelCls}>Contribuinte</label>
+                  <select id="nova-pessoa-contribuinte" value={pj.contribuinte} onChange={(e) => setPj((p) => ({ ...p, contribuinte: e.target.value }))} className={selectCls}>
                     <option value="">— Selecione —</option>
                     <option value="1">1 - Contribuinte do ICMS</option>
                     <option value="2">2 - Contribuinte INSENTO</option>
@@ -499,86 +500,86 @@ export function NovaPessoaModal({ open, onClose, onSaved, pessoaId }: NovaPessoa
                   </select>
                 </div>
                 <div className="w-40">
-                  <label className={labelCls}>Classificação</label>
-                  <select value={pj.classificacao} onChange={(e) => setPj((p) => ({ ...p, classificacao: e.target.value }))} className={selectCls}>
+                  <label htmlFor="nova-pessoa-classificacao-2" className={labelCls}>Classificação</label>
+                  <select id="nova-pessoa-classificacao-2" value={pj.classificacao} onChange={(e) => setPj((p) => ({ ...p, classificacao: e.target.value }))} className={selectCls}>
                     <option value="">— Selecione —</option>
                     {classificacoes.map(c => <option key={c.id} value={c.descricao}>{c.descricao}</option>)}
                   </select>
                 </div>
-                <div className="w-32"><label className={labelCls}>Pasta Arq. Físico</label><input value={pj.pastaArqFisico} onChange={(e) => setPj((p) => ({ ...p, pastaArqFisico: e.target.value }))} className={inputCls} /></div>
+                <div className="w-32"><label htmlFor="nova-pessoa-pasta-arq-fisico-2" className={labelCls}>Pasta Arq. Físico</label><input id="nova-pessoa-pasta-arq-fisico-2" value={pj.pastaArqFisico} onChange={(e) => setPj((p) => ({ ...p, pastaArqFisico: e.target.value }))} className={inputCls} /></div>
               </div>
               <div className="flex flex-wrap gap-3">
-                <div className="flex-[2]"><label className={labelCls}>Razão Social *</label><input required value={pj.razaoSocial} onChange={(e) => setPj((p) => ({ ...p, razaoSocial: e.target.value }))} className={inputCls} /></div>
-                <div className="flex-1"><label className={labelCls}>Fantasia</label><input value={pj.fantasia} onChange={(e) => setPj((p) => ({ ...p, fantasia: e.target.value }))} className={inputCls} /></div>
+                <div className="flex-[2]"><label htmlFor="nova-pessoa-razao-social" className={labelCls}>Razão Social *</label><input id="nova-pessoa-razao-social" required value={pj.razaoSocial} onChange={(e) => setPj((p) => ({ ...p, razaoSocial: e.target.value }))} className={inputCls} /></div>
+                <div className="flex-1"><label htmlFor="nova-pessoa-fantasia" className={labelCls}>Fantasia</label><input id="nova-pessoa-fantasia" value={pj.fantasia} onChange={(e) => setPj((p) => ({ ...p, fantasia: e.target.value }))} className={inputCls} /></div>
               </div>
               <div className="flex flex-wrap gap-3">
                 <div className="w-28">
-                  <label className={labelCls}>CEP {cepLoadingPj && <span className="text-brand-500 font-normal normal-case">buscando...</span>}</label>
-                  <input value={pj.cep} onChange={(e) => setPj((p) => ({ ...p, cep: e.target.value }))} onBlur={() => buscarCep(pj.cep, setCepLoadingPj, (d) => setPj((p) => ({ ...p, endereco: d.logradouro, bairro: d.bairro, cidade: d.localidade, uf: d.uf, codMunicipio: d.ibge })))} placeholder="00000-000" className={inputCls} />
+                  <label htmlFor="nova-pessoa-cep-2" className={labelCls}>CEP {cepLoadingPj && <span className="text-brand-500 font-normal normal-case">buscando...</span>}</label>
+                  <input id="nova-pessoa-cep-2" value={pj.cep} onChange={(e) => setPj((p) => ({ ...p, cep: e.target.value }))} onBlur={() => buscarCep(pj.cep, setCepLoadingPj, (d) => setPj((p) => ({ ...p, endereco: d.logradouro, bairro: d.bairro, cidade: d.localidade, uf: d.uf, codMunicipio: d.ibge })))} placeholder="00000-000" className={inputCls} />
                 </div>
-                <div className="flex-1"><label className={labelCls}>Endereço</label><input value={pj.endereco} onChange={(e) => setPj((p) => ({ ...p, endereco: e.target.value }))} placeholder="Rua, Av., etc." className={inputCls} /></div>
-                <div className="w-20"><label className={labelCls}>Nº</label><input value={pj.numero} onChange={(e) => setPj((p) => ({ ...p, numero: e.target.value }))} className={inputCls} /></div>
-                <div className="w-32"><label className={labelCls}>Cod. Município</label><input value={pj.codMunicipio} onChange={(e) => setPj((p) => ({ ...p, codMunicipio: e.target.value }))} className={inputCls} /></div>
+                <div className="flex-1"><label htmlFor="nova-pessoa-endereco-2" className={labelCls}>Endereço</label><input id="nova-pessoa-endereco-2" value={pj.endereco} onChange={(e) => setPj((p) => ({ ...p, endereco: e.target.value }))} placeholder="Rua, Av., etc." className={inputCls} /></div>
+                <div className="w-20"><label htmlFor="nova-pessoa-n-2" className={labelCls}>Nº</label><input id="nova-pessoa-n-2" value={pj.numero} onChange={(e) => setPj((p) => ({ ...p, numero: e.target.value }))} className={inputCls} /></div>
+                <div className="w-32"><label htmlFor="nova-pessoa-cod-municipio-2" className={labelCls}>Cod. Município</label><input id="nova-pessoa-cod-municipio-2" value={pj.codMunicipio} onChange={(e) => setPj((p) => ({ ...p, codMunicipio: e.target.value }))} className={inputCls} /></div>
               </div>
               <div className="flex flex-wrap gap-3">
-                <div className="flex-1"><label className={labelCls}>Complemento</label><input value={pj.complemento} onChange={(e) => setPj((p) => ({ ...p, complemento: e.target.value }))} className={inputCls} /></div>
-                <div className="flex-1"><label className={labelCls}>Bairro</label><input value={pj.bairro} onChange={(e) => setPj((p) => ({ ...p, bairro: e.target.value }))} className={inputCls} /></div>
+                <div className="flex-1"><label htmlFor="nova-pessoa-complemento-2" className={labelCls}>Complemento</label><input id="nova-pessoa-complemento-2" value={pj.complemento} onChange={(e) => setPj((p) => ({ ...p, complemento: e.target.value }))} className={inputCls} /></div>
+                <div className="flex-1"><label htmlFor="nova-pessoa-bairro-2" className={labelCls}>Bairro</label><input id="nova-pessoa-bairro-2" value={pj.bairro} onChange={(e) => setPj((p) => ({ ...p, bairro: e.target.value }))} className={inputCls} /></div>
               </div>
               <div className="flex flex-wrap gap-3">
-                <div className="w-[208px]"><label className={labelCls}>Cidade</label><input value={pj.cidade} onChange={(e) => setPj((p) => ({ ...p, cidade: e.target.value }))} className={inputCls} /></div>
+                <div className="w-[208px]"><label htmlFor="nova-pessoa-cidade-2" className={labelCls}>Cidade</label><input id="nova-pessoa-cidade-2" value={pj.cidade} onChange={(e) => setPj((p) => ({ ...p, cidade: e.target.value }))} className={inputCls} /></div>
                 <div className="w-20">
-                  <label className={labelCls}>UF</label>
-                  <select value={pj.uf} onChange={(e) => setPj((p) => ({ ...p, uf: e.target.value }))} className={selectCls}>
+                  <label htmlFor="nova-pessoa-uf-2" className={labelCls}>UF</label>
+                  <select id="nova-pessoa-uf-2" value={pj.uf} onChange={(e) => setPj((p) => ({ ...p, uf: e.target.value }))} className={selectCls}>
                     <option value="">—</option>
                     {UF_ESTADOS.map((u) => <option key={u} value={u}>{u}</option>)}
                   </select>
                 </div>
                 <div className="w-32">
-                  <label className={labelCls + " flex items-center gap-1"}>CNAE <a href="https://cnae.ibge.gov.br/" target="_blank" rel="noopener noreferrer" title="Consulta CNAE" className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-brand-500 text-white text-[9px] font-bold hover:bg-brand-600 transition flex-shrink-0">?</a></label>
-                  <input value={pj.cnae} onChange={(e) => setPj((p) => ({ ...p, cnae: e.target.value }))} placeholder="0000-0/00" className={inputCls} />
+                  <label htmlFor="nova-pessoa-cnae" className={labelCls + " flex items-center gap-1"}>CNAE <a href="https://cnae.ibge.gov.br/" target="_blank" rel="noopener noreferrer" title="Consulta CNAE" className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-brand-500 text-white text-3xs font-bold hover:bg-brand-600 transition flex-shrink-0">?</a></label>
+                  <input id="nova-pessoa-cnae" value={pj.cnae} onChange={(e) => setPj((p) => ({ ...p, cnae: e.target.value }))} placeholder="0000-0/00" className={inputCls} />
                 </div>
               </div>
               <div className="flex flex-wrap gap-3">
-                <div className="flex-1"><label className={labelCls}>eMail</label><input type="email" value={pj.email} onChange={(e) => setPj((p) => ({ ...p, email: e.target.value }))} placeholder="email@empresa.com" className={inputCls} /></div>
-                <div className="flex-1"><label className={labelCls}>Site</label><input value={pj.site} onChange={(e) => setPj((p) => ({ ...p, site: e.target.value }))} placeholder="www.empresa.com.br" className={inputCls} /></div>
+                <div className="flex-1"><label htmlFor="nova-pessoa-email-2" className={labelCls}>eMail</label><input id="nova-pessoa-email-2" type="email" value={pj.email} onChange={(e) => setPj((p) => ({ ...p, email: e.target.value }))} placeholder="email@empresa.com" className={inputCls} /></div>
+                <div className="flex-1"><label htmlFor="nova-pessoa-site" className={labelCls}>Site</label><input id="nova-pessoa-site" value={pj.site} onChange={(e) => setPj((p) => ({ ...p, site: e.target.value }))} placeholder="www.empresa.com.br" className={inputCls} /></div>
               </div>
               <div className="flex flex-wrap gap-3">
-                <div className="w-32"><label className={labelCls}>Telefone</label><input value={pj.telefone} onChange={(e) => setPj((p) => ({ ...p, telefone: maskPhone(e.target.value) }))} placeholder="(61) 3333-3333" className={inputCls} /></div>
-                <div className="w-32"><label className={labelCls}>Celular</label><input value={pj.celular} onChange={(e) => setPj((p) => ({ ...p, celular: maskPhone(e.target.value) }))} placeholder="(61) 99999-9999" className={inputCls} /></div>
+                <div className="w-32"><label htmlFor="nova-pessoa-telefone-2" className={labelCls}>Telefone</label><input id="nova-pessoa-telefone-2" value={pj.telefone} onChange={(e) => setPj((p) => ({ ...p, telefone: maskPhone(e.target.value) }))} placeholder="(61) 3333-3333" className={inputCls} /></div>
+                <div className="w-32"><label htmlFor="nova-pessoa-celular-2" className={labelCls}>Celular</label><input id="nova-pessoa-celular-2" value={pj.celular} onChange={(e) => setPj((p) => ({ ...p, celular: maskPhone(e.target.value) }))} placeholder="(61) 99999-9999" className={inputCls} /></div>
                 <div className="w-32">
-                  <label className={labelCls}>Vendedor/Parceiro</label>
-                  <select value={pj.vendedorParceiro} onChange={(e) => setPj((p) => ({ ...p, vendedorParceiro: e.target.value }))} className={selectCls}>
+                  <label htmlFor="nova-pessoa-vendedor-parceiro-2" className={labelCls}>Vendedor/Parceiro</label>
+                  <select id="nova-pessoa-vendedor-parceiro-2" value={pj.vendedorParceiro} onChange={(e) => setPj((p) => ({ ...p, vendedorParceiro: e.target.value }))} className={selectCls}>
                     <option value="">— Selecione —</option>
                     {vendedores.map(v => <option key={v.id} value={String(v.id)}>{v.nome}</option>)}
                   </select>
                 </div>
               </div>
               <div className="flex flex-wrap gap-3">
-                <div className="flex-1"><label className={labelCls}>Representante</label><input value={pj.representante} onChange={(e) => setPj((p) => ({ ...p, representante: e.target.value }))} className={inputCls} /></div>
-                <div className="w-36"><label className={labelCls}>Cargo</label><input value={pj.cargo} onChange={(e) => setPj((p) => ({ ...p, cargo: e.target.value }))} className={inputCls} /></div>
-                <div className="w-36"><label className={labelCls}>Celular Repres.</label><input value={pj.celularRepresentante} onChange={(e) => setPj((p) => ({ ...p, celularRepresentante: maskPhone(e.target.value) }))} placeholder="(61) 99999-9999" className={inputCls} /></div>
+                <div className="flex-1"><label htmlFor="nova-pessoa-representante" className={labelCls}>Representante</label><input id="nova-pessoa-representante" value={pj.representante} onChange={(e) => setPj((p) => ({ ...p, representante: e.target.value }))} className={inputCls} /></div>
+                <div className="w-36"><label htmlFor="nova-pessoa-cargo" className={labelCls}>Cargo</label><input id="nova-pessoa-cargo" value={pj.cargo} onChange={(e) => setPj((p) => ({ ...p, cargo: e.target.value }))} className={inputCls} /></div>
+                <div className="w-36"><label htmlFor="nova-pessoa-celular-repres" className={labelCls}>Celular Repres.</label><input id="nova-pessoa-celular-repres" value={pj.celularRepresentante} onChange={(e) => setPj((p) => ({ ...p, celularRepresentante: maskPhone(e.target.value) }))} placeholder="(61) 99999-9999" className={inputCls} /></div>
               </div>
               <div className="flex flex-wrap gap-3">
                 <div className="flex-1">
-                  <label className={labelCls}>Ramo da Atividade</label>
-                  <select value={pj.ramoAtividade} onChange={(e) => setPj((p) => ({ ...p, ramoAtividade: e.target.value }))} className={selectCls}>
+                  <label htmlFor="nova-pessoa-ramo-da-atividade-2" className={labelCls}>Ramo da Atividade</label>
+                  <select id="nova-pessoa-ramo-da-atividade-2" value={pj.ramoAtividade} onChange={(e) => setPj((p) => ({ ...p, ramoAtividade: e.target.value }))} className={selectCls}>
                     <option value="">— Selecione —</option>
                     {ramosAtividade.map(r => <option key={r.id} value={r.descricao}>{r.descricao}</option>)}
                   </select>
                 </div>
                 {(user?.isMasterTenant || user?.modules?.includes("juridico")) && (
                   <div className="flex-1">
-                    <label className={labelCls}>Tabela de Honorários</label>
-                    <select value={pj.tabelaHonorarios} onChange={(e) => setPj((p) => ({ ...p, tabelaHonorarios: e.target.value }))} className={selectCls}>
+                    <label htmlFor="nova-pessoa-tabela-de-honorarios-2" className={labelCls}>Tabela de Honorários</label>
+                    <select id="nova-pessoa-tabela-de-honorarios-2" value={pj.tabelaHonorarios} onChange={(e) => setPj((p) => ({ ...p, tabelaHonorarios: e.target.value }))} className={selectCls}>
                       <option value="">— Selecione —</option>
                       {tabelasHonorarios.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
                     </select>
                   </div>
                 )}
-                <div className="w-32"><label className={labelCls}>Valor-hora</label><input value={pj.valorHora} onChange={(e) => setPj((p) => ({ ...p, valorHora: e.target.value }))} placeholder="R$ 0,00" className={inputCls} /></div>
-                <div className="w-32"><label className={labelCls}>Código Contábil</label><input value={pj.codigoContabil} onChange={(e) => setPj((p) => ({ ...p, codigoContabil: e.target.value }))} className={inputCls} /></div>
+                <div className="w-32"><label htmlFor="nova-pessoa-valor-hora-2" className={labelCls}>Valor-hora</label><input id="nova-pessoa-valor-hora-2" value={pj.valorHora} onChange={(e) => setPj((p) => ({ ...p, valorHora: e.target.value }))} placeholder="R$ 0,00" className={inputCls} /></div>
+                <div className="w-32"><label htmlFor="nova-pessoa-codigo-contabil" className={labelCls}>Código Contábil</label><input id="nova-pessoa-codigo-contabil" value={pj.codigoContabil} onChange={(e) => setPj((p) => ({ ...p, codigoContabil: e.target.value }))} className={inputCls} /></div>
               </div>
-              <div><label className={labelCls}>Observações</label><textarea value={pj.observacoes} onChange={(e) => setPj((p) => ({ ...p, observacoes: e.target.value }))} placeholder="Observações gerais..." className={textareaCls} /></div>
+              <div><label htmlFor="nova-pessoa-observacoes-2" className={labelCls}>Observações</label><textarea id="nova-pessoa-observacoes-2" value={pj.observacoes} onChange={(e) => setPj((p) => ({ ...p, observacoes: e.target.value }))} placeholder="Observações gerais..." className={textareaCls} /></div>
             </div>
           )}
 
@@ -592,6 +593,6 @@ export function NovaPessoaModal({ open, onClose, onSaved, pessoaId }: NovaPessoa
         </form>
         </>)}
       </div>
-    </div>
+    </Janela>
   );
 }

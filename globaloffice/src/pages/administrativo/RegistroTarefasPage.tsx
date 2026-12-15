@@ -17,11 +17,19 @@ import {
   thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
   fmtDate,
 } from "../../styles/form";
-import { Plus, Pencil, Trash2, Loader2, X, Search, Eraser } from "lucide-react";
+import { Plus, Pencil, Trash2, X, Search, Eraser } from "lucide-react";
 import { DateInput } from "../../components/ui/DateInput";
 import { TarefaModal } from "../../components/administrativo/TarefaModal";
 import type { Tarefa } from "../../components/administrativo/TarefaModal";
+import { ListaVazia } from "../../components/ui/ListaVazia";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
+import { cn } from "../../utils";
 
+import { SemaforoPrazo } from "../../components/ui/SemaforoPrazo";
 const getRowCls = (situacao: string) => {
   if (situacao === "atrasada")
     return "bg-red-50 dark:bg-red-900/20 hover:bg-red-100 dark:hover:bg-red-900/30 transition";
@@ -43,7 +51,8 @@ export default function RegistroTarefasPage() {
   const location = useLocation();
   const [tarefas, setTarefas] = useState<Tarefa[]>([]);
   const [loading, setLoading] = useState(false);
-  const [busca, setBusca] = useState("");
+  const [erroCarga, setErroCarga] = useState(false);
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Tarefa | null>(null);
   const [filters, setFilters] = useState(emptyFilters);
@@ -74,11 +83,12 @@ export default function RegistroTarefasPage() {
 
   const loadData = useCallback(() => {
     setLoading(true);
+    setErroCarga(false);
     api.get("/v1/administrativo/tarefas")
       .then((r) => setTarefas(Array.isArray(r.data) ? r.data : (r.data.data ?? [])))
-      .catch(() => showToast("error", "Erro ao carregar tarefas"))
+      .catch(() => setErroCarga(true))
       .finally(() => setLoading(false));
-  }, [showToast]);
+  }, []);
 
   useEffect(() => { loadData(); }, [loadData]);
 
@@ -110,19 +120,24 @@ export default function RegistroTarefasPage() {
     });
   }, [tarefas, activeFilters, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const handleDelete = useCallback((id: number) => {
     askConfirm({
       message: "Deseja excluir esta tarefa?",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/administrativo/tarefas/${id}`);
-          setTarefas((prev) => prev.filter((t) => t.id !== id));
-          showToast("success", "Tarefa excluída");
-        } catch {
-          showToast("error", "Erro ao excluir");
+          try {
+            await api.delete(`/v1/administrativo/tarefas/${id}`);
+            setTarefas((prev) => prev.filter((t) => t.id !== id));
+            showToast("success", "Tarefa excluída");
+          } catch {
+            showToast("error", "Erro ao excluir");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -165,8 +180,8 @@ export default function RegistroTarefasPage() {
             </div>
           </div>
           <div className="w-52">
-            <label className={labelCls}>Executor</label>
-            <select className={selectCls} value={filters.executor}
+            <label htmlFor="registro-tarefas-executor" className={labelCls}>Executor</label>
+            <select id="registro-tarefas-executor" className={selectCls} value={filters.executor}
               onChange={(e) => { setF("executor", e.target.value); setActiveFilters((p) => ({ ...p, executor: e.target.value })); }}>
               <option value="">-- Selecione --</option>
               {executoresOpts.map((e) => <option key={e} value={e}>{e}</option>)}
@@ -212,26 +227,28 @@ export default function RegistroTarefasPage() {
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
-                <th className={thCls}>Prazo</th>
-                <th className={thCls}>Executor responsável</th>
-                <th className={thCls}>Setor responsável</th>
-                <th className={thCls}>Cliente</th>
-                <th className={thCls}>Tarefa</th>
-                <th className={thCls}>Solicitação</th>
-                <th className="pl-2 pr-0 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap text-center w-10">Status</th>
+                <ThOrdenavel ordem={ordem} campo="prazo" className={cn(thCls, "text-right")}>Prazo</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="executor" className={thCls}>Executor responsável</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="setorResponsavel" className={thCls}>Setor responsável</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="clienteNome" className={thCls}>Cliente</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="tipoTarefa" className={thCls}>Tarefa</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="dataSolicitacao" className={thCls}>Solicitação</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="statusKanban" className="pl-2 pr-0 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap text-center w-10">Status</ThOrdenavel>
                 <th className={thIdCls}>Id</th>
                 <th className={thAcoesCls}>Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
-                <tr><td colSpan={9} className="text-center py-10"><Loader2 size={20} className="animate-spin mx-auto text-gray-400" /></td></tr>
+                <EsqueletoTabela comoLinhas colunas={9} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={9} aoTentarDeNovo={() => loadData()} />
               ) : paginatedItems.length === 0 ? (
-                <tr><td colSpan={9} className="text-center py-10 text-sm text-gray-400">Nenhum registro encontrado</td></tr>
+                <ListaVazia comoLinha colunas={9} titulo="Nenhuma tarefa cadastrada" acao={{ rotulo: "Cadastrar tarefa", aoClicar: () => { setEditing(null); setModalOpen(true); } }} filtro={busca.trim() || Object.values(activeFilters).some(Boolean) ? { termo: busca, aoLimpar: () => { setBusca(""); clearFilters(); } } : undefined} />
               ) : (
                 paginatedItems.map((t) => (
                   <tr key={t.id} className={getRowCls(t.situacao)}>
-                    <td className={tdCls}>{fmtDate(t.prazo)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(t.prazo)} <SemaforoPrazo prazo={t.prazo} cumprido={t.situacao === "concluida"} className="ml-1" /></td>
                     <td className={tdCls}>{t.executor}</td>
                     <td className={tdCls}>{t.setorResponsavel}</td>
                     <td className={tdCls}>{t.clienteNome}</td>

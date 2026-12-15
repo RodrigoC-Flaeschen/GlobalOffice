@@ -55,6 +55,19 @@ import {
   CheckCircle2, RotateCcw, Paperclip, Check,
   Send, FileCode2, FileText, Mail, FileEdit, Ban, Printer, Eraser,
 } from "lucide-react";
+import { formatarData as fmtDate, formatarMoeda as fmtMoney } from "../../../utils/formatar";
+import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
+import { StatusNotaFiscal } from "../../../components/ui/StatusNotaFiscal";
+import { Janela } from "../../../components/ui/Janela";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
+import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
+import { useErrosCampos } from "../../../hooks/useErrosCampos";
+import { MensagemCampo } from "../../../components/ui/MensagemCampo";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
+import { cn } from "../../../utils";
 
 interface Receita {
   id: number;
@@ -141,39 +154,8 @@ const parseCurrencyBR = (v: string): number => {
 
 const formatCurrencyBR = (n: number): string => maskCurrency(String(Math.round(n * 100)));
 
-const statusBadge = (s: string) => {
-  const map: Record<string, string> = {
-    aberto: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300",
-    quitado: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
-    cancelado: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300",
-  };
-  return (
-    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${map[s] ?? "bg-gray-100 text-gray-800"}`}>
-      {s}
-    </span>
-  );
-};
+const statusBadge = (s: string) => <EtiquetaStatus status={s} />;
 
-const situacaoBadge = (s: string) => {
-  const map: Record<string, string> = {
-    Pendente: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300",
-    Emitida: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
-    Cancelada: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300",
-  };
-  return (
-    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${map[s] ?? "bg-gray-100 text-gray-800"}`}>
-      {s}
-    </span>
-  );
-};
-
-const fmtMoney = (v: number | string | null | undefined) =>
-  v != null
-    ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`
-    : "—";
-
-const fmtDate = (d: string | null | undefined) =>
-  d ? new Date(d.slice(0, 10) + "T12:00:00").toLocaleDateString("pt-BR") : "—";
 
 const emptyHeaderForm = () => ({
   data: hojeISO(),
@@ -230,20 +212,23 @@ const emptyEditarParcelaForm = () => ({
 export default function LancamentoReceitasPage() {
   const [items, setItems] = useState<Receita[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"nota" | "itens" | "fatura" | "adicionais">("nota");
   const [editing, setEditing] = useState<Receita | null>(null);
   const [form, setForm] = useState(emptyHeaderForm());
   const [savingHeader, setSavingHeader] = useState(false);
   const [formError, setFormError] = useState("");
-  const [busca, setBusca] = useState("");
-  const [filtroCliente, setFiltroCliente] = useState("");
-  const [filtroVencimentoDe, setFiltroVencimentoDe] = useState("");
-  const [filtroVencimentoAte, setFiltroVencimentoAte] = useState("");
-  const [filtroStatus, setFiltroStatus] = useState<"todos" | "aberto" | "quitado">("todos");
-  const [filtroSituacaoTransmissao, setFiltroSituacaoTransmissao] = useState<"todas" | "transmitidas" | "pendentes">("todas");
-  const [filtroEscritorioId, setFiltroEscritorioId] = useState("");
-  const [filtroModeloId, setFiltroModeloId] = useState("");
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
+  const [filtroCliente, setFiltroCliente] = useEstadoNaUrl<string>("cliente", "");
+  const [filtroVencimentoDe, setFiltroVencimentoDe] = useEstadoNaUrl<string>("vencimentoDe", "");
+  const [filtroVencimentoAte, setFiltroVencimentoAte] = useEstadoNaUrl<string>("vencimentoAte", "");
+  const [filtroStatus, setFiltroStatus] = useEstadoNaUrl<"todos" | "aberto" | "quitado">("status", "todos");
+  const [filtroSituacaoTransmissao, setFiltroSituacaoTransmissao] = useEstadoNaUrl<"todas" | "transmitidas" | "pendentes">("situacaoTransmissao", "todas");
+  const [filtroEscritorioId, setFiltroEscritorioId] = useEstadoNaUrl<string>("escritorioId", "");
+  const [filtroModeloId, setFiltroModeloId] = useEstadoNaUrl<string>("modeloId", "");
   const [detailItem, setDetailItem] = useState<Receita | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailItens, setDetailItens] = useState<ReceitaItem[]>([]);
@@ -256,6 +241,7 @@ export default function LancamentoReceitasPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const params: Record<string, string> = {};
       if (filtroStatus !== "todos") params.status = filtroStatus;
@@ -268,11 +254,11 @@ export default function LancamentoReceitasPage() {
       const res = await api.get("/v1/financeiro/receitas", { params });
       setItems(Array.isArray(res.data) ? res.data : res.data?.data ?? []);
     } catch {
-      showToast("error", "Erro ao carregar receitas.");
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
-  }, [showToast, filtroStatus, filtroSituacaoTransmissao, filtroVencimentoDe, filtroVencimentoAte, filtroEscritorioId, filtroModeloId]);
+  }, [filtroStatus, filtroSituacaoTransmissao, filtroVencimentoDe, filtroVencimentoAte, filtroEscritorioId, filtroModeloId]);
 
   useEffect(() => {
     load();
@@ -299,8 +285,9 @@ export default function LancamentoReceitasPage() {
     });
   }, [items, busca, filtroCliente]);
 
+  const ordem = useOrdenacao(filtered);
   const { page, setPage, totalPages, paginatedItems, total, pageSize } =
-    usePagination(filtered);
+    usePagination(ordem.itens, undefined, { naUrl: true });
 
   // ─── Escritórios / Centros de Custo / Modelos (selects da aba Corpo da Nota) ─
 
@@ -553,7 +540,7 @@ export default function LancamentoReceitasPage() {
   // já são gravados imediatamente por suas próprias ações nesse caso).
   const handleSalvarCabecalho = async () => {
     if (!form.data) {
-      setFormError("A data é obrigatória.");
+      campos.marcar("data", "Informe a data da venda.");
       return;
     }
     setFormError("");
@@ -639,13 +626,17 @@ export default function LancamentoReceitasPage() {
       confirmLabel: "Excluir",
       variant: "danger",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/financeiro/receitas/${item.id}`);
-          showToast("success", "Receita excluída.");
-          load();
-        } catch {
-          showToast("error", "Erro ao excluir receita.");
+          try {
+            await api.delete(`/v1/financeiro/receitas/${item.id}`);
+            showToast("success", "Receita excluída.");
+            load();
+          } catch {
+            showToast("error", "Erro ao excluir receita.");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -658,13 +649,17 @@ export default function LancamentoReceitasPage() {
       confirmLabel: "Quitar",
       variant: "primary",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.put(`/v1/financeiro/receitas/${item.id}/quitar`);
-          showToast("success", "Receita quitada.");
-          load();
-        } catch {
-          showToast("error", "Erro ao quitar receita.");
+          try {
+            await api.put(`/v1/financeiro/receitas/${item.id}/quitar`);
+            showToast("success", "Receita quitada.");
+            load();
+          } catch {
+            showToast("error", "Erro ao quitar receita.");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -677,13 +672,17 @@ export default function LancamentoReceitasPage() {
       confirmLabel: "Estornar",
       variant: "danger",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.put(`/v1/financeiro/receitas/${item.id}/estornar`);
-          showToast("success", "Quitação estornada.");
-          load();
-        } catch {
-          showToast("error", "Erro ao estornar receita.");
+          try {
+            await api.put(`/v1/financeiro/receitas/${item.id}/estornar`);
+            showToast("success", "Quitação estornada.");
+            load();
+          } catch {
+            showToast("error", "Erro ao estornar receita.");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -770,10 +769,11 @@ export default function LancamentoReceitasPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editing?.id, modalOpen]);
 
+  const ordemItens = useOrdenacao(itensReceita, { naUrl: false });
   const {
     page: itemPage, setPage: setItemPage, totalPages: itemTotalPages,
     paginatedItems: itensPaginados, total: itemTotal, pageSize: itemPageSize,
-  } = usePagination(itensReceita);
+  } = usePagination(ordemItens.itens, undefined);
 
   const abrirEditarItem = (item: ReceitaItem) => {
     setEditandoItemId(item.id);
@@ -912,16 +912,20 @@ export default function LancamentoReceitasPage() {
       confirmLabel: "Remover",
       variant: "danger",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/financeiro/receitas/itens/${item.id}`);
-          await loadItens(editing.id);
-          const res = await api.get(`/v1/financeiro/receitas/${editing.id}`);
-          const atualizado: Receita = res.data?.data ?? res.data;
-          setEditing(atualizado);
-          showToast("success", "Item removido.");
-        } catch {
-          showToast("error", "Erro ao remover item.");
+          try {
+            await api.delete(`/v1/financeiro/receitas/itens/${item.id}`);
+            await loadItens(editing.id);
+            const res = await api.get(`/v1/financeiro/receitas/${editing.id}`);
+            const atualizado: Receita = res.data?.data ?? res.data;
+            setEditing(atualizado);
+            showToast("success", "Item removido.");
+          } catch {
+            showToast("error", "Erro ao remover item.");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -986,10 +990,11 @@ export default function LancamentoReceitasPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editing?.id, modalOpen]);
 
+  const ordemParcelas = useOrdenacao(parcelas, { naUrl: false });
   const {
     page: parcelaPage, setPage: setParcelaPage, totalPages: parcelaTotalPages,
     paginatedItems: parcelasPaginadas, total: parcelaTotal, pageSize: parcelaPageSize,
-  } = usePagination(parcelas);
+  } = usePagination(ordemParcelas.itens, undefined);
 
   // Enquanto a receita ainda não foi gravada, "Gravar parcelas" apenas
   // simula na tela o mesmo cálculo que o servidor faz (mesma regra de
@@ -1067,7 +1072,6 @@ export default function LancamentoReceitasPage() {
     });
   };
 
-
   const handleEstornar = (p: ReceitaParcela) => {
     if (!editing) return;
     askConfirm({
@@ -1076,13 +1080,17 @@ export default function LancamentoReceitasPage() {
       confirmLabel: "Estornar",
       variant: "danger",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.put(`/v1/financeiro/parcelas-receita/${p.id}/estornar`);
-          await loadParcelas(editing.id);
-          showToast("success", "Parcela estornada.");
-        } catch {
-          showToast("error", "Erro ao estornar parcela.");
+          try {
+            await api.put(`/v1/financeiro/parcelas-receita/${p.id}/estornar`);
+            await loadParcelas(editing.id);
+            showToast("success", "Parcela estornada.");
+          } catch {
+            showToast("error", "Erro ao estornar parcela.");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -1187,8 +1195,8 @@ export default function LancamentoReceitasPage() {
             </div>
           </div>
           <div>
-            <label className={labelCls}>Escritório</label>
-            <select className={selectCls} value={filtroEscritorioId} onChange={(e) => setFiltroEscritorioId(e.target.value)}>
+            <label htmlFor="lancamento-receitas-escritorio" className={labelCls}>Escritório</label>
+            <select id="lancamento-receitas-escritorio" className={selectCls} value={filtroEscritorioId} onChange={(e) => setFiltroEscritorioId(e.target.value)}>
               <option value="">-- Selecione --</option>
               {escritorios.map((e) => (
                 <option key={e.id} value={e.id}>{e.nome}</option>
@@ -1196,8 +1204,8 @@ export default function LancamentoReceitasPage() {
             </select>
           </div>
           <div>
-            <label className={labelCls}>Modelo</label>
-            <select className={selectCls} value={filtroModeloId} onChange={(e) => setFiltroModeloId(e.target.value)}>
+            <label htmlFor="lancamento-receitas-modelo" className={labelCls}>Modelo</label>
+            <select id="lancamento-receitas-modelo" className={selectCls} value={filtroModeloId} onChange={(e) => setFiltroModeloId(e.target.value)}>
               <option value="">-- Selecione --</option>
               {modelos.map((m) => (
                 <option key={m.id} value={m.id}>{m.nome}</option>
@@ -1288,46 +1296,42 @@ export default function LancamentoReceitasPage() {
       {/* Table */}
       <div className={tableCardCls}>
         {loading ? (
-          <div className="flex items-center justify-center py-16 text-gray-400">
-            <Loader2 size={28} className="animate-spin" />
-          </div>
+          <EsqueletoTabela colunas={8} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : (
           <>
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead className="bg-gray-50 dark:bg-gray-700/50 border-b border-gray-100 dark:border-gray-700">
                   <tr>
-                    <th className={thCls}>Data</th>
-                    <th className={thCls}>Nota</th>
-                    <th className={thCls}>RPS</th>
-                    <th className={thCls}>Cliente</th>
-                    <th className={thCls}>V.Líquido</th>
-                    <th className={thCls}>Status</th>
+                    <ThOrdenavel ordem={ordem} campo="data" className={cn(thCls, "text-right")}>Data</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="nota" className={thCls}>Nota</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="rps" className={thCls}>RPS</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="cliente" className={thCls}>Cliente</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="totalLiquido" className={cn(thCls, "text-right")}>V.Líquido</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="status" className={thCls}>Status</ThOrdenavel>
                     <th className={thCls}>Situação</th>
-                    <th className={thCls}>Escritório</th>
-                    <th className={thCls}>Modelo</th>
-                    <th className={thCls}>Ambiente</th>
+                    <ThOrdenavel ordem={ordem} campo="escritorio" className={thCls}>Escritório</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="modelo" className={thCls}>Modelo</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="homologacao" className={thCls}>Ambiente</ThOrdenavel>
                     <th className={thIdCls}>Id</th>
                     <th className={thAcoesCls + " !w-auto"}>Ações</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50 dark:divide-gray-700">
                   {paginatedItems.length === 0 ? (
-                    <tr>
-                      <td colSpan={12} className="py-12 text-center text-gray-400 text-sm">
-                        Nenhuma receita encontrada.
-                      </td>
-                    </tr>
+                    <ListaVazia comoLinha colunas={12} titulo="Nenhuma receita lançada" filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
                   ) : (
                     paginatedItems.map((item) => (
                       <tr key={item.id} className={trRowCls}>
-                        <td className={tdCls}>{fmtDate(item.data)}</td>
+                        <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(item.data)}</td>
                         <td className={tdCls}>{item.nota ?? "—"}</td>
                         <td className={tdCls}>{item.rps ?? "—"}</td>
                         <td className={tdCls}>{item.cliente ?? "—"}</td>
-                        <td className={tdCls}>{fmtMoney(item.totalLiquido)}</td>
+                        <td className={cn(tdCls, "text-right tabular-nums")}>{fmtMoney(item.totalLiquido)}</td>
                         <td className={tdCls}>{statusBadge(item.status)}</td>
-                        <td className={tdCls}>{situacaoBadge(item.situacao)}</td>
+                        <td className={tdCls}><StatusNotaFiscal {...item} /></td>
                         <td className={tdCls}>{item.escritorio ?? "—"}</td>
                         <td className={tdCls}>{item.modelo ?? "—"}</td>
                         <td className={tdCls}>{item.homologacao ? "Homologação" : "Produção"}</td>
@@ -1425,7 +1429,7 @@ export default function LancamentoReceitasPage() {
 
       {/* Form modal — Corpo da Nota / Ítens de venda / Fatura-Duplicatas */}
       {modalOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={fecharModal} className={modalOverlayCls}>
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-5xl shadow-xl">
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>
@@ -1555,8 +1559,8 @@ export default function LancamentoReceitasPage() {
 
                   <div className="flex items-end gap-3">
                     <div>
-                      <label className={labelCls}>Tipo de operação</label>
-                      <select className={selectCls + " !w-56"} value={form.tipoOperacaoId} onChange={(e) => set("tipoOperacaoId", e.target.value)}>
+                      <label htmlFor="lancamento-receitas-tipo-de-operacao" className={labelCls}>Tipo de operação</label>
+                      <select id="lancamento-receitas-tipo-de-operacao" className={selectCls + " !w-56"} value={form.tipoOperacaoId} onChange={(e) => set("tipoOperacaoId", e.target.value)}>
                         <option value="">-- Selecione --</option>
                         {tiposOperacao.map((t) => (
                           <option key={t.id} value={t.id}>{t.nome}</option>
@@ -1564,8 +1568,8 @@ export default function LancamentoReceitasPage() {
                       </select>
                     </div>
                     <div>
-                      <label className={labelCls}>Série</label>
-                      <select className={selectCls + " !w-40"} value={form.serieId} onChange={(e) => set("serieId", e.target.value)}>
+                      <label htmlFor="lancamento-receitas-serie" className={labelCls}>Série</label>
+                      <select id="lancamento-receitas-serie" className={selectCls + " !w-40"} value={form.serieId} onChange={(e) => set("serieId", e.target.value)}>
                         <option value="">-- Selecione --</option>
                         {series.map((s) => (
                           <option key={s.id} value={s.id}>{s.nome}</option>
@@ -1573,8 +1577,8 @@ export default function LancamentoReceitasPage() {
                       </select>
                     </div>
                     <div>
-                      <label className={labelCls}>Natureza da operação</label>
-                      <select className={selectCls + " !w-56"} value={form.naturezaOperacaoId} onChange={(e) => set("naturezaOperacaoId", e.target.value)}>
+                      <label htmlFor="lancamento-receitas-natureza-da-operacao" className={labelCls}>Natureza da operação</label>
+                      <select id="lancamento-receitas-natureza-da-operacao" className={selectCls + " !w-56"} value={form.naturezaOperacaoId} onChange={(e) => set("naturezaOperacaoId", e.target.value)}>
                         <option value="">-- Selecione --</option>
                         {naturezasOperacao.map((n) => (
                           <option key={n.id} value={n.id}>{n.nome}</option>
@@ -1582,8 +1586,8 @@ export default function LancamentoReceitasPage() {
                       </select>
                     </div>
                     <div>
-                      <label className={labelCls}>Centro de custos</label>
-                      <select className={selectCls + " !w-56"} value={form.centroCustoId} onChange={(e) => set("centroCustoId", e.target.value)}>
+                      <label htmlFor="lancamento-receitas-centro-de-custos" className={labelCls}>Centro de custos</label>
+                      <select id="lancamento-receitas-centro-de-custos" className={selectCls + " !w-56"} value={form.centroCustoId} onChange={(e) => set("centroCustoId", e.target.value)}>
                         <option value="">-- Selecione --</option>
                         {centrosCusto.map((c) => (
                           <option key={c.id} value={c.id}>{c.nome}</option>
@@ -1594,16 +1598,18 @@ export default function LancamentoReceitasPage() {
 
                   <div className="flex items-end gap-3">
                     <div>
-                      <label className={labelCls}>Data da Venda *</label>
-                      <DateInput
+                      <label htmlFor="lancamento-receitas-data-da-venda" className={labelCls}>Data da Venda *</label>
+                      <DateInput id="lancamento-receitas-data-da-venda"
                         value={form.data}
+                        {...campos.props("data")} className={campos.cls("data", inputCls)}
                         onChange={(e) => set("data", e.target.value)}
                         placeholder="dd/mm/aaaa"
                       />
+                      <MensagemCampo campos={campos} nome="data" />
                     </div>
                     <div>
-                      <label className={labelCls}>Escritório</label>
-                      <select className={selectCls + " !w-56"} value={form.escritorioId} onChange={(e) => set("escritorioId", e.target.value)}>
+                      <label htmlFor="lancamento-receitas-escritorio-2" className={labelCls}>Escritório</label>
+                      <select id="lancamento-receitas-escritorio-2" className={selectCls + " !w-56"} value={form.escritorioId} onChange={(e) => set("escritorioId", e.target.value)}>
                         <option value="">-- Selecione --</option>
                         {escritorios.map((e) => (
                           <option key={e.id} value={e.id}>{e.nome}</option>
@@ -1626,9 +1632,9 @@ export default function LancamentoReceitasPage() {
                     <>
                     <div className="grid grid-cols-4 gap-3 items-end">
                       <div className="col-span-2">
-                        <label className={labelCls}>Ítens da venda</label>
+                        <label htmlFor="lancamento-receitas-itens-da-venda" className={labelCls}>Ítens da venda</label>
                         <div className="relative flex items-center gap-2" ref={itemRef}>
-                          <input
+                          <input id="lancamento-receitas-itens-da-venda"
                             type="text"
                             className={inputCls}
                             placeholder="Pesquisar serviço ou digitar item avulso..."
@@ -1663,7 +1669,7 @@ export default function LancamentoReceitasPage() {
                                   }}
                                 >
                                   <span>{s.codigo ? `${s.codigo} - ${s.descricao}` : s.descricao}</span>
-                                  <span className="text-[10px] text-gray-400 shrink-0">{s.origem}</span>
+                                  <span className="text-2xs text-gray-400 shrink-0">{s.origem}</span>
                                 </li>
                               ))}
                             </ul>
@@ -1686,8 +1692,8 @@ export default function LancamentoReceitasPage() {
 
                     <div className="grid grid-cols-4 gap-3">
                       <div className="col-span-2">
-                        <label className={labelCls}>Complemento</label>
-                        <input
+                        <label htmlFor="lancamento-receitas-complemento" className={labelCls}>Complemento</label>
+                        <input id="lancamento-receitas-complemento"
                           type="text"
                           className={inputCls}
                           placeholder="Informação complementar"
@@ -1699,8 +1705,8 @@ export default function LancamentoReceitasPage() {
 
                     <div className="flex gap-3">
                       <div className="w-40">
-                        <label className={labelCls}>Valor unitário</label>
-                        <input
+                        <label htmlFor="lancamento-receitas-valor-unitario" className={labelCls}>Valor unitário</label>
+                        <input id="lancamento-receitas-valor-unitario"
                           type="text" inputMode="decimal"
                           className={inputCls + " text-right"}
                           placeholder="R$ 0,00"
@@ -1709,8 +1715,8 @@ export default function LancamentoReceitasPage() {
                         />
                       </div>
                       <div className="w-16">
-                        <label className={labelCls}>Qtd</label>
-                        <input
+                        <label htmlFor="lancamento-receitas-qtd" className={labelCls}>Qtd</label>
+                        <input id="lancamento-receitas-qtd"
                           type="text" inputMode="decimal"
                           className={inputCls + " text-right"}
                           value={itemForm.qtd}
@@ -1718,16 +1724,16 @@ export default function LancamentoReceitasPage() {
                         />
                       </div>
                       <div className="w-40">
-                        <label className={labelCls}>Valor total</label>
-                        <input
+                        <label htmlFor="lancamento-receitas-valor-total" className={labelCls}>Valor total</label>
+                        <input id="lancamento-receitas-valor-total"
                           type="text" readOnly
                           className={inputCls + " text-right bg-gray-50 dark:bg-gray-700"}
                           value={fmtMoney(parseCurrencyBR(itemForm.valorUnitario) * (parseFloat(itemForm.qtd.replace(",", ".")) || 0))}
                         />
                       </div>
                       <div className="w-40">
-                        <label className={labelCls}>Desconto</label>
-                        <input
+                        <label htmlFor="lancamento-receitas-desconto" className={labelCls}>Desconto</label>
+                        <input id="lancamento-receitas-desconto"
                           type="text" inputMode="decimal"
                           className={inputCls + " text-right"}
                           placeholder="R$ 0,00"
@@ -1736,8 +1742,8 @@ export default function LancamentoReceitasPage() {
                         />
                       </div>
                       <div className="w-40">
-                        <label className={labelCls}>Valor líquido</label>
-                        <input
+                        <label htmlFor="lancamento-receitas-valor-liquido" className={labelCls}>Valor líquido</label>
+                        <input id="lancamento-receitas-valor-liquido"
                           type="text" readOnly
                           className={inputCls + " text-right bg-gray-50 dark:bg-gray-700"}
                           value={fmtMoney(
@@ -1750,8 +1756,8 @@ export default function LancamentoReceitasPage() {
 
                     <div className="flex gap-3">
                       <div className="w-40">
-                        <label className={labelCls}>Número do pedido</label>
-                        <input
+                        <label htmlFor="lancamento-receitas-numero-do-pedido" className={labelCls}>Número do pedido</label>
+                        <input id="lancamento-receitas-numero-do-pedido"
                           type="text"
                           className={inputCls}
                           value={itemForm.numeroPedido}
@@ -1759,8 +1765,8 @@ export default function LancamentoReceitasPage() {
                         />
                       </div>
                       <div className="w-40">
-                        <label className={labelCls}>Item do pedido</label>
-                        <input
+                        <label htmlFor="lancamento-receitas-item-do-pedido" className={labelCls}>Item do pedido</label>
+                        <input id="lancamento-receitas-item-do-pedido"
                           type="text"
                           className={inputCls}
                           value={itemForm.itemPedido}
@@ -1773,38 +1779,34 @@ export default function LancamentoReceitasPage() {
 
                     <div className={tableCardCls}>
                       {itensLoading ? (
-                        <div className="flex items-center justify-center py-10 text-gray-400">
-                          <Loader2 size={24} className="animate-spin" />
-                        </div>
+                        <EsqueletoTabela linhas={3} colunas={8} />
                       ) : (
                         <>
                           <table className="w-full">
                             <thead className="bg-gray-50 dark:bg-gray-700/50 border-b border-gray-100 dark:border-gray-700">
                               <tr>
-                                <th className={thCls}>Descrição</th>
-                                <th className={thCls}>Qtd</th>
-                                <th className={thCls}>Valor Unitário</th>
-                                <th className={thCls}>Valor Total</th>
-                                <th className={thCls}>Desconto</th>
-                                <th className={thCls}>Valor Líquido</th>
+                                <ThOrdenavel ordem={ordemItens} campo="descricao" className={thCls}>Descrição</ThOrdenavel>
+                                <ThOrdenavel ordem={ordemItens} campo="qtd" className={cn(thCls, "text-right")}>Qtd</ThOrdenavel>
+                                <ThOrdenavel ordem={ordemItens} campo="valorUnitario" className={cn(thCls, "text-right")}>Valor Unitário</ThOrdenavel>
+                                <ThOrdenavel ordem={ordemItens} campo="valorTotal" className={cn(thCls, "text-right")}>Valor Total</ThOrdenavel>
+                                <ThOrdenavel ordem={ordemItens} campo="desconto" className={cn(thCls, "text-right")}>Desconto</ThOrdenavel>
+                                <ThOrdenavel ordem={ordemItens} campo="valorLiquido" className={cn(thCls, "text-right")}>Valor Líquido</ThOrdenavel>
                                 <th className={thIdCls}>Id</th>
                                 <th className={thAcoesCls}>Ações</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-50 dark:divide-gray-700">
                               {itensPaginados.length === 0 ? (
-                                <tr>
-                                  <td colSpan={8} className="py-8 text-center text-gray-400 text-xs">Nenhum item incluído</td>
-                                </tr>
+                                <ListaVazia comoLinha colunas={8} titulo="Nenhum item incluído" />
                               ) : (
                                 itensPaginados.map((it) => (
                                   <tr key={it.id} className={trRowCls}>
                                     <td className={tdCls}>{it.descricao}</td>
-                                    <td className={tdCls}>{Number(it.qtd)}</td>
-                                    <td className={tdCls}>{fmtMoney(it.valorUnitario)}</td>
-                                    <td className={tdCls}>{fmtMoney(it.valorTotal)}</td>
-                                    <td className={tdCls}>{fmtMoney(it.desconto)}</td>
-                                    <td className={tdCls}>{fmtMoney(it.valorLiquido)}</td>
+                                    <td className={cn(tdCls, "text-right tabular-nums")}>{Number(it.qtd)}</td>
+                                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtMoney(it.valorUnitario)}</td>
+                                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtMoney(it.valorTotal)}</td>
+                                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtMoney(it.desconto)}</td>
+                                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtMoney(it.valorLiquido)}</td>
                                     <td className={tdIdCls}>{it.id > 0 ? <IdBadge id={it.id} /> : "—"}</td>
                                     <td className={tdAcoesCls}>
                                       <div className="flex items-center justify-center gap-1">
@@ -1833,8 +1835,8 @@ export default function LancamentoReceitasPage() {
                   <div className="space-y-5">
                     <div className="grid grid-cols-4 gap-3 items-end">
                       <div>
-                        <label className={labelCls}>Forma de pagamento</label>
-                        <select className={selectCls} value={faturaForm.formaPagamentoId} onChange={(e) => setFaturaForm((p) => ({ ...p, formaPagamentoId: e.target.value }))}>
+                        <label htmlFor="lancamento-receitas-forma-de-pagamento" className={labelCls}>Forma de pagamento</label>
+                        <select id="lancamento-receitas-forma-de-pagamento" className={selectCls} value={faturaForm.formaPagamentoId} onChange={(e) => setFaturaForm((p) => ({ ...p, formaPagamentoId: e.target.value }))}>
                           <option value="">-- Selecione --</option>
                           {formasPagamento.map((f) => (
                             <option key={f.id} value={f.id}>{f.nome}</option>
@@ -1842,15 +1844,15 @@ export default function LancamentoReceitasPage() {
                         </select>
                       </div>
                       <div>
-                        <label className={labelCls}>1º Vencimento</label>
-                        <DateInput
+                        <label htmlFor="lancamento-receitas-1-vencimento" className={labelCls}>1º Vencimento</label>
+                        <DateInput id="lancamento-receitas-1-vencimento"
                           value={faturaForm.primeiroVencimento}
                           onChange={(e) => setFaturaForm((p) => ({ ...p, primeiroVencimento: e.target.value }))}
                         />
                       </div>
                       <div>
-                        <label className={labelCls}>Valor total</label>
-                        <input type="text" readOnly className={inputCls + " text-right bg-gray-50 dark:bg-gray-700"} value={fmtMoney(editing ? editing.totalLiquido : valorTotalCalculado)} />
+                        <label htmlFor="lancamento-receitas-valor-total-2" className={labelCls}>Valor total</label>
+                        <input id="lancamento-receitas-valor-total-2" type="text" readOnly className={inputCls + " text-right bg-gray-50 dark:bg-gray-700"} value={fmtMoney(editing ? editing.totalLiquido : valorTotalCalculado)} />
                       </div>
                       <div className="flex justify-end">
                         <button onClick={handleGravarParcelas} className={btnPrimaryCls} disabled={gravandoParcelas}>
@@ -1865,8 +1867,8 @@ export default function LancamentoReceitasPage() {
                       <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">Quitação</p>
                       <div className="grid grid-cols-5 gap-3 items-end">
                         <div>
-                          <label className={labelCls}>Opção de recebimento</label>
-                          <select disabled={!quitacaoHabilitada} className={selectCls + " disabled:opacity-50 disabled:cursor-not-allowed"} value={quitacaoForm.opcaoPagamento} onChange={(e) => setQuitacaoForm((p) => ({ ...p, opcaoPagamento: e.target.value }))}>
+                          <label htmlFor="lancamento-receitas-opcao-de-recebimento" className={labelCls}>Opção de recebimento</label>
+                          <select id="lancamento-receitas-opcao-de-recebimento" disabled={!quitacaoHabilitada} className={selectCls + " disabled:opacity-50 disabled:cursor-not-allowed"} value={quitacaoForm.opcaoPagamento} onChange={(e) => setQuitacaoForm((p) => ({ ...p, opcaoPagamento: e.target.value }))}>
                             <option value="">-- Selecione --</option>
                             {opcoesPagamento.map((o) => (
                               <option key={o.id} value={o.id}>{o.nome}</option>
@@ -1874,8 +1876,8 @@ export default function LancamentoReceitasPage() {
                           </select>
                         </div>
                         <div>
-                          <label className={labelCls}>Valor recebido</label>
-                          <input
+                          <label htmlFor="lancamento-receitas-valor-recebido" className={labelCls}>Valor recebido</label>
+                          <input id="lancamento-receitas-valor-recebido"
                             disabled={!quitacaoHabilitada}
                             type="text" inputMode="decimal"
                             className={inputCls + " text-right disabled:opacity-50 disabled:cursor-not-allowed"}
@@ -1884,8 +1886,8 @@ export default function LancamentoReceitasPage() {
                           />
                         </div>
                         <div>
-                          <label className={labelCls}>Conta</label>
-                          <select disabled={!quitacaoHabilitada} className={selectCls + " disabled:opacity-50 disabled:cursor-not-allowed"} value={quitacaoForm.contaId} onChange={(e) => setQuitacaoForm((p) => ({ ...p, contaId: e.target.value }))}>
+                          <label htmlFor="lancamento-receitas-conta" className={labelCls}>Conta</label>
+                          <select id="lancamento-receitas-conta" disabled={!quitacaoHabilitada} className={selectCls + " disabled:opacity-50 disabled:cursor-not-allowed"} value={quitacaoForm.contaId} onChange={(e) => setQuitacaoForm((p) => ({ ...p, contaId: e.target.value }))}>
                             <option value="">-- Selecione --</option>
                             {contasFinanceiras.map((c) => (
                               <option key={c.id} value={c.id}>{c.nome}</option>
@@ -1893,16 +1895,16 @@ export default function LancamentoReceitasPage() {
                           </select>
                         </div>
                         <div>
-                          <label className={labelCls}>Data de recebimento</label>
-                          <DateInput
+                          <label htmlFor="lancamento-receitas-data-de-recebimento" className={labelCls}>Data de recebimento</label>
+                          <DateInput id="lancamento-receitas-data-de-recebimento"
                             disabled={!quitacaoHabilitada}
                             value={quitacaoForm.dataRecebimento}
                             onChange={(e) => setQuitacaoForm((p) => ({ ...p, dataRecebimento: e.target.value }))}
                           />
                         </div>
                         <div>
-                          <label className={labelCls}>Documento</label>
-                          <input
+                          <label htmlFor="lancamento-receitas-documento" className={labelCls}>Documento</label>
+                          <input id="lancamento-receitas-documento"
                             disabled={!quitacaoHabilitada}
                             type="text"
                             className={inputCls + " disabled:opacity-50 disabled:cursor-not-allowed"}
@@ -1912,7 +1914,7 @@ export default function LancamentoReceitasPage() {
                         </div>
                       </div>
                       {quitacaoForm.parcelaId && (
-                        <p className="text-[11px] text-gray-400 mt-1">Quitando a parcela selecionada na grid abaixo.</p>
+                        <p className="text-theme-xs text-gray-400 mt-1">Quitando a parcela selecionada na grid abaixo.</p>
                       )}
                     </div>
 
@@ -1924,16 +1926,16 @@ export default function LancamentoReceitasPage() {
                           <p className="text-xs text-gray-800 dark:text-white px-0.5 py-1.5">{editarParcelaForm.numeroParcela || "—"}</p>
                         </div>
                         <div>
-                          <label className={labelCls}>Vencimento</label>
-                          <DateInput
+                          <label htmlFor="lancamento-receitas-vencimento" className={labelCls}>Vencimento</label>
+                          <DateInput id="lancamento-receitas-vencimento"
                             disabled={!editarParcelaForm.parcelaId}
                             value={editarParcelaForm.vencimento}
                             onChange={(e) => setEditarParcelaForm((p) => ({ ...p, vencimento: e.target.value }))}
                           />
                         </div>
                         <div>
-                          <label className={labelCls}>Valor da parcela</label>
-                          <input type="text" readOnly className={inputCls + " text-right bg-gray-50 dark:bg-gray-700"} value={editarParcelaForm.parcelaId ? fmtMoney(editing ? editing.totalLiquido : valorTotalCalculado) : ""} />
+                          <label htmlFor="lancamento-receitas-valor-da-parcela" className={labelCls}>Valor da parcela</label>
+                          <input id="lancamento-receitas-valor-da-parcela" type="text" readOnly className={inputCls + " text-right bg-gray-50 dark:bg-gray-700"} value={editarParcelaForm.parcelaId ? fmtMoney(editing ? editing.totalLiquido : valorTotalCalculado) : ""} />
                         </div>
                         <div className="flex gap-2">
                           <button
@@ -1958,42 +1960,38 @@ export default function LancamentoReceitasPage() {
 
                     <div className={tableCardCls}>
                       {parcelasLoading ? (
-                        <div className="flex items-center justify-center py-10 text-gray-400">
-                          <Loader2 size={24} className="animate-spin" />
-                        </div>
+                        <EsqueletoTabela linhas={3} colunas={8} />
                       ) : (
                         <>
                           <table className="w-full">
                             <thead className="bg-gray-50 dark:bg-gray-700/50 border-b border-gray-100 dark:border-gray-700">
                               <tr>
-                                <th className={thCls}>Parcela</th>
-                                <th className={thCls}>Vencimento</th>
-                                <th className={thCls}>Valor</th>
-                                <th className={thCls}>Recebimento</th>
-                                <th className={thCls}>Valor Recebido</th>
-                                <th className={thCls}>Status</th>
+                                <ThOrdenavel ordem={ordemParcelas} campo="numeroParcela" className={cn(thCls, "text-right")}>Parcela</ThOrdenavel>
+                                <ThOrdenavel ordem={ordemParcelas} campo="vencimento" className={cn(thCls, "text-right")}>Vencimento</ThOrdenavel>
+                                <ThOrdenavel ordem={ordemParcelas} campo="valor" className={cn(thCls, "text-right")}>Valor</ThOrdenavel>
+                                <ThOrdenavel ordem={ordemParcelas} campo="dataRecebimento" className={thCls}>Recebimento</ThOrdenavel>
+                                <ThOrdenavel ordem={ordemParcelas} campo="valorRecebido" className={cn(thCls, "text-right")}>Valor Recebido</ThOrdenavel>
+                                <ThOrdenavel ordem={ordemParcelas} campo="status" className={thCls}>Status</ThOrdenavel>
                                 <th className={thIdCls}>Id</th>
                                 <th className={thAcoesCls}>Ações</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-50 dark:divide-gray-700">
                               {parcelasPaginadas.length === 0 ? (
-                                <tr>
-                                  <td colSpan={8} className="py-8 text-center text-gray-400 text-xs">Nenhuma parcela gerada</td>
-                                </tr>
+                                <ListaVazia comoLinha colunas={8} titulo="Nenhuma parcela gerada" />
                               ) : (
                                 parcelasPaginadas.map((p) => (
                                   <tr key={p.id} className={trRowCls}>
-                                    <td className={tdCls}>{p.numeroParcela}</td>
-                                    <td className={tdCls}>{fmtDate(p.vencimento)}</td>
-                                    <td className={tdCls}>{fmtMoney(p.valor)}</td>
+                                    <td className={cn(tdCls, "text-right tabular-nums")}>{p.numeroParcela}</td>
+                                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(p.vencimento)}</td>
+                                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtMoney(p.valor)}</td>
                                     <td className={tdCls}>{fmtDate(p.dataRecebimento)}</td>
-                                    <td className={tdCls}>{fmtMoney(p.valorRecebido)}</td>
+                                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtMoney(p.valorRecebido)}</td>
                                     <td className={tdCls}>{statusBadge(p.status)}</td>
                                     <td className={tdIdCls}>{p.id > 0 ? <IdBadge id={p.id} /> : "—"}</td>
                                     <td className={tdAcoesCls}>
                                       {p.id <= 0 ? (
-                                        <span className="text-[11px] text-gray-400">—</span>
+                                        <span className="text-theme-xs text-gray-400">—</span>
                                       ) : (
                                         <div className="flex items-center justify-center gap-1">
                                           {p.status === "aberto" ? (
@@ -2029,9 +2027,9 @@ export default function LancamentoReceitasPage() {
               {activeTab === "adicionais" && (
                 <div className="space-y-3">
                   <div>
-                    <label className={labelCls}>Informações Adicionais Complementares</label>
+                    <label htmlFor="lancamento-receitas-informacoes-adicionais-complem" className={labelCls}>Informações Adicionais Complementares</label>
                     <div ref={obsRef} className="relative mb-2">
-                      <input
+                      <input id="lancamento-receitas-informacoes-adicionais-complem"
                         type="text"
                         className={inputCls}
                         placeholder="Buscar observação padronizada..."
@@ -2075,12 +2073,12 @@ export default function LancamentoReceitasPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {/* Detail modal */}
       {detailOpen && detailItem && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={() => setDetailOpen(false)} className={modalOverlayCls}>
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-4xl shadow-xl">
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Detalhes da Receita</h2>
@@ -2140,7 +2138,7 @@ export default function LancamentoReceitasPage() {
                   </div>
                   <div>
                     <dt className={labelCls}>Situação</dt>
-                    <dd className="text-sm">{situacaoBadge(detailItem.situacao)}</dd>
+                    <dd className="text-sm"><StatusNotaFiscal {...detailItem} /></dd>
                   </div>
                 </div>
                 <div>
@@ -2157,9 +2155,7 @@ export default function LancamentoReceitasPage() {
                 </h3>
                 <div className={tableCardCls}>
                   {detailItensLoading ? (
-                    <div className="flex items-center justify-center py-8 text-gray-400">
-                      <Loader2 size={20} className="animate-spin" />
-                    </div>
+                    <EsqueletoTabela linhas={3} colunas={6} />
                   ) : (
                     <div className="overflow-x-auto">
                       <table className="w-full">
@@ -2175,9 +2171,7 @@ export default function LancamentoReceitasPage() {
                         </thead>
                         <tbody className="divide-y divide-gray-50 dark:divide-gray-700">
                           {detailItens.length === 0 ? (
-                            <tr>
-                              <td colSpan={6} className="py-6 text-center text-gray-400 text-xs">Nenhum item incluído</td>
-                            </tr>
+                            <ListaVazia comoLinha compacto colunas={6} titulo="Nenhum item incluído" />
                           ) : (
                             detailItens.map((it) => (
                               <tr key={it.id} className={trRowCls}>
@@ -2203,9 +2197,7 @@ export default function LancamentoReceitasPage() {
                 </h3>
                 <div className={tableCardCls}>
                   {detailParcelasLoading ? (
-                    <div className="flex items-center justify-center py-8 text-gray-400">
-                      <Loader2 size={20} className="animate-spin" />
-                    </div>
+                    <EsqueletoTabela linhas={3} colunas={6} />
                   ) : (
                     <div className="overflow-x-auto">
                       <table className="w-full">
@@ -2221,9 +2213,7 @@ export default function LancamentoReceitasPage() {
                         </thead>
                         <tbody className="divide-y divide-gray-50 dark:divide-gray-700">
                           {detailParcelas.length === 0 ? (
-                            <tr>
-                              <td colSpan={6} className="py-6 text-center text-gray-400 text-xs">Nenhuma parcela gerada</td>
-                            </tr>
+                            <ListaVazia comoLinha compacto colunas={6} titulo="Nenhuma parcela gerada" />
                           ) : (
                             detailParcelas.map((p) => (
                               <tr key={p.id} className={trRowCls}>
@@ -2249,7 +2239,7 @@ export default function LancamentoReceitasPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

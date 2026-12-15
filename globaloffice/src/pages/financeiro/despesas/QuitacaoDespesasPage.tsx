@@ -32,6 +32,17 @@ import { Pagination } from "../../../components/common/Pagination";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { DateInput } from "../../../components/ui/DateInput";
 import { CheckCircle, Loader2, Search, X } from "lucide-react";
+import { formatarData as fmtDate, formatarMoeda as fmtMoney } from "../../../utils/formatar";
+import { Janela } from "../../../components/ui/Janela";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
+import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
+import { useErrosCampos } from "../../../hooks/useErrosCampos";
+import { MensagemCampo } from "../../../components/ui/MensagemCampo";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
+import { cn } from "../../../utils";
 
 interface Despesa {
   id: number;
@@ -45,14 +56,6 @@ interface Despesa {
   status: string;
 }
 
-const fmtMoney = (v: number | null | undefined) =>
-  v != null
-    ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`
-    : "—";
-
-const fmtDate = (d: string | null | undefined) =>
-  d ? new Date(d + "T12:00:00").toLocaleDateString("pt-BR") : "—";
-
 const emptyQuitarForm = () => ({
   dataPagamento: "",
   valorPago: "",
@@ -63,27 +66,31 @@ const emptyQuitarForm = () => ({
 export default function QuitacaoDespesasPage() {
   const [items, setItems] = useState<Despesa[]>([]);
   const [loading, setLoading] = useState(false);
-  const [busca, setBusca] = useState("");
+  const [erroCarga, setErroCarga] = useState(false);
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const [quitarItem, setQuitarItem] = useState<Despesa | null>(null);
   const [quitarOpen, setQuitarOpen] = useState(false);
   const [quitarForm, setQuitarForm] = useState(emptyQuitarForm());
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
 
   const { toast, showToast } = useToast();
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/financeiro/despesas");
       const all: Despesa[] = Array.isArray(res.data) ? res.data : res.data?.data ?? [];
       setItems(all.filter((d) => d.status === "aberto"));
     } catch {
-      showToast("error", "Erro ao carregar despesas.");
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
-  }, [showToast]);
+  }, []);
 
   useEffect(() => {
     load();
@@ -99,25 +106,23 @@ export default function QuitacaoDespesasPage() {
     );
   }, [items, busca]);
 
+  const ordem = useOrdenacao(filtered);
   const { page, setPage, totalPages, paginatedItems, total, pageSize } =
-    usePagination(filtered);
+    usePagination(ordem.itens, undefined, { naUrl: true });
 
   const openQuitar = (item: Despesa) => {
     setQuitarItem(item);
     setQuitarForm(emptyQuitarForm());
     setFormError("");
+    campos.limparTodos();
     setQuitarOpen(true);
   };
 
   const handleQuitar = async () => {
-    if (!quitarForm.dataPagamento) {
-      setFormError("A data de pagamento é obrigatória.");
-      return;
-    }
-    if (!quitarForm.valorPago) {
-      setFormError("O valor pago é obrigatório.");
-      return;
-    }
+    if (!campos.validar({
+      dataPagamento: !quitarForm.dataPagamento && "Informe a data do pagamento.",
+      valorPago: !quitarForm.valorPago && "Informe o valor pago.",
+    })) return;
     if (!quitarItem) return;
 
     setFormError("");
@@ -180,37 +185,33 @@ export default function QuitacaoDespesasPage() {
       {/* Table */}
       <div className={tableCardCls}>
         {loading ? (
-          <div className="flex items-center justify-center py-16 text-gray-400">
-            <Loader2 size={28} className="animate-spin" />
-          </div>
+          <EsqueletoTabela colunas={6} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : (
           <>
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead className="bg-gray-50 dark:bg-gray-700/50 border-b border-gray-100 dark:border-gray-700">
                   <tr>
-                    <th className={thCls}>Vencimento</th>
-                    <th className={thCls}>Documento</th>
-                    <th className={thCls}>Fornecedor</th>
-                    <th className={thCls}>Valor Total</th>
+                    <ThOrdenavel ordem={ordem} campo="data" className={cn(thCls, "text-right")}>Vencimento</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="numeroDocumento" className={thCls}>Documento</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="fornecedor" className={thCls}>Fornecedor</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="totalCompra" className={cn(thCls, "text-right")}>Valor Total</ThOrdenavel>
                     <th className={thIdCls}>Id</th>
                     <th className={thAcoesCls}>Ações</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50 dark:divide-gray-700">
                   {paginatedItems.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} className="py-12 text-center text-gray-400 text-sm">
-                        Nenhuma despesa em aberto encontrada.
-                      </td>
-                    </tr>
+                    <ListaVazia comoLinha colunas={6} titulo="Nenhuma despesa em aberto" filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
                   ) : (
                     paginatedItems.map((item) => (
                       <tr key={item.id} className={trRowCls}>
-                        <td className={tdCls}>{fmtDate(item.data)}</td>
+                        <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(item.data)}</td>
                         <td className={tdCls}>{item.numeroDocumento ?? "—"}</td>
                         <td className={tdCls}>{item.fornecedor ?? "—"}</td>
-                        <td className={tdCls}>{fmtMoney(item.totalCompra)}</td>
+                        <td className={cn(tdCls, "text-right tabular-nums")}>{fmtMoney(item.totalCompra)}</td>
                         <td className={tdIdCls}>
                           <IdBadge id={item.id} />
                         </td>
@@ -244,7 +245,7 @@ export default function QuitacaoDespesasPage() {
 
       {/* Quitar modal */}
       {quitarOpen && quitarItem && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={() => setQuitarOpen(false)} className={modalOverlayCls}>
           <div className={`${modalBoxCls} max-w-md`}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Quitar Despesa</h2>
@@ -272,30 +273,33 @@ export default function QuitacaoDespesasPage() {
               )}
 
               <div>
-                <label className={labelCls}>Data de Pagamento *</label>
-                <DateInput
+                <label htmlFor="quitacao-despesas-data-de-pagamento" className={labelCls}>Data de Pagamento *</label>
+                <DateInput id="quitacao-despesas-data-de-pagamento"
                   value={quitarForm.dataPagamento}
+                  {...campos.props("dataPagamento")} className={campos.cls("dataPagamento", inputCls)}
                   onChange={e => setField("dataPagamento", e.target.value)}
                   placeholder="dd/mm/aaaa"
                 />
+                <MensagemCampo campos={campos} nome="dataPagamento" />
               </div>
 
               <div>
-                <label className={labelCls}>Valor Pago *</label>
-                <input
+                <label htmlFor="quitacao-despesas-valor-pago" className={labelCls}>Valor Pago *</label>
+                <input id="quitacao-despesas-valor-pago"
                   type="number"
                   min="0"
                   step="0.01"
                   value={quitarForm.valorPago}
                   onChange={(e) => setField("valorPago", e.target.value)}
-                  className={inputCls + " text-right"}
+                  {...campos.props("valorPago")} className={campos.cls("valorPago", inputCls + " text-right")}
                   placeholder="0,00"
                 />
+                <MensagemCampo campos={campos} nome="valorPago" />
               </div>
 
               <div>
-                <label className={labelCls}>Conta</label>
-                <input
+                <label htmlFor="quitacao-despesas-conta" className={labelCls}>Conta</label>
+                <input id="quitacao-despesas-conta"
                   type="text"
                   value={quitarForm.conta}
                   onChange={(e) => setField("conta", e.target.value)}
@@ -305,8 +309,8 @@ export default function QuitacaoDespesasPage() {
               </div>
 
               <div>
-                <label className={labelCls}>Forma de Pagamento</label>
-                <input
+                <label htmlFor="quitacao-despesas-forma-de-pagamento" className={labelCls}>Forma de Pagamento</label>
+                <input id="quitacao-despesas-forma-de-pagamento"
                   type="text"
                   value={quitarForm.formaPagamento}
                   onChange={(e) => setField("formaPagamento", e.target.value)}
@@ -335,7 +339,7 @@ export default function QuitacaoDespesasPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

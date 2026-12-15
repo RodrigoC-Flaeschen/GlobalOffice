@@ -1,10 +1,17 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
-import { Search, Loader2, MessageCircle, X, RotateCcw } from "lucide-react";
+import { Search, MessageCircle, X, RotateCcw } from "lucide-react";
 import { api } from "../../../services/api";
 import { useAuthContext } from "../../../context/AuthContext";
 import { ServicoNaoContratado } from "../../../components/master/ServicoNaoContratado";
 import { usePagination } from "../../../hooks/usePagination";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { cn } from "../../../utils";
 import { Pagination } from "../../../components/common/Pagination";
+import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
 
 interface LogItem {
   id: number;
@@ -31,13 +38,15 @@ const HistoricoMensagensPage: React.FC = () => {
   const { user } = useAuthContext();
   const [items, setItems] = useState<LogItem[]>([]);
   const [loading, setLoading] = useState(false);
-  const [busca, setBusca] = useState("");
+  const [erroCarga, setErroCarga] = useState(false);
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
 
   const temModulo =
     user?.isMasterTenant || (user?.modules ?? []).includes("whatsapp");
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/whatsapp/logs", { params: { limit: 0 } });
       // Backend envolve em { success, data: { data: [...], total } }
@@ -46,6 +55,7 @@ const HistoricoMensagensPage: React.FC = () => {
       setItems(data);
     } catch {
       setItems([]);
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
@@ -65,7 +75,8 @@ const HistoricoMensagensPage: React.FC = () => {
     );
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(itensFiltrados);
+  const ordem = useOrdenacao(itensFiltrados);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   if (!temModulo) {
     return <ServicoNaoContratado titulo="Histórico de Mensagens" />;
@@ -106,37 +117,38 @@ const HistoricoMensagensPage: React.FC = () => {
 
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
         {loading ? (
-          <div className="flex items-center justify-center py-16">
-            <Loader2 className="animate-spin text-gray-400" size={32} />
-          </div>
+          <EsqueletoTabela colunas={3} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
-            <MessageCircle size={48} className="mb-4" />
-            <p className="text-lg font-medium">Nenhuma mensagem encontrada</p>
-            <p className="text-sm mt-1">As mensagens enviadas pelo sistema aparecerão aqui</p>
-          </div>
+          <ListaVazia icone={<MessageCircle size={36} strokeWidth={1.5} />} titulo="Nenhuma mensagem encontrada" descricao={"As mensagens enviadas pelo sistema aparecerão aqui"} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  {[
-                    "Emitente",
-                    "Destinatário",
-                    "Mensagem",
-                    "Arquivo",
-                    "Solicitação",
-                    "Envio",
-                    "Ocorrência",
-                    "ID",
-                    "Ações",
-                  ].map((h) => (
-                    <th
+                  {([
+                    ["Emitente", "emitente"],
+                    ["Destinatário", "destinatario"],
+                    ["Mensagem", "mensagem"],
+                    ["Arquivo", "arquivo"],
+                    ["Solicitação", "solicitacaoAt"],
+                    ["Envio", "envioAt"],
+                    ["Ocorrência", "ocorrencia"],
+                    ["ID", null],
+                    ["Ações", null],
+                  ] as [string, string | null][]).map(([h, campo]) => (
+                    <ThOrdenavel
                       key={h}
-                      className="px-3 py-4 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap"
+                      ordem={ordem}
+                      campo={campo}
+                      className={cn(
+                        "px-3 py-4 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap",
+                        (h === "Solicitação" || h === "Envio") && "text-right",
+                      )}
                     >
                       {h}
-                    </th>
+                    </ThOrdenavel>
                   ))}
                 </tr>
               </thead>
@@ -174,10 +186,10 @@ const HistoricoMensagensPage: React.FC = () => {
                           <span className="text-gray-400">—</span>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                      <td className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap text-right tabular-nums">
                         {formatDate(row.solicitacaoAt)}
                       </td>
-                      <td className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                      <td className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap text-right tabular-nums">
                         {formatDate(row.envioAt)}
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">

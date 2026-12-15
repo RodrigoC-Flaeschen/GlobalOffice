@@ -35,24 +35,31 @@ layer(base);
   --text-theme-sm--line-height: 18px;
   --text-theme-xs: 11px;
   --text-theme-xs--line-height: 16px;
+  /* Textos miúdos (rótulos de campo, contadores, observações). Em px: não encolhem com o font-size 90% da raiz. */
+  --text-2xs: 10px;
+  /* Rótulo dos campos de formulário (B4: legível, sem caixa alta). */
+  --text-rotulo: 12px;
+  --text-rotulo--line-height: 16px;
+  --text-3xs: 9px;
 
   --color-current: currentColor;
   --color-transparent: transparent;
   --color-white: #ffffff;
   --color-black: #101828;
 
-  --color-brand-25: #f2f7ff;
-  --color-brand-50: #ecf3ff;
-  --color-brand-100: #dde9ff;
-  --color-brand-200: #c2d6ff;
-  --color-brand-300: #9cb9ff;
-  --color-brand-400: #7592ff;
-  --color-brand-500: #465fff;
-  --color-brand-600: #3641f5;
-  --color-brand-700: #2a31d8;
-  --color-brand-800: #252dae;
-  --color-brand-900: #262e89;
-  --color-brand-950: #161950;
+  /* Azul do logo Global Office ("Office"), o mesmo do site institucional (site/tailwind.config.ts). */
+  --color-brand-25: #f4f8fe;
+  --color-brand-50: #eaf2fd;
+  --color-brand-100: #cfe0fa;
+  --color-brand-200: #a3c4f5;
+  --color-brand-300: #6fa3ee;
+  --color-brand-400: #3f82e4;
+  --color-brand-500: #1e6fd9;
+  --color-brand-600: #1657b0;
+  --color-brand-700: #114690;
+  --color-brand-800: #0e3672;
+  --color-brand-900: #0d1b3e;
+  --color-brand-950: #081027;
 
   --color-blue-light-25: #f5fbff;
   --color-blue-light-50: #f0f9ff;
@@ -133,6 +140,9 @@ layer(base);
   --color-warning-900: #7a2e0e;
   --color-warning-950: #4e1d09;
 
+  /* Fundo do menu lateral: os logos do menu (aberto e recolhido) foram feitos para ele. */
+  --color-menu: #1e293b;
+
   --color-theme-pink-500: #ee46bc;
 
   --color-theme-purple-500: #7a5af8;
@@ -147,7 +157,7 @@ layer(base);
   --shadow-theme-xl: 0px 20px 24px -4px rgba(16, 24, 40, 0.08),
     0px 8px 8px -4px rgba(16, 24, 40, 0.03);
   --shadow-datepicker: -5px 0 0 #262d3c, 5px 0 0 #262d3c;
-  --shadow-focus-ring: 0px 0px 0px 4px rgba(70, 95, 255, 0.12);
+  --shadow-focus-ring: 0px 0px 0px 4px rgba(30, 111, 217, 0.12);
   --shadow-slider-navigation: 0px 1px 2px 0px rgba(16, 24, 40, 0.1),
     0px 1px 3px 0px rgba(16, 24, 40, 0.1);
   --shadow-tooltip: 0px 4px 6px -2px rgba(16, 24, 40, 0.05),
@@ -156,13 +166,15 @@ layer(base);
   --drop-shadow-4xl: 0 35px 35px rgba(0, 0, 0, 0.25),
     0 45px 65px rgba(0, 0, 0, 0.15);
 
+  /* Camadas (z-index): uma escala só, do fundo para a frente. Use as classes z-<nome>. */
   --z-index-1: 1;
   --z-index-9: 9;
-  --z-index-99: 99;
-  --z-index-999: 999;
-  --z-index-9999: 9999;
-  --z-index-99999: 99999;
-  --z-index-999999: 999999;
+  --z-index-suspenso: 30; /* listas que abrem sob um campo (autocompletar, sugestões) */
+  --z-index-fundo-menu: 40; /* fundo escuro atrás do menu no celular */
+  --z-index-menu: 50; /* menu lateral */
+  --z-index-topo: 60; /* cabeçalho */
+  --z-index-janela: 100; /* janelas; cada janela aberta por cima de outra sobe +10 sozinha (componente Janela) */
+  --z-index-aviso: 1000; /* avisos rápidos (Toast) e "Pular para o conteúdo": sempre na frente */
 }
 
 /*
@@ -313,7 +325,7 @@ layer(base);
 }
 
 .dark .custom-scrollbar::-webkit-scrollbar-thumb {
-  background-color: #344054;
+  background-color: var(--color-gray-700);
 }
 
 @layer utilities {
@@ -362,7 +374,7 @@ layer(base);
   @apply !p-0;
 }
 .apexcharts-tooltip-title {
-  @apply !mb-0 !border-b-0 !bg-transparent !p-0 !text-[10px] !leading-4 !text-gray-800 dark:!text-white/90;
+  @apply !mb-0 !border-b-0 !bg-transparent !p-0 !text-2xs !leading-4 !text-gray-800 dark:!text-white/90;
 }
 .apexcharts-tooltip-text {
   @apply !text-theme-xs !text-gray-700 dark:!text-white/90;
@@ -524,7 +536,7 @@ span.flatpickr-weekday,
   @apply !bg-none;
 }
 .flatpickr-day.inRange {
-  box-shadow: -5px 0 0 #f9fafb, 5px 0 0 #f9fafb !important;
+  box-shadow: -5px 0 0 var(--color-gray-50), 5px 0 0 var(--color-gray-50) !important;
   @apply dark:!shadow-datepicker;
 }
 .flatpickr-day.inRange,
@@ -565,13 +577,13 @@ span.flatpickr-weekday,
 .flatpickr-day.selected.nextMonthDay,
 .flatpickr-day.startRange.nextMonthDay,
 .flatpickr-day.endRange.nextMonthDay {
-  background: #465fff;
+  background: var(--color-brand-500);
   @apply !border-brand-500 !bg-brand-500 hover:!border-brand-500 hover:!bg-brand-500;
 }
 .flatpickr-day.selected.startRange + .endRange:not(:nth-child(7n + 1)),
 .flatpickr-day.startRange.startRange + .endRange:not(:nth-child(7n + 1)),
 .flatpickr-day.endRange.startRange + .endRange:not(:nth-child(7n + 1)) {
-  box-shadow: -10px 0 0 #465fff;
+  box-shadow: -10px 0 0 var(--color-brand-500);
 }
 
 .flatpickr-months .flatpickr-prev-month svg,
@@ -699,32 +711,32 @@ span.flatpickr-weekday,
 
 /* ── FullCalendar List View — dark mode ─────────────────────────────────── */
 .dark .fc-list-table {
-  border-color: #374151 !important;
+  border-color: var(--color-gray-700) !important;
 }
 .dark .fc-list-day-cushion {
-  background-color: #1f2937 !important;
+  background-color: var(--color-gray-800) !important;
 }
 .dark .fc-list-day-text,
 .dark .fc-list-day-side-text {
-  color: #d1d5db !important;
+  color: var(--color-gray-300) !important;
 }
 .dark .fc-list-event:hover td {
-  background-color: #374151 !important;
+  background-color: var(--color-gray-700) !important;
 }
 .dark .fc-list-event td {
-  background-color: #111827 !important;
-  border-color: #374151 !important;
-  color: #e5e7eb !important;
+  background-color: var(--color-gray-900) !important;
+  border-color: var(--color-gray-700) !important;
+  color: var(--color-gray-200) !important;
 }
 .dark .fc-list-event-time {
-  color: #9ca3af !important;
+  color: var(--color-gray-400) !important;
 }
 .dark .fc-list-empty {
-  background-color: #111827 !important;
-  color: #6b7280 !important;
+  background-color: var(--color-gray-900) !important;
+  color: var(--color-gray-500) !important;
 }
 .dark .fc-list-table a {
-  color: #93c5fd !important;
+  color: var(--color-brand-300) !important;
 }
 .fc-list-event-time {
   display: none !important;

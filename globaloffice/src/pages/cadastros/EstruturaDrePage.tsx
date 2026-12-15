@@ -14,6 +14,13 @@ import { Toast } from "../../components/common/Toast";
 import { ConfirmDialog } from "../../components/common/ConfirmDialog";
 import { Pagination } from "../../components/common/Pagination";
 import { IdBadge } from "../../components/common/IdBadge";
+import { Janela } from "../../components/ui/Janela";
+import { ListaVazia } from "../../components/ui/ListaVazia";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 
 interface ContaRef { id: number; indice: string | null; nome: string; }
 
@@ -48,12 +55,13 @@ const OPCOES_VINC = ["Conta título", "Conta movimento"];
 const EstruturaDrePage: React.FC = () => {
   const [items, setItems] = useState<EstruturaDre[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<EstruturaDre | null>(null);
   const [form, setForm] = useState(emptyForm());
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const [planoContas, setPlanoContas] = useState<PlanoConta[]>([]);
   const [buscaConta, setBuscaConta] = useState("");
   const [showLookup, setShowLookup] = useState(false);
@@ -62,12 +70,14 @@ const EstruturaDrePage: React.FC = () => {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/cadastros/estrutura-dre");
       const data = res.data?.data?.data ?? res.data?.data ?? res.data ?? [];
       setItems(Array.isArray(data) ? data : []);
     } catch {
       setItems([]);
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
@@ -93,7 +103,8 @@ const EstruturaDrePage: React.FC = () => {
     );
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const openNew = () => {
     setEditing(null);
@@ -181,13 +192,17 @@ const EstruturaDrePage: React.FC = () => {
     askConfirm({
       message: `Excluir "${item.descricao}"?`,
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/cadastros/estrutura-dre/${item.id}`);
-          showToast("success", "Excluído com sucesso!");
-          load();
-        } catch {
-          showToast("error", "Erro ao excluir. Tente novamente.");
+          try {
+            await api.delete(`/v1/cadastros/estrutura-dre/${item.id}`);
+            showToast("success", "Excluído com sucesso!");
+            load();
+          } catch {
+            showToast("error", "Erro ao excluir. Tente novamente.");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -214,18 +229,20 @@ const EstruturaDrePage: React.FC = () => {
 
       <div className={tableCardCls}>
         {loading ? (
-          <div className="flex items-center justify-center py-16"><Loader2 className="animate-spin text-gray-400" size={32} /></div>
+          <EsqueletoTabela colunas={4} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400"><BarChart2 size={48} className="mb-4" /><p className="text-lg font-medium">Nenhum registro cadastrado</p></div>
+          <ListaVazia icone={<BarChart2 size={36} strokeWidth={1.5} />} titulo="Nenhum registro cadastrado" acao={{ rotulo: "Cadastrar registro", aoClicar: openNew }} />
         ) : filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Search size={48} className="mb-4" /><p>Nenhum resultado para "{busca}"</p></div>
+          <ListaVazia icone={<Search size={36} strokeWidth={1.5} />} titulo={`Nenhum resultado para "${busca}"`} descricao="Confira a grafia ou tente outro termo." acao={{ rotulo: "Limpar busca", aoClicar: () => setBusca("") }} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  <th className={thCls}>Código</th>
-                  <th className={thCls}>Conta Resultado</th>
+                  <ThOrdenavel ordem={ordem} campo="codigo" className={thCls}>Código</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="contaResultado" className={thCls}>Conta Resultado</ThOrdenavel>
                   <th className={thIdCls}>ID</th>
                   <th className={thAcoesCls}>Ações</th>
                 </tr>
@@ -252,7 +269,7 @@ const EstruturaDrePage: React.FC = () => {
       </div>
 
       {modalOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={closeModal} className={modalOverlayCls}>
           <div className={modalBoxCls} style={{ width: "min(96vw, 760px)", maxHeight: "calc(100vh - 48px)" }}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editing ? "Editar Estrutura DRE" : "Nova Estrutura DRE"}</h2>
@@ -264,12 +281,12 @@ const EstruturaDrePage: React.FC = () => {
                 {/* Linha 1: Código | Conta Resultado */}
                 <div className="flex gap-3">
                   <div className="w-36">
-                    <label className={labelCls}>Código</label>
-                    <input autoFocus value={form.codigo ?? ""} onChange={f("codigo")} placeholder="Ex: 1.1" className={inputCls} />
+                    <label htmlFor="estrutura-dre-codigo" className={labelCls}>Código</label>
+                    <input id="estrutura-dre-codigo" autoFocus value={form.codigo ?? ""} onChange={f("codigo")} placeholder="Ex: 1.1" className={inputCls} />
                   </div>
                   <div className="flex-1">
-                    <label className={labelCls}>Conta Resultado</label>
-                    <input value={form.contaResultado ?? ""} onChange={f("contaResultado")} placeholder="Conta resultado" className={inputCls} />
+                    <label htmlFor="estrutura-dre-conta-resultado" className={labelCls}>Conta Resultado</label>
+                    <input id="estrutura-dre-conta-resultado" value={form.contaResultado ?? ""} onChange={f("contaResultado")} placeholder="Conta resultado" className={inputCls} />
                   </div>
                 </div>
 
@@ -310,9 +327,7 @@ const EstruturaDrePage: React.FC = () => {
                         </thead>
                         <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
                           {(form.contasReferenciadas ?? []).length === 0 ? (
-                            <tr>
-                              <td colSpan={3} className="text-center py-4 text-gray-400 text-xs">Nenhuma conta adicionada</td>
-                            </tr>
+                            <ListaVazia comoLinha compacto colunas={3} titulo="Nenhuma conta adicionada" />
                           ) : (form.contasReferenciadas ?? []).map(c => (
                             <tr key={c.id} className={trRowCls}>
                               <td className={`${tdCls} font-mono text-brand-600 dark:text-brand-400`}>{c.indice ?? "—"}</td>
@@ -379,8 +394,8 @@ const EstruturaDrePage: React.FC = () => {
                     <label className={labelCls}>Conta resultante de operação</label>
                     <div className="flex gap-3 items-end">
                       <div className="flex-1">
-                        <label className={labelCls}>Conta resultado 1</label>
-                        <select value={form.contaResultado1 ?? ""} onChange={f("contaResultado1")} className={selectCls}>
+                        <label htmlFor="estrutura-dre-conta-resultado-1" className={labelCls}>Conta resultado 1</label>
+                        <select id="estrutura-dre-conta-resultado-1" value={form.contaResultado1 ?? ""} onChange={f("contaResultado1")} className={selectCls}>
                           <option value="">— Selecione —</option>
                           {planoContas.map(c => (
                             <option key={c.id} value={String(c.id)}>{c.indice ? `${c.indice} - ` : ""}{c.nome}</option>
@@ -388,14 +403,14 @@ const EstruturaDrePage: React.FC = () => {
                         </select>
                       </div>
                       <div className="w-24">
-                        <label className={labelCls}>Operação</label>
-                        <select value={form.operacao ?? "+"} onChange={f("operacao")} className={selectCls}>
+                        <label htmlFor="estrutura-dre-operacao" className={labelCls}>Operação</label>
+                        <select id="estrutura-dre-operacao" value={form.operacao ?? "+"} onChange={f("operacao")} className={selectCls}>
                           {OPERACOES.map(op => <option key={op} value={op}>{op}</option>)}
                         </select>
                       </div>
                       <div className="flex-1">
-                        <label className={labelCls}>Conta resultado 2</label>
-                        <select value={form.contaResultado2 ?? ""} onChange={f("contaResultado2")} className={selectCls}>
+                        <label htmlFor="estrutura-dre-conta-resultado-2" className={labelCls}>Conta resultado 2</label>
+                        <select id="estrutura-dre-conta-resultado-2" value={form.contaResultado2 ?? ""} onChange={f("contaResultado2")} className={selectCls}>
                           <option value="">— Selecione —</option>
                           {planoContas.map(c => (
                             <option key={c.id} value={String(c.id)}>{c.indice ? `${c.indice} - ` : ""}{c.nome}</option>
@@ -417,7 +432,7 @@ const EstruturaDrePage: React.FC = () => {
               </div>
             </form>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

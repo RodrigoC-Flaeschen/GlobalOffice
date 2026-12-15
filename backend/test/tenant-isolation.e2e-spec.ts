@@ -104,11 +104,35 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
     if (owner) {
       const ids = [tenantA, tenantB].filter(Boolean);
       await owner.query(
+        `DELETE FROM fin_receitas_parcelas WHERE tenant_id = ANY($1::uuid[])`,
+        [ids],
+      );
+      await owner.query(
+        `DELETE FROM fin_despesas_parcelas WHERE tenant_id = ANY($1::uuid[])`,
+        [ids],
+      );
+      await owner.query(
+        `DELETE FROM fin_despesas WHERE tenant_id = ANY($1::uuid[])`,
+        [ids],
+      );
+      await owner.query(
+        `DELETE FROM escritorios WHERE tenant_id = ANY($1::uuid[])`,
+        [ids],
+      );
+      await owner.query(
         `DELETE FROM fin_receitas WHERE tenant_id = ANY($1::uuid[])`,
         [ids],
       );
       await owner.query(
         `DELETE FROM advogados WHERE tenant_id = ANY($1::uuid[])`,
+        [ids],
+      );
+      await owner.query(
+        `DELETE FROM pessoas WHERE tenant_id = ANY($1::uuid[])`,
+        [ids],
+      );
+      await owner.query(
+        `DELETE FROM empresas WHERE tenant_id = ANY($1::uuid[])`,
         [ids],
       );
       await owner.query(
@@ -190,7 +214,11 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
         // Advogados marcado com J e F: cliente A (só Financeiro) passa a acessar
         await salvar({
           cadastros: [
-            { key: 'advogados', label: 'Advogados', sistemas: ['juridico', 'financeiro'] },
+            {
+              key: 'advogados',
+              label: 'Advogados',
+              sistemas: ['juridico', 'financeiro'],
+            },
           ],
         });
         await api()
@@ -228,7 +256,9 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
           .get('/api/v1/cadastros/advogados')
           .set('Authorization', `Bearer ${tokenB}`)
           .expect(200);
-        expect(JSON.stringify(listaB.body)).not.toContain('Advogado do cliente A');
+        expect(JSON.stringify(listaB.body)).not.toContain(
+          'Advogado do cliente A',
+        );
         await api()
           .delete(`/api/v1/cadastros/advogados/${idAdvogado}`)
           .set('Authorization', `Bearer ${tokenB}`)
@@ -286,6 +316,197 @@ d('Isolamento multi-tenant e módulos contratados (e2e)', () => {
         `INSERT INTO tenant_modules (tenant_id, module_code, is_active) VALUES ($1, 'financeiro', true)`,
         [tenantB],
       );
+    });
+
+    it('o topo recebe o nome do próprio cliente (login e /auth/me), nunca o de outro', async () => {
+      const res = await api()
+        .post('/api/v1/auth/login')
+        .send({ cnpj: docA, login: 'gerente', password: SENHA })
+        .expect(200);
+      expect((res.body.data ?? res.body).user.clienteNome).toBe(
+        'E2E Cliente A',
+      );
+
+      const me = await api()
+        .get('/api/v1/auth/me')
+        .set('Authorization', `Bearer ${tokenB}`)
+        .expect(200);
+      expect((me.body.data ?? me.body).clienteNome).toBe('E2E Cliente B');
+    });
+
+    it('busca rápida de pessoas: o limit corta a lista e não mostra pessoas de outro cliente', async () => {
+      for (const [tenant, nome] of [
+        [tenantA, 'E2EBusca Ana'],
+        [tenantA, 'E2EBusca Bruno'],
+        [tenantA, 'E2EBusca Carla'],
+        [tenantB, 'E2EBusca Daniel'],
+      ]) {
+        await owner.query(
+          `INSERT INTO pessoas (tenant_id, nome) VALUES ($1, $2)`,
+          [tenant, nome],
+        );
+      }
+      const nomes = async (token: string, limit: string) => {
+        const res = await api()
+          .get('/api/v1/pessoas')
+          .query({ nome: 'E2EBusca', limit })
+          .set('Authorization', `Bearer ${token}`)
+          .expect(200);
+        return (res.body.data ?? res.body).map((p: { nome: string }) => p.nome);
+      };
+
+      expect(await nomes(tokenA, '2')).toEqual([
+        'E2EBusca Ana',
+        'E2EBusca Bruno',
+      ]);
+      // Um limit alto não abre a lista de outro cliente.
+      expect(await nomes(tokenB, '500')).toEqual(['E2EBusca Daniel']);
+    });
+
+    it('CNPJ de empresa: repetido no mesmo cliente é recusado, em outro cliente é livre', async () => {
+      const cnpj = '45.723.174/0001-10';
+      const criar = (token: string, razaoSocial: string) =>
+        api()
+          .post('/api/v1/empresas')
+          .set('Authorization', `Bearer ${token}`)
+          .send({ razaoSocial, cnpj });
+      await criar(tokenA, 'E2E Empresa Alfa').expect(201);
+      // Outro cliente pode ter uma empresa com o mesmo CNPJ.
+      await criar(tokenB, 'E2E Empresa Beta').expect(201);
+      // No mesmo cliente, o aviso diz quem já usa o CNPJ (mesmo digitado sem pontos).
+      const res = await api()
+        .post('/api/v1/empresas')
+        .set('Authorization', `Bearer ${tokenA}`)
+        .send({ razaoSocial: 'E2E Empresa Gama', cnpj: '45723174000110' })
+        .expect(409);
+      expect(res.body.message).toBe(
+        'Este CNPJ já está cadastrado para a empresa E2E Empresa Alfa.',
+      );
+    });
+
+    it('CNPJ de empresa: alterar para um CNPJ de outra empresa é recusado; alterar outro campo, não', async () => {
+      const auth = { Authorization: `Bearer ${tokenA}` };
+      const outra = await api()
+        .post('/api/v1/empresas')
+        .set(auth)
+        .send({ razaoSocial: 'E2E Empresa Delta', cnpj: '11.444.777/0001-61' })
+        .expect(201);
+      const id = (outra.body.data ?? outra.body).id as number;
+      const res = await api()
+        .put(`/api/v1/empresas/${id}`)
+        .set(auth)
+        .send({ razaoSocial: 'E2E Empresa Delta', cnpj: '45.723.174/0001-10' })
+        .expect(409);
+      expect(res.body.message).toBe(
+        'Este CNPJ já está cadastrado para a empresa E2E Empresa Alfa.',
+      );
+      // Mudar só o nome, mantendo o próprio CNPJ, continua livre.
+      await api()
+        .put(`/api/v1/empresas/${id}`)
+        .set(auth)
+        .send({ razaoSocial: 'E2E Empresa Delta Nova', cnpj: '11444777000161' })
+        .expect(200);
+    });
+
+    it('CNPJ de escritório: repetido no mesmo cliente é recusado, em outro cliente é livre', async () => {
+      const cnpj = '06.990.590/0001-23';
+      const criar = (token: string, escritorio: string) =>
+        api()
+          .post('/api/v1/escritorios')
+          .set('Authorization', `Bearer ${token}`)
+          .send({ escritorio, cnpj });
+      await criar(tokenA, 'E2E Matriz').expect(201);
+      await criar(tokenB, 'E2E Matriz B').expect(201);
+      const res = await criar(tokenA, 'E2E Filial').expect(409);
+      expect(res.body.message).toBe(
+        'Este CNPJ já está cadastrado para o escritório E2E Matriz.',
+      );
+    });
+
+    it('Consulta de Despesas: cada título traz o pago, o em aberto e o vencido, só do próprio cliente', async () => {
+      const novaDespesa = async (tenant: string) =>
+        (
+          await owner.query(
+            `INSERT INTO fin_despesas (tenant_id, data_compra, total_compra) VALUES ($1, '2026-01-01', 700) RETURNING id`,
+            [tenant],
+          )
+        ).rows[0].id as number;
+      const idA = await novaDespesa(tenantA);
+      const idB = await novaDespesa(tenantB);
+      const parcela = (
+        tenant: string,
+        despesa: number,
+        n: number,
+        valor: number,
+        venc: string,
+        status: string,
+        pago: number | null,
+      ) =>
+        owner.query(
+          `INSERT INTO fin_despesas_parcelas (tenant_id, despesa_id, numero_parcela, valor, vencimento, status, valor_pago)
+           VALUES ($1, $2, $3, $4, ${venc}, $5, $6)`,
+          [tenant, despesa, n, valor, status, pago],
+        );
+      await parcela(tenantA, idA, 1, 250, 'CURRENT_DATE - 20', 'quitado', 250);
+      await parcela(tenantA, idA, 2, 150, 'CURRENT_DATE - 2', 'aberto', null);
+      await parcela(tenantA, idA, 3, 300, 'CURRENT_DATE + 10', 'aberto', null);
+      await parcela(tenantB, idB, 1, 700, 'CURRENT_DATE - 2', 'aberto', null);
+
+      const res = await api()
+        .get('/api/v1/financeiro/despesas')
+        .set('Authorization', `Bearer ${tokenA}`)
+        .expect(200);
+      const lista = (res.body.data ?? res.body) as { id: number }[];
+      expect(lista.find((d) => d.id === idA)).toMatchObject({
+        totalPago: 250,
+        totalAberto: 450,
+        totalVencido: 150,
+      });
+      // A despesa do cliente B não aparece para o cliente A.
+      expect(lista.map((d) => d.id)).not.toContain(idB);
+    });
+
+    it('Consulta de Receitas: cada título traz o recebido, o em aberto e o vencido', async () => {
+      const id = (
+        await owner.query(
+          `INSERT INTO fin_receitas (tenant_id, data, total_liquido) VALUES ($1, '2026-01-01', 600) RETURNING id`,
+          [tenantA],
+        )
+      ).rows[0].id;
+      const parcela = (
+        n: number,
+        valor: number,
+        venc: string,
+        status: string,
+        recebido: number | null,
+      ) =>
+        owner.query(
+          `INSERT INTO fin_receitas_parcelas (tenant_id, receita_id, numero_parcela, valor, vencimento, status, valor_recebido)
+           VALUES ($1, $2, $3, $4, ${venc}, $5, $6)`,
+          [tenantA, id, n, valor, status, recebido],
+        );
+      await parcela(1, 100, 'CURRENT_DATE - 10', 'quitado', 100);
+      await parcela(2, 200, 'CURRENT_DATE - 1', 'aberto', null);
+      await parcela(3, 300, 'CURRENT_DATE + 5', 'aberto', null);
+      // Parcela excluída não conta.
+      await parcela(4, 999, 'CURRENT_DATE - 3', 'aberto', null);
+      await owner.query(
+        `UPDATE fin_receitas_parcelas SET deleted_at = now() WHERE receita_id = $1 AND numero_parcela = 4`,
+        [id],
+      );
+
+      const res = await api()
+        .get('/api/v1/financeiro/receitas')
+        .set('Authorization', `Bearer ${tokenA}`)
+        .expect(200);
+      const titulo = (res.body.data ?? res.body).find(
+        (r: { id: number }) => r.id === id,
+      );
+      expect(titulo).toMatchObject({
+        totalRecebido: 100,
+        totalAberto: 500,
+        totalVencido: 200,
+      });
     });
 
     it('B não vê as receitas de A na listagem', async () => {

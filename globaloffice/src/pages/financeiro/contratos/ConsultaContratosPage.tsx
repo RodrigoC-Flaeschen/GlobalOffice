@@ -31,7 +31,16 @@ import { Toast } from "../../../components/common/Toast";
 import { Pagination } from "../../../components/common/Pagination";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { DateInput } from "../../../components/ui/DateInput";
-import { Loader2, Search, X, Eye } from "lucide-react";
+import { Search, X, Eye } from "lucide-react";
+import { formatarData as fmtDate, formatarMoeda as fmtMoney } from "../../../utils/formatar";
+import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
+import { Janela } from "../../../components/ui/Janela";
+import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
+import { cn } from "../../../utils";
 
 interface Contrato {
   id: number;
@@ -45,37 +54,18 @@ interface Contrato {
   observacoes: string | null;
 }
 
-const statusBadge = (s: string) => {
-  const map: Record<string, string> = {
-    aberto: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300",
-    quitado: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
-    cancelado: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300",
-    ativo: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
-    encerrado: "bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300",
-    fechado: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300",
-  };
-  return (
-    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${map[s] ?? "bg-gray-100 text-gray-800"}`}>
-      {s}
-    </span>
-  );
-};
-
-const fmtMoney = (v: number | null | undefined) =>
-  v != null ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "—";
-
-const fmtDate = (d: string | null | undefined) =>
-  d ? new Date(d + "T12:00:00").toLocaleDateString("pt-BR") : "—";
+const statusBadge = (s: string) => <EtiquetaStatus status={s} />;
 
 const STATUS_OPTIONS = ["Todos", "ativo", "encerrado", "cancelado"];
 
 export default function ConsultaContratosPage() {
   const [items, setItems] = useState<Contrato[]>([]);
   const [loading, setLoading] = useState(false);
-  const [busca, setBusca] = useState("");
+  const [erroCarga, setErroCarga] = useState(false);
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const [statusFiltro, setStatusFiltro] = useState("Todos");
-  const [periodoDE, setPeriodoDE] = useState("");
-  const [periodoATE, setPeriodoATE] = useState("");
+  const [periodoDE, setPeriodoDE] = useEstadoNaUrl<string>("periodoDE", "");
+  const [periodoATE, setPeriodoATE] = useEstadoNaUrl<string>("periodoATE", "");
   const [detailItem, setDetailItem] = useState<Contrato | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
 
@@ -83,10 +73,11 @@ export default function ConsultaContratosPage() {
 
   const load = useCallback(() => {
     setLoading(true);
+    setErroCarga(false);
     api
       .get("/v1/financeiro/contratos")
       .then((res) => setItems(Array.isArray(res.data) ? res.data : res.data?.data ?? []))
-      .catch(() => setItems([]))
+      .catch(() => { setItems([]); setErroCarga(true); })
       .finally(() => setLoading(false));
   }, []);
 
@@ -110,7 +101,8 @@ export default function ConsultaContratosPage() {
     });
   }, [items, statusFiltro, periodoDE, periodoATE, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const openDetail = (c: Contrato) => {
     setDetailItem(c);
@@ -193,22 +185,20 @@ export default function ConsultaContratosPage() {
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
-                <th className={thCls}>Data Início</th>
-                <th className={thCls}>Número</th>
-                <th className={thCls}>Cliente</th>
-                <th className={thCls}>Valor</th>
-                <th className={thCls}>Status</th>
+                <ThOrdenavel ordem={ordem} campo="dataInicio" className={cn(thCls, "text-right")}>Data Início</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="numero" className={thCls}>Número</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="cliente" className={thCls}>Cliente</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="valor" className={cn(thCls, "text-right")}>Valor</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="status" className={thCls}>Status</ThOrdenavel>
                 <th className={thIdCls}>Id</th>
                 <th className={thAcoesCls}>Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
-                <tr>
-                  <td colSpan={7} className="text-center py-12">
-                    <Loader2 size={24} className="animate-spin text-gray-400 mx-auto" />
-                  </td>
-                </tr>
+                <EsqueletoTabela comoLinhas colunas={7} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={7} aoTentarDeNovo={() => load()} />
               ) : paginatedItems.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="text-center py-12">
@@ -218,10 +208,10 @@ export default function ConsultaContratosPage() {
               ) : (
                 paginatedItems.map((c) => (
                   <tr key={c.id} className={trRowCls}>
-                    <td className={tdCls}>{fmtDate(c.dataInicio)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(c.dataInicio)}</td>
                     <td className={tdCls}>{c.numero || "—"}</td>
                     <td className={tdCls}>{c.cliente || "—"}</td>
-                    <td className={tdCls}>{fmtMoney(c.valor)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtMoney(c.valor)}</td>
                     <td className={tdCls}>{statusBadge(c.status)}</td>
                     <td className={tdIdCls}>
                       <IdBadge id={c.id} />
@@ -242,7 +232,7 @@ export default function ConsultaContratosPage() {
 
       {/* Detail Modal */}
       {detailOpen && detailItem && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={() => setDetailOpen(false)} className={modalOverlayCls}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Detalhes do Contrato</h2>
@@ -293,7 +283,7 @@ export default function ConsultaContratosPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

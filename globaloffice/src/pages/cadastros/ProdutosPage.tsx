@@ -4,7 +4,7 @@ import {
   inputCls, labelCls, btnPrimaryCls, btnSecondaryCls, iconBtnCls,
   modalOverlayCls, modalHeaderCls, modalTitleCls, modalFooterCls,
   thCls, tdCls, trRowCls, tableCardCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
-  searchInputCls,
+  searchInputCls, fieldErrorCls,
 } from "../../styles/form";
 import { api } from "../../services/api";
 import { useToast } from "../../hooks/useToast";
@@ -14,6 +14,17 @@ import { Toast } from "../../components/common/Toast";
 import { ConfirmDialog } from "../../components/common/ConfirmDialog";
 import { Pagination } from "../../components/common/Pagination";
 import { IdBadge } from "../../components/common/IdBadge";
+import { formatarNumero as formatCurrency } from "../../utils/formatar";
+import { Janela } from "../../components/ui/Janela";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { ListaVazia } from "../../components/ui/ListaVazia";
+import { useErrosCampos } from "../../hooks/useErrosCampos";
+import { MensagemCampo } from "../../components/ui/MensagemCampo";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
+import { cn } from "../../utils";
 
 interface Produto {
   id: number;
@@ -54,9 +65,6 @@ interface TabelaItem { id: number; descricao: string; codigo?: string | null; }
 const MOEDAS = ["BRL", "USD", "EUR"];
 const TIPOS_TRIB = ["Normal", "Isento", "Retida", "Substituta"];
 
-const formatCurrency = (num: number) =>
-  num.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
 const emptyForm = () => ({
   codigo: "", tipoTributacao: "", descricao: "", planoContas: "",
   unidade: "", cfop: "", ncm: "",
@@ -76,14 +84,18 @@ const divider = (label: string) => (
 );
 
 export default function ProdutosPage() {
+  const [erroFoto, setErroFoto] = useState("");
   const [items, setItems] = useState<Produto[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Produto | null>(null);
   const [form, setForm] = useState(emptyForm());
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
-  const [busca, setBusca] = useState("");
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
 
   const [planoContasOpts, setPlanoContasOpts] = useState<TabelaItem[]>([]);
   const [cfopOpts, setCfopOpts] = useState<TabelaItem[]>([]);
@@ -109,10 +121,11 @@ export default function ProdutosPage() {
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 10 * 1024 * 1024) {
-      alert("A foto deve ter no máximo 10MB.");
+      setErroFoto("A foto deve ter no máximo 10 MB. Escolha uma imagem menor.");
       e.target.value = "";
       return;
     }
+    setErroFoto("");
     setPhotoFile(file);
     const reader = new FileReader();
     reader.onload = (ev) => setPhotoPreview(ev.target?.result as string);
@@ -124,11 +137,12 @@ export default function ProdutosPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/cadastros/produtos");
       const data = res.data?.data?.data ?? res.data?.data ?? res.data ?? [];
       setItems(Array.isArray(data) ? data : []);
-    } catch { setItems([]); } finally { setLoading(false); }
+    } catch { setItems([]); setErroCarga(true); } finally { setLoading(false); }
   }, []);
 
   const loadTabela = (path: string, setter: (d: TabelaItem[]) => void) =>
@@ -173,13 +187,14 @@ export default function ProdutosPage() {
     );
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const setF = (field: keyof ReturnType<typeof emptyForm>) =>
     (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
       setForm(prev => ({ ...prev, [field]: e.target.value }));
 
-  const openNew = () => { setEditing(null); setForm(emptyForm()); setFormError(""); setPhotoFile(null); setPhotoPreview(""); setModalOpen(true); };
+  const openNew = () => { setEditing(null); setForm(emptyForm()); setFormError(""); campos.limparTodos(); setPhotoFile(null); setPhotoPreview(""); setModalOpen(true); };
 
   const openEdit = (item: Produto) => {
     setEditing(item);
@@ -215,15 +230,15 @@ export default function ProdutosPage() {
     });
     setPhotoFile(null);
     setPhotoPreview(item.photoUrl ? resolvePhotoUrl(item.photoUrl) : "");
-    setFormError(""); setModalOpen(true);
+    setFormError(""); campos.limparTodos(); setModalOpen(true);
   };
 
   const closeModal = () => setModalOpen(false);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.descricao.trim()) { setFormError("Descrição é obrigatória."); return; }
-    setSaving(true); setFormError("");
+    if (!form.descricao.trim()) { campos.marcar("descricao", "Descrição é obrigatória."); return; }
+    setSaving(true); setFormError(""); campos.limparTodos();
     try {
       const n = (v: string) => v !== "" ? parseFloat(v) : null;
       const payload = {
@@ -285,21 +300,25 @@ export default function ProdutosPage() {
     askConfirm({
       message: `Excluir produto "${item.descricao}"?`,
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/cadastros/produtos/${item.id}`);
-          showToast("success", "Produto excluído com sucesso!");
-          load();
-        } catch { showToast("error", "Erro ao excluir. Tente novamente."); }
+          try {
+            await api.delete(`/v1/cadastros/produtos/${item.id}`);
+            showToast("success", "Produto excluído com sucesso!");
+            load();
+          } catch { showToast("error", "Erro ao excluir. Tente novamente."); }
+        } finally {
+          closeDialog();
+        }
       },
     });
   };
 
   const pctInput = (field: keyof ReturnType<typeof emptyForm>, label: string) => (
     <div>
-      <label className={labelCls}>{label}</label>
+      <label htmlFor="produtos-campo" className={labelCls}>{label}</label>
       <div className="relative">
-        <input
+        <input id="produtos-campo"
           type="text"
           inputMode="decimal"
           value={(form as any)[field]}
@@ -314,8 +333,8 @@ export default function ProdutosPage() {
 
   const sel = (field: keyof ReturnType<typeof emptyForm>, label: string, opts: TabelaItem[]) => (
     <div>
-      <label className={labelCls}>{label}</label>
-      <select value={(form as any)[field] ?? ""} onChange={setF(field)} className={inputCls}>
+      <label htmlFor="produtos-campo-2" className={labelCls}>{label}</label>
+      <select id="produtos-campo-2" value={(form as any)[field] ?? ""} onChange={setF(field)} className={inputCls}>
         <option value="">— Selecione —</option>
         {opts.map(o => <option key={o.id} value={o.descricao}>{o.codigo ? `${o.codigo} — ` : ""}{o.descricao}</option>)}
       </select>
@@ -343,21 +362,23 @@ export default function ProdutosPage() {
 
       <div className={tableCardCls}>
         {loading ? (
-          <div className="flex items-center justify-center py-16"><Loader2 className="animate-spin text-gray-400" size={32} /></div>
+          <EsqueletoTabela colunas={7} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Package size={48} className="mb-4" /><p className="text-lg font-medium">Nenhum produto cadastrado</p></div>
+          <ListaVazia icone={<Package size={36} strokeWidth={1.5} />} titulo="Nenhum produto cadastrado" acao={{ rotulo: "Cadastrar produto", aoClicar: openNew }} />
         ) : filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Search size={48} className="mb-4" /><p>Nenhum resultado para "{busca}"</p></div>
+          <ListaVazia icone={<Search size={36} strokeWidth={1.5} />} titulo={`Nenhum resultado para "${busca}"`} descricao="Confira a grafia ou tente outro termo." acao={{ rotulo: "Limpar busca", aoClicar: () => setBusca("") }} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  <th className={thCls}>Código</th>
-                  <th className={thCls}>Descrição</th>
-                  <th className={thCls}>UM</th>
-                  <th className={thCls}>Valor</th>
-                  <th className={thCls}>Moeda</th>
+                  <ThOrdenavel ordem={ordem} campo="codigo" className={thCls}>Código</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="descricao" className={thCls}>Descrição</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="unidade" className={thCls}>UM</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="valor" className={cn(thCls, "text-right")}>Valor</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="moeda" className={thCls}>Moeda</ThOrdenavel>
                   <th className={thIdCls}>ID</th>
                   <th className={thAcoesCls}>Ações</th>
                 </tr>
@@ -368,7 +389,7 @@ export default function ProdutosPage() {
                     <td className={`${tdCls} font-mono`}>{item.codigo ?? "—"}</td>
                     <td className={`${tdCls} font-medium text-gray-800 dark:text-white`}>{item.descricao}</td>
                     <td className={tdCls}>{item.unidade ?? "—"}</td>
-                    <td className={tdCls}>{item.valor != null ? `R$ ${Number(item.valor).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{item.valor != null ? `R$ ${Number(item.valor).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"}</td>
                     <td className={tdCls}>{item.moeda ?? "—"}</td>
                     <td className={tdIdCls}><IdBadge id={item.id} /></td>
                     <td className={tdAcoesCls}>
@@ -388,7 +409,7 @@ export default function ProdutosPage() {
 
       {/* ── Modal ─────────────────────────────────────────────────────────── */}
       {modalOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={closeModal} className={modalOverlayCls}>
           <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl flex flex-col"
             style={{ width: "min(96vw, 900px)", maxHeight: "calc(100vh - 48px)" }}>
 
@@ -403,23 +424,24 @@ export default function ProdutosPage() {
                 {/* Linha 1: Código | Tipo de Tributação | Foto */}
                 <div className="flex gap-3 items-end">
                   <div className="w-36">
-                    <label className={labelCls}>Código</label>
-                    <input value={form.codigo} onChange={setF("codigo")} placeholder="Ex: PROD001" className={inputCls} />
+                    <label htmlFor="produtos-codigo" className={labelCls}>Código</label>
+                    <input id="produtos-codigo" value={form.codigo} onChange={setF("codigo")} placeholder="Ex: PROD001" className={inputCls} />
                   </div>
                   <div className="w-48">
-                    <label className={labelCls}>Tipo de Tributação</label>
-                    <select value={form.tipoTributacao} onChange={setF("tipoTributacao")} className={inputCls}>
+                    <label htmlFor="produtos-tipo-de-tributacao" className={labelCls}>Tipo de Tributação</label>
+                    <select id="produtos-tipo-de-tributacao" value={form.tipoTributacao} onChange={setF("tipoTributacao")} className={inputCls}>
                       <option value="">— Selecione —</option>
                       {TIPOS_TRIB.map(t => <option key={t} value={t}>{t}</option>)}
                     </select>
                   </div>
                   <div className="flex-1 flex items-center gap-3 justify-end">
                     <div className="flex flex-col items-end">
-                      <label className={labelCls}>Foto do produto</label>
-                      <label className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-dashed border-brand-400 text-brand-600 dark:text-brand-400 text-[10px] font-medium cursor-pointer hover:bg-brand-50 dark:hover:bg-brand-900/20 transition">
+                      <label htmlFor="produtos-foto-do-produto" className={labelCls}>Foto do produto</label>
+                      <label className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-dashed border-brand-400 text-brand-600 dark:text-brand-400 text-2xs font-medium cursor-pointer hover:bg-brand-50 dark:hover:bg-brand-900/20 transition">
                         <span>📷 Selecionar imagem</span>
-                        <input type="file" accept="image/*" className="hidden" onChange={handlePhotoChange} />
+                        <input id="produtos-foto-do-produto" type="file" accept="image/*" className="hidden" onChange={handlePhotoChange} />
                       </label>
+                      {erroFoto && <p role="alert" className={fieldErrorCls}>{erroFoto}</p>}
                     </div>
                     <div className="w-12 h-12 rounded-full overflow-hidden bg-gray-200 dark:bg-gray-600 flex-shrink-0 border-2 border-gray-300 dark:border-gray-500">
                       {photoPreview
@@ -433,8 +455,9 @@ export default function ProdutosPage() {
                 {/* Linha 2: Descrição | Plano de Contas */}
                 <div className="flex gap-3">
                   <div className="flex-1">
-                    <label className={labelCls}>Descrição</label>
-                    <input value={form.descricao} onChange={setF("descricao")} placeholder="Descrição do produto" className={inputCls} />
+                    <label htmlFor="produtos-descricao" className={labelCls}>Descrição</label>
+                    <input id="produtos-descricao" value={form.descricao} onChange={setF("descricao")} placeholder="Descrição do produto" {...campos.props("descricao")} className={campos.cls("descricao", inputCls)} />
+                    <MensagemCampo campos={campos} nome="descricao" />
                   </div>
                   <div className="flex-1">
                     {sel("planoContas", "Plano de Contas", planoContasOpts)}
@@ -444,25 +467,25 @@ export default function ProdutosPage() {
                 {/* Linha 3: UM | CFOP | NCM */}
                 <div className="flex gap-3">
                   <div className="w-24">
-                    <label className={labelCls}>UM</label>
-                    <input value={form.unidade} onChange={setF("unidade")} placeholder="UN, KG..." className={inputCls} />
+                    <label htmlFor="produtos-um" className={labelCls}>UM</label>
+                    <input id="produtos-um" value={form.unidade} onChange={setF("unidade")} placeholder="UN, KG..." className={inputCls} />
                   </div>
                   <div className="flex-1 max-w-[396px]">
                     {sel("cfop", "CFOP", cfopOpts)}
                   </div>
                   <div className="w-36">
-                    <label className={labelCls}>NCM</label>
-                    <input value={form.ncm} onChange={setF("ncm")} placeholder="NCM" className={inputCls} />
+                    <label htmlFor="produtos-ncm" className={labelCls}>NCM</label>
+                    <input id="produtos-ncm" value={form.ncm} onChange={setF("ncm")} placeholder="NCM" className={inputCls} />
                   </div>
                 </div>
 
                 {/* Linha 4: Valor | Moeda | CSOSN */}
                 <div className="flex gap-3">
                   <div className="w-48">
-                    <label className={labelCls}>Valor</label>
+                    <label htmlFor="produtos-valor" className={labelCls}>Valor</label>
                     <div className="relative">
                       <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-gray-400 pointer-events-none">R$</span>
-                      <input
+                      <input id="produtos-valor"
                         value={form.valor != null ? String(form.valor) : ""}
                         onChange={e => {
                           const raw = e.target.value.replace(/\D/g, "");
@@ -476,8 +499,8 @@ export default function ProdutosPage() {
                     </div>
                   </div>
                   <div className="w-28">
-                    <label className={labelCls}>Moeda</label>
-                    <select value={form.moeda} onChange={setF("moeda")} className={inputCls}>
+                    <label htmlFor="produtos-moeda" className={labelCls}>Moeda</label>
+                    <select id="produtos-moeda" value={form.moeda} onChange={setF("moeda")} className={inputCls}>
                       {MOEDAS.map(m => <option key={m} value={m}>{m}</option>)}
                     </select>
                   </div>
@@ -495,8 +518,8 @@ export default function ProdutosPage() {
                   <div className="flex-1">{sel("cstIcms", "CST ICMS", cstIcmsOpts)}</div>
                   <div className="w-28">{pctInput("reducaoPct", "Redução %")}</div>
                   <div className="w-32">
-                    <label className={labelCls}>Reposição</label>
-                    <input value={form.reposicao} onChange={setF("reposicao")} placeholder="Reposição" className={inputCls} />
+                    <label htmlFor="produtos-reposicao" className={labelCls}>Reposição</label>
+                    <input id="produtos-reposicao" value={form.reposicao} onChange={setF("reposicao")} placeholder="Reposição" className={inputCls} />
                   </div>
                 </div>
 
@@ -506,8 +529,8 @@ export default function ProdutosPage() {
                   <div className="flex-1">{sel("cstPis", "CST PIS", cstPisOpts)}</div>
                   <div className="w-28">{pctInput("mvaSt", "MVA ST %")}</div>
                   <div className="w-32">
-                    <label className={labelCls}>Código CEST</label>
-                    <input value={form.codigoCest} onChange={setF("codigoCest")} placeholder="CEST" className={inputCls} />
+                    <label htmlFor="produtos-codigo-cest" className={labelCls}>Código CEST</label>
+                    <input id="produtos-codigo-cest" value={form.codigoCest} onChange={setF("codigoCest")} placeholder="CEST" className={inputCls} />
                   </div>
                 </div>
 
@@ -523,8 +546,8 @@ export default function ProdutosPage() {
                   <div className="w-28">{pctInput("ipiPct", "IPI %")}</div>
                   <div className="flex-1">{sel("cstIpi", "CST IPI", cstIpiOpts)}</div>
                   <div className="w-48">
-                    <label className={labelCls}>EAN</label>
-                    <input value={form.ean} onChange={setF("ean")} placeholder="Código de barras" className={inputCls} />
+                    <label htmlFor="produtos-ean" className={labelCls}>EAN</label>
+                    <input id="produtos-ean" value={form.ean} onChange={setF("ean")} placeholder="Código de barras" className={inputCls} />
                   </div>
                 </div>
 
@@ -534,8 +557,8 @@ export default function ProdutosPage() {
                 {/* Código Contábil | Histórico Padrão */}
                 <div className="flex gap-3">
                   <div className="w-48">
-                    <label className={labelCls}>Código Contábil</label>
-                    <input value={form.codigoContabil} onChange={setF("codigoContabil")} placeholder="Código contábil" className={inputCls} />
+                    <label htmlFor="produtos-codigo-contabil" className={labelCls}>Código Contábil</label>
+                    <input id="produtos-codigo-contabil" value={form.codigoContabil} onChange={setF("codigoContabil")} placeholder="Código contábil" className={inputCls} />
                   </div>
                   <div className="flex-1">
                     {sel("historicoPadrao", "Histórico Padrão", historicosOpts)}
@@ -545,12 +568,12 @@ export default function ProdutosPage() {
                 {/* Marca | Referência */}
                 <div className="flex gap-3">
                   <div className="flex-1">
-                    <label className={labelCls}>Marca</label>
-                    <input value={form.marca} onChange={setF("marca")} placeholder="Marca" className={inputCls} />
+                    <label htmlFor="produtos-marca" className={labelCls}>Marca</label>
+                    <input id="produtos-marca" value={form.marca} onChange={setF("marca")} placeholder="Marca" className={inputCls} />
                   </div>
                   <div className="flex-1">
-                    <label className={labelCls}>Referência</label>
-                    <input value={form.referencia} onChange={setF("referencia")} placeholder="Referência" className={inputCls} />
+                    <label htmlFor="produtos-referencia" className={labelCls}>Referência</label>
+                    <input id="produtos-referencia" value={form.referencia} onChange={setF("referencia")} placeholder="Referência" className={inputCls} />
                   </div>
                 </div>
 
@@ -566,7 +589,7 @@ export default function ProdutosPage() {
               </div>
             </form>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

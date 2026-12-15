@@ -15,7 +15,18 @@ import { usePagination } from '../../../hooks/usePagination';
 import { Toast } from '../../../components/common/Toast';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 import { Pagination } from '../../../components/common/Pagination';
+import { Janela } from "../../../components/ui/Janela";
+import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
+import { useErrosCampos, type ErrosCampos } from "../../../hooks/useErrosCampos";
+import { MensagemCampo } from "../../../components/ui/MensagemCampo";
+import { documentoRepetidoNaLista, erroDocumento } from "../../../utils/documento";
+import { emailValido } from "../../../utils/formatar";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
 
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 interface Empresa {
   id: number | string;
   razaoSocial: string;
@@ -100,28 +111,42 @@ const FormField: React.FC<{
   type?: string;
   placeholder?: string;
   required?: boolean;
-}> = ({ label, value, onChange, type = "text", placeholder = "", required = false }) => (
+  /** Liga o campo aos erros de preenchimento (borda em destaque e mensagem abaixo). */
+  campo?: { nome: string; erros: ErrosCampos };
+}> = ({ label, value, onChange, type = "text", placeholder = "", required = false, campo }) => (
   <div>
-    <label className={labelCls}>{label}{required && " *"}</label>
-    <input type={type} required={required} value={value} onChange={onChange} placeholder={placeholder} className={inputCls} />
+    <label htmlFor="empresas-campo" className={labelCls}>{label}{required && " *"}</label>
+    <input id="empresas-campo"
+      type={type}
+      required={required}
+      value={value}
+      onChange={onChange}
+      placeholder={placeholder}
+      {...(campo ? campo.erros.props(campo.nome) : {})}
+      className={campo ? campo.erros.cls(campo.nome, inputCls) : inputCls}
+    />
+    {campo && <MensagemCampo campos={campo.erros} nome={campo.nome} />}
   </div>
 );
 
 const EmpresasPage: React.FC = () => {
   const [items, setItems] = useState<Empresa[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Empresa | null>(null);
   const [form, setForm] = useState<Omit<Empresa, "id">>(emptyForm);
   const [section, setSection] = useState<Section>("identificacao");
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
-  const [busca, setBusca] = useState("");
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [cepLoading, setCepLoading] = useState(false);
   const logoRef = useRef<HTMLInputElement>(null);
   const { toast, showToast } = useToast();
-  const [confirmDialog, setConfirmDialog] = useState<{ open: boolean; label: string; onConfirm: () => void }>({
+  const [confirmDialog, setConfirmDialog] = useState<{ open: boolean; label: string; onConfirm: () => void | Promise<unknown> }>({
     open: false, label: "", onConfirm: () => {},
   });
 
@@ -137,15 +162,18 @@ const EmpresasPage: React.FC = () => {
     });
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(itensFiltrados);
+  const ordem = useOrdenacao(itensFiltrados);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get('/v1/empresas');
       setItems(Array.isArray(res.data) ? res.data : res.data.data || []);
     } catch {
       setItems([]);
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
@@ -201,7 +229,7 @@ const EmpresasPage: React.FC = () => {
     setForm(emptyForm);
     setLogoPreview(null);
     setSection("identificacao");
-    setFormError("");
+    setFormError(""); campos.limparTodos();
     setModalOpen(true);
   };
 
@@ -216,7 +244,7 @@ const EmpresasPage: React.FC = () => {
     setForm(picked);
     setLogoPreview(item.logomarca || null);
     setSection("identificacao");
-    setFormError("");
+    setFormError(""); campos.limparTodos();
     setModalOpen(true);
   };
 
@@ -224,18 +252,45 @@ const EmpresasPage: React.FC = () => {
     setModalOpen(false);
     setEditing(null);
     setLogoPreview(null);
-    setFormError("");
+    setFormError(""); campos.limparTodos();
   };
+
+  /** CNPJ com dígito certo e que não seja de outra empresa já cadastrada. */
+  const conferirCnpj = () =>
+    erroDocumento(form.cnpj, "cnpj") ??
+    documentoRepetidoNaLista(items, form.cnpj, (e) => e.cnpj, (e) => `a empresa ${e.razaoSocial}`, editing?.id);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.razaoSocial?.trim()) {
-      setFormError("Razão Social é obrigatória.");
+      campos.marcar("razaoSocial", "Razão Social é obrigatória.");
       setSection("identificacao");
       return;
     }
+    const erroCnpj = conferirCnpj();
+    if (erroCnpj) {
+      campos.marcar("cnpj", erroCnpj);
+      setSection("identificacao");
+      return;
+    }
+    const erroCnpjContador = erroDocumento(form.cnpjContador, "cnpj");
+    if (erroCnpjContador) {
+      campos.marcar("cnpjContador", erroCnpjContador);
+      setSection("contador");
+      return;
+    }
+    if (!emailValido(form.emailFinanceiro)) {
+      campos.marcar("emailFinanceiro", "E-mail inválido. Ex.: financeiro@empresa.com");
+      setSection("regime");
+      return;
+    }
+    if (!emailValido(form.emailContador)) {
+      campos.marcar("emailContador", "E-mail inválido. Ex.: contador@escritorio.com");
+      setSection("contador");
+      return;
+    }
     setSaving(true);
-    setFormError("");
+    setFormError(""); campos.limparTodos();
     try {
       if (editing) {
         await api.put(`/v1/empresas/${editing.id}`, form);
@@ -247,6 +302,12 @@ const EmpresasPage: React.FC = () => {
       showToast('success', editing ? 'Empresa alterada com sucesso!' : 'Empresa cadastrada com sucesso!');
     } catch (err: any) {
       const msg = err?.response?.data?.message || "Erro ao salvar. Tente novamente.";
+      // CNPJ que já é de outra empresa: o aviso aparece no próprio campo.
+      if (err?.response?.status === 409) {
+        setSection("identificacao");
+        campos.marcar("cnpj", msg);
+        return;
+      }
       setFormError(msg);
       showToast('error', msg);
     } finally {
@@ -259,13 +320,17 @@ const EmpresasPage: React.FC = () => {
       open: true,
       label: item.razaoSocial,
       onConfirm: async () => {
-        setConfirmDialog((prev) => ({ ...prev, open: false }));
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/empresas/${item.id}`);
-          load();
-          showToast('success', `"${item.razaoSocial}" excluída com sucesso!`);
-        } catch {
-          showToast('error', 'Erro ao excluir. Tente novamente.');
+          try {
+            await api.delete(`/v1/empresas/${item.id}`);
+            load();
+            showToast('success', `"${item.razaoSocial}" excluída com sucesso!`);
+          } catch {
+            showToast('error', 'Erro ao excluir. Tente novamente.');
+          }
+        } finally {
+          setConfirmDialog((prev) => ({ ...prev, open: false }));
         }
       },
     });
@@ -321,20 +386,18 @@ const EmpresasPage: React.FC = () => {
 
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
         {loading ? (
-          <div className="flex items-center justify-center py-16"><Loader2 className="animate-spin text-gray-400" size={32} /></div>
+          <EsqueletoTabela colunas={3} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
-            <Building2 size={48} className="mb-4" />
-            <p className="text-lg font-medium">Nenhuma empresa cadastrada</p>
-            <p className="text-sm mt-1">Clique em "Nova" para adicionar</p>
-          </div>
+          <ListaVazia icone={<Building2 size={36} strokeWidth={1.5} />} titulo="Nenhuma empresa cadastrada" acao={{ rotulo: "Cadastrar empresa", aoClicar: openCreate }} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  {["Nome da Empresa", "CNPJ", "Nome de Fantasia", "Telefone", "Principal", "Id", "Ações"].map((h) => (
-                    <th key={h} className={h === "Id" ? thIdCls : h === "Ações" ? thAcoesCls : "px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-left"}>{h}</th>
+                  {([["Nome da Empresa", "razaoSocial"], ["CNPJ", "cnpj"], ["Nome de Fantasia", "fantasia"], ["Telefone", "telefone"], ["Principal", "principal"], ["Id", null], ["Ações", null]] as [string, string | null][]).map(([h, campo]) => (
+                    <ThOrdenavel key={h} ordem={ordem} campo={campo} className={h === "Id" ? thIdCls : h === "Ações" ? thAcoesCls : "px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-left"}>{h}</ThOrdenavel>
                   ))}
                 </tr>
               </thead>
@@ -385,7 +448,7 @@ const EmpresasPage: React.FC = () => {
 
       {/* Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 bg-black/50 z-[999999] flex items-start justify-center pt-14 px-4 pb-4 overflow-y-auto">
+        <Janela aoFechar={closeModal} className="fixed inset-0 bg-black/50 z-janela flex items-start justify-center pt-14 px-4 pb-4 overflow-y-auto">
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-2xl shadow-xl">
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700">
               <h2 className="text-lg font-semibold text-gray-800 dark:text-white">
@@ -412,7 +475,7 @@ const EmpresasPage: React.FC = () => {
               ))}
             </div>
 
-            <form onSubmit={handleSave} className="p-6 space-y-4">
+            <form onSubmit={handleSave} noValidate className="p-6 space-y-4">
               {formError && (
                 <div className="bg-red-50 dark:bg-red-900/20 text-red-600 text-sm rounded-xl p-3">{formError}</div>
               )}
@@ -422,14 +485,17 @@ const EmpresasPage: React.FC = () => {
                   {/* Linha 1: CNPJ + Empresa principal + Logo (mesma linha) */}
                   <div className="flex items-end gap-4">
                     <div className="w-48 flex-shrink-0">
-                      <label className={labelCls}>CNPJ</label>
-                      <input
+                      <label htmlFor="empresas-cnpj" className={labelCls}>CNPJ</label>
+                      <input id="empresas-cnpj"
                         type="text"
                         value={form.cnpj || ""}
                         onChange={(e) => setForm((prev) => ({ ...prev, cnpj: maskCnpj(e.target.value) }))}
                         placeholder="00.000.000/0000-00"
-                        className={inputCls}
+                        {...campos.props("cnpj")}
+                        onBlur={() => campos.avisar("cnpj", conferirCnpj())}
+                        className={campos.cls("cnpj", inputCls)}
                       />
+                      <MensagemCampo campos={campos} nome="cnpj" />
                     </div>
                     <div className="flex-1" />
                     <div className="flex items-center gap-2 pb-1">
@@ -455,7 +521,7 @@ const EmpresasPage: React.FC = () => {
                           </button>
                         )}
                       </div>
-                      <span className="text-[10px] text-gray-400 cursor-pointer" onClick={() => logoRef.current?.click()}>{logoPreview ? "Alterar logo" : "Logomarca"}</span>
+                      <span className="text-2xs text-gray-400 cursor-pointer" onClick={() => logoRef.current?.click()}>{logoPreview ? "Alterar logo" : "Logomarca"}</span>
                       <input ref={logoRef} type="file" accept="image/*" className="hidden" onChange={handleLogoChange} />
                     </div>
                   </div>
@@ -463,7 +529,7 @@ const EmpresasPage: React.FC = () => {
                   {/* Linha 2: Razão Social (maior) + Nome Fantasia (menor) */}
                   <div className="grid grid-cols-3 gap-4">
                     <div className="col-span-2">
-                      <FormField label="Razão Social" value={form.razaoSocial || ""} onChange={set("razaoSocial")} placeholder="Razão Social da empresa" required />
+                      <FormField label="Razão Social" value={form.razaoSocial || ""} onChange={set("razaoSocial")} placeholder="Razão Social da empresa" required campo={{ nome: "razaoSocial", erros: campos }} />
                     </div>
                     <div>
                       <FormField label="Nome de Fantasia" value={form.fantasia || ""} onChange={set("fantasia")} placeholder="Nome fantasia" />
@@ -479,11 +545,11 @@ const EmpresasPage: React.FC = () => {
                       <FormField label="Inscrição Municipal" value={form.inscricaoMunicipal || ""} onChange={set("inscricaoMunicipal")} />
                     </div>
                     <div className="w-36 flex-shrink-0">
-                      <label className={`${labelCls} flex items-center gap-1`}>
+                      <label htmlFor="empresas-cnae" className={`${labelCls} flex items-center gap-1`}>
                         CNAE
-                        <a href="https://cnae.ibge.gov.br/" target="_blank" rel="noopener noreferrer" title="Consulta CNAE" className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-brand-500 text-white text-[9px] font-bold hover:bg-brand-600 transition flex-shrink-0">?</a>
+                        <a href="https://cnae.ibge.gov.br/" target="_blank" rel="noopener noreferrer" title="Consulta CNAE" className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-brand-500 text-white text-3xs font-bold hover:bg-brand-600 transition flex-shrink-0">?</a>
                       </label>
-                      <input
+                      <input id="empresas-cnae"
                         type="text"
                         value={form.cnae || ""}
                         onChange={set("cnae")}
@@ -497,10 +563,10 @@ const EmpresasPage: React.FC = () => {
                   <div className="flex gap-4">
                     <div className="w-32 flex-shrink-0">
                       <div>
-                        <label className={labelCls}>
-                          CEP {cepLoading && <span className="text-brand-500 normal-case text-[9px]">buscando...</span>}
+                        <label htmlFor="empresas-cep" className={labelCls}>
+                          CEP {cepLoading && <span className="text-brand-500 normal-case text-3xs">buscando...</span>}
                         </label>
-                        <input
+                        <input id="empresas-cep"
                           type="text"
                           value={form.cep || ""}
                           onChange={(e) => setForm((prev) => ({ ...prev, cep: maskCep(e.target.value) }))}
@@ -540,11 +606,11 @@ const EmpresasPage: React.FC = () => {
                   {/* Linha 7: Email Financeiro + Telefone */}
                   <div className="flex gap-4">
                     <div className="flex-1">
-                      <FormField label="eMail Financeiro" value={form.emailFinanceiro || ""} onChange={set("emailFinanceiro")} type="email" placeholder="financeiro@empresa.com" />
+                      <FormField label="eMail Financeiro" value={form.emailFinanceiro || ""} onChange={set("emailFinanceiro")} type="email" placeholder="financeiro@empresa.com" campo={{ nome: "emailFinanceiro", erros: campos }} />
                     </div>
                     <div className="w-36 flex-shrink-0">
-                      <label className={labelCls}>Telefone</label>
-                      <input
+                      <label htmlFor="empresas-telefone" className={labelCls}>Telefone</label>
+                      <input id="empresas-telefone"
                         type="text"
                         value={form.telefone || ""}
                         onChange={(e) => setForm((prev) => ({ ...prev, telefone: maskPhone(e.target.value) }))}
@@ -584,8 +650,8 @@ const EmpresasPage: React.FC = () => {
                   {/* Optante SN + Cód. Trib. Município na mesma linha */}
                   <div className="flex gap-4">
                     <div className="w-40 flex-shrink-0">
-                      <label className={labelCls}>Optante SN</label>
-                      <select value={form.optanteSn || ""} onChange={set("optanteSn")} className={inputCls}>
+                      <label htmlFor="empresas-optante-sn" className={labelCls}>Optante SN</label>
+                      <select id="empresas-optante-sn" value={form.optanteSn || ""} onChange={set("optanteSn")} className={inputCls}>
                         <option value="nao_optante">Não Optante</option>
                         <option value="optante_mei">Optante MEI</option>
                         <option value="optante_meepp">Optante MEEPP</option>
@@ -604,17 +670,20 @@ const EmpresasPage: React.FC = () => {
                   {/* Linha 1: Email (flex-1) + CNPJ (fixo proporcional) */}
                   <div className="flex gap-4">
                     <div className="flex-1">
-                      <FormField label="eMail do contador" value={form.emailContador || ""} onChange={set("emailContador")} type="email" placeholder="contador@escritorio.com" />
+                      <FormField label="eMail do contador" value={form.emailContador || ""} onChange={set("emailContador")} type="email" placeholder="contador@escritorio.com" campo={{ nome: "emailContador", erros: campos }} />
                     </div>
                     <div className="w-44 flex-shrink-0">
-                      <label className={labelCls}>CNPJ do contador</label>
-                      <input
+                      <label htmlFor="empresas-cnpj-do-contador" className={labelCls}>CNPJ do contador</label>
+                      <input id="empresas-cnpj-do-contador"
                         type="text"
                         value={form.cnpjContador || ""}
                         onChange={(e) => setForm((prev) => ({ ...prev, cnpjContador: maskCnpj(e.target.value) }))}
                         placeholder="00.000.000/0000-00"
-                        className={inputCls}
+                        {...campos.props("cnpjContador")}
+                        onBlur={() => campos.avisar("cnpjContador", erroDocumento(form.cnpjContador, "cnpj"))}
+                        className={campos.cls("cnpjContador", inputCls)}
                       />
+                      <MensagemCampo campos={campos} nome="cnpjContador" />
                     </div>
                   </div>
                   {/* Linha 2: Código contábil + Envia NFe */}
@@ -642,7 +711,7 @@ const EmpresasPage: React.FC = () => {
               </div>
             </form>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

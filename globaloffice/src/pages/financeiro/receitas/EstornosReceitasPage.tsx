@@ -23,7 +23,15 @@ import { Toast } from "../../../components/common/Toast";
 import { ConfirmDialog } from "../../../components/common/ConfirmDialog";
 import { Pagination } from "../../../components/common/Pagination";
 import { IdBadge } from "../../../components/common/IdBadge";
-import { Loader2, Search, X, RotateCcw } from "lucide-react";
+import { Search, X, RotateCcw } from "lucide-react";
+import { formatarData as fmtDate, formatarMoeda as fmtMoney } from "../../../utils/formatar";
+import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
+import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
+import { cn } from "../../../utils";
 
 interface Receita {
   id: number;
@@ -40,45 +48,27 @@ interface Receita {
   valorRecebido?: number | null;
 }
 
-const statusBadge = (s: string) => {
-  const map: Record<string, string> = {
-    aberto: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300",
-    quitado: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
-    cancelado: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300",
-    ativo: "bg-green-100 text-green-800",
-    encerrado: "bg-gray-100 text-gray-800",
-    fechado: "bg-blue-100 text-blue-800",
-  };
-  return (
-    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${map[s] ?? "bg-gray-100 text-gray-800"}`}>
-      {s}
-    </span>
-  );
-};
-
-const fmtMoney = (v: number | null | undefined) =>
-  v != null ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "—";
-
-const fmtDate = (d: string | null | undefined) =>
-  d ? new Date(d + "T12:00:00").toLocaleDateString("pt-BR") : "—";
+const statusBadge = (s: string) => <EtiquetaStatus status={s} />;
 
 export default function EstornosReceitasPage() {
   const [items, setItems] = useState<Receita[]>([]);
   const [loading, setLoading] = useState(false);
-  const [busca, setBusca] = useState("");
+  const [erroCarga, setErroCarga] = useState(false);
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
 
   const { toast, showToast } = useToast();
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
   const load = useCallback(() => {
     setLoading(true);
+    setErroCarga(false);
     api
       .get("/v1/financeiro/receitas")
       .then((res) => {
         const all: Receita[] = Array.isArray(res.data) ? res.data : res.data?.data ?? [];
         setItems(all.filter((r) => r.status === "quitado"));
       })
-      .catch(() => showToast("error", "Erro ao carregar receitas"))
+      .catch(() => setErroCarga(true))
       .finally(() => setLoading(false));
   }, []);
 
@@ -96,7 +86,8 @@ export default function EstornosReceitasPage() {
     );
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const handleEstornar = (item: Receita) => {
     askConfirm({
@@ -165,22 +156,20 @@ export default function EstornosReceitasPage() {
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
-                <th className={thCls}>Data</th>
-                <th className={thCls}>Nº Doc</th>
-                <th className={thCls}>Cliente</th>
-                <th className={thCls}>Total Líquido</th>
-                <th className={thCls}>Status</th>
+                <ThOrdenavel ordem={ordem} campo="data" className={cn(thCls, "text-right")}>Data</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="numeroDocumento" className={thCls}>Nº Doc</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="cliente" className={thCls}>Cliente</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="totalLiquido" className={cn(thCls, "text-right")}>Total Líquido</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="status" className={thCls}>Status</ThOrdenavel>
                 <th className={thIdCls}>Id</th>
                 <th className={thAcoesCls}>Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
-                <tr>
-                  <td colSpan={7} className="text-center py-12">
-                    <Loader2 size={24} className="animate-spin text-gray-400 mx-auto" />
-                  </td>
-                </tr>
+                <EsqueletoTabela comoLinhas colunas={7} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={7} aoTentarDeNovo={() => load()} />
               ) : paginatedItems.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="text-center py-12">
@@ -191,10 +180,10 @@ export default function EstornosReceitasPage() {
               ) : (
                 paginatedItems.map((item) => (
                   <tr key={item.id} className={trRowCls}>
-                    <td className={tdCls}>{fmtDate(item.data)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(item.data)}</td>
                     <td className={tdCls}>{item.numeroDocumento || "—"}</td>
                     <td className={tdCls}>{item.cliente || "—"}</td>
-                    <td className={tdCls}>{fmtMoney(item.totalLiquido)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtMoney(item.totalLiquido)}</td>
                     <td className={tdCls}>{statusBadge(item.status)}</td>
                     <td className={tdIdCls}>
                       <IdBadge id={item.id} />

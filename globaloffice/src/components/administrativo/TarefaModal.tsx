@@ -14,6 +14,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { api } from "../../services/api";
 import { abrirDocumentoTarefa } from "../../utils/arquivoProtegido";
 import { useToast } from "../../hooks/useToast";
+import { useAcaoUnica } from "../../hooks/useAcaoUnica";
 import { Toast } from "../common/Toast";
 import { IdBadge } from "../common/IdBadge";
 import {
@@ -28,6 +29,9 @@ import {
 import { Pencil, Trash2, Loader2, X, Search, Eye } from "lucide-react";
 import { DateInput } from "../../components/ui/DateInput";
 import { FileDropZone } from "../../components/ui/FileDropZone";
+import { Janela } from "../ui/Janela";
+import { useErrosCampos } from "../../hooks/useErrosCampos";
+import { MensagemCampo } from "../ui/MensagemCampo";
 
 // ─── Tipos ───────────────────────────────────────────────────────────────────
 
@@ -125,6 +129,9 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
   const [ocorrenciaForm, setOcorrenciaForm] = useState({ ...emptyOcorrencia });
   const [ocorrenciaSearch, setOcorrenciaSearch] = useState("");
   const [ocorrenciaEditingId, setOcorrenciaEditingId] = useState<number | null>(null);
+  // Travam os botões Adicionar/Gravar enquanto gravam (sem gravação duplicada por clique duplo).
+  const gravacaoOcorrencia = useAcaoUnica();
+  const gravacaoDocumento = useAcaoUnica();
 
   // Documentos
   const [documentos, setDocumentos] = useState<Documento[]>([]);
@@ -134,6 +141,8 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
   const [documentoEditingId, setDocumentoEditingId] = useState<number | null>(null);
 
   const { toast, showToast } = useToast();
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
 
   // ── Carrega opções dos dropdowns uma única vez ──
   useEffect(() => {
@@ -219,7 +228,7 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
 
   // ── Salvar tarefa ──
   const handleSave = async () => {
-    if (!form.clienteNome.trim()) { showToast("error", "Cliente é obrigatório"); return; }
+    if (!form.clienteNome.trim()) { campos.marcar("clienteNome", "Informe o cliente da tarefa."); return; }
     setSaving(true);
     try {
       if (tarefa) {
@@ -249,7 +258,7 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
     <>
       {toast && <Toast type={toast.type} msg={toast.msg} />}
 
-      <div className={modalOverlayCls}>
+      <Janela aoFechar={handleClose} className={modalOverlayCls}>
         <div className={`${modalBoxCls} max-w-5xl`}>
 
           {/* Cabeçalho */}
@@ -291,8 +300,8 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
                 {/* Linha 1: Solicitação | Cliente */}
                 <div className="flex items-end gap-4">
                   <div className="shrink-0">
-                    <label className={labelCls}>Solicitação</label>
-                    <DateInput
+                    <label htmlFor="tarefa-solicitacao" className={labelCls}>Solicitação</label>
+                    <DateInput id="tarefa-solicitacao"
                       value={form.dataSolicitacao}
                       onChange={(e) => setFrm("dataSolicitacao", e.target.value)}
                       placeholder="dd/mm/aaaa"
@@ -300,16 +309,17 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
                     />
                   </div>
                   <div className="w-[414px] relative shrink-0">
-                    <label className={labelCls}>Cliente</label>
-                    <input
+                    <label htmlFor="tarefa-cliente" className={labelCls}>Cliente</label>
+                    <input id="tarefa-cliente"
                       value={form.clienteNome}
                       onChange={(e) => { setFrm("clienteNome", e.target.value); buscarClientes(e.target.value); }}
                       onFocus={() => { if (clienteSugestoes.length > 0) setClienteSugestoesOpen(true); }}
                       onBlur={() => setTimeout(() => setClienteSugestoesOpen(false), 150)}
-                      className={inputCls + " w-full"}
+                      {...campos.props("clienteNome")} className={campos.cls("clienteNome", inputCls + " w-full")}
                       placeholder="Digite o nome do cliente..."
                       autoComplete="off"
                     />
+                    <MensagemCampo campos={campos} nome="clienteNome" />
                     {clienteSugestoesOpen && clienteSugestoes.length > 0 && (
                       <ul className="absolute z-50 left-0 right-0 top-full mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg max-h-48 overflow-y-auto text-sm">
                         {clienteSugestoes.map((nome, i) => (
@@ -329,22 +339,22 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
                 {/* Linha 2: Classificação | Tipo de Tarefa | Matéria */}
                 <div className="grid grid-cols-3 gap-4">
                   <div>
-                    <label className={labelCls}>Classificação</label>
-                    <select className={selectCls} value={form.classificacao} onChange={(e) => setFrm("classificacao", e.target.value)}>
+                    <label htmlFor="tarefa-classificacao" className={labelCls}>Classificação</label>
+                    <select id="tarefa-classificacao" className={selectCls} value={form.classificacao} onChange={(e) => setFrm("classificacao", e.target.value)}>
                       <option value="">-- Selecione --</option>
                       {optsClassificacao.map((o) => <option key={o} value={o}>{o}</option>)}
                     </select>
                   </div>
                   <div>
-                    <label className={labelCls}>Tipo de Tarefa</label>
-                    <select className={selectCls} value={form.tipoTarefa} onChange={(e) => setFrm("tipoTarefa", e.target.value)}>
+                    <label htmlFor="tarefa-tipo-de-tarefa" className={labelCls}>Tipo de Tarefa</label>
+                    <select id="tarefa-tipo-de-tarefa" className={selectCls} value={form.tipoTarefa} onChange={(e) => setFrm("tipoTarefa", e.target.value)}>
                       <option value="">-- Selecione --</option>
                       {optsTipoTarefa.map((o) => <option key={o} value={o}>{o}</option>)}
                     </select>
                   </div>
                   <div>
-                    <label className={labelCls}>Matéria</label>
-                    <select className={selectCls} value={form.materia} onChange={(e) => setFrm("materia", e.target.value)}>
+                    <label htmlFor="tarefa-materia" className={labelCls}>Matéria</label>
+                    <select id="tarefa-materia" className={selectCls} value={form.materia} onChange={(e) => setFrm("materia", e.target.value)}>
                       <option value="">-- Selecione --</option>
                       {optsMateria.map((o) => <option key={o} value={o}>{o}</option>)}
                     </select>
@@ -354,22 +364,22 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
                 {/* Linha 3: Assunto | Executor | Setor */}
                 <div className="grid grid-cols-3 gap-4">
                   <div>
-                    <label className={labelCls}>Assunto</label>
-                    <select className={selectCls} value={form.assunto} onChange={(e) => setFrm("assunto", e.target.value)}>
+                    <label htmlFor="tarefa-assunto" className={labelCls}>Assunto</label>
+                    <select id="tarefa-assunto" className={selectCls} value={form.assunto} onChange={(e) => setFrm("assunto", e.target.value)}>
                       <option value="">-- Selecione --</option>
                       {optsAssunto.map((o) => <option key={o} value={o}>{o}</option>)}
                     </select>
                   </div>
                   <div>
-                    <label className={labelCls}>Executor</label>
-                    <select className={selectCls} value={form.executor} onChange={(e) => setFrm("executor", e.target.value)}>
+                    <label htmlFor="tarefa-executor" className={labelCls}>Executor</label>
+                    <select id="tarefa-executor" className={selectCls} value={form.executor} onChange={(e) => setFrm("executor", e.target.value)}>
                       <option value="">-- Selecione --</option>
                       {executoresOpts.map((o) => <option key={o} value={o}>{o}</option>)}
                     </select>
                   </div>
                   <div>
-                    <label className={labelCls}>Setor</label>
-                    <select className={selectCls} value={form.setorResponsavel} onChange={(e) => setFrm("setorResponsavel", e.target.value)}>
+                    <label htmlFor="tarefa-setor" className={labelCls}>Setor</label>
+                    <select id="tarefa-setor" className={selectCls} value={form.setorResponsavel} onChange={(e) => setFrm("setorResponsavel", e.target.value)}>
                       <option value="">-- Selecione --</option>
                       {optsSetor.map((o) => <option key={o} value={o}>{o}</option>)}
                     </select>
@@ -379,16 +389,16 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
                 {/* Linha 4: Gestor Interno | Prazo Desejável | Prazo Final | Conclusão */}
                 <div className="grid grid-cols-3 gap-4">
                   <div>
-                    <label className={labelCls}>Gestor Interno</label>
-                    <select className={selectCls} value={form.gestor} onChange={(e) => setFrm("gestor", e.target.value)}>
+                    <label htmlFor="tarefa-gestor-interno" className={labelCls}>Gestor Interno</label>
+                    <select id="tarefa-gestor-interno" className={selectCls} value={form.gestor} onChange={(e) => setFrm("gestor", e.target.value)}>
                       <option value="">-- Selecione --</option>
                       {executoresOpts.map((o) => <option key={o} value={o}>{o}</option>)}
                     </select>
                   </div>
                   <div className="col-span-2 flex items-end gap-4">
                     <div>
-                      <label className={labelCls}>Prazo Desejável</label>
-                      <DateInput
+                      <label htmlFor="tarefa-prazo-desejavel" className={labelCls}>Prazo Desejável</label>
+                      <DateInput id="tarefa-prazo-desejavel"
                         value={form.prazoDesejavel}
                         onChange={(e) => setFrm("prazoDesejavel", e.target.value)}
                         placeholder="dd/mm/aaaa"
@@ -396,8 +406,8 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
                       />
                     </div>
                     <div>
-                      <label className={labelCls}>Prazo Final</label>
-                      <DateInput
+                      <label htmlFor="tarefa-prazo-final" className={labelCls}>Prazo Final</label>
+                      <DateInput id="tarefa-prazo-final"
                         value={form.prazo}
                         onChange={(e) => setFrm("prazo", e.target.value)}
                         placeholder="dd/mm/aaaa"
@@ -407,8 +417,8 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
                     {tarefa && (
                       <>
                         <div>
-                          <label className={labelCls}>Conclusão</label>
-                          <DateInput
+                          <label htmlFor="tarefa-conclusao" className={labelCls}>Conclusão</label>
+                          <DateInput id="tarefa-conclusao"
                             value={form.conclusao}
                             onChange={(e) => setFrm("conclusao", e.target.value)}
                             placeholder="dd/mm/aaaa"
@@ -417,8 +427,8 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
                         </div>
                         <div className="flex-1" />
                         <div className="w-[180px] shrink-0">
-                          <label className={labelCls}>Situação Kanban</label>
-                          <select className={selectCls + " w-full"} value={form.statusKanban} onChange={(e) => setFrm("statusKanban", e.target.value)}>
+                          <label htmlFor="tarefa-situacao-kanban" className={labelCls}>Situação Kanban</label>
+                          <select id="tarefa-situacao-kanban" className={selectCls + " w-full"} value={form.statusKanban} onChange={(e) => setFrm("statusKanban", e.target.value)}>
                             <option value="">-- Selecione --</option>
                             <option value="novas">Nova</option>
                             <option value="andamento">Andamento</option>
@@ -434,8 +444,8 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
                 {/* Linha 5: Objeto da Demanda | Observações na Conclusão */}
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className={labelCls}>Objeto da Demanda</label>
-                    <textarea
+                    <label htmlFor="tarefa-objeto-da-demanda" className={labelCls}>Objeto da Demanda</label>
+                    <textarea id="tarefa-objeto-da-demanda"
                       className={textareaCls}
                       value={form.objetoDemanda}
                       onChange={(e) => setFrm("objetoDemanda", e.target.value)}
@@ -444,8 +454,8 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
                   </div>
                   {tarefa && (
                     <div>
-                      <label className={labelCls}>Observações na Conclusão</label>
-                      <textarea
+                      <label htmlFor="tarefa-observacoes-na-conclusao" className={labelCls}>Observações na Conclusão</label>
+                      <textarea id="tarefa-observacoes-na-conclusao"
                         className={textareaCls}
                         value={form.observacoesConclusao}
                         onChange={(e) => setFrm("observacoesConclusao", e.target.value)}
@@ -466,16 +476,16 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
                 <div className="space-y-3">
                   <div className="flex items-end gap-4">
                     <div className="shrink-0">
-                      <label className={labelCls}>Data da Ocorrência</label>
-                      <DateInput
+                      <label htmlFor="tarefa-data-da-ocorrencia" className={labelCls}>Data da Ocorrência</label>
+                      <DateInput id="tarefa-data-da-ocorrencia"
                         value={ocorrenciaForm.dataOcorrencia}
                         onChange={(e) => setOcorrenciaForm((p) => ({ ...p, dataOcorrencia: e.target.value }))}
                         className={inputCls}
                       />
                     </div>
                     <div className="w-[280px] shrink-0">
-                      <label className={labelCls}>Executor</label>
-                      <select
+                      <label htmlFor="tarefa-executor-2" className={labelCls}>Executor</label>
+                      <select id="tarefa-executor-2"
                         className={selectCls + " w-full"}
                         value={ocorrenciaForm.executor}
                         onChange={(e) => setOcorrenciaForm((p) => ({ ...p, executor: e.target.value }))}
@@ -495,7 +505,7 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
                       </button>
                       <button
                         type="button"
-                        onClick={async () => {
+                        disabled={gravacaoOcorrencia.ocupado} onClick={() => gravacaoOcorrencia.executar(async () => {
                           if (!ocorrenciaForm.dataOcorrencia || !ocorrenciaForm.detalhamento.trim()) return;
                           if (tarefa) {
                             try {
@@ -517,7 +527,7 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
                             }
                           }
                           setOcorrenciaForm({ ...emptyOcorrencia });
-                        }}
+                        })}
                         className={btnPrimaryCls}
                       >
                         {ocorrenciaEditingId ? "Gravar" : "Adicionar"}
@@ -525,8 +535,8 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
                     </div>
                   </div>
                   <div>
-                    <label className={labelCls}>Detalhamento</label>
-                    <textarea
+                    <label htmlFor="tarefa-detalhamento" className={labelCls}>Detalhamento</label>
+                    <textarea id="tarefa-detalhamento"
                       className={textareaCls + " w-full"}
                       rows={3}
                       value={ocorrenciaForm.detalhamento}
@@ -621,16 +631,16 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
                 <div className="space-y-3">
                   <div className="flex items-end gap-4">
                     <div className="shrink-0">
-                      <label className={labelCls}>Data Registro</label>
-                      <DateInput
+                      <label htmlFor="tarefa-data-registro" className={labelCls}>Data Registro</label>
+                      <DateInput id="tarefa-data-registro"
                         value={documentoForm.dataRegistro}
                         onChange={(e) => setDocumentoForm((p) => ({ ...p, dataRegistro: e.target.value }))}
                         className={inputCls}
                       />
                     </div>
                     <div className="w-[280px] shrink-0">
-                      <label className={labelCls}>Tipo de Documento</label>
-                      <select
+                      <label htmlFor="tarefa-tipo-de-documento" className={labelCls}>Tipo de Documento</label>
+                      <select id="tarefa-tipo-de-documento"
                         className={selectCls + " w-full"}
                         value={documentoForm.tipoDocumento}
                         onChange={(e) => setDocumentoForm((p) => ({ ...p, tipoDocumento: e.target.value }))}
@@ -654,7 +664,7 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
                       </button>
                       <button
                         type="button"
-                        onClick={async () => {
+                        disabled={gravacaoDocumento.ocupado} onClick={() => gravacaoDocumento.executar(async () => {
                           if (!documentoForm.dataRegistro || !documentoForm.arquivoNome) return;
                           if (tarefa) {
                             try {
@@ -686,7 +696,7 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
                           }
                           setDocumentoForm({ ...emptyDocumento });
                           if (documentoFileRef.current) documentoFileRef.current.value = "";
-                        }}
+                        })}
                         className={btnPrimaryCls}
                       >
                         {documentoEditingId ? "Gravar" : "Adicionar"}
@@ -695,8 +705,8 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
                   </div>
 
                   <div className="w-1/2">
-                    <label className={labelCls}>Descrição do Documento</label>
-                    <input
+                    <label htmlFor="tarefa-descricao-do-documento" className={labelCls}>Descrição do Documento</label>
+                    <input id="tarefa-descricao-do-documento"
                       className={inputCls + " w-full"}
                       value={documentoForm.descricaoDocumento}
                       onChange={(e) => setDocumentoForm((p) => ({ ...p, descricaoDocumento: e.target.value }))}
@@ -831,7 +841,7 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
           )}
 
         </div>
-      </div>
+      </Janela>
     </>
   );
 }

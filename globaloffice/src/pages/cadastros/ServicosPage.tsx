@@ -14,6 +14,17 @@ import { Toast } from "../../components/common/Toast";
 import { ConfirmDialog } from "../../components/common/ConfirmDialog";
 import { Pagination } from "../../components/common/Pagination";
 import { IdBadge } from "../../components/common/IdBadge";
+import { formatarNumero as formatCurrency } from "../../utils/formatar";
+import { Janela } from "../../components/ui/Janela";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { ListaVazia } from "../../components/ui/ListaVazia";
+import { useErrosCampos } from "../../hooks/useErrosCampos";
+import { MensagemCampo } from "../../components/ui/MensagemCampo";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
+import { cn } from "../../utils";
 
 interface Servico {
   id: number;
@@ -85,9 +96,6 @@ const EXIGIBILIDADES = [
   { value: "7", label: "Suspensa por Procedimento Administrativo" },
 ];
 
-const formatCurrency = (num: number) =>
-  num.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
 const emptyForm = () => ({
   codigo: "", exigibilidade: "", identNaoExigibilidade: "", numeroProcesso: "",
   descricao: "", planoContas: "", cfop: "", codServico: "", itemListaServicos: "", codigoNbs: "",
@@ -109,12 +117,15 @@ const divider = (label: string) => (
 export default function ServicosPage() {
   const [items, setItems] = useState<Servico[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Servico | null>(null);
   const [form, setForm] = useState(emptyForm());
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
-  const [busca, setBusca] = useState("");
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
 
   const [planoContasOpts, setPlanoContasOpts] = useState<TabelaItem[]>([]);
   const [cfopOpts, setCfopOpts] = useState<TabelaItem[]>([]);
@@ -128,11 +139,12 @@ export default function ServicosPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/cadastros/servicos");
       const data = res.data?.data?.data ?? res.data?.data ?? res.data ?? [];
       setItems(Array.isArray(data) ? data : []);
-    } catch { setItems([]); } finally { setLoading(false); }
+    } catch { setItems([]); setErroCarga(true); } finally { setLoading(false); }
   }, []);
 
   const loadTabela = (path: string, setter: (d: TabelaItem[]) => void) =>
@@ -174,13 +186,14 @@ export default function ServicosPage() {
     );
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const setF = (field: keyof ReturnType<typeof emptyForm>) =>
     (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
       setForm(prev => ({ ...prev, [field]: e.target.value }));
 
-  const openNew = () => { setEditing(null); setForm(emptyForm()); setFormError(""); setModalOpen(true); };
+  const openNew = () => { setEditing(null); setForm(emptyForm()); setFormError(""); campos.limparTodos(); setModalOpen(true); };
 
   const openEdit = (item: Servico) => {
     setEditing(item);
@@ -216,15 +229,15 @@ export default function ServicosPage() {
       codigoContabil: item.codigoContabil ?? "",
       historicoPadrao: item.historicoPadrao ?? "",
     });
-    setFormError(""); setModalOpen(true);
+    setFormError(""); campos.limparTodos(); setModalOpen(true);
   };
 
   const closeModal = () => setModalOpen(false);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.descricao.trim()) { setFormError("Descrição é obrigatória."); return; }
-    setSaving(true); setFormError("");
+    if (!form.descricao.trim()) { campos.marcar("descricao", "Descrição é obrigatória."); return; }
+    setSaving(true); setFormError(""); campos.limparTodos();
     try {
       const n = (v: string) => v !== "" ? parseFloat(v.replace(",", ".")) : null;
       const payload = {
@@ -277,21 +290,25 @@ export default function ServicosPage() {
     askConfirm({
       message: `Excluir serviço "${item.descricao}"?`,
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/cadastros/servicos/${item.id}`);
-          showToast("success", "Serviço excluído com sucesso!");
-          load();
-        } catch { showToast("error", "Erro ao excluir. Tente novamente."); }
+          try {
+            await api.delete(`/v1/cadastros/servicos/${item.id}`);
+            showToast("success", "Serviço excluído com sucesso!");
+            load();
+          } catch { showToast("error", "Erro ao excluir. Tente novamente."); }
+        } finally {
+          closeDialog();
+        }
       },
     });
   };
 
   const pctInput = (field: keyof ReturnType<typeof emptyForm>, label: string) => (
     <div>
-      <label className={labelCls}>{label}</label>
+      <label htmlFor="servicos-campo" className={labelCls}>{label}</label>
       <div className="relative">
-        <input
+        <input id="servicos-campo"
           type="text" inputMode="decimal"
           value={(form as any)[field]}
           onChange={setF(field)}
@@ -305,8 +322,8 @@ export default function ServicosPage() {
 
   const sel = (field: keyof ReturnType<typeof emptyForm>, label: string, opts: TabelaItem[]) => (
     <div>
-      <label className={labelCls}>{label}</label>
-      <select value={(form as any)[field] ?? ""} onChange={setF(field)} className={inputCls}>
+      <label htmlFor="servicos-campo-2" className={labelCls}>{label}</label>
+      <select id="servicos-campo-2" value={(form as any)[field] ?? ""} onChange={setF(field)} className={inputCls}>
         <option value="">— Selecione —</option>
         {opts.map(o => <option key={o.id} value={o.descricao}>{o.codigo ? `${o.codigo} — ` : ""}{o.descricao}</option>)}
       </select>
@@ -334,20 +351,22 @@ export default function ServicosPage() {
 
       <div className={tableCardCls}>
         {loading ? (
-          <div className="flex items-center justify-center py-16"><Loader2 className="animate-spin text-gray-400" size={32} /></div>
+          <EsqueletoTabela colunas={6} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Briefcase size={48} className="mb-4" /><p className="text-lg font-medium">Nenhum serviço cadastrado</p></div>
+          <ListaVazia icone={<Briefcase size={36} strokeWidth={1.5} />} titulo="Nenhum serviço cadastrado" acao={{ rotulo: "Cadastrar serviço", aoClicar: openNew }} />
         ) : filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Search size={48} className="mb-4" /><p>Nenhum resultado para "{busca}"</p></div>
+          <ListaVazia icone={<Search size={36} strokeWidth={1.5} />} titulo={`Nenhum resultado para "${busca}"`} descricao="Confira a grafia ou tente outro termo." acao={{ rotulo: "Limpar busca", aoClicar: () => setBusca("") }} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  <th className={thCls}>Código</th>
-                  <th className={thCls}>Descrição</th>
-                  <th className={thCls}>Valor</th>
-                  <th className={thCls}>Moeda</th>
+                  <ThOrdenavel ordem={ordem} campo="codigo" className={thCls}>Código</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="descricao" className={thCls}>Descrição</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="valor" className={cn(thCls, "text-right")}>Valor</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="moeda" className={thCls}>Moeda</ThOrdenavel>
                   <th className={thIdCls}>ID</th>
                   <th className={thAcoesCls}>Ações</th>
                 </tr>
@@ -357,7 +376,7 @@ export default function ServicosPage() {
                   <tr key={item.id} className={trRowCls}>
                     <td className={`${tdCls} font-mono`}>{item.codigo ?? "—"}</td>
                     <td className={`${tdCls} font-medium text-gray-800 dark:text-white`}>{item.descricao}</td>
-                    <td className={tdCls}>{item.valor != null ? `R$ ${Number(item.valor).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{item.valor != null ? `R$ ${Number(item.valor).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"}</td>
                     <td className={tdCls}>{item.moeda ?? "—"}</td>
                     <td className={tdIdCls}><IdBadge id={item.id} /></td>
                     <td className={tdAcoesCls}>
@@ -377,7 +396,7 @@ export default function ServicosPage() {
 
       {/* ── Modal ─────────────────────────────────────────────────────────── */}
       {modalOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={closeModal} className={modalOverlayCls}>
           <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl flex flex-col"
             style={{ width: "min(96vw, 900px)", maxHeight: "calc(100vh - 48px)" }}>
 
@@ -392,31 +411,32 @@ export default function ServicosPage() {
                 {/* Linha 1: Código | Exigibilidade | Ident. não exigibilidade | Nº do Processo */}
                 <div className="flex gap-3">
                   <div className="w-28">
-                    <label className={labelCls}>Código</label>
-                    <input value={form.codigo} onChange={setF("codigo")} placeholder="Ex: SRV001" className={inputCls} />
+                    <label htmlFor="servicos-codigo" className={labelCls}>Código</label>
+                    <input id="servicos-codigo" value={form.codigo} onChange={setF("codigo")} placeholder="Ex: SRV001" className={inputCls} />
                   </div>
                   <div className="w-56">
-                    <label className={labelCls}>Exigibilidade</label>
-                    <select value={form.exigibilidade} onChange={setF("exigibilidade")} className={inputCls}>
+                    <label htmlFor="servicos-exigibilidade" className={labelCls}>Exigibilidade</label>
+                    <select id="servicos-exigibilidade" value={form.exigibilidade} onChange={setF("exigibilidade")} className={inputCls}>
                       <option value="">— Selecione —</option>
                       {EXIGIBILIDADES.map(e => <option key={e.value} value={e.value}>{e.label}</option>)}
                     </select>
                   </div>
                   <div className="flex-1">
-                    <label className={labelCls}>Ident. não exigibilidade</label>
-                    <input value={form.identNaoExigibilidade} onChange={setF("identNaoExigibilidade")} placeholder="Identificação" className={inputCls} />
+                    <label htmlFor="servicos-ident-nao-exigibilidade" className={labelCls}>Ident. não exigibilidade</label>
+                    <input id="servicos-ident-nao-exigibilidade" value={form.identNaoExigibilidade} onChange={setF("identNaoExigibilidade")} placeholder="Identificação" className={inputCls} />
                   </div>
                   <div className="w-44">
-                    <label className={labelCls}>Número do Processo</label>
-                    <input value={form.numeroProcesso} onChange={setF("numeroProcesso")} placeholder="Nº processo" className={inputCls} />
+                    <label htmlFor="servicos-numero-do-processo" className={labelCls}>Número do Processo</label>
+                    <input id="servicos-numero-do-processo" value={form.numeroProcesso} onChange={setF("numeroProcesso")} placeholder="Nº processo" className={inputCls} />
                   </div>
                 </div>
 
                 {/* Linha 2: Descrição | Plano de Contas */}
                 <div className="flex gap-3">
                   <div className="flex-1">
-                    <label className={labelCls}>Descrição</label>
-                    <input value={form.descricao} onChange={setF("descricao")} placeholder="Descrição do serviço" className={inputCls} />
+                    <label htmlFor="servicos-descricao" className={labelCls}>Descrição</label>
+                    <input id="servicos-descricao" value={form.descricao} onChange={setF("descricao")} placeholder="Descrição do serviço" {...campos.props("descricao")} className={campos.cls("descricao", inputCls)} />
+                    <MensagemCampo campos={campos} nome="descricao" />
                   </div>
                   <div className="w-64">
                     {sel("planoContas", "Plano de Contas", planoContasOpts)}
@@ -429,26 +449,26 @@ export default function ServicosPage() {
                     {sel("cfop", "CFOP", cfopOpts)}
                   </div>
                   <div className="w-36">
-                    <label className={labelCls}>Cód. Serviço</label>
-                    <input value={form.codServico} onChange={setF("codServico")} placeholder="Código" className={inputCls} />
+                    <label htmlFor="servicos-cod-servico" className={labelCls}>Cód. Serviço</label>
+                    <input id="servicos-cod-servico" value={form.codServico} onChange={setF("codServico")} placeholder="Código" className={inputCls} />
                   </div>
                   <div className="max-w-[130px] flex-1">
-                    <label className={labelCls}>Item Lista de Serviços</label>
-                    <input value={form.itemListaServicos} onChange={setF("itemListaServicos")} placeholder="Item LC116" className={inputCls} />
+                    <label htmlFor="servicos-item-lista-de-servicos" className={labelCls}>Item Lista de Serviços</label>
+                    <input id="servicos-item-lista-de-servicos" value={form.itemListaServicos} onChange={setF("itemListaServicos")} placeholder="Item LC116" className={inputCls} />
                   </div>
                   <div className="w-36">
-                    <label className={labelCls}>Código NBS</label>
-                    <input value={form.codigoNbs} onChange={setF("codigoNbs")} placeholder="NBS" className={inputCls} />
+                    <label htmlFor="servicos-codigo-nbs" className={labelCls}>Código NBS</label>
+                    <input id="servicos-codigo-nbs" value={form.codigoNbs} onChange={setF("codigoNbs")} placeholder="NBS" className={inputCls} />
                   </div>
                 </div>
 
                 {/* Linha 4: Valor | Moeda | CSOSN */}
                 <div className="flex gap-3">
                   <div className="w-48">
-                    <label className={labelCls}>Valor</label>
+                    <label htmlFor="servicos-valor" className={labelCls}>Valor</label>
                     <div className="relative">
                       <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-gray-400 pointer-events-none">R$</span>
-                      <input
+                      <input id="servicos-valor"
                         value={form.valor != null ? String(form.valor) : ""}
                         onChange={e => {
                           const raw = e.target.value.replace(/\D/g, "");
@@ -462,8 +482,8 @@ export default function ServicosPage() {
                     </div>
                   </div>
                   <div className="w-28">
-                    <label className={labelCls}>Moeda</label>
-                    <select value={form.moeda} onChange={setF("moeda")} className={inputCls}>
+                    <label htmlFor="servicos-moeda" className={labelCls}>Moeda</label>
+                    <select id="servicos-moeda" value={form.moeda} onChange={setF("moeda")} className={inputCls}>
                       {MOEDAS.map(m => <option key={m} value={m}>{m}</option>)}
                     </select>
                   </div>
@@ -488,24 +508,24 @@ export default function ServicosPage() {
                   <div className="flex-1">{sel("cstCofins", "CST COFINS", cstCofinsOpts)}</div>
                   <div className="w-28">{pctInput("mvaSt", "MVA ST %")}</div>
                   <div className="w-36">
-                    <label className={labelCls}>Código CEST</label>
-                    <input value={form.codigoCest} onChange={setF("codigoCest")} placeholder="CEST" className={inputCls} />
+                    <label htmlFor="servicos-codigo-cest" className={labelCls}>Código CEST</label>
+                    <input id="servicos-codigo-cest" value={form.codigoCest} onChange={setF("codigoCest")} placeholder="CEST" className={inputCls} />
                   </div>
                 </div>
 
                 {/* Linha 7: Cód.Trib Nacional | Clas.Trib BSCBS | IBSCBS_CST | Operação Onerosa */}
                 <div className="flex gap-3 items-end">
                   <div className="w-44">
-                    <label className={labelCls}>Cód. Trib. Nacional</label>
-                    <input value={form.codTribNacional} onChange={setF("codTribNacional")} placeholder="Código trib." className={inputCls} />
+                    <label htmlFor="servicos-cod-trib-nacional" className={labelCls}>Cód. Trib. Nacional</label>
+                    <input id="servicos-cod-trib-nacional" value={form.codTribNacional} onChange={setF("codTribNacional")} placeholder="Código trib." className={inputCls} />
                   </div>
                   <div className="w-44">
-                    <label className={labelCls}>Clas. Trib. BSCBS</label>
-                    <input value={form.clasTribBscbs} onChange={setF("clasTribBscbs")} placeholder="Classificação" className={inputCls} />
+                    <label htmlFor="servicos-clas-trib-bscbs" className={labelCls}>Clas. Trib. BSCBS</label>
+                    <input id="servicos-clas-trib-bscbs" value={form.clasTribBscbs} onChange={setF("clasTribBscbs")} placeholder="Classificação" className={inputCls} />
                   </div>
                   <div className="flex-1">
-                    <label className={labelCls}>IBSCBS CST</label>
-                    <select value={form.ibscbsCst ?? ""} onChange={setF("ibscbsCst")} className={inputCls}>
+                    <label htmlFor="servicos-ibscbs-cst" className={labelCls}>IBSCBS CST</label>
+                    <select id="servicos-ibscbs-cst" value={form.ibscbsCst ?? ""} onChange={setF("ibscbsCst")} className={inputCls}>
                       <option value="">— Selecione —</option>
                       {IBSCBS_CST_OPTS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
@@ -527,23 +547,23 @@ export default function ServicosPage() {
                 {/* Linha 8: Cód.Serv.Trib.Mun | CST IBS/CBS Trib.Regular | Clas.Trib Trib.Regular | Crédito presumido */}
                 <div className="flex gap-3">
                   <div className="w-48">
-                    <label className={labelCls}>Cód. Serv. Trib. Mun.</label>
-                    <input value={form.codServTribMun} onChange={setF("codServTribMun")} placeholder="Cód. trib. municipal" className={inputCls} />
+                    <label htmlFor="servicos-cod-serv-trib-mun" className={labelCls}>Cód. Serv. Trib. Mun.</label>
+                    <input id="servicos-cod-serv-trib-mun" value={form.codServTribMun} onChange={setF("codServTribMun")} placeholder="Cód. trib. municipal" className={inputCls} />
                   </div>
                   <div className="flex-1">
-                    <label className={labelCls}>CST IBS/CBS - Trib. Regular</label>
-                    <select value={form.cstIbsCbsTribRegular ?? ""} onChange={setF("cstIbsCbsTribRegular")} className={inputCls}>
+                    <label htmlFor="servicos-cst-ibs-cbs-trib-regular" className={labelCls}>CST IBS/CBS - Trib. Regular</label>
+                    <select id="servicos-cst-ibs-cbs-trib-regular" value={form.cstIbsCbsTribRegular ?? ""} onChange={setF("cstIbsCbsTribRegular")} className={inputCls}>
                       <option value="">— Selecione —</option>
                       {IBSCBS_CST_OPTS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
                   </div>
                   <div className="w-44">
-                    <label className={labelCls}>Clas. Trib - Trib. Regular</label>
-                    <input value={form.clasTribTribRegular} onChange={setF("clasTribTribRegular")} placeholder="Classificação" className={inputCls} />
+                    <label htmlFor="servicos-clas-trib-trib-regular" className={labelCls}>Clas. Trib - Trib. Regular</label>
+                    <input id="servicos-clas-trib-trib-regular" value={form.clasTribTribRegular} onChange={setF("clasTribTribRegular")} placeholder="Classificação" className={inputCls} />
                   </div>
                   <div className="w-44">
-                    <label className={labelCls}>Crédito presumido</label>
-                    <select value={form.creditoPresumido ?? ""} onChange={setF("creditoPresumido")} className={inputCls}>
+                    <label htmlFor="servicos-credito-presumido" className={labelCls}>Crédito presumido</label>
+                    <select id="servicos-credito-presumido" value={form.creditoPresumido ?? ""} onChange={setF("creditoPresumido")} className={inputCls}>
                       <option value="">— Selecione —</option>
                       <option value="Nenhum">Nenhum</option>
                       {["cp01","cp02","cp03","cp04","cp05","cp06","cp07","cp08","cp09","cp10","cp11","cp12","cp13"].map(v => (
@@ -559,8 +579,8 @@ export default function ServicosPage() {
                 {/* Linha 9: Código Contábil | Histórico Padrão */}
                 <div className="flex gap-3">
                   <div className="w-48">
-                    <label className={labelCls}>Código Contábil</label>
-                    <input value={form.codigoContabil} onChange={setF("codigoContabil")} placeholder="Código contábil" className={inputCls} />
+                    <label htmlFor="servicos-codigo-contabil" className={labelCls}>Código Contábil</label>
+                    <input id="servicos-codigo-contabil" value={form.codigoContabil} onChange={setF("codigoContabil")} placeholder="Código contábil" className={inputCls} />
                   </div>
                   <div className="flex-1">
                     {sel("historicoPadrao", "Histórico Padrão", historicosOpts)}
@@ -579,7 +599,7 @@ export default function ServicosPage() {
               </div>
             </form>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

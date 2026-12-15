@@ -16,6 +16,13 @@ import { Toast } from '../../components/common/Toast';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { Pagination } from '../../components/common/Pagination';
 import { useAuthContext } from '../../context/AuthContext';
+import { Janela } from "../../components/ui/Janela";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { ListaVazia } from "../../components/ui/ListaVazia";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 
 type ModalMode = null | "create" | "edit" | "permissions";
 
@@ -413,7 +420,7 @@ const PermissionsModal: React.FC<PermissionsModalProps> = ({ profile, onClose })
   }, [grouped, filtroSistema, buscaMod]);
 
   return (
-    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <Janela aoFechar={onClose} className="fixed inset-0 bg-black/50 z-janela flex items-center justify-center p-4">
       <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-3xl shadow-xl flex flex-col max-h-[90vh]">
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-gray-100 dark:border-gray-700 flex-shrink-0">
@@ -608,7 +615,7 @@ const PermissionsModal: React.FC<PermissionsModalProps> = ({ profile, onClose })
           </button>
         </div>
       </div>
-    </div>
+    </Janela>
   );
 };
 
@@ -644,8 +651,8 @@ const ProfileForm: React.FC<ProfileFormProps> = ({
         </div>
       )}
       <div>
-        <label className={labelCls}>Nome *</label>
-        <input
+        <label htmlFor="perfis-nome" className={labelCls}>Nome *</label>
+        <input id="perfis-nome"
           required
           value={nome}
           onChange={(e) => setNome(e.target.value)}
@@ -654,8 +661,8 @@ const ProfileForm: React.FC<ProfileFormProps> = ({
         />
       </div>
       <div>
-        <label className={labelCls}>Descrição</label>
-        <textarea
+        <label htmlFor="perfis-descricao" className={labelCls}>Descrição</label>
+        <textarea id="perfis-descricao"
           value={descricao}
           onChange={(e) => setDescricao(e.target.value)}
           rows={3}
@@ -693,9 +700,9 @@ export const PerfisPage: React.FC = () => {
   const [selectedProfile, setSelectedProfile] = useState<UserProfile | null>(null);
   const [formLoading, setFormLoading] = useState(false);
   const [formError, setFormError] = useState("");
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const { toast, showToast } = useToast();
-  const [confirmDialog, setConfirmDialog] = useState<{ open: boolean; label: string; onConfirm: () => void }>({
+  const [confirmDialog, setConfirmDialog] = useState<{ open: boolean; label: string; onConfirm: () => void | Promise<unknown> }>({
     open: false, label: "", onConfirm: () => {},
   });
 
@@ -707,7 +714,8 @@ export const PerfisPage: React.FC = () => {
     );
   }, [profiles, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(perfisFiltrados);
+  const ordem = useOrdenacao(perfisFiltrados);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const loadProfiles = useCallback(async () => {
     setIsLoading(true);
@@ -763,13 +771,17 @@ export const PerfisPage: React.FC = () => {
       open: true,
       label: profile.nome,
       onConfirm: async () => {
-        setConfirmDialog((prev) => ({ ...prev, open: false }));
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await profilesService.remove(profile.id);
-          loadProfiles();
-          showToast('success', `"${profile.nome}" excluído com sucesso!`);
-        } catch (err) {
-          showToast('error', getErrorMessage(err) || 'Erro ao excluir. Tente novamente.');
+          try {
+            await profilesService.remove(profile.id);
+            loadProfiles();
+            showToast('success', `"${profile.nome}" excluído com sucesso!`);
+          } catch (err) {
+            showToast('error', getErrorMessage(err) || 'Erro ao excluir. Tente novamente.');
+          }
+        } finally {
+          setConfirmDialog((prev) => ({ ...prev, open: false }));
         }
       },
     });
@@ -812,12 +824,6 @@ export const PerfisPage: React.FC = () => {
         </button>
       </div>
 
-      {loadError && (
-        <div className="mb-4 bg-red-50 dark:bg-red-900/20 text-red-600 text-sm rounded-xl p-4">
-          {loadError}
-        </div>
-      )}
-
       {/* Busca rápida */}
       <div className="mb-4 relative">
         <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
@@ -837,26 +843,18 @@ export const PerfisPage: React.FC = () => {
 
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
         {isLoading ? (
-          <div className="flex items-center justify-center py-16">
-            <Loader2 className="animate-spin text-gray-400" size={32} />
-          </div>
+          <EsqueletoTabela colunas={3} />
+        ) : loadError ? (
+          <ErroCarregamento aoTentarDeNovo={() => loadProfiles()} />
         ) : profiles.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
-            <Shield size={48} className="mb-4" />
-            <p className="text-lg font-medium">Nenhum perfil cadastrado</p>
-            <p className="text-sm mt-1">Clique em "Novo Perfil" para começar</p>
-          </div>
+          <ListaVazia icone={<Shield size={36} strokeWidth={1.5} />} titulo="Nenhum perfil cadastrado" acao={{ rotulo: "Cadastrar perfil", aoClicar: () => { setSelectedProfile(null); setFormError(""); setModalMode("create"); } }} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  <th className="text-left px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Nome
-                  </th>
-                  <th className="text-left px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Descrição
-                  </th>
+                  <ThOrdenavel ordem={ordem} campo="nome" className="text-left px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Nome</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="descricao" className="text-left px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Descrição</ThOrdenavel>
                   <th className={thAcoesCls}>
                     Ações
                   </th>
@@ -924,7 +922,7 @@ export const PerfisPage: React.FC = () => {
 
       {/* Create/Edit Modal */}
       {(modalMode === "create" || modalMode === "edit") && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+        <Janela aoFechar={closeModal} className="fixed inset-0 bg-black/50 z-janela flex items-center justify-center p-4">
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-md shadow-xl">
             <div className="flex items-center justify-between p-6 border-b border-gray-100 dark:border-gray-700">
               <h2 className="text-lg font-semibold text-gray-800 dark:text-white">
@@ -949,7 +947,7 @@ export const PerfisPage: React.FC = () => {
               />
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {/* Permissions Matrix Modal */}

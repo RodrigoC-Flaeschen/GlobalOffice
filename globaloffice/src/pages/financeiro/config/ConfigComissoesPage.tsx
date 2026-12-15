@@ -19,6 +19,15 @@ import { Toast } from "../../../components/common/Toast";
 import { ConfirmDialog } from "../../../components/common/ConfirmDialog";
 import { Pagination } from "../../../components/common/Pagination";
 import { IdBadge } from "../../../components/common/IdBadge";
+import { formatarPercentual as fmtPercent } from "../../../utils/formatar";
+import { Janela } from "../../../components/ui/Janela";
+import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
+import { cn } from "../../../utils";
 
 interface ConfigComissao {
   id: number;
@@ -48,28 +57,28 @@ const toDecimal = (v: string) => {
   return isNaN(n) ? 0 : n;
 };
 
-const fmtPercent = (v: number | null | undefined) =>
-  v != null ? `${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}%` : "—";
-
 export default function ConfigComissoesPage() {
   const [items, setItems] = useState<ConfigComissao[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ConfigComissao | null>(null);
   const [form, setForm] = useState(empty());
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const { toast, showToast } = useToast();
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/financeiro/config/comissoes");
       setItems(Array.isArray(res.data) ? res.data : res.data.data ?? []);
     } catch {
       setItems([]);
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
@@ -87,7 +96,8 @@ export default function ConfigComissoesPage() {
     );
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   // Autocomplete Vendedor
   const [vendedorSugestoes, setVendedorSugestoes] = useState<{ id: number; nome: string }[]>([]);
@@ -210,13 +220,17 @@ export default function ConfigComissoesPage() {
     askConfirm({
       message: `Excluir a configuração de comissão de "${item.vendedorNome ?? "vendedor sem nome"}"${item.itemDescricao ? " para o item \"" + item.itemDescricao + "\"" : ""}?`,
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/financeiro/config/comissoes/${item.id}`);
-          showToast("success", "Configuração excluída com sucesso!");
-          load();
-        } catch {
-          showToast("error", "Erro ao excluir. Tente novamente.");
+          try {
+            await api.delete(`/v1/financeiro/config/comissoes/${item.id}`);
+            showToast("success", "Configuração excluída com sucesso!");
+            load();
+          } catch {
+            showToast("error", "Erro ao excluir. Tente novamente.");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -246,22 +260,24 @@ export default function ConfigComissoesPage() {
 
       <div className={tableCardCls}>
         {loading ? (
-          <div className="flex items-center justify-center py-16"><Loader2 className="animate-spin text-gray-400" size={32} /></div>
+          <EsqueletoTabela colunas={8} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Percent size={48} className="mb-4" /><p className="text-lg font-medium">Nenhuma configuração cadastrada</p></div>
+          <ListaVazia icone={<Percent size={36} strokeWidth={1.5} />} titulo="Nenhuma configuração cadastrada" acao={{ rotulo: "Cadastrar configuração", aoClicar: openNew }} />
         ) : filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Search size={48} className="mb-4" /><p>Nenhum resultado para "{busca}"</p></div>
+          <ListaVazia icone={<Search size={36} strokeWidth={1.5} />} titulo={`Nenhum resultado para "${busca}"`} descricao="Confira a grafia ou tente outro termo." acao={{ rotulo: "Limpar busca", aoClicar: () => setBusca("") }} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  <th className={thCls}>Vendedor</th>
-                  <th className={thCls}>Item</th>
-                  <th className={thCls}>% Vendas</th>
-                  <th className={thCls}>%Contrato-Entrada</th>
-                  <th className={thCls}>%Contrato 2º Parcela</th>
-                  <th className={thCls}>% Contrato Parcelas</th>
+                  <ThOrdenavel ordem={ordem} campo="vendedorNome" className={thCls}>Vendedor</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="itemDescricao" className={thCls}>Item</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="percentualVendas" className={cn(thCls, "text-right")}>% Vendas</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="percentualContratoEntrada" className={cn(thCls, "text-right")}>%Contrato-Entrada</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="percentualContratoSegundaParcela" className={cn(thCls, "text-right")}>%Contrato 2º Parcela</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="percentualContratoParcelas" className={cn(thCls, "text-right")}>% Contrato Parcelas</ThOrdenavel>
                   <th className={thIdCls}>ID</th>
                   <th className={thAcoesCls}>Ações</th>
                 </tr>
@@ -271,10 +287,10 @@ export default function ConfigComissoesPage() {
                   <tr key={item.id} className={trRowCls}>
                     <td className={`${tdCls} font-medium text-gray-800 dark:text-white`}>{item.vendedorNome ?? "—"}</td>
                     <td className={tdCls}>{item.itemDescricao ?? "—"}</td>
-                    <td className={tdCls}>{fmtPercent(item.percentualVendas)}</td>
-                    <td className={tdCls}>{fmtPercent(item.percentualContratoEntrada)}</td>
-                    <td className={tdCls}>{fmtPercent(item.percentualContratoSegundaParcela)}</td>
-                    <td className={tdCls}>{fmtPercent(item.percentualContratoParcelas)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtPercent(item.percentualVendas)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtPercent(item.percentualContratoEntrada)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtPercent(item.percentualContratoSegundaParcela)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtPercent(item.percentualContratoParcelas)}</td>
                     <td className={tdIdCls}><IdBadge id={item.id} /></td>
                     <td className={tdAcoesCls}>
                       <div className="flex items-center justify-center gap-1">
@@ -292,7 +308,7 @@ export default function ConfigComissoesPage() {
       </div>
 
       {modalOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={closeModal} className={modalOverlayCls}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editing ? "Editar Configuração de Comissão" : "Nova Configuração de Comissão"}</h2>
@@ -302,8 +318,8 @@ export default function ConfigComissoesPage() {
               <div className="p-6 space-y-4">
                 {/* Vendedor */}
                 <div ref={vendedorRef} className="relative">
-                  <label className={labelCls}>Vendedor</label>
-                  <input
+                  <label htmlFor="config-comissoes-vendedor" className={labelCls}>Vendedor</label>
+                  <input id="config-comissoes-vendedor"
                     type="text"
                     className={inputCls}
                     placeholder="Digite o nome do vendedor..."
@@ -329,8 +345,8 @@ export default function ConfigComissoesPage() {
 
                 {/* Item */}
                 <div ref={itemRef} className="relative">
-                  <label className={labelCls}>Item</label>
-                  <input
+                  <label htmlFor="config-comissoes-item" className={labelCls}>Item</label>
+                  <input id="config-comissoes-item"
                     type="text"
                     className={inputCls}
                     placeholder="Informe parte do Código ou Descrição para pesquisar o item..."
@@ -358,8 +374,8 @@ export default function ConfigComissoesPage() {
                 {/* Percentuais */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div>
-                    <label className={labelCls}>% Vendas</label>
-                    <input
+                    <label htmlFor="config-comissoes-vendas" className={labelCls}>% Vendas</label>
+                    <input id="config-comissoes-vendas"
                       value={form.percentualVendas}
                       onChange={fPercent("percentualVendas")}
                       onBlur={() => setForm((p) => ({ ...p, percentualVendas: toDecimal(p.percentualVendas).toFixed(2).replace(".", ",") }))}
@@ -367,8 +383,8 @@ export default function ConfigComissoesPage() {
                     />
                   </div>
                   <div>
-                    <label className={labelCls}>%Contrato-Entrada</label>
-                    <input
+                    <label htmlFor="config-comissoes-contrato-entrada" className={labelCls}>%Contrato-Entrada</label>
+                    <input id="config-comissoes-contrato-entrada"
                       value={form.percentualContratoEntrada}
                       onChange={fPercent("percentualContratoEntrada")}
                       onBlur={() => setForm((p) => ({ ...p, percentualContratoEntrada: toDecimal(p.percentualContratoEntrada).toFixed(2).replace(".", ",") }))}
@@ -376,8 +392,8 @@ export default function ConfigComissoesPage() {
                     />
                   </div>
                   <div>
-                    <label className={labelCls}>%Contrato 2º Parcela</label>
-                    <input
+                    <label htmlFor="config-comissoes-contrato-2-parcela" className={labelCls}>%Contrato 2º Parcela</label>
+                    <input id="config-comissoes-contrato-2-parcela"
                       value={form.percentualContratoSegundaParcela}
                       onChange={fPercent("percentualContratoSegundaParcela")}
                       onBlur={() => setForm((p) => ({ ...p, percentualContratoSegundaParcela: toDecimal(p.percentualContratoSegundaParcela).toFixed(2).replace(".", ",") }))}
@@ -385,8 +401,8 @@ export default function ConfigComissoesPage() {
                     />
                   </div>
                   <div>
-                    <label className={labelCls}>% Contrato Parcelas</label>
-                    <input
+                    <label htmlFor="config-comissoes-contrato-parcelas" className={labelCls}>% Contrato Parcelas</label>
+                    <input id="config-comissoes-contrato-parcelas"
                       value={form.percentualContratoParcelas}
                       onChange={fPercent("percentualContratoParcelas")}
                       onBlur={() => setForm((p) => ({ ...p, percentualContratoParcelas: toDecimal(p.percentualContratoParcelas).toFixed(2).replace(".", ",") }))}
@@ -406,7 +422,7 @@ export default function ConfigComissoesPage() {
               </div>
             </form>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

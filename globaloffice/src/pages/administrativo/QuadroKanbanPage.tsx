@@ -11,8 +11,10 @@ import { HTML5Backend } from "react-dnd-html5-backend";
 import { api } from "../../services/api";
 import { abrirDocumentoTarefa } from "../../utils/arquivoProtegido";
 import { useToast } from "../../hooks/useToast";
+import { useAcaoUnica } from "../../hooks/useAcaoUnica";
 import { Toast } from "../../components/common/Toast";
 import { IdBadge } from "../../components/common/IdBadge";
+import { SemaforoPrazo } from "../../components/ui/SemaforoPrazo";
 import {
   inputCls, selectCls, labelCls, textareaCls,
   btnPrimaryCls, btnSecondaryCls, iconBtnCls,
@@ -20,9 +22,14 @@ import {
   thCls, tdCls, tableCardCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
   fmtDate,
 } from "../../styles/form";
-import { Plus, Pencil, Trash2, Loader2, X, Search, Eye } from "lucide-react";
+import { Plus, Pencil, Trash2, Loader2, X, Search, Eye, ArrowRightLeft } from "lucide-react";
 import { DateInput } from "../../components/ui/DateInput";
 import { FileDropZone } from "../../components/ui/FileDropZone";
+import { Janela } from "../../components/ui/Janela";
+import { ListaVazia } from "../../components/ui/ListaVazia";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { useErrosCampos } from "../../hooks/useErrosCampos";
+import { MensagemCampo } from "../../components/ui/MensagemCampo";
 
 /* ── Types ── */
 interface TarefaKanban {
@@ -80,25 +87,59 @@ interface CardProps {
   onClick: (tarefa: TarefaKanban) => void;
 }
 
-const KanbanCard: React.FC<CardProps> = ({ tarefa, onMove: _onMove, onClick }) => {
+const KanbanCard: React.FC<CardProps> = ({ tarefa, onMove, onClick }) => {
   const [{ isDragging }, drag] = useDrag(() => ({
     type: "CARD",
     item: { id: tarefa.id },
     collect: (monitor) => ({ isDragging: monitor.isDragging() }),
   }));
+  const outras = COLUMNS.filter((c) => c.key !== tarefa.statusKanban);
 
   return (
     <div
       ref={drag as unknown as React.Ref<HTMLDivElement>}
       style={{ opacity: isDragging ? 0.5 : 1 }}
+      role="button"
+      tabIndex={0}
+      aria-label={`Abrir tarefa de ${tarefa.clienteNome}`}
       onClick={() => onClick(tarefa)}
-      className="bg-white dark:bg-gray-700 rounded-xl p-3 shadow-sm border border-gray-200 dark:border-gray-600 cursor-pointer mb-2 select-none hover:border-brand-400 transition"
+      onKeyDown={(e) => {
+        if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+          e.preventDefault();
+          onClick(tarefa);
+        }
+      }}
+      className="bg-white dark:bg-gray-700 rounded-xl p-3 shadow-sm border border-gray-200 dark:border-gray-600 cursor-pointer mb-2 select-none hover:border-brand-400 focus-visible:outline-2 focus-visible:outline-brand-500 transition"
     >
       <div className="text-sm font-medium text-gray-800 dark:text-white truncate">{tarefa.clienteNome}</div>
       <div className="text-xs text-gray-500 dark:text-gray-400 mt-1 truncate">{tarefa.tipoTarefa}</div>
       {tarefa.prazo && (
-        <div className="text-xs text-gray-400 mt-1">Prazo: {fmtDate(tarefa.prazo)}</div>
+        <div className="flex flex-wrap items-center gap-1.5 text-xs text-gray-400 mt-1">
+          <span>Prazo: {fmtDate(tarefa.prazo)}</span>
+          <SemaforoPrazo prazo={tarefa.prazo} cumprido={tarefa.statusKanban === "concluidas"} />
+        </div>
       )}
+      {/* Alternativa ao arrastar: funciona no celular, no tablet e pelo teclado. */}
+      <div className="mt-2 flex justify-end" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+        <label className="relative inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-2xs font-medium text-gray-500 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-600 focus-within:outline-2 focus-within:outline-brand-500">
+          <ArrowRightLeft size={11} aria-hidden="true" />
+          <span aria-hidden="true">Mover para…</span>
+          <select
+            aria-label={`Mover tarefa de ${tarefa.clienteNome} para`}
+            value=""
+            onChange={(e) => {
+              const destino = e.target.value as TarefaKanban["statusKanban"];
+              if (destino) onMove(tarefa.id, destino);
+            }}
+            className="absolute inset-0 opacity-0 cursor-pointer"
+          >
+            <option value="" disabled>Mover para…</option>
+            {outras.map((c) => (
+              <option key={c.key} value={c.key}>{c.label}</option>
+            ))}
+          </select>
+        </label>
+      </div>
     </div>
   );
 };
@@ -124,6 +165,8 @@ const KanbanColumn: React.FC<ColumnProps> = ({ col, label, color, items, onDrop,
   return (
     <div
       ref={drop as unknown as React.Ref<HTMLDivElement>}
+      role="region"
+      aria-label={`Coluna ${label}`}
       className={`flex-1 min-w-[220px] bg-gray-100 dark:bg-gray-800 rounded-2xl p-3 ${isOver ? "ring-2 ring-brand-500" : ""} transition`}
     >
       <div className="flex items-center justify-between mb-3">
@@ -160,10 +203,13 @@ const KanbanColumn: React.FC<ColumnProps> = ({ col, label, color, items, onDrop,
 export default function QuadroKanbanPage() {
   const [tarefas, setTarefas] = useState<TarefaKanban[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [executorFilter, setExecutorFilter] = useState("");
   const [periodoDe, setPeriodoDe] = useState("");
   const [periodoAte, setPeriodoAte] = useState("");
   const { toast, showToast } = useToast();
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
 
   // Modal state
   const [modalOpen, setModalOpen] = useState(false);
@@ -191,6 +237,9 @@ export default function QuadroKanbanPage() {
   const [ocorrenciaForm, setOcorrenciaForm] = useState(emptyOcorrencia);
   const [ocorrenciaSearch, setOcorrenciaSearch] = useState('');
   const [ocorrenciaEditingId, setOcorrenciaEditingId] = useState<number | null>(null);
+  // Travam os botões Adicionar/Gravar enquanto gravam (sem gravação duplicada por clique duplo).
+  const gravacaoOcorrencia = useAcaoUnica();
+  const gravacaoDocumento = useAcaoUnica();
 
   // Documentos
   const [documentos, setDocumentos] = useState<Documento[]>([]);
@@ -237,11 +286,12 @@ export default function QuadroKanbanPage() {
 
   const loadData = useCallback(() => {
     setLoading(true);
+    setErroCarga(false);
     api.get("/v1/administrativo/tarefas")
       .then((r) => setTarefas(Array.isArray(r.data) ? r.data : (r.data.data ?? [])))
-      .catch(() => showToast("error", "Erro ao carregar tarefas"))
+      .catch(() => setErroCarga(true))
       .finally(() => setLoading(false));
-  }, [showToast]);
+  }, []);
 
   useEffect(() => { loadData(); }, [loadData]);
 
@@ -265,7 +315,7 @@ export default function QuadroKanbanPage() {
   const openNew = () => {
     resetModal();
     setForm({ ...emptyForm, dataSolicitacao: today() });
-    setModalOpen(true);
+    campos.limparTodos(); setModalOpen(true);
   };
 
   const openEdit = async (t: TarefaKanban) => {
@@ -279,7 +329,7 @@ export default function QuadroKanbanPage() {
       void _id;
       setForm({ ...emptyForm, ...rest });
       setModalTab('registro');
-      setModalOpen(true);
+      campos.limparTodos(); setModalOpen(true);
       api.get(`/v1/administrativo/tarefas/${t.id}/ocorrencias`)
         .then(r => setOcorrencias(Array.isArray(r.data) ? r.data : (r.data.data ?? [])))
         .catch(() => {});
@@ -292,7 +342,7 @@ export default function QuadroKanbanPage() {
   };
 
   const handleSave = async () => {
-    if (!form.clienteNome.trim()) { showToast("error", "Cliente é obrigatório"); return; }
+    if (!form.clienteNome.trim()) { campos.marcar("clienteNome", "Informe o cliente da tarefa."); return; }
     setSaving(true);
     try {
       if (editing) {
@@ -319,6 +369,7 @@ export default function QuadroKanbanPage() {
     setTarefas((prev) => prev.map((t) => (t.id === id ? { ...t, statusKanban: newCol } : t)));
     try {
       await api.put(`/v1/administrativo/tarefas/${id}`, { statusKanban: newCol });
+      showToast("success", `Tarefa movida para ${COLUMNS.find((c) => c.key === newCol)?.label ?? newCol}.`);
     } catch {
       showToast("error", "Erro ao mover tarefa");
       loadData();
@@ -342,6 +393,14 @@ export default function QuadroKanbanPage() {
     );
   }
 
+  if (erroCarga) {
+    return (
+      <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700">
+        <ErroCarregamento oQue="o quadro de tarefas" aoTentarDeNovo={loadData} />
+      </div>
+    );
+  }
+
   return (
     <DndProvider backend={HTML5Backend}>
       <div className="space-y-4">
@@ -360,8 +419,8 @@ export default function QuadroKanbanPage() {
               </div>
             </div>
             <div>
-              <label className={labelCls}>Executor</label>
-              <select className={`${selectCls} w-52`} value={executorFilter} onChange={(e) => setExecutorFilter(e.target.value)}>
+              <label htmlFor="quadro-kanban-executor" className={labelCls}>Executor</label>
+              <select id="quadro-kanban-executor" className={`${selectCls} w-52`} value={executorFilter} onChange={(e) => setExecutorFilter(e.target.value)}>
                 <option value="">-- Selecione --</option>
                 {executoresOpts.map((e) => <option key={e} value={e}>{e}</option>)}
               </select>
@@ -397,7 +456,7 @@ export default function QuadroKanbanPage() {
 
         {/* ── Modal ── */}
         {modalOpen && (
-          <div className={modalOverlayCls}>
+          <Janela aoFechar={() => { setModalOpen(false); resetModal(); }} className={modalOverlayCls}>
             <div className={`${modalBoxCls} max-w-5xl`}>
               <div className={modalHeaderCls}>
                 <h2 className={modalTitleCls}>{editing ? "Editar Tarefa" : "Nova Tarefa"}</h2>
@@ -428,16 +487,17 @@ export default function QuadroKanbanPage() {
                     {/* Linha 1: Solicitação | Cliente */}
                     <div className="flex items-end gap-4">
                       <div className="shrink-0">
-                        <label className={labelCls}>Solicitação</label>
-                        <DateInput value={form.dataSolicitacao} onChange={(e) => setFrm("dataSolicitacao", e.target.value)} placeholder="dd/mm/aaaa" className={inputCls} />
+                        <label htmlFor="quadro-kanban-solicitacao" className={labelCls}>Solicitação</label>
+                        <DateInput id="quadro-kanban-solicitacao" value={form.dataSolicitacao} onChange={(e) => setFrm("dataSolicitacao", e.target.value)} placeholder="dd/mm/aaaa" className={inputCls} />
                       </div>
                       <div className="w-[414px] relative shrink-0">
-                        <label className={labelCls}>Cliente</label>
-                        <input value={form.clienteNome}
+                        <label htmlFor="quadro-kanban-cliente" className={labelCls}>Cliente</label>
+                        <input id="quadro-kanban-cliente" value={form.clienteNome}
                           onChange={(e) => { setFrm("clienteNome", e.target.value); buscarClientes(e.target.value); }}
                           onFocus={() => { if (clienteSugestoes.length > 0) setClienteSugestoesOpen(true); }}
                           onBlur={() => setTimeout(() => setClienteSugestoesOpen(false), 150)}
-                          className={inputCls + " w-full"} placeholder="Digite o nome do cliente..." autoComplete="off" />
+                          {...campos.props("clienteNome")} className={campos.cls("clienteNome", inputCls + " w-full")} placeholder="Digite o nome do cliente..." autoComplete="off" />
+                        <MensagemCampo campos={campos} nome="clienteNome" />
                         {clienteSugestoesOpen && clienteSugestoes.length > 0 && (
                           <ul className="absolute z-50 left-0 right-0 top-full mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg max-h-48 overflow-y-auto text-sm">
                             {clienteSugestoes.map((nome, i) => (
@@ -452,22 +512,22 @@ export default function QuadroKanbanPage() {
                     {/* Linha 2: Classificação | Tipo | Matéria */}
                     <div className="grid grid-cols-3 gap-4">
                       <div>
-                        <label className={labelCls}>Classificação</label>
-                        <select className={selectCls} value={form.classificacao} onChange={(e) => setFrm("classificacao", e.target.value)}>
+                        <label htmlFor="quadro-kanban-classificacao" className={labelCls}>Classificação</label>
+                        <select id="quadro-kanban-classificacao" className={selectCls} value={form.classificacao} onChange={(e) => setFrm("classificacao", e.target.value)}>
                           <option value="">-- Selecione --</option>
                           {optsClassificacao.map(o => <option key={o} value={o}>{o}</option>)}
                         </select>
                       </div>
                       <div>
-                        <label className={labelCls}>Tipo de Tarefa</label>
-                        <select className={selectCls} value={form.tipoTarefa} onChange={(e) => setFrm("tipoTarefa", e.target.value)}>
+                        <label htmlFor="quadro-kanban-tipo-de-tarefa" className={labelCls}>Tipo de Tarefa</label>
+                        <select id="quadro-kanban-tipo-de-tarefa" className={selectCls} value={form.tipoTarefa} onChange={(e) => setFrm("tipoTarefa", e.target.value)}>
                           <option value="">-- Selecione --</option>
                           {optsTipoTarefa.map(o => <option key={o} value={o}>{o}</option>)}
                         </select>
                       </div>
                       <div>
-                        <label className={labelCls}>Matéria</label>
-                        <select className={selectCls} value={form.materia} onChange={(e) => setFrm("materia", e.target.value)}>
+                        <label htmlFor="quadro-kanban-materia" className={labelCls}>Matéria</label>
+                        <select id="quadro-kanban-materia" className={selectCls} value={form.materia} onChange={(e) => setFrm("materia", e.target.value)}>
                           <option value="">-- Selecione --</option>
                           {optsMateria.map(o => <option key={o} value={o}>{o}</option>)}
                         </select>
@@ -477,22 +537,22 @@ export default function QuadroKanbanPage() {
                     {/* Linha 3: Assunto | Executor | Setor */}
                     <div className="grid grid-cols-3 gap-4">
                       <div>
-                        <label className={labelCls}>Assunto</label>
-                        <select className={selectCls} value={form.assunto} onChange={(e) => setFrm("assunto", e.target.value)}>
+                        <label htmlFor="quadro-kanban-assunto" className={labelCls}>Assunto</label>
+                        <select id="quadro-kanban-assunto" className={selectCls} value={form.assunto} onChange={(e) => setFrm("assunto", e.target.value)}>
                           <option value="">-- Selecione --</option>
                           {optsAssunto.map(o => <option key={o} value={o}>{o}</option>)}
                         </select>
                       </div>
                       <div>
-                        <label className={labelCls}>Executor</label>
-                        <select className={selectCls} value={form.executor} onChange={(e) => setFrm("executor", e.target.value)}>
+                        <label htmlFor="quadro-kanban-executor-2" className={labelCls}>Executor</label>
+                        <select id="quadro-kanban-executor-2" className={selectCls} value={form.executor} onChange={(e) => setFrm("executor", e.target.value)}>
                           <option value="">-- Selecione --</option>
                           {executoresOpts.map(o => <option key={o} value={o}>{o}</option>)}
                         </select>
                       </div>
                       <div>
-                        <label className={labelCls}>Setor</label>
-                        <select className={selectCls} value={form.setorResponsavel} onChange={(e) => setFrm("setorResponsavel", e.target.value)}>
+                        <label htmlFor="quadro-kanban-setor" className={labelCls}>Setor</label>
+                        <select id="quadro-kanban-setor" className={selectCls} value={form.setorResponsavel} onChange={(e) => setFrm("setorResponsavel", e.target.value)}>
                           <option value="">-- Selecione --</option>
                           {optsSetor.map(o => <option key={o} value={o}>{o}</option>)}
                         </select>
@@ -502,29 +562,29 @@ export default function QuadroKanbanPage() {
                     {/* Linha 4: Gestor | Prazo Desejável | Prazo Final | (edit: Conclusão | Situação) */}
                     <div className="flex items-end gap-4 flex-wrap">
                       <div>
-                        <label className={labelCls}>Gestor Interno</label>
-                        <select className={selectCls} value={form.gestor} onChange={(e) => setFrm("gestor", e.target.value)}>
+                        <label htmlFor="quadro-kanban-gestor-interno" className={labelCls}>Gestor Interno</label>
+                        <select id="quadro-kanban-gestor-interno" className={selectCls} value={form.gestor} onChange={(e) => setFrm("gestor", e.target.value)}>
                           <option value="">-- Selecione --</option>
                           {executoresOpts.map(o => <option key={o} value={o}>{o}</option>)}
                         </select>
                       </div>
                       <div>
-                        <label className={labelCls}>Prazo Desejável</label>
-                        <DateInput value={form.prazoDesejavel} onChange={(e) => setFrm("prazoDesejavel", e.target.value)} placeholder="dd/mm/aaaa" className={inputCls} />
+                        <label htmlFor="quadro-kanban-prazo-desejavel" className={labelCls}>Prazo Desejável</label>
+                        <DateInput id="quadro-kanban-prazo-desejavel" value={form.prazoDesejavel} onChange={(e) => setFrm("prazoDesejavel", e.target.value)} placeholder="dd/mm/aaaa" className={inputCls} />
                       </div>
                       <div>
-                        <label className={labelCls}>Prazo Final</label>
-                        <DateInput value={form.prazo} onChange={(e) => setFrm("prazo", e.target.value)} placeholder="dd/mm/aaaa" className={inputCls} />
+                        <label htmlFor="quadro-kanban-prazo-final" className={labelCls}>Prazo Final</label>
+                        <DateInput id="quadro-kanban-prazo-final" value={form.prazo} onChange={(e) => setFrm("prazo", e.target.value)} placeholder="dd/mm/aaaa" className={inputCls} />
                       </div>
                       {editing && (<>
                         <div>
-                          <label className={labelCls}>Conclusão</label>
-                          <DateInput value={form.conclusao} onChange={(e) => setFrm("conclusao", e.target.value)} placeholder="dd/mm/aaaa" className={inputCls} />
+                          <label htmlFor="quadro-kanban-conclusao" className={labelCls}>Conclusão</label>
+                          <DateInput id="quadro-kanban-conclusao" value={form.conclusao} onChange={(e) => setFrm("conclusao", e.target.value)} placeholder="dd/mm/aaaa" className={inputCls} />
                         </div>
                         <div className="flex-1" />
                         <div className="w-[180px] shrink-0">
-                          <label className={labelCls}>Situação Kanban</label>
-                          <select className={selectCls + " w-full"} value={form.statusKanban} onChange={(e) => setFrm("statusKanban", e.target.value)}>
+                          <label htmlFor="quadro-kanban-situacao-kanban" className={labelCls}>Situação Kanban</label>
+                          <select id="quadro-kanban-situacao-kanban" className={selectCls + " w-full"} value={form.statusKanban} onChange={(e) => setFrm("statusKanban", e.target.value)}>
                             <option value="">-- Selecione --</option>
                             <option value="novas">Nova</option>
                             <option value="andamento">Andamento</option>
@@ -538,13 +598,13 @@ export default function QuadroKanbanPage() {
                     {/* Linha 5: Objeto da Demanda | Observações na Conclusão */}
                     <div className={editing ? "grid grid-cols-2 gap-4" : ""}>
                       <div>
-                        <label className={labelCls}>Objeto da Demanda</label>
-                        <textarea className={textareaCls + " w-full"} value={form.objetoDemanda} onChange={(e) => setFrm("objetoDemanda", e.target.value)} rows={3} />
+                        <label htmlFor="quadro-kanban-objeto-da-demanda" className={labelCls}>Objeto da Demanda</label>
+                        <textarea id="quadro-kanban-objeto-da-demanda" className={textareaCls + " w-full"} value={form.objetoDemanda} onChange={(e) => setFrm("objetoDemanda", e.target.value)} rows={3} />
                       </div>
                       {editing && (
                         <div>
-                          <label className={labelCls}>Observações na Conclusão</label>
-                          <textarea className={textareaCls + " w-full"} value={form.observacoesConclusao} onChange={(e) => setFrm("observacoesConclusao", e.target.value)} rows={3} />
+                          <label htmlFor="quadro-kanban-observacoes-na-conclusao" className={labelCls}>Observações na Conclusão</label>
+                          <textarea id="quadro-kanban-observacoes-na-conclusao" className={textareaCls + " w-full"} value={form.observacoesConclusao} onChange={(e) => setFrm("observacoesConclusao", e.target.value)} rows={3} />
                         </div>
                       )}
                     </div>
@@ -557,12 +617,12 @@ export default function QuadroKanbanPage() {
                     <div className="space-y-3">
                       <div className="flex items-end gap-4">
                         <div className="shrink-0">
-                          <label className={labelCls}>Data da Ocorrência</label>
-                          <DateInput value={ocorrenciaForm.dataOcorrencia} onChange={(e) => setOcorrenciaForm(p => ({ ...p, dataOcorrencia: e.target.value }))} className={inputCls} />
+                          <label htmlFor="quadro-kanban-data-da-ocorrencia" className={labelCls}>Data da Ocorrência</label>
+                          <DateInput id="quadro-kanban-data-da-ocorrencia" value={ocorrenciaForm.dataOcorrencia} onChange={(e) => setOcorrenciaForm(p => ({ ...p, dataOcorrencia: e.target.value }))} className={inputCls} />
                         </div>
                         <div className="w-[280px] shrink-0">
-                          <label className={labelCls}>Executor</label>
-                          <select className={selectCls + " w-full"} value={ocorrenciaForm.executor} onChange={(e) => setOcorrenciaForm(p => ({ ...p, executor: e.target.value }))}>
+                          <label htmlFor="quadro-kanban-executor-3" className={labelCls}>Executor</label>
+                          <select id="quadro-kanban-executor-3" className={selectCls + " w-full"} value={ocorrenciaForm.executor} onChange={(e) => setOcorrenciaForm(p => ({ ...p, executor: e.target.value }))}>
                             <option value="">-- Selecione --</option>
                             {executoresOpts.map(o => <option key={o} value={o}>{o}</option>)}
                           </select>
@@ -570,7 +630,7 @@ export default function QuadroKanbanPage() {
                         <div className="flex-1" />
                         <div className="flex items-center gap-2 shrink-0">
                           <button type="button" onClick={() => { setOcorrenciaForm({ ...emptyOcorrencia }); setOcorrenciaEditingId(null); }} className={btnSecondaryCls}>Cancelar</button>
-                          <button type="button" onClick={async () => {
+                          <button type="button" disabled={gravacaoOcorrencia.ocupado} onClick={() => gravacaoOcorrencia.executar(async () => {
                             if (!ocorrenciaForm.dataOcorrencia || !ocorrenciaForm.detalhamento.trim()) return;
                             if (editing) {
                               try {
@@ -592,12 +652,12 @@ export default function QuadroKanbanPage() {
                               }
                             }
                             setOcorrenciaForm({ ...emptyOcorrencia });
-                          }} className={btnPrimaryCls}>{ocorrenciaEditingId ? 'Gravar' : 'Adicionar'}</button>
+                          })} className={btnPrimaryCls}>{ocorrenciaEditingId ? 'Gravar' : 'Adicionar'}</button>
                         </div>
                       </div>
                       <div>
-                        <label className={labelCls}>Detalhamento</label>
-                        <textarea className={textareaCls + " w-full"} rows={3} value={ocorrenciaForm.detalhamento} onChange={(e) => setOcorrenciaForm(p => ({ ...p, detalhamento: e.target.value }))} />
+                        <label htmlFor="quadro-kanban-detalhamento" className={labelCls}>Detalhamento</label>
+                        <textarea id="quadro-kanban-detalhamento" className={textareaCls + " w-full"} rows={3} value={ocorrenciaForm.detalhamento} onChange={(e) => setOcorrenciaForm(p => ({ ...p, detalhamento: e.target.value }))} />
                       </div>
                     </div>
 
@@ -638,7 +698,7 @@ export default function QuadroKanbanPage() {
                             </tr>
                           ))}
                           {ocorrencias.length === 0 && (
-                            <tr><td colSpan={5} className="text-center py-8 text-sm text-gray-400">Nenhuma ocorrência registrada ainda.</td></tr>
+                            <ListaVazia comoLinha colunas={5} titulo="Nenhuma ocorrência registrada ainda" />
                           )}
                         </tbody>
                       </table>
@@ -652,12 +712,12 @@ export default function QuadroKanbanPage() {
                     <div className="space-y-3">
                       <div className="flex items-end gap-4">
                         <div className="shrink-0">
-                          <label className={labelCls}>Data Registro</label>
-                          <DateInput value={documentoForm.dataRegistro} onChange={(e) => setDocumentoForm(p => ({ ...p, dataRegistro: e.target.value }))} className={inputCls} />
+                          <label htmlFor="quadro-kanban-data-registro" className={labelCls}>Data Registro</label>
+                          <DateInput id="quadro-kanban-data-registro" value={documentoForm.dataRegistro} onChange={(e) => setDocumentoForm(p => ({ ...p, dataRegistro: e.target.value }))} className={inputCls} />
                         </div>
                         <div className="w-[220px] shrink-0">
-                          <label className={labelCls}>Tipo de Documento</label>
-                          <select className={selectCls + " w-full"} value={documentoForm.tipoDocumento} onChange={(e) => setDocumentoForm(p => ({ ...p, tipoDocumento: e.target.value }))}>
+                          <label htmlFor="quadro-kanban-tipo-de-documento" className={labelCls}>Tipo de Documento</label>
+                          <select id="quadro-kanban-tipo-de-documento" className={selectCls + " w-full"} value={documentoForm.tipoDocumento} onChange={(e) => setDocumentoForm(p => ({ ...p, tipoDocumento: e.target.value }))}>
                             <option value="">-- Selecione --</option>
                             {tiposDocumentoOpts.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
                           </select>
@@ -665,7 +725,7 @@ export default function QuadroKanbanPage() {
                         <div className="flex-1" />
                         <div className="flex items-center gap-2 shrink-0">
                           <button type="button" onClick={() => { setDocumentoForm({ ...emptyDocumento }); setDocumentoEditingId(null); if (documentoFileRef.current) documentoFileRef.current.value = ''; }} className={btnSecondaryCls}>Cancelar</button>
-                          <button type="button" onClick={async () => {
+                          <button type="button" disabled={gravacaoDocumento.ocupado} onClick={() => gravacaoDocumento.executar(async () => {
                             if (!documentoForm.dataRegistro || !documentoForm.arquivoNome) return;
                             if (editing) {
                               try {
@@ -693,13 +753,13 @@ export default function QuadroKanbanPage() {
                             }
                             setDocumentoForm({ ...emptyDocumento });
                             if (documentoFileRef.current) documentoFileRef.current.value = '';
-                          }} className={btnPrimaryCls}>{documentoEditingId ? 'Gravar' : 'Adicionar'}</button>
+                          })} className={btnPrimaryCls}>{documentoEditingId ? 'Gravar' : 'Adicionar'}</button>
                         </div>
                       </div>
 
                       <div className="w-1/2">
-                        <label className={labelCls}>Descrição do Documento</label>
-                        <input className={inputCls + " w-full"} value={documentoForm.descricaoDocumento} onChange={(e) => setDocumentoForm(p => ({ ...p, descricaoDocumento: e.target.value }))} placeholder="Descreva o documento..." />
+                        <label htmlFor="quadro-kanban-descricao-do-documento" className={labelCls}>Descrição do Documento</label>
+                        <input id="quadro-kanban-descricao-do-documento" className={inputCls + " w-full"} value={documentoForm.descricaoDocumento} onChange={(e) => setDocumentoForm(p => ({ ...p, descricaoDocumento: e.target.value }))} placeholder="Descreva o documento..." />
                       </div>
 
                       <div>
@@ -764,7 +824,7 @@ export default function QuadroKanbanPage() {
                             </tr>
                           ))}
                           {documentos.length === 0 && (
-                            <tr><td colSpan={6} className="text-center py-8 text-sm text-gray-400">Nenhum documento anexado ainda.</td></tr>
+                            <ListaVazia comoLinha colunas={6} titulo="Nenhum documento anexado ainda" />
                           )}
                         </tbody>
                       </table>
@@ -784,7 +844,7 @@ export default function QuadroKanbanPage() {
                 </div>
               )}
             </div>
-          </div>
+          </Janela>
         )}
       </div>
     </DndProvider>

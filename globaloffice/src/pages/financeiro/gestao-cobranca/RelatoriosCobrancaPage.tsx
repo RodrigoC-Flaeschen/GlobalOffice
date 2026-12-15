@@ -29,6 +29,15 @@ import { DateInput } from "../../../components/ui/DateInput";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { DetalheCobrancaModal } from "./DetalheCobrancaModal";
 import { htmlSeguro } from "../../../utils/htmlSeguro";
+import { formatarMoeda as fmtMoney } from "../../../utils/formatar";
+import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
+import { Janela } from "../../../components/ui/Janela";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
+import { cor } from "../../../styles/cores";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
+import { cn } from "../../../utils";
 
 interface Cliente {
   id: number;
@@ -105,21 +114,7 @@ const tipoCobrancaLabel = (v: string | null) => {
 const negociacaoLabel = (v: string | null, qtd: number) =>
   v === "com_acordo" ? `Com Acordo (${qtd})` : "Sem Acordo";
 
-const situacaoBadge = (situacao: string) => {
-  const map: Record<string, string> = {
-    aberta: "bg-amber-100 text-amber-800",
-    encerrada: "bg-gray-200 text-gray-600",
-  };
-  const label = situacao === "aberta" ? "Aberta" : situacao === "encerrada" ? "Encerrada" : situacao;
-  return (
-    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${map[situacao] ?? "bg-gray-100 text-gray-700"}`}>
-      {label}
-    </span>
-  );
-};
-
-const fmtMoney = (v: number | null | undefined) =>
-  v != null ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "—";
+const situacaoBadge = (situacao: string) => <EtiquetaStatus status={situacao} />;
 
 const maskDecimal = (v: string): string => {
   const d = v.replace(/\D/g, "");
@@ -177,19 +172,19 @@ export default function RelatoriosCobrancaPage() {
 
   // ─── Demais filtros ──────────────────────────────────────────────────────
   const [unidadeBusca, setUnidadeBusca] = useState("");
-  const [dataDividaDe, setDataDividaDe] = useState("");
-  const [dataDividaAte, setDataDividaAte] = useState("");
-  const [vencimentoDe, setVencimentoDe] = useState("");
-  const [vencimentoAte, setVencimentoAte] = useState("");
-  const [inadimplenciaDe, setInadimplenciaDe] = useState("");
-  const [inadimplenciaAte, setInadimplenciaAte] = useState("");
-  const [contatosDe, setContatosDe] = useState("");
-  const [contatosAte, setContatosAte] = useState("");
+  const [dataDividaDe, setDataDividaDe] = useEstadoNaUrl<string>("dataDividaDe", "");
+  const [dataDividaAte, setDataDividaAte] = useEstadoNaUrl<string>("dataDividaAte", "");
+  const [vencimentoDe, setVencimentoDe] = useEstadoNaUrl<string>("vencimentoDe", "");
+  const [vencimentoAte, setVencimentoAte] = useEstadoNaUrl<string>("vencimentoAte", "");
+  const [inadimplenciaDe, setInadimplenciaDe] = useEstadoNaUrl<string>("inadimplenciaDe", "");
+  const [inadimplenciaAte, setInadimplenciaAte] = useEstadoNaUrl<string>("inadimplenciaAte", "");
+  const [contatosDe, setContatosDe] = useEstadoNaUrl<string>("contatosDe", "");
+  const [contatosAte, setContatosAte] = useEstadoNaUrl<string>("contatosAte", "");
   const [statusCobranca, setStatusCobranca] = useState("todas");
   const [acordo, setAcordo] = useState("todas");
   const [situacao, setSituacao] = useState("todas");
   const [opcaoRelatorio, setOpcaoRelatorio] = useState("extrato_inadimplencia");
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
 
   const limparFiltros = () => {
     setClienteNomeBusca("");
@@ -263,7 +258,8 @@ export default function RelatoriosCobrancaPage() {
     });
   }, [cobrancas, clienteIds, unidadeBusca, dataDividaDe, dataDividaAte, vencimentoDe, vencimentoAte, inadimplenciaDe, inadimplenciaAte, contatosDe, contatosAte, busca]);
 
-  const { page, setPage, totalPages, paginatedItems } = usePagination(cobrancasFiltradas, 10);
+  const ordem = useOrdenacao(cobrancasFiltradas);
+  const { page, setPage, totalPages, paginatedItems } = usePagination(ordem.itens, 10, { naUrl: true });
 
   // ─── Visualizar detalhe ─────────────────────────────────────────────────
   const [detalheCobranca, setDetalheCobranca] = useState<Cobranca | null>(null);
@@ -304,13 +300,13 @@ export default function RelatoriosCobrancaPage() {
       </tr>`).join("");
 
     const cssBase = `*{box-sizing:border-box;margin:0;padding:0}html{background-color:#fff;color-scheme:light}body{font-family:Arial,sans-serif;font-size:12px;color:#222;padding:28px;background-color:#fff}
-.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:12px;border-bottom:2px solid #1a56db}
-.system-name{font-size:22px;font-weight:800;color:#1a56db;letter-spacing:-0.5px}
+.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:12px;border-bottom:2px solid ${cor.brand600}}
+.system-name{font-size:22px;font-weight:800;color:${cor.brand600};letter-spacing:-0.5px}
 .report-title{font-size:16px;font-weight:600;color:#333;margin-bottom:6px}.report-count{font-size:13px;color:#555}
-.filtros{background:#f0f4ff;border:1px solid #c7d2fe;border-radius:4px;padding:6px 10px;margin-bottom:14px;font-size:10px;color:#374151}
+.filtros{background:${cor.brand25};border:1px solid ${cor.brand200};border-radius:4px;padding:6px 10px;margin-bottom:14px;font-size:10px;color:${cor.gray700}}
 table{width:100%;border-collapse:collapse;margin-top:4px;font-size:11px}
-th{background:#f3f4f6;text-align:left;padding:5px 8px;font-size:9px;text-transform:uppercase;color:#666;border:1px solid #ddd}
-td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fafafa}
+th{background:${cor.gray100};text-align:left;padding:5px 8px;font-size:9px;text-transform:uppercase;color:#666;border:1px solid #ddd}
+td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{background:${cor.gray50}}
 .footer{margin-top:24px;font-size:10px;color:#bbb;text-align:right;border-top:1px solid #eee;padding-top:8px}
 @media print{body{padding:0}}`;
 
@@ -538,16 +534,16 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
           <table className="w-full text-sm">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
-                <th className={thCls}>Unidade</th>
-                <th className={thCls}>Proprietário</th>
-                <th className={thCls}>Data</th>
-                <th className={thCls}>Dias</th>
-                <th className={thCls}>Valor Total</th>
+                <ThOrdenavel ordem={ordem} campo="unidade" className={thCls}>Unidade</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="proprietario" className={thCls}>Proprietário</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="dataVencimento" className={cn(thCls, "text-right")}>Data</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="dias" className={thCls}>Dias</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="valorTotal" className={cn(thCls, "text-right")}>Valor Total</ThOrdenavel>
                 <th className={thCls} style={{ width: 70 }}>Inadim<br />plências</th>
-                <th className={thCls}>Último contato</th>
-                <th className={thCls} style={{ width: 102, whiteSpace: "normal" }}>Tipo de Cobrança</th>
-                <th className={thCls}>Situação</th>
-                <th className={thCls}>Negociação</th>
+                <ThOrdenavel ordem={ordem} campo="ultimoContatoDetalhamento" className={thCls}>Último contato</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="tipoCobranca" className={thCls} style={{ width: 102, whiteSpace: "normal" }}>Tipo de Cobrança</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="situacao" className={thCls}>Situação</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="negociacao" className={thCls}>Negociação</ThOrdenavel>
                 <th className={thIdCls}>Id</th>
                 <th className={thAcoesCls}>Ações</th>
               </tr>
@@ -558,17 +554,15 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                   <td colSpan={12} className="text-center py-8 text-gray-400">Carregando...</td>
                 </tr>
               ) : paginatedItems.length === 0 ? (
-                <tr>
-                  <td colSpan={12} className="text-center py-8 text-gray-400">Nenhuma cobrança encontrada.</td>
-                </tr>
+                <ListaVazia comoLinha colunas={12} titulo="Nenhuma cobrança encontrada" filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
               ) : (
                 paginatedItems.map((c) => (
                   <tr key={c.id} className={trRowCls}>
                     <td className={tdCls}>{c.unidade ?? "—"}</td>
                     <td className={tdCls}>{c.proprietario ?? "—"}</td>
-                    <td className={tdCls}>{fmtDate(c.dataVencimento)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(c.dataVencimento)}</td>
                     <td className={tdCls}>{c.dias}</td>
-                    <td className={tdCls}>{fmtMoney(c.valorTotal)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtMoney(c.valorTotal)}</td>
                     <td className={tdCls}>{c.inadimplencias}</td>
                     <td
                       className={tdCls}
@@ -596,7 +590,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
       </div>
 
       {previewModal.open && (
-        <div className="fixed inset-0 bg-black/50 z-[999998] flex items-center justify-center px-4">
+        <Janela aoFechar={() => setPreviewModal({ open: false, html: "" })} className="fixed inset-0 bg-black/50 z-janela flex items-center justify-center px-4">
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-4xl flex flex-col" style={{ height: "90vh" }}>
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700 shrink-0">
               <div className="flex items-center gap-3">
@@ -629,7 +623,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               </div>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {detalheCobranca && (

@@ -19,6 +19,15 @@ import { Toast } from "../../components/common/Toast";
 import { ConfirmDialog } from "../../components/common/ConfirmDialog";
 import { Pagination } from "../../components/common/Pagination";
 import { IdBadge } from "../../components/common/IdBadge";
+import { Janela } from "../../components/ui/Janela";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { ListaVazia } from "../../components/ui/ListaVazia";
+import { useErrosCampos } from "../../hooks/useErrosCampos";
+import { MensagemCampo } from "../../components/ui/MensagemCampo";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 
 interface PlanoConta {
   id: number;
@@ -41,22 +50,27 @@ const NIVEIS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 export default function PlanoContasPage() {
   const [items, setItems] = useState<PlanoConta[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<PlanoConta | null>(null);
   const [form, setForm] = useState(empty());
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
-  const [busca, setBusca] = useState("");
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const { toast, showToast } = useToast();
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/cadastros/plano-contas");
       setItems(Array.isArray(res.data) ? res.data : res.data.data ?? []);
     } catch {
       setItems([]);
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
@@ -75,9 +89,10 @@ export default function PlanoContasPage() {
     );
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
-  const openNew = () => { setEditing(null); setForm(empty()); setFormError(""); setModalOpen(true); };
+  const openNew = () => { setEditing(null); setForm(empty()); setFormError(""); campos.limparTodos(); setModalOpen(true); };
   const openEdit = (item: PlanoConta) => {
     setEditing(item);
     setForm({
@@ -85,14 +100,14 @@ export default function PlanoContasPage() {
       nome: item.nome, nivel: item.nivel != null ? String(item.nivel) : "1",
       contaMaeId: item.contaMaeId != null ? String(item.contaMaeId) : "",
     });
-    setFormError(""); setModalOpen(true);
+    setFormError(""); campos.limparTodos(); setModalOpen(true);
   };
   const closeModal = () => setModalOpen(false);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.nome.trim()) { setFormError("Nome da Conta é obrigatório."); return; }
-    setSaving(true); setFormError("");
+    if (!form.nome.trim()) { campos.marcar("nome", "Nome da Conta é obrigatório."); return; }
+    setSaving(true); setFormError(""); campos.limparTodos();
     try {
       const payload = {
         opcao: form.opcao, tipo: form.tipo, indice: form.indice || null, nome: form.nome.trim(),
@@ -119,13 +134,17 @@ export default function PlanoContasPage() {
     askConfirm({
       message: `Excluir conta "${item.nome}"?`,
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/cadastros/plano-contas/${item.id}`);
-          showToast("success", "Conta excluída com sucesso!");
-          load();
-        } catch {
-          showToast("error", "Erro ao excluir. Tente novamente.");
+          try {
+            await api.delete(`/v1/cadastros/plano-contas/${item.id}`);
+            showToast("success", "Conta excluída com sucesso!");
+            load();
+          } catch {
+            showToast("error", "Erro ao excluir. Tente novamente.");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -163,21 +182,23 @@ export default function PlanoContasPage() {
 
       <div className={tableCardCls}>
         {loading ? (
-          <div className="flex items-center justify-center py-16"><Loader2 className="animate-spin text-gray-400" size={32} /></div>
+          <EsqueletoTabela colunas={8} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400"><BookOpen size={48} className="mb-4" /><p className="text-lg font-medium">Nenhuma conta no plano</p></div>
+          <ListaVazia icone={<BookOpen size={36} strokeWidth={1.5} />} titulo="Nenhuma conta no plano" acao={{ rotulo: "Cadastrar conta", aoClicar: openNew }} />
         ) : filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Search size={48} className="mb-4" /><p>Nenhum resultado encontrado</p></div>
+          <ListaVazia filtro={{ termo: busca, aoLimpar: () => setBusca("") }} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  <th className={thCls}>Índice</th>
-                  <th className={thCls}>Nome da Conta</th>
-                  <th className={thCls}>Nível</th>
-                  <th className={thCls}>Opção</th>
-                  <th className={thCls}>Tipo</th>
+                  <ThOrdenavel ordem={ordem} campo="indice" className={thCls}>Índice</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="nome" className={thCls}>Nome da Conta</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="nivel" className={thCls}>Nível</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="opcao" className={thCls}>Opção</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="tipo" className={thCls}>Tipo</ThOrdenavel>
                   <th className={thCls}>Conta Mãe</th>
                   <th className={thIdCls}>ID</th>
                   <th className={thAcoesCls}>Ações</th>
@@ -218,7 +239,7 @@ export default function PlanoContasPage() {
       </div>
 
       {modalOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={closeModal} className={modalOverlayCls}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editing ? "Editar Conta" : "Nova Conta no Plano"}</h2>
@@ -239,14 +260,14 @@ export default function PlanoContasPage() {
                     </div>
                   </div>
                   <div className="flex-1">
-                    <label className={labelCls}>Tipo</label>
-                    <select value={form.tipo} onChange={f("tipo")} className={selectCls}>
+                    <label htmlFor="plano-contas-tipo" className={labelCls}>Tipo</label>
+                    <select id="plano-contas-tipo" value={form.tipo} onChange={f("tipo")} className={selectCls}>
                       {TIPOS.map(t => <option key={t} value={t}>{t}</option>)}
                     </select>
                   </div>
                   <div className="flex-1">
-                    <label className={labelCls}>Conta Mãe</label>
-                    <select value={form.contaMaeId} onChange={f("contaMaeId")} className={selectCls}>
+                    <label htmlFor="plano-contas-conta-mae" className={labelCls}>Conta Mãe</label>
+                    <select id="plano-contas-conta-mae" value={form.contaMaeId} onChange={f("contaMaeId")} className={selectCls}>
                       <option value="">— Nenhuma —</option>
                       {contasMae.map(c => (
                         <option key={c.id} value={String(c.id)}>{c.indice ? `${c.indice} - ` : ""}{c.nome}</option>
@@ -257,16 +278,17 @@ export default function PlanoContasPage() {
                 {/* Linha 2: Índice | Nome da Conta | Nível */}
                 <div className="flex gap-4">
                   <div className="w-36">
-                    <label className={labelCls}>Índice</label>
-                    <input value={form.indice} onChange={f("indice")} placeholder="Ex: 1.1.2" className={inputCls} />
+                    <label htmlFor="plano-contas-indice" className={labelCls}>Índice</label>
+                    <input id="plano-contas-indice" value={form.indice} onChange={f("indice")} placeholder="Ex: 1.1.2" className={inputCls} />
                   </div>
                   <div className="flex-1">
-                    <label className={labelCls}>Nome da Conta *</label>
-                    <input value={form.nome} onChange={f("nome")} placeholder="Nome da conta" className={inputCls} />
+                    <label htmlFor="plano-contas-nome-da-conta" className={labelCls}>Nome da Conta *</label>
+                    <input id="plano-contas-nome-da-conta" value={form.nome} onChange={f("nome")} placeholder="Nome da conta" {...campos.props("nome")} className={campos.cls("nome", inputCls)} />
+                    <MensagemCampo campos={campos} nome="nome" />
                   </div>
                   <div className="w-28">
-                    <label className={labelCls}>Nível</label>
-                    <select value={form.nivel} onChange={f("nivel")} className={selectCls}>
+                    <label htmlFor="plano-contas-nivel" className={labelCls}>Nível</label>
+                    <select id="plano-contas-nivel" value={form.nivel} onChange={f("nivel")} className={selectCls}>
                       {NIVEIS.map(n => <option key={n} value={n}>{n}</option>)}
                     </select>
                   </div>
@@ -282,7 +304,7 @@ export default function PlanoContasPage() {
               </div>
             </form>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

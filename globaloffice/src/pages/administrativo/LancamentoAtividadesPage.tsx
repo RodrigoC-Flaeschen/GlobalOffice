@@ -42,6 +42,14 @@ import { Pencil, Trash2, Plus, Loader2, X, Timer, Search } from "lucide-react";
 import { DateInput } from "../../components/ui/DateInput";
 import { IdBadge } from "../../components/common/IdBadge";
 import { useAuthContext } from "../../context/AuthContext";
+import { Janela } from "../../components/ui/Janela";
+import { ListaVazia } from "../../components/ui/ListaVazia";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
+import { cn } from "../../utils";
 
 interface LancamentoBH {
   id: number;
@@ -97,13 +105,14 @@ export default function LancamentoAtividadesPage() {
   const defaultPeriodo = getLast5Days();
   const [items, setItems] = useState<LancamentoBH[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [saving, setSaving] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState<Partial<LancamentoBH>>(emptyForm());
   const [periodoDE, setPeriodoDE] = useState(defaultPeriodo.de);
   const [periodoATE, setPeriodoATE] = useState(defaultPeriodo.ate);
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const [areasOpts, setAreasOpts] = useState<string[]>([]);
   const [executoresOpts, setExecutoresOpts] = useState<string[]>([]);
   const [setoresOpts, setSetoresOpts] = useState<string[]>([]);
@@ -119,15 +128,16 @@ export default function LancamentoAtividadesPage() {
 
   const load = useCallback(() => {
     setLoading(true);
+    setErroCarga(false);
     api
       .get("/v1/administrativo/banco-horas")
       .then((res) => {
         const inner = res.data?.data ?? res.data;
         setItems(Array.isArray(inner) ? inner : []);
       })
-      .catch(() => showToast("error", "Erro ao carregar registros"))
+      .catch(() => setErroCarga(true))
       .finally(() => setLoading(false));
-  }, [showToast]);
+  }, []);
 
   useEffect(() => {
     load();
@@ -161,7 +171,8 @@ export default function LancamentoAtividadesPage() {
     });
   }, [items, periodoDE, periodoATE, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const setField = <K extends keyof LancamentoBH>(key: K, value: LancamentoBH[K]) => {
     setForm((prev) => {
@@ -234,13 +245,17 @@ export default function LancamentoAtividadesPage() {
       askConfirm({
         message: "Deseja excluir este registro?",
         onConfirm: async () => {
-          closeDialog();
+          // A janela só fecha no fim, mostrando o andamento enquanto grava.
           try {
-            await api.delete(`/v1/administrativo/banco-horas/${id}`);
-            setItems((prev) => prev.filter((b) => b.id !== id));
-            showToast("success", "Registro excluído com sucesso");
-          } catch {
-            showToast("error", "Erro ao excluir registro");
+            try {
+              await api.delete(`/v1/administrativo/banco-horas/${id}`);
+              setItems((prev) => prev.filter((b) => b.id !== id));
+              showToast("success", "Registro excluído com sucesso");
+            } catch {
+              showToast("error", "Erro ao excluir registro");
+            }
+          } finally {
+            closeDialog();
           }
         },
       });
@@ -319,33 +334,27 @@ export default function LancamentoAtividadesPage() {
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
-                <th className={thCls}>Data</th>
+                <ThOrdenavel ordem={ordem} campo="inicio" className={cn(thCls, "text-right")}>Data</ThOrdenavel>
                 {hasJuridico && <th className={thCls}>Processo</th>}
-                <th className={thCls}>Executor</th>
-                <th className={thCls}>Cliente</th>
-                <th className={thCls}>Tarefa</th>
-                <th className={thCls}>Tempo</th>
+                <ThOrdenavel ordem={ordem} campo="executor" className={thCls}>Executor</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="clienteNome" className={thCls}>Cliente</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="tarefa" className={thCls}>Tarefa</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="tempoTotal" className={thCls}>Tempo</ThOrdenavel>
                 <th className={thIdCls}>Id</th>
                 <th className={thAcoesCls}>Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
-                <tr>
-                  <td colSpan={hasJuridico ? 8 : 7} className="text-center py-10">
-                    <Loader2 size={20} className="animate-spin mx-auto text-gray-400" />
-                  </td>
-                </tr>
+                <EsqueletoTabela comoLinhas colunas={hasJuridico ? 8 : 7} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={hasJuridico ? 8 : 7} aoTentarDeNovo={() => load()} />
               ) : paginatedItems.length === 0 ? (
-                <tr>
-                  <td colSpan={hasJuridico ? 8 : 7} className="text-center py-10 text-sm text-gray-400">
-                    Nenhum registro encontrado
-                  </td>
-                </tr>
+                <ListaVazia comoLinha colunas={hasJuridico ? 8 : 7} titulo="Nenhuma atividade lançada" acao={{ rotulo: "Lançar atividade", aoClicar: openNew }} filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
               ) : (
                 paginatedItems.map((b) => (
                   <tr key={b.id} className={trRowCls}>
-                    <td className={tdCls}>{fmtDate(b.inicio ?? b.data)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(b.inicio ?? b.data)}</td>
                     {hasJuridico && <td className={tdCls}>{b.processo}</td>}
                     <td className={tdCls}>{b.executor}</td>
                     <td className={tdCls}>{b.clienteNome}</td>
@@ -383,7 +392,7 @@ export default function LancamentoAtividadesPage() {
 
       {/* Modal */}
       {showModal && (
-        <div className={modalOverlayCls} onClick={() => setShowModal(false)}>
+        <Janela aoFechar={() => setShowModal(false)} className={modalOverlayCls} onClick={() => setShowModal(false)}>
           <div className={`${modalBoxCls} !max-w-5xl`} onClick={(e) => e.stopPropagation()}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Registro de banco de horas</h2>
@@ -396,8 +405,8 @@ export default function LancamentoAtividadesPage() {
 
               {/* Data */}
               <div>
-                <label className={labelCls}>Data</label>
-                <DateInput
+                <label htmlFor="lancamento-atividades-data" className={labelCls}>Data</label>
+                <DateInput id="lancamento-atividades-data"
                   value={(form.data ?? "").slice(0, 10)}
                   onChange={e => setField("data", e.target.value)}
                   placeholder="dd/mm/aaaa"
@@ -463,16 +472,16 @@ export default function LancamentoAtividadesPage() {
 
               {/* Linha 2: Área | Executor Responsável */}
               <div>
-                <label className={labelCls}>Área</label>
-                <select className={inputCls} value={form.area ?? ""} onChange={e => setField("area", e.target.value)}>
+                <label htmlFor="lancamento-atividades-area" className={labelCls}>Área</label>
+                <select id="lancamento-atividades-area" className={inputCls} value={form.area ?? ""} onChange={e => setField("area", e.target.value)}>
                   <option value="">— Selecione —</option>
                   {areasOpts.map(o => <option key={o} value={o}>{o}</option>)}
                 </select>
               </div>
 
               <div>
-                <label className={labelCls}>Executor Responsável</label>
-                <select className={inputCls} value={form.executor ?? ""} onChange={e => setField("executor", e.target.value)}>
+                <label htmlFor="lancamento-atividades-executor-responsavel" className={labelCls}>Executor Responsável</label>
+                <select id="lancamento-atividades-executor-responsavel" className={inputCls} value={form.executor ?? ""} onChange={e => setField("executor", e.target.value)}>
                   <option value="">— Selecione —</option>
                   {executoresOpts.map(o => <option key={o} value={o}>{o}</option>)}
                 </select>
@@ -480,16 +489,16 @@ export default function LancamentoAtividadesPage() {
 
               {/* Linha 3: Tarefa | Setor */}
               <div>
-                <label className={labelCls}>Tarefa</label>
-                <select className={inputCls} value={form.tarefa ?? ""} onChange={e => setField("tarefa", e.target.value)}>
+                <label htmlFor="lancamento-atividades-tarefa" className={labelCls}>Tarefa</label>
+                <select id="lancamento-atividades-tarefa" className={inputCls} value={form.tarefa ?? ""} onChange={e => setField("tarefa", e.target.value)}>
                   <option value="">— Selecione —</option>
                   {tarefasOpts.map(o => <option key={o} value={o}>{o}</option>)}
                 </select>
               </div>
 
               <div>
-                <label className={labelCls}>Setor</label>
-                <select className={inputCls} value={form.setor ?? ""} onChange={e => setField("setor", e.target.value)}>
+                <label htmlFor="lancamento-atividades-setor" className={labelCls}>Setor</label>
+                <select id="lancamento-atividades-setor" className={inputCls} value={form.setor ?? ""} onChange={e => setField("setor", e.target.value)}>
                   <option value="">— Selecione —</option>
                   {setoresOpts.map(o => <option key={o} value={o}>{o}</option>)}
                 </select>
@@ -497,8 +506,8 @@ export default function LancamentoAtividadesPage() {
 
               {/* Linha 4: Tipo Cobrança | Tabela Honorários */}
               <div>
-                <label className={labelCls}>Tipo de Cobrança</label>
-                <select className={inputCls} value={form.tipoCobranca ?? ""} onChange={e => setField("tipoCobranca", e.target.value)}>
+                <label htmlFor="lancamento-atividades-tipo-de-cobranca" className={labelCls}>Tipo de Cobrança</label>
+                <select id="lancamento-atividades-tipo-de-cobranca" className={inputCls} value={form.tipoCobranca ?? ""} onChange={e => setField("tipoCobranca", e.target.value)}>
                   <option value="">— Selecione —</option>
                   {tiposCobrancaOpts.map(o => <option key={o} value={o}>{o}</option>)}
                 </select>
@@ -506,8 +515,8 @@ export default function LancamentoAtividadesPage() {
 
               {hasJuridico && (
                 <div>
-                  <label className={labelCls}>Tabela de Honorários</label>
-                  <select className={inputCls} value={form.tabelaHonorarios ?? ""} onChange={e => setField("tabelaHonorarios", e.target.value)}>
+                  <label htmlFor="lancamento-atividades-tabela-de-honorarios" className={labelCls}>Tabela de Honorários</label>
+                  <select id="lancamento-atividades-tabela-de-honorarios" className={inputCls} value={form.tabelaHonorarios ?? ""} onChange={e => setField("tabelaHonorarios", e.target.value)}>
                     <option value="">— Selecione —</option>
                     {tabelasHonorariosOpts.map(o => <option key={o} value={o}>{o}</option>)}
                   </select>
@@ -602,7 +611,7 @@ export default function LancamentoAtividadesPage() {
                   </div>
 
                   <div className="pb-1.5 self-end whitespace-nowrap">
-                    <span className="text-[10px] font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Tempo Total: </span>
+                    <span className="text-2xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Tempo Total: </span>
                     <span className="text-sm font-mono tracking-widest text-gray-800 dark:text-white">{form.tempoTotal ?? ""}</span>
                   </div>
 
@@ -650,7 +659,7 @@ export default function LancamentoAtividadesPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

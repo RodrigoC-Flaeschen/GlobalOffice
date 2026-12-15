@@ -16,6 +16,16 @@ import { ConfirmDialog } from "../../components/common/ConfirmDialog";
 import { Pagination } from "../../components/common/Pagination";
 import { IdBadge } from "../../components/common/IdBadge";
 import { DateInput } from "../../components/ui/DateInput";
+import { Janela } from "../../components/ui/Janela";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { ListaVazia } from "../../components/ui/ListaVazia";
+import { useErrosCampos } from "../../hooks/useErrosCampos";
+import { MensagemCampo } from "../../components/ui/MensagemCampo";
+import { erroDocumento } from "../../utils/documento";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 
 interface AdvContrario {
   id: number;
@@ -78,12 +88,15 @@ async function buscaCep(cep: string) {
 export default function AdvogadoContrarioPage() {
   const [items, setItems] = useState<AdvContrario[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<AdvContrario | null>(null);
   const [form, setForm] = useState(emptyForm());
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
-  const [busca, setBusca] = useState("");
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const [aba, setAba] = useState<Aba>("principal");
   const [especialidadesOpts, setEspecialidadesOpts] = useState<TabelaItem[]>([]);
   const { toast, showToast } = useToast();
@@ -91,12 +104,14 @@ export default function AdvogadoContrarioPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/cadastros/advogados-contrarios");
       const data = res.data?.data?.data ?? res.data?.data ?? res.data ?? [];
       setItems(Array.isArray(data) ? data : []);
     } catch {
       setItems([]);
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
@@ -122,7 +137,8 @@ export default function AdvogadoContrarioPage() {
     );
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const setF = (field: keyof typeof form) =>
     (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
@@ -135,7 +151,7 @@ export default function AdvogadoContrarioPage() {
   const openNew = () => {
     setEditing(null);
     setForm(emptyForm());
-    setFormError("");
+    setFormError(""); campos.limparTodos();
     setAba("principal");
     setModalOpen(true);
   };
@@ -173,7 +189,7 @@ export default function AdvogadoContrarioPage() {
       telefone: item.telefone ?? "",
       email: item.email ?? "",
     });
-    setFormError("");
+    setFormError(""); campos.limparTodos();
     setAba("principal");
     setModalOpen(true);
   };
@@ -182,8 +198,13 @@ export default function AdvogadoContrarioPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.nome.trim()) { setFormError("Nome é obrigatório."); setAba("principal"); return; }
-    setSaving(true); setFormError("");
+    if (!form.nome.trim()) { campos.marcar("nome", "Nome é obrigatório."); setAba("principal"); return; }
+    // CPF e CNPJ com o dígito conferido, como no Cadastro de Pessoas.
+    const erroCpf = erroDocumento(form.cpf, "cpf");
+    if (erroCpf) { setAba("principal"); campos.marcar("cpf", erroCpf); return; }
+    const erroCnpj = erroDocumento(form.commCnpj, "cnpj");
+    if (erroCnpj) { setAba("comercial"); campos.marcar("commCnpj", erroCnpj); return; }
+    setSaving(true); setFormError(""); campos.limparTodos();
     try {
       const payload = {
         ...form,
@@ -214,13 +235,17 @@ export default function AdvogadoContrarioPage() {
     askConfirm({
       message: `Excluir "${item.nome}"?`,
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/cadastros/advogados-contrarios/${item.id}`);
-          showToast("success", "Registro excluído com sucesso!");
-          load();
-        } catch {
-          showToast("error", "Erro ao excluir. Tente novamente.");
+          try {
+            await api.delete(`/v1/cadastros/advogados-contrarios/${item.id}`);
+            showToast("success", "Registro excluído com sucesso!");
+            load();
+          } catch {
+            showToast("error", "Erro ao excluir. Tente novamente.");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -274,20 +299,22 @@ export default function AdvogadoContrarioPage() {
 
       <div className={tableCardCls}>
         {loading ? (
-          <div className="flex items-center justify-center py-16"><Loader2 className="animate-spin text-gray-400" size={32} /></div>
+          <EsqueletoTabela colunas={6} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Scale size={48} className="mb-4" /><p className="text-lg font-medium">Nenhum registro cadastrado</p></div>
+          <ListaVazia icone={<Scale size={36} strokeWidth={1.5} />} titulo="Nenhum registro cadastrado" acao={{ rotulo: "Cadastrar registro", aoClicar: openNew }} />
         ) : filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Search size={48} className="mb-4" /><p>Nenhum resultado para "{busca}"</p></div>
+          <ListaVazia icone={<Search size={36} strokeWidth={1.5} />} titulo={`Nenhum resultado para "${busca}"`} descricao="Confira a grafia ou tente outro termo." acao={{ rotulo: "Limpar busca", aoClicar: () => setBusca("") }} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  <th className={thCls}>Nome</th>
-                  <th className={thCls}>OAB</th>
-                  <th className={thCls}>Celular</th>
-                  <th className={thCls}>Email</th>
+                  <ThOrdenavel ordem={ordem} campo="nome" className={thCls}>Nome</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="oab" className={thCls}>OAB</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="pessCelular" className={thCls}>Celular</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="pessEmail" className={thCls}>Email</ThOrdenavel>
                   <th className={thIdCls}>ID</th>
                   <th className={thAcoesCls}>Ações</th>
                 </tr>
@@ -317,7 +344,7 @@ export default function AdvogadoContrarioPage() {
 
       {/* ── Modal ─────────────────────────────────────────────────────────── */}
       {modalOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={closeModal} className={modalOverlayCls}>
           <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl flex flex-col"
             style={{ width: "min(96vw, 860px)", maxHeight: "calc(100vh - 48px)" }}>
 
@@ -343,20 +370,22 @@ export default function AdvogadoContrarioPage() {
                     {/* Nome | OAB | CPF | RG */}
                     <div className="grid grid-cols-12 gap-3">
                       <div className="col-span-5">
-                        <label className={labelCls}>Nome</label>
-                        <input value={form.nome} onChange={setF("nome")} placeholder="Nome completo" className={inputCls} />
+                        <label htmlFor="advogado-contrario-nome" className={labelCls}>Nome</label>
+                        <input id="advogado-contrario-nome" value={form.nome} onChange={setF("nome")} placeholder="Nome completo" {...campos.props("nome")} className={campos.cls("nome", inputCls)} />
+                        <MensagemCampo campos={campos} nome="nome" />
                       </div>
                       <div className="col-span-2">
-                        <label className={labelCls}>OAB</label>
-                        <input value={form.oab ?? ""} onChange={setF("oab")} placeholder="SP123456" className={inputCls} />
+                        <label htmlFor="advogado-contrario-oab" className={labelCls}>OAB</label>
+                        <input id="advogado-contrario-oab" value={form.oab ?? ""} onChange={setF("oab")} placeholder="SP123456" className={inputCls} />
                       </div>
                       <div className="col-span-3">
-                        <label className={labelCls}>CPF</label>
-                        <input value={form.cpf ?? ""} onChange={setMasked("cpf", maskCpf)} placeholder="000.000.000-00" className={inputCls} />
+                        <label htmlFor="advogado-contrario-cpf" className={labelCls}>CPF</label>
+                        <input id="advogado-contrario-cpf" value={form.cpf ?? ""} onChange={setMasked("cpf", maskCpf)} placeholder="000.000.000-00" {...campos.props("cpf")} onBlur={() => campos.avisar("cpf", erroDocumento(form.cpf, "cpf"))} className={campos.cls("cpf", inputCls)} />
+                        <MensagemCampo campos={campos} nome="cpf" />
                       </div>
                       <div className="col-span-2">
-                        <label className={labelCls}>RG</label>
-                        <input value={form.rg ?? ""} onChange={setF("rg")} placeholder="RG" className={inputCls} />
+                        <label htmlFor="advogado-contrario-rg" className={labelCls}>RG</label>
+                        <input id="advogado-contrario-rg" value={form.rg ?? ""} onChange={setF("rg")} placeholder="RG" className={inputCls} />
                       </div>
                     </div>
 
@@ -365,8 +394,8 @@ export default function AdvogadoContrarioPage() {
                       Informações Adicionais
                     </div>
                     <div className="w-80">
-                      <label className={labelCls}>Especialidade</label>
-                      <select value={form.especialidade ?? ""} onChange={setF("especialidade")} className={inputCls}>
+                      <label htmlFor="advogado-contrario-especialidade" className={labelCls}>Especialidade</label>
+                      <select id="advogado-contrario-especialidade" value={form.especialidade ?? ""} onChange={setF("especialidade")} className={inputCls}>
                         <option value="">— Selecione —</option>
                         {especialidadesOpts.map(e => (
                           <option key={e.id} value={e.descricao}>{e.descricao}</option>
@@ -387,8 +416,8 @@ export default function AdvogadoContrarioPage() {
                     {/* CEP | Endereço | Número */}
                     <div className="flex gap-3">
                       <div className="w-32">
-                        <label className={labelCls}>CEP</label>
-                        <input
+                        <label htmlFor="advogado-contrario-cep" className={labelCls}>CEP</label>
+                        <input id="advogado-contrario-cep"
                           value={form.pessCep ?? ""}
                           onChange={setMasked("pessCep", maskCep)}
                           onBlur={handlePessCepBlur}
@@ -397,28 +426,28 @@ export default function AdvogadoContrarioPage() {
                         />
                       </div>
                       <div className="flex-1">
-                        <label className={labelCls}>Endereço</label>
-                        <input value={form.pessEndereco ?? ""} onChange={setF("pessEndereco")} placeholder="Rua, Avenida..." className={inputCls} />
+                        <label htmlFor="advogado-contrario-endereco" className={labelCls}>Endereço</label>
+                        <input id="advogado-contrario-endereco" value={form.pessEndereco ?? ""} onChange={setF("pessEndereco")} placeholder="Rua, Avenida..." className={inputCls} />
                       </div>
                       <div className="w-20">
-                        <label className={labelCls}>Número</label>
-                        <input value={form.pessNumero ?? ""} onChange={setF("pessNumero")} placeholder="Nº" className={inputCls} />
+                        <label htmlFor="advogado-contrario-numero" className={labelCls}>Número</label>
+                        <input id="advogado-contrario-numero" value={form.pessNumero ?? ""} onChange={setF("pessNumero")} placeholder="Nº" className={inputCls} />
                       </div>
                     </div>
 
                     {/* Bairro | Cidade | UF */}
                     <div className="flex gap-3">
                       <div className="flex-1">
-                        <label className={labelCls}>Bairro</label>
-                        <input value={form.pessBairro ?? ""} onChange={setF("pessBairro")} placeholder="Bairro" className={inputCls} />
+                        <label htmlFor="advogado-contrario-bairro" className={labelCls}>Bairro</label>
+                        <input id="advogado-contrario-bairro" value={form.pessBairro ?? ""} onChange={setF("pessBairro")} placeholder="Bairro" className={inputCls} />
                       </div>
                       <div className="flex-1">
-                        <label className={labelCls}>Cidade</label>
-                        <input value={form.pessCidade ?? ""} onChange={setF("pessCidade")} placeholder="Cidade" className={inputCls} />
+                        <label htmlFor="advogado-contrario-cidade" className={labelCls}>Cidade</label>
+                        <input id="advogado-contrario-cidade" value={form.pessCidade ?? ""} onChange={setF("pessCidade")} placeholder="Cidade" className={inputCls} />
                       </div>
                       <div className="w-20">
-                        <label className={labelCls}>UF</label>
-                        <input value={form.pessUf ?? ""} onChange={setF("pessUf")} placeholder="UF" maxLength={2} className={inputCls} />
+                        <label htmlFor="advogado-contrario-uf" className={labelCls}>UF</label>
+                        <input id="advogado-contrario-uf" value={form.pessUf ?? ""} onChange={setF("pessUf")} placeholder="UF" maxLength={2} className={inputCls} />
                       </div>
                     </div>
 
@@ -429,14 +458,14 @@ export default function AdvogadoContrarioPage() {
 
                     {/* Email */}
                     <div>
-                      <label className={labelCls}>Email</label>
-                      <input type="email" value={form.pessEmail ?? ""} onChange={setF("pessEmail")} placeholder="email@exemplo.com" className={inputCls} />
+                      <label htmlFor="advogado-contrario-email" className={labelCls}>Email</label>
+                      <input id="advogado-contrario-email" type="email" value={form.pessEmail ?? ""} onChange={setF("pessEmail")} placeholder="email@exemplo.com" className={inputCls} />
                     </div>
 
                     {/* Data de Nascimento */}
                     <div className="w-48">
-                      <label className={labelCls}>Data de Nascimento</label>
-                      <DateInput
+                      <label htmlFor="advogado-contrario-data-de-nascimento" className={labelCls}>Data de Nascimento</label>
+                      <DateInput id="advogado-contrario-data-de-nascimento"
                         value={form.pessDataNascimento ?? ""}
                         onChange={e => setForm(prev => ({ ...prev, pessDataNascimento: e.target.value }))}
                       />
@@ -445,8 +474,8 @@ export default function AdvogadoContrarioPage() {
                     {/* Telefone | Celular */}
                     <div className="flex gap-3">
                       <div className="w-48">
-                        <label className={labelCls}>Telefone</label>
-                        <input
+                        <label htmlFor="advogado-contrario-telefone" className={labelCls}>Telefone</label>
+                        <input id="advogado-contrario-telefone"
                           value={form.pessTelefone ?? ""}
                           onChange={setMasked("pessTelefone", maskPhone)}
                           placeholder="(00) 0000-0000"
@@ -454,8 +483,8 @@ export default function AdvogadoContrarioPage() {
                         />
                       </div>
                       <div className="w-48">
-                        <label className={labelCls}>Celular</label>
-                        <input
+                        <label htmlFor="advogado-contrario-celular" className={labelCls}>Celular</label>
+                        <input id="advogado-contrario-celular"
                           value={form.pessCelular ?? ""}
                           onChange={setMasked("pessCelular", maskPhone)}
                           placeholder="(00) 00000-0000"
@@ -472,17 +501,20 @@ export default function AdvogadoContrarioPage() {
                     {/* Escritório | CNPJ */}
                     <div className="flex gap-3">
                       <div className="flex-1">
-                        <label className={labelCls}>Escritório</label>
-                        <input value={form.commEscritorio ?? ""} onChange={setF("commEscritorio")} placeholder="Nome do escritório" className={inputCls} />
+                        <label htmlFor="advogado-contrario-escritorio" className={labelCls}>Escritório</label>
+                        <input id="advogado-contrario-escritorio" value={form.commEscritorio ?? ""} onChange={setF("commEscritorio")} placeholder="Nome do escritório" className={inputCls} />
                       </div>
                       <div className="w-48">
-                        <label className={labelCls}>CNPJ</label>
-                        <input
+                        <label htmlFor="advogado-contrario-cnpj" className={labelCls}>CNPJ</label>
+                        <input id="advogado-contrario-cnpj"
                           value={form.commCnpj ?? ""}
                           onChange={setMasked("commCnpj", maskCnpj)}
                           placeholder="00.000.000/0000-00"
-                          className={inputCls}
+                          {...campos.props("commCnpj")}
+                          onBlur={() => campos.avisar("commCnpj", erroDocumento(form.commCnpj, "cnpj"))}
+                          className={campos.cls("commCnpj", inputCls)}
                         />
+                        <MensagemCampo campos={campos} nome="commCnpj" />
                       </div>
                     </div>
 
@@ -494,8 +526,8 @@ export default function AdvogadoContrarioPage() {
                     {/* CEP | Endereço | Número */}
                     <div className="flex gap-3">
                       <div className="w-32">
-                        <label className={labelCls}>CEP</label>
-                        <input
+                        <label htmlFor="advogado-contrario-cep-2" className={labelCls}>CEP</label>
+                        <input id="advogado-contrario-cep-2"
                           value={form.commCep ?? ""}
                           onChange={setMasked("commCep", maskCep)}
                           onBlur={handleCommCepBlur}
@@ -504,28 +536,28 @@ export default function AdvogadoContrarioPage() {
                         />
                       </div>
                       <div className="flex-1">
-                        <label className={labelCls}>Endereço</label>
-                        <input value={form.commEndereco ?? ""} onChange={setF("commEndereco")} placeholder="Rua, Avenida..." className={inputCls} />
+                        <label htmlFor="advogado-contrario-endereco-2" className={labelCls}>Endereço</label>
+                        <input id="advogado-contrario-endereco-2" value={form.commEndereco ?? ""} onChange={setF("commEndereco")} placeholder="Rua, Avenida..." className={inputCls} />
                       </div>
                       <div className="w-20">
-                        <label className={labelCls}>Número</label>
-                        <input value={form.commNumero ?? ""} onChange={setF("commNumero")} placeholder="Nº" className={inputCls} />
+                        <label htmlFor="advogado-contrario-numero-2" className={labelCls}>Número</label>
+                        <input id="advogado-contrario-numero-2" value={form.commNumero ?? ""} onChange={setF("commNumero")} placeholder="Nº" className={inputCls} />
                       </div>
                     </div>
 
                     {/* Bairro | Cidade | UF */}
                     <div className="flex gap-3">
                       <div className="flex-1">
-                        <label className={labelCls}>Bairro</label>
-                        <input value={form.commBairro ?? ""} onChange={setF("commBairro")} placeholder="Bairro" className={inputCls} />
+                        <label htmlFor="advogado-contrario-bairro-2" className={labelCls}>Bairro</label>
+                        <input id="advogado-contrario-bairro-2" value={form.commBairro ?? ""} onChange={setF("commBairro")} placeholder="Bairro" className={inputCls} />
                       </div>
                       <div className="flex-1">
-                        <label className={labelCls}>Cidade</label>
-                        <input value={form.commCidade ?? ""} onChange={setF("commCidade")} placeholder="Cidade" className={inputCls} />
+                        <label htmlFor="advogado-contrario-cidade-2" className={labelCls}>Cidade</label>
+                        <input id="advogado-contrario-cidade-2" value={form.commCidade ?? ""} onChange={setF("commCidade")} placeholder="Cidade" className={inputCls} />
                       </div>
                       <div className="w-20">
-                        <label className={labelCls}>UF</label>
-                        <input value={form.commUf ?? ""} onChange={setF("commUf")} placeholder="UF" maxLength={2} className={inputCls} />
+                        <label htmlFor="advogado-contrario-uf-2" className={labelCls}>UF</label>
+                        <input id="advogado-contrario-uf-2" value={form.commUf ?? ""} onChange={setF("commUf")} placeholder="UF" maxLength={2} className={inputCls} />
                       </div>
                     </div>
 
@@ -537,12 +569,12 @@ export default function AdvogadoContrarioPage() {
                     {/* Email | Telefone | Celular */}
                     <div className="flex gap-3">
                       <div className="flex-1">
-                        <label className={labelCls}>Email</label>
-                        <input type="email" value={form.commEmail ?? ""} onChange={setF("commEmail")} placeholder="email@exemplo.com" className={inputCls} />
+                        <label htmlFor="advogado-contrario-email-2" className={labelCls}>Email</label>
+                        <input id="advogado-contrario-email-2" type="email" value={form.commEmail ?? ""} onChange={setF("commEmail")} placeholder="email@exemplo.com" className={inputCls} />
                       </div>
                       <div className="w-48">
-                        <label className={labelCls}>Telefone</label>
-                        <input
+                        <label htmlFor="advogado-contrario-telefone-2" className={labelCls}>Telefone</label>
+                        <input id="advogado-contrario-telefone-2"
                           value={form.commTelefone ?? ""}
                           onChange={setMasked("commTelefone", maskPhone)}
                           placeholder="(00) 0000-0000"
@@ -550,8 +582,8 @@ export default function AdvogadoContrarioPage() {
                         />
                       </div>
                       <div className="w-48">
-                        <label className={labelCls}>Celular</label>
-                        <input
+                        <label htmlFor="advogado-contrario-celular-2" className={labelCls}>Celular</label>
+                        <input id="advogado-contrario-celular-2"
                           value={form.commCelular ?? ""}
                           onChange={setMasked("commCelular", maskPhone)}
                           placeholder="(00) 00000-0000"
@@ -574,7 +606,7 @@ export default function AdvogadoContrarioPage() {
               </div>
             </form>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

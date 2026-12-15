@@ -1,3 +1,4 @@
+import { limiteDaBusca } from './limite-busca';
 import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
@@ -80,7 +81,7 @@ export class PessoasService {
       .where('p.deleted_at IS NULL')
       .andWhere('p.ativo = :ativo', { ativo })
       .orderBy('p.nome', 'ASC')
-      .take(500);
+      .take(limiteDaBusca(query.limit));
 
     qb.andWhere('p.tenant_id = :tenantId', { tenantId: tenantIdOf(user) });
     if (pessoaIds !== null) {

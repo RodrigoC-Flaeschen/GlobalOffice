@@ -18,6 +18,7 @@ function usuarioDaSessao(res: LoginResponse): User {
     userType: u.userType,
     isMasterTenant: u.isMasterTenant ?? false,
     tenantId: u.tenantId,
+    clienteNome: u.clienteNome ?? null,
     isController: u.isController ?? false,
     editarAtendimentoFinanceiro: u.editarAtendimentoFinanceiro ?? false,
     editarAtendimento: u.editarAtendimento ?? false,
@@ -75,6 +76,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         userType: meData.userType,
         isMasterTenant: meData.isMasterTenant ?? false,
         tenantId: meData.tenantId,
+        clienteNome: meData.clienteNome ?? null,
         isController: meData.isController ?? false,
         editarAtendimentoFinanceiro: meData.editarAtendimentoFinanceiro ?? false,
         editarAtendimento: meData.editarAtendimento ?? false,
@@ -196,7 +198,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       {children}
       {sessionWarning && (
         <div
-          style={{ position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)', zIndex: 999999 }}
+          style={{ position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)', zIndex: 'var(--z-index-aviso)' }}
           className="bg-yellow-500 text-white px-6 py-3 rounded-lg shadow-lg flex items-center gap-4 max-w-lg"
         >
           <span className="text-sm font-medium">{sessionWarning}</span>

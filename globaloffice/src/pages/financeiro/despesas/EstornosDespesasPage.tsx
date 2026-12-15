@@ -24,7 +24,16 @@ import { Toast } from "../../../components/common/Toast";
 import { ConfirmDialog } from "../../../components/common/ConfirmDialog";
 import { Pagination } from "../../../components/common/Pagination";
 import { IdBadge } from "../../../components/common/IdBadge";
-import { RotateCcw, Loader2, Search, X } from "lucide-react";
+import { RotateCcw, Search, X } from "lucide-react";
+import { formatarData as fmtDate, formatarMoeda as fmtMoney } from "../../../utils/formatar";
+import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
+import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
+import { cn } from "../../../utils";
 
 interface Despesa {
   id: number;
@@ -38,54 +47,30 @@ interface Despesa {
   status: string;
 }
 
-const statusBadge = (s: string) => {
-  const map: Record<string, string> = {
-    aberto: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300",
-    quitado: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
-    cancelado: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300",
-    ativo: "bg-green-100 text-green-800",
-    encerrado: "bg-gray-100 text-gray-800",
-    fechado: "bg-blue-100 text-blue-800",
-  };
-  return (
-    <span
-      className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-        map[s] ?? "bg-gray-100 text-gray-800"
-      }`}
-    >
-      {s}
-    </span>
-  );
-};
-
-const fmtMoney = (v: number | null | undefined) =>
-  v != null
-    ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`
-    : "—";
-
-const fmtDate = (d: string | null | undefined) =>
-  d ? new Date(d + "T12:00:00").toLocaleDateString("pt-BR") : "—";
+const statusBadge = (s: string) => <EtiquetaStatus status={s} />;
 
 export default function EstornosDespesasPage() {
   const [items, setItems] = useState<Despesa[]>([]);
   const [loading, setLoading] = useState(false);
-  const [busca, setBusca] = useState("");
+  const [erroCarga, setErroCarga] = useState(false);
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
 
   const { toast, showToast } = useToast();
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/financeiro/despesas");
       const all: Despesa[] = Array.isArray(res.data) ? res.data : res.data?.data ?? [];
       setItems(all.filter((d) => d.status === "quitado"));
     } catch {
-      showToast("error", "Erro ao carregar despesas.");
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
-  }, [showToast]);
+  }, []);
 
   useEffect(() => {
     load();
@@ -101,8 +86,9 @@ export default function EstornosDespesasPage() {
     );
   }, [items, busca]);
 
+  const ordem = useOrdenacao(filtered);
   const { page, setPage, totalPages, paginatedItems, total, pageSize } =
-    usePagination(filtered);
+    usePagination(ordem.itens, undefined, { naUrl: true });
 
   const handleEstornar = (item: Despesa) => {
     askConfirm({
@@ -111,13 +97,17 @@ export default function EstornosDespesasPage() {
       confirmLabel: "Estornar",
       variant: "warning",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.put(`/v1/financeiro/despesas/${item.id}`, { status: "aberto" });
-          showToast("success", "Despesa estornada com sucesso.");
-          load();
-        } catch {
-          showToast("error", "Erro ao estornar despesa.");
+          try {
+            await api.put(`/v1/financeiro/despesas/${item.id}`, { status: "aberto" });
+            showToast("success", "Despesa estornada com sucesso.");
+            load();
+          } catch {
+            showToast("error", "Erro ao estornar despesa.");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -161,38 +151,34 @@ export default function EstornosDespesasPage() {
       {/* Table */}
       <div className={tableCardCls}>
         {loading ? (
-          <div className="flex items-center justify-center py-16 text-gray-400">
-            <Loader2 size={28} className="animate-spin" />
-          </div>
+          <EsqueletoTabela colunas={7} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : (
           <>
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead className="bg-gray-50 dark:bg-gray-700/50 border-b border-gray-100 dark:border-gray-700">
                   <tr>
-                    <th className={thCls}>Data</th>
-                    <th className={thCls}>Documento</th>
-                    <th className={thCls}>Fornecedor</th>
-                    <th className={thCls}>Valor Total</th>
-                    <th className={thCls}>Status</th>
+                    <ThOrdenavel ordem={ordem} campo="data" className={cn(thCls, "text-right")}>Data</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="numeroDocumento" className={thCls}>Documento</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="fornecedor" className={thCls}>Fornecedor</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="totalCompra" className={cn(thCls, "text-right")}>Valor Total</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="status" className={thCls}>Status</ThOrdenavel>
                     <th className={thIdCls}>Id</th>
                     <th className={thAcoesCls}>Ações</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50 dark:divide-gray-700">
                   {paginatedItems.length === 0 ? (
-                    <tr>
-                      <td colSpan={7} className="py-12 text-center text-gray-400 text-sm">
-                        Nenhuma despesa quitada encontrada.
-                      </td>
-                    </tr>
+                    <ListaVazia comoLinha colunas={7} titulo="Nenhuma despesa quitada" filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
                   ) : (
                     paginatedItems.map((item) => (
                       <tr key={item.id} className={trRowCls}>
-                        <td className={tdCls}>{fmtDate(item.data)}</td>
+                        <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(item.data)}</td>
                         <td className={tdCls}>{item.numeroDocumento ?? "—"}</td>
                         <td className={tdCls}>{item.fornecedor ?? "—"}</td>
-                        <td className={tdCls}>{fmtMoney(item.totalCompra)}</td>
+                        <td className={cn(tdCls, "text-right tabular-nums")}>{fmtMoney(item.totalCompra)}</td>
                         <td className={tdCls}>{statusBadge(item.status)}</td>
                         <td className={tdIdCls}>
                           <IdBadge id={item.id} />

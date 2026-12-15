@@ -10,7 +10,13 @@ import { api } from '../../../services/api';
 import { IdBadge } from '../../../components/common/IdBadge';
 import { usePagination } from '../../../hooks/usePagination';
 import { Pagination } from '../../../components/common/Pagination';
+import { formatarMesAno as fmtMes, formatarNumero as fmtNum } from "../../../utils/formatar";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
 
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { cn } from "../../../utils";
 interface IndiceCorrecao {
   id: number | string;
   mes: string;
@@ -28,23 +34,15 @@ interface ResultadoAtualizacao {
 
 const INDICES = ["IGPDI", "IGPM", "INCCM", "INPC", "IPCA", "IPCAE", "SELIC"];
 
-const fmtMes = (mes: string) => {
-  if (!mes) return "—";
-  const [ano, m] = mes.split("-");
-  return `${m}/${ano}`;
-};
 
-const fmtNum = (v: number | string, decimais = 4) => {
-  const n = parseFloat(String(v));
-  return isNaN(n) ? "—" : n.toFixed(decimais);
-};
-
+/** Colunas de número e data: alinhadas à direita. */
+const DIREITA = new Set(["Período", "Percentual (%)", "Fator", "Fator Acumulado"]);
 const IndicesCorrecaoPage: React.FC = () => {
   const [indice, setIndice] = useState("");
   const [periodo, setPeriodo] = useState("");
   const [variacao, setVariacao] = useState("");
   const [items, setItems] = useState<IndiceCorrecao[]>([]);
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
 
   const itensFiltrados = useMemo(() => {
     if (!busca.trim()) return items;
@@ -56,7 +54,8 @@ const IndicesCorrecaoPage: React.FC = () => {
     );
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(itensFiltrados);
+  const ordem = useOrdenacao(itensFiltrados);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
   const [loading, setLoading] = useState(false);
   const [atualizando, setAtualizando] = useState(false);
   const [resultados, setResultados] = useState<ResultadoAtualizacao[] | null>(null);
@@ -144,19 +143,19 @@ const IndicesCorrecaoPage: React.FC = () => {
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-5 mb-5">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <label className={labelCls}>Índice de correção</label>
-            <select value={indice} onChange={(e) => setIndice(e.target.value)} className={inputCls}>
+            <label htmlFor="indices-correcao-indice-de-correcao" className={labelCls}>Índice de correção</label>
+            <select id="indices-correcao-indice-de-correcao" value={indice} onChange={(e) => setIndice(e.target.value)} className={inputCls}>
               <option value="">-- Selecionar --</option>
               {INDICES.map((i) => <option key={i} value={i}>{i}</option>)}
             </select>
           </div>
           <div>
-            <label className={labelCls}>Período</label>
-            <input type="month" value={periodo} onChange={(e) => setPeriodo(e.target.value)} className={inputCls} />
+            <label htmlFor="indices-correcao-periodo" className={labelCls}>Período</label>
+            <input id="indices-correcao-periodo" type="month" value={periodo} onChange={(e) => setPeriodo(e.target.value)} className={inputCls} />
           </div>
           <div>
-            <label className={labelCls}>Variação mensal</label>
-            <input type="number" step="0.0001" value={variacao} onChange={(e) => setVariacao(e.target.value)} placeholder="0.0000" className={inputCls} />
+            <label htmlFor="indices-correcao-variacao-mensal" className={labelCls}>Variação mensal</label>
+            <input id="indices-correcao-variacao-mensal" type="number" step="0.0001" value={variacao} onChange={(e) => setVariacao(e.target.value)} placeholder="0.0000" className={inputCls} />
           </div>
         </div>
 
@@ -237,11 +236,7 @@ const IndicesCorrecaoPage: React.FC = () => {
             {atualizando && <p className="text-sm text-gray-500">Buscando dados no Banco Central do Brasil...</p>}
           </div>
         ) : items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
-            <TrendingUp size={48} className="mb-4" />
-            <p className="text-lg font-medium">Nenhum índice encontrado</p>
-            <p className="text-sm mt-1">Clique em "Atualizar índices (BCB)" para importar os dados do Banco Central</p>
-          </div>
+          <ListaVazia icone={<TrendingUp size={36} strokeWidth={1.5} />} titulo="Nenhum índice encontrado" />
         ) : (
           <div className="overflow-x-auto">
             <div className="px-6 py-3 border-b border-gray-100 dark:border-gray-700 text-xs text-gray-500 dark:text-gray-400">
@@ -250,18 +245,18 @@ const IndicesCorrecaoPage: React.FC = () => {
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  {["Período", "Percentual (%)", "Fator", "Fator Acumulado", "Id"].map((h) => (
-                    <th key={h} className={h === "Id" ? thIdCls : "px-3 py-4 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider"}>{h}</th>
+                  {([["Período", "mes"], ["Percentual (%)", "percentual"], ["Fator", "fator"], ["Fator Acumulado", "fatorAcumulado"], ["Id", null]] as [string, string | null][]).map(([h, campo]) => (
+                    <ThOrdenavel key={h} ordem={ordem} campo={campo} className={cn(h === "Id" ? thIdCls : "px-3 py-4 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider", DIREITA.has(h) && "text-right")}>{h}</ThOrdenavel>
                   ))}
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
                 {paginatedItems.map((item) => (
                   <tr key={item.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition">
-                    <td className="px-3 py-3 text-sm font-medium text-gray-800 dark:text-white">{fmtMes(item.mes)}</td>
-                    <td className="px-3 py-3 text-sm text-gray-500 dark:text-gray-400">{fmtNum(item.percentual, 4)}%</td>
-                    <td className="px-3 py-3 text-sm text-gray-500 dark:text-gray-400">{fmtNum(item.fator, 8)}</td>
-                    <td className="px-3 py-3 text-sm text-gray-500 dark:text-gray-400">{fmtNum(item.fatorAcumulado, 8)}</td>
+                    <td className="px-3 py-3 text-sm font-medium text-gray-800 dark:text-white text-right tabular-nums">{fmtMes(item.mes)}</td>
+                    <td className="px-3 py-3 text-sm text-gray-500 dark:text-gray-400 text-right tabular-nums">{fmtNum(item.percentual, 4)}%</td>
+                    <td className="px-3 py-3 text-sm text-gray-500 dark:text-gray-400 text-right tabular-nums">{fmtNum(item.fator, 8)}</td>
+                    <td className="px-3 py-3 text-sm text-gray-500 dark:text-gray-400 text-right tabular-nums">{fmtNum(item.fatorAcumulado, 8)}</td>
                     <td className={tdIdCls}><IdBadge id={item.id} /></td>
                   </tr>
                 ))}

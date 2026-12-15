@@ -4,7 +4,7 @@
  * Sem botão Novo, sem criação/edição.
  */
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { api } from "../../services/api";
 import { useToast } from "../../hooks/useToast";
 import { usePagination } from "../../hooks/usePagination";
@@ -18,8 +18,16 @@ import {
   thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
   fmtDate,
 } from "../../styles/form";
-import { Eye, Printer, Loader2, Search, X } from "lucide-react";
+import { Eye, Printer, Search, X } from "lucide-react";
 import { htmlSeguroTrecho } from "../../utils/htmlSeguro";
+import { Janela } from "../../components/ui/Janela";
+import { ListaVazia } from "../../components/ui/ListaVazia";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
+import { cn } from "../../utils";
 
 interface DocumentoRegistrado {
   id: number;
@@ -33,17 +41,21 @@ interface DocumentoRegistrado {
 export default function DocumentosRegistradosPage() {
   const [items, setItems] = useState<DocumentoRegistrado[]>([]);
   const [loading, setLoading] = useState(false);
-  const [search, setSearch] = useState("");
+  const [erroCarga, setErroCarga] = useState(false);
+  const [search, setSearch] = useEstadoNaUrl<string>("busca", "");
   const [viewing, setViewing] = useState<DocumentoRegistrado | null>(null);
-  const { toast, showToast } = useToast();
+  const { toast } = useToast();
 
-  useEffect(() => {
+  const carregar = useCallback(() => {
     setLoading(true);
+    setErroCarga(false);
     api.get("/v1/administrativo/documentos/registrados")
       .then((r) => setItems(Array.isArray(r.data) ? r.data : (r.data?.data ?? [])))
-      .catch(() => showToast("error", "Erro ao carregar documentos"))
+      .catch(() => setErroCarga(true))
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => { carregar(); }, [carregar]);
 
   const filtered = useMemo(() => {
     if (!search) return items;
@@ -56,7 +68,8 @@ export default function DocumentosRegistradosPage() {
     );
   }, [items, search]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   return (
     <div className="space-y-4">
@@ -92,26 +105,28 @@ export default function DocumentosRegistradosPage() {
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
-                <th className={thCls}>Nome do Cliente</th>
-                <th className={thCls}>Processo</th>
-                <th className={thCls}>Título do Documento</th>
-                <th className={thCls}>Data da Geração</th>
+                <ThOrdenavel ordem={ordem} campo="clienteNome" className={thCls}>Nome do Cliente</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="processo" className={thCls}>Processo</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="titulo" className={thCls}>Título do Documento</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="dataGeracao" className={cn(thCls, "text-right")}>Data da Geração</ThOrdenavel>
                 <th className={thIdCls}>Id</th>
                 <th className={thAcoesCls}>Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
-                <tr><td colSpan={6} className="text-center py-10"><Loader2 size={20} className="animate-spin mx-auto text-gray-400" /></td></tr>
+                <EsqueletoTabela comoLinhas colunas={6} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={6} oQue="os documentos" aoTentarDeNovo={carregar} />
               ) : paginatedItems.length === 0 ? (
-                <tr><td colSpan={6} className="text-center py-10 text-sm text-gray-400">Nenhum documento encontrado</td></tr>
+                <ListaVazia comoLinha colunas={6} titulo="Nenhum documento registrado" filtro={search.trim() ? { termo: search, aoLimpar: () => setSearch("") } : undefined} />
               ) : (
                 paginatedItems.map((item) => (
                   <tr key={item.id} className={trRowCls}>
                     <td className={tdCls}>{item.clienteNome}</td>
                     <td className={tdCls}>{item.processo}</td>
                     <td className={tdCls}>{item.titulo}</td>
-                    <td className={tdCls}>{fmtDate(item.dataGeracao)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(item.dataGeracao)}</td>
                     <td className={tdIdCls}><IdBadge id={item.id} /></td>
                     <td className={tdAcoesCls}>
                       <div className="flex items-center gap-1">
@@ -142,7 +157,7 @@ export default function DocumentosRegistradosPage() {
 
       {/* View modal */}
       {viewing && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={() => setViewing(null)} className={modalOverlayCls}>
           <div className={`${modalBoxCls} max-w-4xl`}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{viewing.titulo}</h2>
@@ -165,7 +180,7 @@ export default function DocumentosRegistradosPage() {
               />
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

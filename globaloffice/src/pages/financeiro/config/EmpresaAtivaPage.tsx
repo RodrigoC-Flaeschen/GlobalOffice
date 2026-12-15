@@ -20,7 +20,12 @@ import { usePagination } from "../../../hooks/usePagination";
 import { Toast } from "../../../components/common/Toast";
 import { Pagination } from "../../../components/common/Pagination";
 import { IdBadge } from "../../../components/common/IdBadge";
-import { Loader2, Search, X, Info } from "lucide-react";
+import { Search, X, Info } from "lucide-react";
+import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
 
 interface Empresa {
   id: number;
@@ -34,16 +39,18 @@ interface Empresa {
 export default function EmpresaAtivaPage() {
   const [items, setItems] = useState<Empresa[]>([]);
   const [loading, setLoading] = useState(false);
-  const [busca, setBusca] = useState("");
+  const [erroCarga, setErroCarga] = useState(false);
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
 
   const { toast } = useToast();
 
   const load = useCallback(() => {
     setLoading(true);
+    setErroCarga(false);
     api
       .get("/v1/empresas")
       .then((res) => setItems(Array.isArray(res.data) ? res.data : res.data?.data ?? []))
-      .catch(() => setItems([]))
+      .catch(() => { setItems([]); setErroCarga(true); })
       .finally(() => setLoading(false));
   }, []);
 
@@ -62,7 +69,8 @@ export default function EmpresaAtivaPage() {
     );
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   return (
     <div className="space-y-4">
@@ -112,21 +120,19 @@ export default function EmpresaAtivaPage() {
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
-                <th className={thCls}>Nome Empresa</th>
-                <th className={thCls}>CNPJ</th>
-                <th className={thCls}>Nome Fantasia</th>
-                <th className={thCls}>Telefone</th>
-                <th className={thCls}>Principal</th>
+                <ThOrdenavel ordem={ordem} campo="nomeEmpresa" className={thCls}>Nome Empresa</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="cnpj" className={thCls}>CNPJ</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="nomeFantasia" className={thCls}>Nome Fantasia</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="telefone" className={thCls}>Telefone</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="principal" className={thCls}>Principal</ThOrdenavel>
                 <th className={thIdCls}>Id</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
-                <tr>
-                  <td colSpan={6} className="text-center py-12">
-                    <Loader2 size={24} className="animate-spin text-gray-400 mx-auto" />
-                  </td>
-                </tr>
+                <EsqueletoTabela comoLinhas colunas={6} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={6} aoTentarDeNovo={() => load()} />
               ) : paginatedItems.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="text-center py-12">

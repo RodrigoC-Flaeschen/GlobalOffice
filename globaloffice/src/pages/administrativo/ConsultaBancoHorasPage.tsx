@@ -26,6 +26,16 @@ import { Eraser, FileText, Printer, Search, X } from "lucide-react";
 import { DateInput } from "../../components/ui/DateInput";
 import { useAuthContext } from "../../context/AuthContext";
 import { htmlSeguro } from "../../utils/htmlSeguro";
+import { formatarNumero as fmtValor } from "../../utils/formatar";
+import { Janela } from "../../components/ui/Janela";
+import { ListaVazia } from "../../components/ui/ListaVazia";
+import { cor } from "../../styles/cores";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
+import { cn } from "../../utils";
 
 interface BancoHoras {
   id: number;
@@ -82,7 +92,9 @@ const defaultFilters = () => {
 export default function ConsultaBancoHorasPage() {
   const [data, setData] = useState<BancoHoras[]>([]);
   const [loading, setLoading] = useState(false);
-  const [busca, setBusca] = useState("");
+  const [erroCarga, setErroCarga] = useState(false);
+  const [tentativa, setTentativa] = useState(0);
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const showFilters = true;
   const [filters, setFilters] = useState(defaultFilters);
 
@@ -103,17 +115,18 @@ export default function ConsultaBancoHorasPage() {
   const { user } = useAuthContext();
   const hasJuridico = user?.isMasterTenant || (user?.modules ?? []).includes("juridico");
 
-  const { toast, showToast } = useToast();
+  const { toast } = useToast();
 
   // Carrega dados do banco de horas
   useEffect(() => {
     setLoading(true);
+    setErroCarga(false);
     api
       .get("/v1/administrativo/banco-horas")
       .then((res) => setData(Array.isArray(res.data) ? res.data : (res.data.data ?? [])))
-      .catch(() => showToast("error", "Erro ao carregar banco de horas"))
+      .catch(() => setErroCarga(true))
       .finally(() => setLoading(false));
-  }, []);
+  }, [tentativa]);
 
   // Carrega opções dos selects
   useEffect(() => {
@@ -206,7 +219,8 @@ export default function ConsultaBancoHorasPage() {
     });
   }, [data, filters, busca, clientesDoGrupo]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const [tipoRelatorio, setTipoRelatorio] = useState<TipoRelatorio>(TIPOS_RELATORIO[0]);
   const [previewModal, setPreviewModal] = useState<{ open: boolean; html: string }>({ open: false, html: "" });
@@ -230,45 +244,44 @@ export default function ConsultaBancoHorasPage() {
       : "";
 
     const css = `*{box-sizing:border-box;margin:0;padding:0}html{background:#fff;color-scheme:light}body{font-family:Arial,sans-serif;font-size:12px;color:#222;padding:28px;background:#fff}
-.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:12px;border-bottom:2px solid #1a56db}
-.system-name{font-size:22px;font-weight:800;color:#1a56db;letter-spacing:-0.5px}
+.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:12px;border-bottom:2px solid ${cor.brand600}}
+.system-name{font-size:22px;font-weight:800;color:${cor.brand600};letter-spacing:-0.5px}
 .report-title{font-size:16px;font-weight:600;color:#333;margin-bottom:6px}.report-count{font-size:13px;color:#555}
-.filtros{background:#f0f4ff;border:1px solid #c7d2fe;border-radius:4px;padding:6px 10px;margin-bottom:14px;font-size:10px;color:#374151}
-.group{margin-bottom:22px;break-inside:avoid}.group-header{display:flex;align-items:center;gap:10px;margin-bottom:8px;padding-bottom:6px;border-bottom:2px solid #1a56db}
-.group-title{font-size:14px;font-weight:700;color:#111}.group-meta{font-size:10px;color:#888;background:#f3f4f6;border-radius:9999px;padding:1px 8px}
-.total-row td{font-weight:700;background:#eef2ff!important;border-top:2px solid #6366f1}
+.filtros{background:${cor.brand25};border:1px solid ${cor.brand200};border-radius:4px;padding:6px 10px;margin-bottom:14px;font-size:10px;color:${cor.gray700}}
+.group{margin-bottom:22px;break-inside:avoid}.group-header{display:flex;align-items:center;gap:10px;margin-bottom:8px;padding-bottom:6px;border-bottom:2px solid ${cor.brand600}}
+.group-title{font-size:14px;font-weight:700;color:#111}.group-meta{font-size:10px;color:#888;background:${cor.gray100};border-radius:9999px;padding:1px 8px}
+.total-row td{font-weight:700;background:${cor.brand50}!important;border-top:2px solid ${cor.brand500}}
 table{width:100%;border-collapse:collapse;font-size:11px}
-th{background:#f3f4f6;text-align:left;padding:5px 8px;font-size:9px;text-transform:uppercase;color:#666;border:1px solid #ddd}
+th{background:${cor.gray100};text-align:left;padding:5px 8px;font-size:9px;text-transform:uppercase;color:#666;border:1px solid #ddd}
 th.num{text-align:right}
-td{padding:5px 8px;border:1px solid #e5e7eb;vertical-align:top}tr:nth-child(even) td{background:#fafafa}
+td{padding:5px 8px;border:1px solid ${cor.gray200};vertical-align:top}tr:nth-child(even) td{background:${cor.gray50}}
 td.num{text-align:right}
 /* Extrato do cliente */
 .cliente-section{margin-bottom:28px;break-inside:avoid}
 .cliente-header{font-size:13px;font-weight:800;color:#111;margin-bottom:2px}
 .cliente-setor{font-size:11px;color:#555;margin-bottom:8px;padding-left:8px}
 .adv-table{margin-top:8px;width:auto;min-width:320px}
-.adv-table th{background:#e8ecf4}
-.adv-total td{border-top:2px solid #1a56db;background:#eef2ff!important}
+.adv-table th{background:${cor.gray100}}
+.adv-total td{border-top:2px solid ${cor.brand600};background:${cor.brand50}!important}
 .bold{font-weight:700}
 /* Relatório por grupo de clientes */
 .gc-grupo-section{margin-bottom:32px;break-inside:avoid}
-.gc-grupo-header{background:#1e3a8a;color:#fff;font-size:13px;font-weight:800;padding:6px 10px;margin-bottom:12px}
+.gc-grupo-header{background:${cor.brand800};color:#fff;font-size:13px;font-weight:800;padding:6px 10px;margin-bottom:12px}
 .gc-cliente{margin-bottom:20px;break-inside:avoid}
-.gc-cliente-header{font-size:12px;font-weight:700;color:#1e3a8a;border-bottom:1px solid #1e3a8a;padding-bottom:3px;margin-bottom:6px}
-.gc-table{font-size:11px}.gc-table th{font-size:9px;background:#f3f4f6}.gc-table td{padding:4px 8px;border:none;border-bottom:1px solid #f0f0f0;vertical-align:top}
-.date-col{width:80px;white-space:nowrap}.det-col{font-size:10px;line-height:1.6}.det-blue{color:#1d4ed8;font-size:10px}
-.det-sub{color:#1d4ed8;font-size:10px;padding-top:1px!important;padding-bottom:4px!important;border-top:none!important;background:#fff!important}
-.gc-total td{font-weight:700;border-top:1px solid #1e3a8a;background:#f0f4ff!important}
-.gc-total-grupo{display:flex;justify-content:flex-end;gap:40px;margin-top:16px;padding:8px 0;border-top:2px solid #1e3a8a;font-weight:700;font-size:12px}
-.processo-row{background:#f0f4ff;border:1px solid #c7d2fe;padding:4px 8px;font-size:11px;font-weight:600;color:#1e3a8a;margin-top:10px;margin-bottom:0}
-.proc-total td{background:#f9fafb!important}
-.resumo-header{margin-top:14px;margin-bottom:6px;font-size:12px;font-weight:700;color:#374151}
-.total-geral{display:flex;justify-content:flex-end;gap:40px;margin-top:20px;padding-top:10px;border-top:2px solid #1a56db;font-weight:700;font-size:12px}
+.gc-cliente-header{font-size:12px;font-weight:700;color:${cor.brand800};border-bottom:1px solid ${cor.brand800};padding-bottom:3px;margin-bottom:6px}
+.gc-table{font-size:11px}.gc-table th{font-size:9px;background:${cor.gray100}}.gc-table td{padding:4px 8px;border:none;border-bottom:1px solid ${cor.gray100};vertical-align:top}
+.date-col{width:80px;white-space:nowrap}.det-col{font-size:10px;line-height:1.6}.det-blue{color:${cor.brand600};font-size:10px}
+.det-sub{color:${cor.brand600};font-size:10px;padding-top:1px!important;padding-bottom:4px!important;border-top:none!important;background:#fff!important}
+.gc-total td{font-weight:700;border-top:1px solid ${cor.brand800};background:${cor.brand25}!important}
+.gc-total-grupo{display:flex;justify-content:flex-end;gap:40px;margin-top:16px;padding:8px 0;border-top:2px solid ${cor.brand800};font-weight:700;font-size:12px}
+.processo-row{background:${cor.brand25};border:1px solid ${cor.brand200};padding:4px 8px;font-size:11px;font-weight:600;color:${cor.brand800};margin-top:10px;margin-bottom:0}
+.proc-total td{background:${cor.gray50}!important}
+.resumo-header{margin-top:14px;margin-bottom:6px;font-size:12px;font-weight:700;color:${cor.gray700}}
+.total-geral{display:flex;justify-content:flex-end;gap:40px;margin-top:20px;padding-top:10px;border-top:2px solid ${cor.brand600};font-weight:700;font-size:12px}
 .footer{margin-top:24px;font-size:10px;color:#bbb;text-align:right;border-top:1px solid #eee;padding-top:8px}
 @media print{body{padding:0}.group,.cliente-section{page-break-inside:avoid}}`;
 
     // ── Extrato do cliente: agrupado por cliente, com sub-resumo por advogado ─
-    const fmtValor = (v: number) => v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const calcValor = (b: BancoHoras) => {
       const rph = Number(b.valorDiferenciado ?? 0);
       if (!rph) return 0;
@@ -643,8 +656,8 @@ td.num{text-align:right}
 
             {/* Cliente — autocomplete */}
             <div className="relative flex-1 min-w-[180px]">
-              <label className={labelCls}>Cliente</label>
-              <input
+              <label htmlFor="consulta-banco-horas-cliente" className={labelCls}>Cliente</label>
+              <input id="consulta-banco-horas-cliente"
                 className={inputCls}
                 placeholder="Digite para buscar..."
                 value={clienteInput}
@@ -678,8 +691,8 @@ td.num{text-align:right}
             {/* Processo — apenas para clientes com módulo Jurídico */}
             {hasJuridico && (
               <div className="flex-1 min-w-[180px]">
-                <label className={labelCls}>Processo</label>
-                <input
+                <label htmlFor="consulta-banco-horas-processo" className={labelCls}>Processo</label>
+                <input id="consulta-banco-horas-processo"
                   className={inputCls}
                   placeholder="Digite para buscar..."
                   value={filters.processo}
@@ -694,8 +707,8 @@ td.num{text-align:right}
 
             {/* Área */}
             <div>
-              <label className={labelCls}>Área</label>
-              <select
+              <label htmlFor="consulta-banco-horas-area" className={labelCls}>Área</label>
+              <select id="consulta-banco-horas-area"
                 className={selectCls}
                 value={filters.area}
                 onChange={(e) => setFilter("area", e.target.value)}
@@ -707,8 +720,8 @@ td.num{text-align:right}
 
             {/* Executor */}
             <div>
-              <label className={labelCls}>Executor</label>
-              <select
+              <label htmlFor="consulta-banco-horas-executor" className={labelCls}>Executor</label>
+              <select id="consulta-banco-horas-executor"
                 className={selectCls}
                 value={filters.executor}
                 onChange={(e) => setFilter("executor", e.target.value)}
@@ -720,8 +733,8 @@ td.num{text-align:right}
 
             {/* Tarefa */}
             <div>
-              <label className={labelCls}>Tarefa</label>
-              <select
+              <label htmlFor="consulta-banco-horas-tarefa" className={labelCls}>Tarefa</label>
+              <select id="consulta-banco-horas-tarefa"
                 className={selectCls}
                 value={filters.tarefa}
                 onChange={(e) => setFilter("tarefa", e.target.value)}
@@ -733,8 +746,8 @@ td.num{text-align:right}
 
             {/* Grupo de Clientes */}
             <div>
-              <label className={labelCls}>Grupo de Clientes</label>
-              <select
+              <label htmlFor="consulta-banco-horas-grupo-de-clientes" className={labelCls}>Grupo de Clientes</label>
+              <select id="consulta-banco-horas-grupo-de-clientes"
                 className={selectCls}
                 value={filters.grupoClientes}
                 onChange={(e) => setFilter("grupoClientes", e.target.value)}
@@ -813,27 +826,25 @@ td.num{text-align:right}
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
-                <th className={thCls}>Data</th>
+                <ThOrdenavel ordem={ordem} campo="data" className={cn(thCls, "text-right")}>Data</ThOrdenavel>
                 {hasJuridico && <th className={thCls}>Processo</th>}
-                <th className={thCls}>Executor</th>
-                <th className={thCls}>Cliente</th>
-                <th className={thCls}>Tarefa</th>
-                <th className={thCls}>Tempo</th>
+                <ThOrdenavel ordem={ordem} campo="executor" className={thCls}>Executor</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="clienteNome" className={thCls}>Cliente</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="tarefa" className={thCls}>Tarefa</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="tempoTotal" className={thCls}>Tempo</ThOrdenavel>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
-                <tr>
-                  <td colSpan={hasJuridico ? 6 : 5} className="text-center py-10 text-sm text-gray-400">Carregando...</td>
-                </tr>
+                <EsqueletoTabela comoLinhas colunas={hasJuridico ? 6 : 5} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={hasJuridico ? 6 : 5} oQue="o banco de horas" aoTentarDeNovo={() => setTentativa((t) => t + 1)} />
               ) : paginatedItems.length === 0 ? (
-                <tr>
-                  <td colSpan={hasJuridico ? 6 : 5} className="text-center py-10 text-sm text-gray-400">Nenhum registro encontrado</td>
-                </tr>
+                <ListaVazia comoLinha colunas={hasJuridico ? 6 : 5} titulo="Nenhum lançamento no banco de horas" filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
               ) : (
                 paginatedItems.map((b) => (
                   <tr key={b.id} className={trRowCls}>
-                    <td className={tdCls}>{fmtDate(b.data)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(b.data)}</td>
                     {hasJuridico && <td className={tdCls}>{b.processo}</td>}
                     <td className={tdCls}>{b.executor}</td>
                     <td className={tdCls}>{b.clienteNome}</td>
@@ -850,7 +861,7 @@ td.num{text-align:right}
 
       {/* Modal de prévia de impressão */}
       {previewModal.open && (
-        <div className="fixed inset-0 bg-black/50 z-[999998] flex items-center justify-center px-4">
+        <Janela aoFechar={() => setPreviewModal({ open: false, html: "" })} className="fixed inset-0 bg-black/50 z-janela flex items-center justify-center px-4">
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-4xl flex flex-col" style={{ height: "90vh" }}>
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700 shrink-0">
               <div className="flex items-center gap-3">
@@ -886,7 +897,7 @@ td.num{text-align:right}
               </div>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

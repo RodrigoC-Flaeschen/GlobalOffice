@@ -11,6 +11,9 @@ import { DateInput } from "../../../components/ui/DateInput";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { api, getErrorMessage } from "../../../services/api";
 import { useAuth } from "../../../hooks/useAuth";
+import { formatarMoeda as fmtMoney } from "../../../utils/formatar";
+import { Janela } from "../../../components/ui/Janela";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
 
 const parseCurrencyBR = (v: string): number => {
   const d = v.replace(/\D/g, "");
@@ -18,9 +21,6 @@ const parseCurrencyBR = (v: string): number => {
 };
 
 const formatCurrencyBR = (n: number): string => maskCurrency(String(Math.round(n * 100)));
-
-const fmtMoney = (v: number | string | null | undefined) =>
-  v != null ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "—";
 
 const todayISO = (): string => new Date().toISOString().slice(0, 10);
 
@@ -34,7 +34,7 @@ const maskHorario = (v: string): string => {
 // Colunas compactas — usadas só na grade de Itens da cobrança (17 colunas).
 // Cabeçalhos quebram linha em vez de forçar rolagem horizontal.
 const thItemCls =
-  "px-1.5 py-2 text-[10px] font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide text-left align-bottom leading-tight";
+  "px-1.5 py-2 text-2xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide text-left align-bottom leading-tight";
 const tdItemCls = "px-1.5 py-2 text-xs text-gray-500 dark:text-gray-400";
 
 const DETALHE_TABS = ["Cobrança", "Itens da cobrança", "Parcelas - Principal", "Histórico de contatos", "Tarefas"] as const;
@@ -134,7 +134,7 @@ interface ConfirmOptions {
   message: string;
   confirmLabel?: string;
   variant?: "danger" | "warning" | "primary";
-  onConfirm: () => void;
+  onConfirm: () => void | Promise<unknown>;
 }
 
 interface DetalheCobrancaModalProps {
@@ -249,14 +249,18 @@ export function DetalheCobrancaModal({
       confirmLabel: "Remover",
       variant: "danger",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/gestao-cobranca/registros/${it.id}`);
-          showToast("success", "Item removido com sucesso!");
-          loadItens();
-          onSaved();
-        } catch (err) {
-          showToast("error", getErrorMessage(err));
+          try {
+            await api.delete(`/v1/gestao-cobranca/registros/${it.id}`);
+            showToast("success", "Item removido com sucesso!");
+            loadItens();
+            onSaved();
+          } catch (err) {
+            showToast("error", getErrorMessage(err));
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -298,15 +302,19 @@ export function DetalheCobrancaModal({
       confirmLabel: "Excluir",
       variant: "danger",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.post("/v1/gestao-cobranca/registros/excluir-lote", { ids: Array.from(selecionados) });
-          showToast("success", "Itens excluídos com sucesso!");
-          setSelecionados(new Set());
-          loadItens();
-          onSaved();
-        } catch (err) {
-          showToast("error", getErrorMessage(err));
+          try {
+            await api.post("/v1/gestao-cobranca/registros/excluir-lote", { ids: Array.from(selecionados) });
+            showToast("success", "Itens excluídos com sucesso!");
+            setSelecionados(new Set());
+            loadItens();
+            onSaved();
+          } catch (err) {
+            showToast("error", getErrorMessage(err));
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -393,15 +401,19 @@ export function DetalheCobrancaModal({
       confirmLabel: "Desfazer",
       variant: "danger",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/gestao-cobranca/negociacoes/${negociacaoId}`);
-          showToast("success", "Negociação desfeita com sucesso!");
-          loadItens();
-          loadParcelas();
-          onSaved();
-        } catch (err) {
-          showToast("error", getErrorMessage(err));
+          try {
+            await api.delete(`/v1/gestao-cobranca/negociacoes/${negociacaoId}`);
+            showToast("success", "Negociação desfeita com sucesso!");
+            loadItens();
+            loadParcelas();
+            onSaved();
+          } catch (err) {
+            showToast("error", getErrorMessage(err));
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -607,14 +619,18 @@ export function DetalheCobrancaModal({
       confirmLabel: "Remover",
       variant: "danger",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/gestao-cobranca/historico-contatos/${h.id}`);
-          showToast("success", "Registro removido com sucesso!");
-          loadHistorico();
-          onSaved();
-        } catch (err) {
-          showToast("error", getErrorMessage(err));
+          try {
+            await api.delete(`/v1/gestao-cobranca/historico-contatos/${h.id}`);
+            showToast("success", "Registro removido com sucesso!");
+            loadHistorico();
+            onSaved();
+          } catch (err) {
+            showToast("error", getErrorMessage(err));
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -660,13 +676,17 @@ export function DetalheCobrancaModal({
       confirmLabel: "Excluir",
       variant: "danger",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/gestao-cobranca/tarefas/${t.id}`);
-          showToast("success", "Tarefa excluída com sucesso!");
-          loadTarefasCobranca();
-        } catch (err) {
-          showToast("error", getErrorMessage(err));
+          try {
+            await api.delete(`/v1/gestao-cobranca/tarefas/${t.id}`);
+            showToast("success", "Tarefa excluída com sucesso!");
+            loadTarefasCobranca();
+          } catch (err) {
+            showToast("error", getErrorMessage(err));
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -706,14 +726,18 @@ export function DetalheCobrancaModal({
       confirmLabel: "Excluir",
       variant: "danger",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.post("/v1/gestao-cobranca/tarefas/excluir-lote", { ids: Array.from(selecionadosTarefas) });
-          showToast("success", "Tarefas excluídas com sucesso!");
-          setSelecionadosTarefas(new Set());
-          loadTarefasCobranca();
-        } catch (err) {
-          showToast("error", getErrorMessage(err));
+          try {
+            await api.post("/v1/gestao-cobranca/tarefas/excluir-lote", { ids: Array.from(selecionadosTarefas) });
+            showToast("success", "Tarefas excluídas com sucesso!");
+            setSelecionadosTarefas(new Set());
+            loadTarefasCobranca();
+          } catch (err) {
+            showToast("error", getErrorMessage(err));
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -721,7 +745,7 @@ export function DetalheCobrancaModal({
 
   return (
     <>
-    <div className={modalOverlayCls}>
+    <Janela aoFechar={onClose} className={modalOverlayCls}>
       <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-[96vw] xl:max-w-[1500px] shadow-xl">
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>
@@ -749,12 +773,12 @@ export function DetalheCobrancaModal({
             <div className="space-y-3">
               <div className="flex items-end gap-3">
                 <div>
-                  <label className={labelCls}>Lançamento</label>
-                  <DateInput value={form.dataLancamento} onChange={(e) => setForm({ ...form, dataLancamento: e.target.value })} />
+                  <label htmlFor="detalhe-cobranca-lancamento" className={labelCls}>Lançamento</label>
+                  <DateInput id="detalhe-cobranca-lancamento" value={form.dataLancamento} onChange={(e) => setForm({ ...form, dataLancamento: e.target.value })} />
                 </div>
                 <div>
-                  <label className={labelCls + " whitespace-nowrap"}>Valor Total (Dívida + Honorários)</label>
-                  <input
+                  <label htmlFor="detalhe-cobranca-valor-total-divida-honorarios" className={labelCls + " whitespace-nowrap"}>Valor Total (Dívida + Honorários)</label>
+                  <input id="detalhe-cobranca-valor-total-divida-honorarios"
                     type="text" inputMode="decimal" className={inputCls + " text-right w-40"}
                     placeholder="R$ 0,00"
                     value={form.valorTotalParcelamento}
@@ -764,8 +788,8 @@ export function DetalheCobrancaModal({
               </div>
 
               <div>
-                <label className={labelCls}>Objeto da Cobrança</label>
-                <textarea
+                <label htmlFor="detalhe-cobranca-objeto-da-cobranca" className={labelCls}>Objeto da Cobrança</label>
+                <textarea id="detalhe-cobranca-objeto-da-cobranca"
                   className={textareaCls}
                   placeholder="Descrição do que está sendo cobrado"
                   value={form.objetoCobranca}
@@ -775,32 +799,32 @@ export function DetalheCobrancaModal({
 
               <div className="grid grid-cols-5 gap-3 items-end">
                 <div>
-                  <label className={labelCls}>Honorários (%)</label>
-                  <input
+                  <label htmlFor="detalhe-cobranca-honorarios" className={labelCls}>Honorários (%)</label>
+                  <input id="detalhe-cobranca-honorarios"
                     type="text" inputMode="decimal" className={inputCls + " text-right"}
                     value={form.percentualHonorarios}
                     onChange={(e) => setForm({ ...form, percentualHonorarios: e.target.value.replace(/[^0-9,.]/g, "") })}
                   />
                 </div>
                 <div>
-                  <label className={labelCls}>Multa (%)</label>
-                  <input
+                  <label htmlFor="detalhe-cobranca-multa" className={labelCls}>Multa (%)</label>
+                  <input id="detalhe-cobranca-multa"
                     type="text" inputMode="decimal" className={inputCls + " text-right"}
                     value={form.percentualMulta}
                     onChange={(e) => setForm({ ...form, percentualMulta: e.target.value.replace(/[^0-9,.]/g, "") })}
                   />
                 </div>
                 <div>
-                  <label className={labelCls}>Juros (% a.m.)</label>
-                  <input
+                  <label htmlFor="detalhe-cobranca-juros-a-m" className={labelCls}>Juros (% a.m.)</label>
+                  <input id="detalhe-cobranca-juros-a-m"
                     type="text" inputMode="decimal" className={inputCls + " text-right"}
                     value={form.percentualJuros}
                     onChange={(e) => setForm({ ...form, percentualJuros: e.target.value.replace(/[^0-9,.]/g, "") })}
                   />
                 </div>
                 <div>
-                  <label className={labelCls}>Acréscimos</label>
-                  <input
+                  <label htmlFor="detalhe-cobranca-acrescimos" className={labelCls}>Acréscimos</label>
+                  <input id="detalhe-cobranca-acrescimos"
                     type="text" inputMode="decimal" className={inputCls + " text-right"}
                     placeholder="R$ 0,00"
                     value={form.acrescimos}
@@ -814,8 +838,8 @@ export function DetalheCobrancaModal({
               </div>
 
               <div>
-                <label className={labelCls}>Observação</label>
-                <textarea
+                <label htmlFor="detalhe-cobranca-observacao" className={labelCls}>Observação</label>
+                <textarea id="detalhe-cobranca-observacao"
                   className={textareaCls}
                   value={form.observacoes}
                   onChange={(e) => setForm({ ...form, observacoes: e.target.value })}
@@ -905,9 +929,7 @@ export function DetalheCobrancaModal({
                           </td>
                         </tr>
                       ) : itensFiltrados.length === 0 ? (
-                        <tr>
-                          <td colSpan={17} className="text-center py-8 text-gray-400">Nenhum item nesta cobrança.</td>
-                        </tr>
+                        <ListaVazia comoLinha colunas={17} titulo="Nenhum item nesta cobrança" />
                       ) : (
                         itensFiltrados.map((it) => (
                           <tr key={it.id} className={trRowCls + (it.negociacaoId != null ? " opacity-60" : "")}>
@@ -978,22 +1000,22 @@ export function DetalheCobrancaModal({
                         <p className="w-24 shrink-0 text-xs font-medium text-gray-600 dark:text-gray-300 text-right">Entrada</p>
                         <div className="grid grid-cols-[2fr_2fr_1fr] gap-2 flex-1">
                           <div>
-                            <label className={labelCls}>Valor</label>
-                            <input
+                            <label htmlFor="detalhe-cobranca-valor" className={labelCls}>Valor</label>
+                            <input id="detalhe-cobranca-valor"
                               type="text" inputMode="decimal" className={inputCls + " text-right"} placeholder="R$ 0,00"
                               value={definicaoParcelas.entradaValor}
                               onChange={(e) => setDefinicaoParcelas({ ...definicaoParcelas, entradaValor: maskCurrency(e.target.value) })}
                             />
                           </div>
                           <div>
-                            <label className={labelCls}>Vencimento</label>
-                            <DateInput
+                            <label htmlFor="detalhe-cobranca-vencimento" className={labelCls}>Vencimento</label>
+                            <DateInput id="detalhe-cobranca-vencimento"
                               value={definicaoParcelas.entradaVencimento}
                               onChange={(e) => setDefinicaoParcelas({ ...definicaoParcelas, entradaVencimento: e.target.value })}
                             />
                           </div>
                           <div className="flex flex-col justify-end h-full">
-                            <label className="block text-[10px] font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Qtd</label>
+                            <label className="block text-rotulo font-medium text-gray-600 dark:text-gray-300">Qtd</label>
                           </div>
                         </div>
                       </div>
@@ -1044,16 +1066,16 @@ export function DetalheCobrancaModal({
                   </p>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className={labelCls}>Valor</label>
-                      <input
+                      <label htmlFor="detalhe-cobranca-valor-2" className={labelCls}>Valor</label>
+                      <input id="detalhe-cobranca-valor-2"
                         type="text" inputMode="decimal" className={inputCls + " text-right"} placeholder="R$ 0,00"
                         value={editarParcelaForm.valor}
                         onChange={(e) => setEditarParcelaForm({ ...editarParcelaForm, valor: maskCurrency(e.target.value) })}
                       />
                     </div>
                     <div>
-                      <label className={labelCls}>Vencimento</label>
-                      <DateInput
+                      <label htmlFor="detalhe-cobranca-vencimento-2" className={labelCls}>Vencimento</label>
+                      <DateInput id="detalhe-cobranca-vencimento-2"
                         value={editarParcelaForm.vencimento}
                         onChange={(e) => setEditarParcelaForm({ ...editarParcelaForm, vencimento: e.target.value })}
                       />
@@ -1084,15 +1106,15 @@ export function DetalheCobrancaModal({
                   </p>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className={labelCls}>Pagamento</label>
-                      <DateInput
+                      <label htmlFor="detalhe-cobranca-pagamento" className={labelCls}>Pagamento</label>
+                      <DateInput id="detalhe-cobranca-pagamento"
                         value={quitarParcelaForm.pagamento}
                         onChange={(e) => setQuitarParcelaForm({ ...quitarParcelaForm, pagamento: e.target.value })}
                       />
                     </div>
                     <div>
-                      <label className={labelCls}>Valor Pago</label>
-                      <input
+                      <label htmlFor="detalhe-cobranca-valor-pago" className={labelCls}>Valor Pago</label>
+                      <input id="detalhe-cobranca-valor-pago"
                         type="text" inputMode="decimal" className={inputCls + " text-right"} placeholder="R$ 0,00"
                         value={quitarParcelaForm.valorPago}
                         onChange={(e) => setQuitarParcelaForm({ ...quitarParcelaForm, valorPago: maskCurrency(e.target.value) })}
@@ -1100,8 +1122,8 @@ export function DetalheCobrancaModal({
                     </div>
                   </div>
                   <div>
-                    <label className={labelCls}>Forma de Pagamento</label>
-                    <select
+                    <label htmlFor="detalhe-cobranca-forma-de-pagamento" className={labelCls}>Forma de Pagamento</label>
+                    <select id="detalhe-cobranca-forma-de-pagamento"
                       className={selectCls}
                       value={quitarParcelaForm.formaPagamento}
                       onChange={(e) => setQuitarParcelaForm({ ...quitarParcelaForm, formaPagamento: e.target.value })}
@@ -1124,8 +1146,8 @@ export function DetalheCobrancaModal({
 
               <div className="flex flex-col gap-4 lg:flex-row">
                 <div className="shrink-0">
-                  <label className={labelCls}>Fluxo de Tarefas</label>
-                  <select
+                  <label htmlFor="detalhe-cobranca-fluxo-de-tarefas" className={labelCls}>Fluxo de Tarefas</label>
+                  <select id="detalhe-cobranca-fluxo-de-tarefas"
                     className={selectCls.replace("w-full", "w-56")}
                     value={fluxoParcelaId}
                     onChange={(e) => setFluxoParcelaId(e.target.value)}
@@ -1137,8 +1159,8 @@ export function DetalheCobrancaModal({
                   </select>
                 </div>
                 <div className="flex-1">
-                  <label className={labelCls}>Observações</label>
-                  <input
+                  <label htmlFor="detalhe-cobranca-observacoes" className={labelCls}>Observações</label>
+                  <input id="detalhe-cobranca-observacoes"
                     type="text"
                     className={inputCls}
                     value={editarParcelaForm.observacoes}
@@ -1216,12 +1238,12 @@ export function DetalheCobrancaModal({
             <div className="space-y-4">
               <div className="flex flex-wrap items-end gap-6">
                 <div>
-                  <label className={labelCls}>Data</label>
-                  <DateInput value={histForm.data} onChange={(e) => setHistForm({ ...histForm, data: e.target.value })} />
+                  <label htmlFor="detalhe-cobranca-data" className={labelCls}>Data</label>
+                  <DateInput id="detalhe-cobranca-data" value={histForm.data} onChange={(e) => setHistForm({ ...histForm, data: e.target.value })} />
                 </div>
                 <div>
-                  <label className={labelCls}>Horário</label>
-                  <input
+                  <label htmlFor="detalhe-cobranca-horario" className={labelCls}>Horário</label>
+                  <input id="detalhe-cobranca-horario"
                     type="text" inputMode="numeric" className={inputCls.replace("w-full", "w-20")} placeholder="hh:mm"
                     maxLength={5}
                     value={histForm.horario}
@@ -1241,8 +1263,8 @@ export function DetalheCobrancaModal({
                 </div>
               </div>
               <div>
-                <label className={labelCls}>Detalhamento</label>
-                <textarea
+                <label htmlFor="detalhe-cobranca-detalhamento" className={labelCls}>Detalhamento</label>
+                <textarea id="detalhe-cobranca-detalhamento"
                   className={textareaCls}
                   placeholder="O que foi conversado / combinado com o cliente"
                   value={histForm.detalhamento}
@@ -1279,9 +1301,7 @@ export function DetalheCobrancaModal({
                           </td>
                         </tr>
                       ) : historico.length === 0 ? (
-                        <tr>
-                          <td colSpan={6} className="text-center py-8 text-gray-400">Nenhum contato registrado.</td>
-                        </tr>
+                        <ListaVazia comoLinha colunas={6} titulo="Nenhum contato registrado" />
                       ) : (
                         historico.map((h) => (
                           <tr key={h.id} className={trRowCls}>
@@ -1382,9 +1402,7 @@ export function DetalheCobrancaModal({
                           </td>
                         </tr>
                       ) : tarefasFiltradas.length === 0 ? (
-                        <tr>
-                          <td colSpan={8} className="text-center py-8 text-gray-400">Nenhuma tarefa para esta cobrança.</td>
-                        </tr>
+                        <ListaVazia comoLinha colunas={8} titulo="Nenhuma tarefa para esta cobrança" />
                       ) : (
                         tarefasFiltradas.map((t) => (
                           <tr key={t.id} className={trRowCls}>
@@ -1424,10 +1442,10 @@ export function DetalheCobrancaModal({
           )}
         </div>
       </div>
-    </div>
+    </Janela>
 
     {negociarModalOpen && (
-      <div className={modalOverlayCls}>
+      <Janela aoFechar={() => setNegociarModalOpen(false)} className={modalOverlayCls}>
         <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-lg shadow-xl">
           <div className={modalHeaderCls}>
             <h2 className={modalTitleCls}>Resumo para Negociação</h2>
@@ -1458,8 +1476,8 @@ export function DetalheCobrancaModal({
 
             <div className="grid grid-cols-4 gap-3">
               <div className="col-span-3">
-                <label className={labelCls}>Descrição do Valor Extra</label>
-                <input
+                <label htmlFor="detalhe-cobranca-descricao-do-valor-extra" className={labelCls}>Descrição do Valor Extra</label>
+                <input id="detalhe-cobranca-descricao-do-valor-extra"
                   type="text" className={inputCls}
                   placeholder="Ex.: Taxa de acordo"
                   value={negociarForm.valorExtraDescricao}
@@ -1467,8 +1485,8 @@ export function DetalheCobrancaModal({
                 />
               </div>
               <div className="col-span-1">
-                <label className={labelCls}>Valor Extra</label>
-                <input
+                <label htmlFor="detalhe-cobranca-valor-extra" className={labelCls}>Valor Extra</label>
+                <input id="detalhe-cobranca-valor-extra"
                   type="text" inputMode="decimal" className={inputCls + " text-right"}
                   placeholder="R$ 0,00"
                   value={negociarForm.valorExtraValor}
@@ -1482,7 +1500,7 @@ export function DetalheCobrancaModal({
             <button className={btnPrimaryCls} onClick={seguirParaNegociacao}>Seguir para Negociação</button>
           </div>
         </div>
-      </div>
+      </Janela>
     )}
     </>
   );

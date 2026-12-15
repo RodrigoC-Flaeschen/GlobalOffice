@@ -19,6 +19,8 @@ import { api } from "../../../services/api";
 import { useToast } from "../../../hooks/useToast";
 import { Toast } from "../../../components/common/Toast";
 import { IdBadge } from "../../../components/common/IdBadge";
+import { formatarMoeda as fmtCurrency } from "../../../utils/formatar";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
 
 interface Comissao {
   id: number;
@@ -40,9 +42,6 @@ const maskMesAno = (v: string): string => {
   if (d.length <= 2) return d;
   return `${d.slice(0, 2)}/${d.slice(2)}`;
 };
-
-const fmtCurrency = (v: number) =>
-  `R$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`;
 
 export default function ControleComissoesPage() {
   const [items] = useState<Comissao[]>(MOCK_COMISSOES);
@@ -146,8 +145,8 @@ export default function ControleComissoesPage() {
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div ref={vendedorRef} className="relative">
-            <label className={labelCls}>Vendedor</label>
-            <input
+            <label htmlFor="controle-comissoes-vendedor" className={labelCls}>Vendedor</label>
+            <input id="controle-comissoes-vendedor"
               type="text"
               className={inputCls}
               placeholder="Nome do vendedor"
@@ -171,8 +170,8 @@ export default function ControleComissoesPage() {
             )}
           </div>
           <div>
-            <label className={labelCls}>Período</label>
-            <input
+            <label htmlFor="controle-comissoes-periodo" className={labelCls}>Período</label>
+            <input id="controle-comissoes-periodo"
               type="text"
               inputMode="numeric"
               placeholder="MM/AAAA"
@@ -222,11 +221,7 @@ export default function ControleComissoesPage() {
             </thead>
             <tbody className="divide-y divide-gray-50 dark:divide-gray-700">
               {filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={10} className="text-center py-8 text-gray-400">
-                    Nenhuma comissão encontrada.
-                  </td>
-                </tr>
+                <ListaVazia comoLinha colunas={10} titulo="Nenhuma comissão encontrada" filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
               ) : (
                 filtered.map((c) => (
                   <tr key={c.id} className={trRowCls}>

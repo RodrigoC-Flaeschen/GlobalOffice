@@ -33,8 +33,22 @@ import { Toast } from "../../../components/common/Toast";
 import { Pagination } from "../../../components/common/Pagination";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { DateInput } from "../../../components/ui/DateInput";
-import { Loader2, Search, X, Eye, FileText, Printer, Eraser } from "lucide-react";
+import { Loader2, Search, X, Eye, FileText, Printer, Eraser, Sigma, CircleCheck, Clock, CircleAlert } from "lucide-react";
 import { htmlSeguro } from "../../../utils/htmlSeguro";
+import { formatarData as fmtDate, formatarMoeda as fmtMoney } from "../../../utils/formatar";
+import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
+import { StatusNotaFiscal } from "../../../components/ui/StatusNotaFiscal";
+import { Janela } from "../../../components/ui/Janela";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
+import { cor } from "../../../styles/cores";
+import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
+import { CartoesTotais } from "../../../components/ui/CartoesTotais";
+import { qtdTitulos, somarTotais } from "../../../utils/totaisFinanceiros";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
+import { cn } from "../../../utils";
 
 interface Receita {
   id: number;
@@ -59,6 +73,8 @@ interface Receita {
   transmitida: boolean;
   tipoDocumento: string;
   totalRecebido: number;
+  totalAberto: number;
+  totalVencido: number;
 }
 
 interface OpcaoSimples {
@@ -93,88 +109,51 @@ interface TituloItem {
 
 type RelatorioOpcao = "titulos" | "centroCusto" | "cliente" | "totalizacaoMensal" | "provisionamento";
 
-const statusBadge = (s: string) => {
-  const map: Record<string, string> = {
-    aberto: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300",
-    quitado: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
-    cancelado: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300",
-    ativo: "bg-green-100 text-green-800",
-    encerrado: "bg-gray-100 text-gray-800",
-    fechado: "bg-blue-100 text-blue-800",
-  };
-  return (
-    <span
-      className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-        map[s] ?? "bg-gray-100 text-gray-800"
-      }`}
-    >
-      {s}
-    </span>
-  );
-};
+const statusBadge = (s: string) => <EtiquetaStatus status={s} />;
 
-const situacaoBadge = (s: string) => {
-  const map: Record<string, string> = {
-    Pendente: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300",
-    Emitida: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
-    Cancelada: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300",
-  };
-  return (
-    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${map[s] ?? "bg-gray-100 text-gray-800"}`}>
-      {s}
-    </span>
-  );
-};
-
-const fmtMoney = (v: number | null | undefined) =>
-  v != null
-    ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`
-    : "—";
-
-const fmtDate = (d: string | null | undefined) =>
-  d ? new Date(d.slice(0, 10) + "T12:00:00").toLocaleDateString("pt-BR") : "—";
 
 const STATUS_OPTIONS = ["Todos", "Em aberto", "Quitados"] as const;
 
 const RELATORIO_CSS = `*{box-sizing:border-box;margin:0;padding:0}html{background-color:#fff;color-scheme:light}body{font-family:Arial,sans-serif;font-size:12px;color:#222;padding:28px;background-color:#fff}
-.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:12px;border-bottom:2px solid #1a56db}
-.system-name{font-size:22px;font-weight:800;color:#1a56db;letter-spacing:-0.5px}
+.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:12px;border-bottom:2px solid ${cor.brand600}}
+.system-name{font-size:22px;font-weight:800;color:${cor.brand600};letter-spacing:-0.5px}
 .report-title{font-size:16px;font-weight:600;color:#333;margin-bottom:6px}.report-count{font-size:13px;color:#555}
-.filtros{background:#f0f4ff;border:1px solid #c7d2fe;border-radius:4px;padding:6px 10px;margin-bottom:14px;font-size:10px;color:#374151}
+.filtros{background:${cor.brand25};border:1px solid ${cor.brand200};border-radius:4px;padding:6px 10px;margin-bottom:14px;font-size:10px;color:${cor.gray700}}
 .grupo{margin-bottom:16px;break-inside:avoid}
-.grupo-titulo{font-size:13px;font-weight:800;color:#1a56db;background:#eff6ff;border:1px solid #c7d2fe;padding:6px 10px;border-radius:4px;margin-bottom:6px}
+.grupo-titulo{font-size:13px;font-weight:800;color:${cor.brand600};background:${cor.brand50};border:1px solid ${cor.brand200};padding:6px 10px;border-radius:4px;margin-bottom:6px}
 .grupo-cliente{margin-bottom:22px}
-.grupo-cliente-titulo{font-size:15px;font-weight:800;color:#fff;background:#1a56db;padding:8px 12px;border-radius:4px;margin-bottom:10px}
+.grupo-cliente-titulo{font-size:15px;font-weight:800;color:#fff;background:${cor.brand600};padding:8px 12px;border-radius:4px;margin-bottom:10px}
 .itens-titulo{font-size:10px;font-weight:700;color:#666;margin:6px 0 3px;text-transform:uppercase}
 table{width:100%;border-collapse:collapse;margin-top:4px;font-size:11px}
-th{background:#f3f4f6;text-align:left;padding:5px 8px;font-size:9px;text-transform:uppercase;color:#666;border:1px solid #ddd}
-td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fafafa}
-.status{font-weight:bold}.status-aberto{color:#92640a}.status-quitado{color:#15803d}.status-cancelado{color:#b91c1c}
-.total-row td{font-weight:800;background:#eff6ff}
+th{background:${cor.gray100};text-align:left;padding:5px 8px;font-size:9px;text-transform:uppercase;color:#666;border:1px solid #ddd}
+td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{background:${cor.gray50}}
+.status{font-weight:bold}.status-aberto{color:${cor.warning700}}.status-quitado{color:${cor.success700}}.status-cancelado{color:${cor.error700}}
+.total-row td{font-weight:800;background:${cor.brand50}}
 .footer{margin-top:24px;font-size:10px;color:#bbb;text-align:right;border-top:1px solid #eee;padding-top:8px}
 @media print{body{padding:0}}`;
 
 export default function ConsultaReceitasPage() {
   const [items, setItems] = useState<Receita[]>([]);
   const [loading, setLoading] = useState(false);
-  const [busca, setBusca] = useState("");
-  const [statusFiltro, setStatusFiltro] = useState<(typeof STATUS_OPTIONS)[number]>("Todos");
-  const [periodoDE, setPeriodoDE] = useState("");
-  const [periodoATE, setPeriodoATE] = useState("");
-  const [vencimentoDE, setVencimentoDE] = useState("");
-  const [vencimentoATE, setVencimentoATE] = useState("");
-  const [filtroCliente, setFiltroCliente] = useState("");
-  const [filtroClienteId, setFiltroClienteId] = useState<number | null>(null);
-  const [filtroVendedor, setFiltroVendedor] = useState("");
-  const [filtroVendedorId, setFiltroVendedorId] = useState<number | null>(null);
-  const [filtroEscritorioId, setFiltroEscritorioId] = useState("");
-  const [filtroCentroCustoId, setFiltroCentroCustoId] = useState("");
-  const [filtroFormaPagamentoId, setFiltroFormaPagamentoId] = useState("");
-  const [filtroTipoOperacaoId, setFiltroTipoOperacaoId] = useState("");
-  const [filtroSerieId, setFiltroSerieId] = useState("");
-  const [filtroSituacao, setFiltroSituacao] = useState<"todas" | "transmitidas" | "pendentes">("todas");
-  const [recebimentoDE, setRecebimentoDE] = useState("");
-  const [recebimentoATE, setRecebimentoATE] = useState("");
+  const [erroCarga, setErroCarga] = useState(false);
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
+  const [statusFiltro, setStatusFiltro] = useEstadoNaUrl<(typeof STATUS_OPTIONS)[number]>("status", "Todos");
+  const [periodoDE, setPeriodoDE] = useEstadoNaUrl<string>("periodoDE", "");
+  const [periodoATE, setPeriodoATE] = useEstadoNaUrl<string>("periodoATE", "");
+  const [vencimentoDE, setVencimentoDE] = useEstadoNaUrl<string>("vencimentoDE", "");
+  const [vencimentoATE, setVencimentoATE] = useEstadoNaUrl<string>("vencimentoATE", "");
+  const [filtroCliente, setFiltroCliente] = useEstadoNaUrl<string>("cliente", "");
+  const [filtroClienteId, setFiltroClienteId] = useEstadoNaUrl<number | null>("clienteId", null);
+  const [filtroVendedor, setFiltroVendedor] = useEstadoNaUrl<string>("vendedor", "");
+  const [filtroVendedorId, setFiltroVendedorId] = useEstadoNaUrl<number | null>("vendedorId", null);
+  const [filtroEscritorioId, setFiltroEscritorioId] = useEstadoNaUrl<string>("escritorioId", "");
+  const [filtroCentroCustoId, setFiltroCentroCustoId] = useEstadoNaUrl<string>("centroCustoId", "");
+  const [filtroFormaPagamentoId, setFiltroFormaPagamentoId] = useEstadoNaUrl<string>("formaPagamentoId", "");
+  const [filtroTipoOperacaoId, setFiltroTipoOperacaoId] = useEstadoNaUrl<string>("tipoOperacaoId", "");
+  const [filtroSerieId, setFiltroSerieId] = useEstadoNaUrl<string>("serieId", "");
+  const [filtroSituacao, setFiltroSituacao] = useEstadoNaUrl<"todas" | "transmitidas" | "pendentes">("situacao", "todas");
+  const [recebimentoDE, setRecebimentoDE] = useEstadoNaUrl<string>("recebimentoDE", "");
+  const [recebimentoATE, setRecebimentoATE] = useEstadoNaUrl<string>("recebimentoATE", "");
   const [detailItem, setDetailItem] = useState<Receita | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailItens, setDetailItens] = useState<TituloItem[]>([]);
@@ -229,15 +208,16 @@ export default function ConsultaReceitasPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/financeiro/receitas", { params: buildFiltroParams() });
       setItems(Array.isArray(res.data) ? res.data : res.data?.data ?? []);
     } catch {
-      showToast("error", "Erro ao carregar receitas.");
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
-  }, [showToast, buildFiltroParams]);
+  }, [buildFiltroParams]);
 
   useEffect(() => {
     load();
@@ -342,8 +322,15 @@ export default function ConsultaReceitasPage() {
     return items.filter((r) => r.cliente?.toLowerCase().includes(q));
   }, [items, busca]);
 
+  // Quadros do topo: seguem os filtros e a busca da tela.
+  const totais = useMemo(
+    () => somarTotais(filtered.map((t) => ({ status: t.status, total: t.totalLiquido, baixado: t.totalRecebido, aberto: t.totalAberto, vencido: t.totalVencido }))),
+    [filtered],
+  );
+
+  const ordem = useOrdenacao(filtered);
   const { page, setPage, totalPages, paginatedItems, total, pageSize } =
-    usePagination(filtered);
+    usePagination(ordem.itens, undefined, { naUrl: true });
 
   const openDetail = (item: Receita) => {
     setDetailItem(item);
@@ -692,8 +679,8 @@ export default function ConsultaReceitasPage() {
         {/* Escritório / Centro de Custo / Forma de Pagamento / Série da NFe */}
         <div className="flex flex-wrap items-end gap-4">
           <div className="min-w-[180px]">
-            <label className={labelCls}>Escritório</label>
-            <select className={selectCls} value={filtroEscritorioId} onChange={(e) => setFiltroEscritorioId(e.target.value)}>
+            <label htmlFor="consulta-receitas-escritorio" className={labelCls}>Escritório</label>
+            <select id="consulta-receitas-escritorio" className={selectCls} value={filtroEscritorioId} onChange={(e) => setFiltroEscritorioId(e.target.value)}>
               <option value="">Todos</option>
               {escritorios.map((e) => (
                 <option key={e.id} value={e.id}>{e.nome}</option>
@@ -702,8 +689,8 @@ export default function ConsultaReceitasPage() {
           </div>
 
           <div className="min-w-[180px]">
-            <label className={labelCls}>Centro de Custo</label>
-            <select className={selectCls} value={filtroCentroCustoId} onChange={(e) => setFiltroCentroCustoId(e.target.value)}>
+            <label htmlFor="consulta-receitas-centro-de-custo" className={labelCls}>Centro de Custo</label>
+            <select id="consulta-receitas-centro-de-custo" className={selectCls} value={filtroCentroCustoId} onChange={(e) => setFiltroCentroCustoId(e.target.value)}>
               <option value="">Todos</option>
               {centrosCusto.map((c) => (
                 <option key={c.id} value={c.id}>{c.nome}</option>
@@ -712,8 +699,8 @@ export default function ConsultaReceitasPage() {
           </div>
 
           <div className="min-w-[180px]">
-            <label className={labelCls}>Forma de Pagamento</label>
-            <select className={selectCls} value={filtroFormaPagamentoId} onChange={(e) => setFiltroFormaPagamentoId(e.target.value)}>
+            <label htmlFor="consulta-receitas-forma-de-pagamento" className={labelCls}>Forma de Pagamento</label>
+            <select id="consulta-receitas-forma-de-pagamento" className={selectCls} value={filtroFormaPagamentoId} onChange={(e) => setFiltroFormaPagamentoId(e.target.value)}>
               <option value="">Todas</option>
               {formasPagamento.map((f) => (
                 <option key={f.id} value={f.id}>{f.nome}</option>
@@ -722,8 +709,8 @@ export default function ConsultaReceitasPage() {
           </div>
 
           <div className="min-w-[180px]">
-            <label className={labelCls}>Série da NFe</label>
-            <select className={selectCls} value={filtroSerieId} onChange={(e) => setFiltroSerieId(e.target.value)}>
+            <label htmlFor="consulta-receitas-serie-da-nfe" className={labelCls}>Série da NFe</label>
+            <select id="consulta-receitas-serie-da-nfe" className={selectCls} value={filtroSerieId} onChange={(e) => setFiltroSerieId(e.target.value)}>
               <option value="">Todas</option>
               {series.map((s) => (
                 <option key={s.id} value={s.id}>{s.nome}</option>
@@ -914,47 +901,56 @@ export default function ConsultaReceitasPage() {
         )}
       </div>
 
+      {/* Totais */}
+      {!erroCarga && (
+        <CartoesTotais
+          carregando={loading}
+          totais={[
+              { rotulo: "Total", valor: totais.total, detalhe: qtdTitulos(totais.qtd), icone: Sigma },
+              { rotulo: "Recebido", valor: totais.baixado, tom: "sucesso", icone: CircleCheck },
+              { rotulo: "A receber", valor: totais.aberto, detalhe: qtdTitulos(totais.qtdAberto), tom: "aviso", icone: Clock },
+              { rotulo: "Vencido", valor: totais.vencido, detalhe: qtdTitulos(totais.qtdVencido), tom: "erro", icone: CircleAlert },
+            ]}
+        />
+      )}
+
       {/* Table */}
       <div className={tableCardCls}>
         {loading ? (
-          <div className="flex items-center justify-center py-16 text-gray-400">
-            <Loader2 size={28} className="animate-spin" />
-          </div>
+          <EsqueletoTabela colunas={8} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : (
           <>
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead className="bg-gray-50 dark:bg-gray-700/50 border-b border-gray-100 dark:border-gray-700">
                   <tr>
-                    <th className={thCls}>Data</th>
-                    <th className={thCls}>Nota</th>
-                    <th className={thCls}>RPS</th>
-                    <th className={thCls}>Cliente</th>
-                    <th className={thCls}>Total Liq.</th>
-                    <th className={thCls}>Status</th>
-                    <th className={thCls}>Situação</th>
-                    <th className={thCls}>Escritório</th>
+                    <ThOrdenavel ordem={ordem} campo="data" className={cn(thCls, "text-right")}>Data</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="nota" className={thCls}>Nota</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="rps" className={thCls}>RPS</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="cliente" className={thCls}>Cliente</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="totalLiquido" className={cn(thCls, "text-right")}>Total Liq.</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="status" className={thCls}>Status</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="situacao" className={thCls}>Situação</ThOrdenavel>
+                    <ThOrdenavel ordem={ordem} campo="escritorio" className={thCls}>Escritório</ThOrdenavel>
                     <th className={thIdCls}>Id</th>
                     <th className={thAcoesCls}>Ações</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50 dark:divide-gray-700">
                   {paginatedItems.length === 0 ? (
-                    <tr>
-                      <td colSpan={10} className="py-12 text-center text-gray-400 text-sm">
-                        Nenhuma receita encontrada.
-                      </td>
-                    </tr>
+                    <ListaVazia comoLinha colunas={10} titulo="Nenhuma receita encontrada" filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
                   ) : (
                     paginatedItems.map((item) => (
                       <tr key={item.id} className={trRowCls}>
-                        <td className={tdCls}>{fmtDate(item.data)}</td>
+                        <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(item.data)}</td>
                         <td className={tdCls}>{item.nota ?? "—"}</td>
                         <td className={tdCls}>{item.rps ?? "—"}</td>
                         <td className={tdCls}>{item.cliente ?? "—"}</td>
-                        <td className={tdCls}>{fmtMoney(item.totalLiquido)}</td>
+                        <td className={cn(tdCls, "text-right tabular-nums")}>{fmtMoney(item.totalLiquido)}</td>
                         <td className={tdCls}>{statusBadge(item.status)}</td>
-                        <td className={tdCls}>{situacaoBadge(item.situacao)}</td>
+                        <td className={tdCls}><StatusNotaFiscal {...item} /></td>
                         <td className={tdCls}>{item.escritorio ?? "—"}</td>
                         <td className={tdIdCls}>
                           <IdBadge id={item.id} />
@@ -989,7 +985,7 @@ export default function ConsultaReceitasPage() {
 
       {/* Detail modal */}
       {detailOpen && detailItem && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={() => setDetailOpen(false)} className={modalOverlayCls}>
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-4xl shadow-xl">
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Detalhes da Receita</h2>
@@ -1049,7 +1045,7 @@ export default function ConsultaReceitasPage() {
                   </div>
                   <div>
                     <dt className={labelCls}>Situação</dt>
-                    <dd className="text-sm">{situacaoBadge(detailItem.situacao)}</dd>
+                    <dd className="text-sm"><StatusNotaFiscal {...detailItem} /></dd>
                   </div>
                 </div>
                 <div>
@@ -1066,9 +1062,7 @@ export default function ConsultaReceitasPage() {
                 </h3>
                 <div className={tableCardCls}>
                   {detailItensLoading ? (
-                    <div className="flex items-center justify-center py-8 text-gray-400">
-                      <Loader2 size={20} className="animate-spin" />
-                    </div>
+                    <EsqueletoTabela linhas={3} colunas={6} />
                   ) : (
                     <div className="overflow-x-auto">
                       <table className="w-full">
@@ -1084,9 +1078,7 @@ export default function ConsultaReceitasPage() {
                         </thead>
                         <tbody className="divide-y divide-gray-50 dark:divide-gray-700">
                           {detailItens.length === 0 ? (
-                            <tr>
-                              <td colSpan={6} className="py-6 text-center text-gray-400 text-xs">Nenhum item incluído</td>
-                            </tr>
+                            <ListaVazia comoLinha compacto colunas={6} titulo="Nenhum item incluído" />
                           ) : (
                             detailItens.map((it) => (
                               <tr key={it.id} className={trRowCls}>
@@ -1112,9 +1104,7 @@ export default function ConsultaReceitasPage() {
                 </h3>
                 <div className={tableCardCls}>
                   {detailParcelasLoading ? (
-                    <div className="flex items-center justify-center py-8 text-gray-400">
-                      <Loader2 size={20} className="animate-spin" />
-                    </div>
+                    <EsqueletoTabela linhas={3} colunas={6} />
                   ) : (
                     <div className="overflow-x-auto">
                       <table className="w-full">
@@ -1130,9 +1120,7 @@ export default function ConsultaReceitasPage() {
                         </thead>
                         <tbody className="divide-y divide-gray-50 dark:divide-gray-700">
                           {detailParcelas.length === 0 ? (
-                            <tr>
-                              <td colSpan={6} className="py-6 text-center text-gray-400 text-xs">Nenhuma parcela gerada</td>
-                            </tr>
+                            <ListaVazia comoLinha compacto colunas={6} titulo="Nenhuma parcela gerada" />
                           ) : (
                             detailParcelas.map((p) => (
                               <tr key={p.id} className={trRowCls}>
@@ -1158,12 +1146,12 @@ export default function ConsultaReceitasPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {/* Modal Prévia do Relatório */}
       {previewModal.open && (
-        <div className="fixed inset-0 bg-black/50 z-[999998] flex items-center justify-center px-4">
+        <Janela aoFechar={() => setPreviewModal({ open: false, html: "" })} className="fixed inset-0 bg-black/50 z-janela flex items-center justify-center px-4">
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-4xl flex flex-col" style={{ height: "90vh" }}>
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700 shrink-0">
               <div className="flex items-center gap-3">
@@ -1207,7 +1195,7 @@ export default function ConsultaReceitasPage() {
               </div>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

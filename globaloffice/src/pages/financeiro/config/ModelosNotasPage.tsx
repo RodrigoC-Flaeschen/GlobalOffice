@@ -25,6 +25,10 @@ import { useToast } from "../../../hooks/useToast";
 import { useConfirmDialog } from "../../../hooks/useConfirmDialog";
 import { Toast } from "../../../components/common/Toast";
 import { ConfirmDialog } from "../../../components/common/ConfirmDialog";
+import { Janela } from "../../../components/ui/Janela";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
+import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 
 interface ModeloNota {
   id: number;
@@ -44,6 +48,7 @@ const emptyForm = () => ({
 export default function ModelosNotasPage() {
   const [items, setItems] = useState<ModeloNota[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [busca, setBusca] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ModeloNota | null>(null);
@@ -55,15 +60,16 @@ export default function ModelosNotasPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/financeiro/config/modelos-notas");
       setItems(Array.isArray(res.data) ? res.data : res.data?.data ?? []);
     } catch {
-      showToast("error", "Erro ao carregar modelos de notas.");
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
-  }, [showToast]);
+  }, []);
 
   useEffect(() => {
     load();
@@ -131,13 +137,17 @@ export default function ModelosNotasPage() {
       confirmLabel: "Excluir",
       variant: "danger",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/financeiro/config/modelos-notas/${m.id}`);
-          showToast("success", "Modelo excluído.");
-          load();
-        } catch {
-          showToast("error", "Erro ao excluir modelo.");
+          try {
+            await api.delete(`/v1/financeiro/config/modelos-notas/${m.id}`);
+            showToast("success", "Modelo excluído.");
+            load();
+          } catch {
+            showToast("error", "Erro ao excluir modelo.");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -193,17 +203,11 @@ export default function ModelosNotasPage() {
             </thead>
             <tbody className="divide-y divide-gray-50 dark:divide-gray-700">
               {loading ? (
-                <tr>
-                  <td colSpan={4} className="text-center py-8">
-                    <Loader2 className="w-5 h-5 animate-spin text-gray-400 mx-auto" />
-                  </td>
-                </tr>
+                <EsqueletoTabela comoLinhas colunas={4} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={4} aoTentarDeNovo={() => load()} />
               ) : filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="text-center py-8 text-gray-400">
-                    Nenhum modelo encontrado.
-                  </td>
-                </tr>
+                <ListaVazia comoLinha colunas={4} titulo="Nenhum modelo cadastrado" acao={{ rotulo: "Cadastrar modelo", aoClicar: openNew }} filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
               ) : (
                 filtered.map((m) => (
                   <tr key={m.id} className={trRowCls}>
@@ -252,7 +256,7 @@ export default function ModelosNotasPage() {
       </div>
 
       {modalOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={() => setModalOpen(false)} className={modalOverlayCls}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editing ? "Editar Modelo de Nota" : "Novo Modelo de Nota"}</h2>
@@ -266,8 +270,8 @@ export default function ModelosNotasPage() {
 
             <div className="px-6 py-4 space-y-4">
               <div>
-                <label className={labelCls}>Nome</label>
-                <input
+                <label htmlFor="modelos-notas-nome" className={labelCls}>Nome</label>
+                <input id="modelos-notas-nome"
                   type="text"
                   className={inputCls}
                   placeholder="Nome do modelo"
@@ -276,8 +280,8 @@ export default function ModelosNotasPage() {
                 />
               </div>
               <div>
-                <label className={labelCls}>Tipo</label>
-                <select
+                <label htmlFor="modelos-notas-tipo" className={labelCls}>Tipo</label>
+                <select id="modelos-notas-tipo"
                   className={selectCls}
                   value={form.tipo}
                   onChange={(e) => set("tipo", e.target.value)}
@@ -288,8 +292,8 @@ export default function ModelosNotasPage() {
                 </select>
               </div>
               <div>
-                <label className={labelCls}>Conteúdo</label>
-                <textarea
+                <label htmlFor="modelos-notas-conteudo" className={labelCls}>Conteúdo</label>
+                <textarea id="modelos-notas-conteudo"
                   className={textareaCls}
                   placeholder="Conteúdo do modelo de nota..."
                   value={form.conteudo}
@@ -319,7 +323,7 @@ export default function ModelosNotasPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

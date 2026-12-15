@@ -31,12 +31,10 @@ import { ConfirmDialog } from "../../../components/common/ConfirmDialog";
 import { DateInput } from "../../../components/ui/DateInput";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { htmlSeguro } from "../../../utils/htmlSeguro";
-
-const fmtMoney = (v: number | null | undefined) =>
-  v != null ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "—";
-
-const fmtDate = (d: string) =>
-  d ? new Date(d + "T12:00:00").toLocaleDateString("pt-BR") : "—";
+import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
+import { formatarData as fmtDate, formatarMoeda as fmtMoney, formatarNumero as formatCurrencyBR } from "../../../utils/formatar";
+import { Janela } from "../../../components/ui/Janela";
+import { cor } from "../../../styles/cores";
 
 type PropostaStatus = "rascunho" | "enviada" | "aprovada" | "rejeitada";
 
@@ -50,13 +48,6 @@ interface Proposta {
   status: PropostaStatus;
   motivoRejeicao: string | null;
 }
-
-const statusBadge: Record<PropostaStatus, string> = {
-  rascunho: "bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300",
-  enviada: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300",
-  aprovada: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300",
-  rejeitada: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300",
-};
 
 const statusLabel: Record<PropostaStatus, string> = {
   rascunho: "Rascunho",
@@ -92,9 +83,6 @@ interface Servico {
 
 const normalizar = (s: string) =>
   s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-
-const formatCurrencyBR = (num: number) =>
-  num.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const parseCurrencyBR = (s: string) =>
   parseFloat(s.replace(/\./g, "").replace(",", ".")) || 0;
@@ -402,13 +390,17 @@ export default function PropostasPage() {
     askConfirm({
       message: `Excluir a proposta ${p.numero ?? p.id}?`,
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/financeiro/propostas/${p.id}`);
-          showToast("success", "Proposta excluída com sucesso.");
-          await loadPropostas();
-        } catch (err) {
-          showToast("error", getErrorMessage(err));
+          try {
+            await api.delete(`/v1/financeiro/propostas/${p.id}`);
+            showToast("success", "Proposta excluída com sucesso.");
+            await loadPropostas();
+          } catch (err) {
+            showToast("error", getErrorMessage(err));
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -444,33 +436,33 @@ export default function PropostasPage() {
       const dataFormatada = fmtDate(d.data);
 
       const cssBase = `*{box-sizing:border-box;margin:0;padding:0}html{background-color:#fff;color-scheme:light}body{font-family:Arial,sans-serif;font-size:12px;color:#222;padding:32px;background-color:#fff;line-height:1.5}
-.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;padding-bottom:12px;border-bottom:2px solid #1a56db}
-.system-name{font-size:26px;font-weight:800;color:#1a56db;letter-spacing:-0.5px}
+.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;padding-bottom:12px;border-bottom:2px solid ${cor.brand600}}
+.system-name{font-size:26px;font-weight:800;color:${cor.brand600};letter-spacing:-0.5px}
 .cover{text-align:center;min-height:800px;display:flex;flex-direction:column}
 .cover-top{padding:8px 0 0}
 .cover-middle{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 0}
 .cover-bottom{padding:0 0 8px}
 .cover-logo{max-height:220px;max-width:520px;margin:0 auto;display:block}
-.cover-title{font-size:32px;font-weight:800;color:#1a56db;margin-bottom:20px;text-align:right}
+.cover-title{font-size:32px;font-weight:800;color:${cor.brand600};margin-bottom:20px;text-align:right}
 .cover-objeto-label{font-size:18px;font-weight:800;text-transform:uppercase;color:#333;margin-bottom:8px;text-align:left}
 .cover-objeto{font-size:17px;color:#333;text-align:right}
 .cover-cliente-label{font-size:18px;font-weight:800;text-transform:uppercase;color:#333;margin-bottom:12px;text-align:left;width:100%}
 .cover-cliente{font-size:24px;font-weight:800;color:#222;text-transform:uppercase}
-.meta-box{background:#f0f4ff;border:1px solid #c7d2fe;border-radius:6px;padding:14px 18px;margin-bottom:20px;font-size:15px;color:#374151;display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left}
+.meta-box{background:${cor.brand25};border:1px solid ${cor.brand200};border-radius:6px;padding:14px 18px;margin-bottom:20px;font-size:15px;color:${cor.gray700};display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left}
 .intro-block{page-break-inside:avoid;break-inside:avoid;text-align:left;font-size:15px}
-.section-title{font-size:15px;font-weight:800;color:#1a56db;border-bottom:2px solid #c7d2fe;padding-bottom:6px;margin:28px 0 12px;page-break-after:avoid;break-after:avoid}
+.section-title{font-size:15px;font-weight:800;color:${cor.brand600};border-bottom:2px solid ${cor.brand200};padding-bottom:6px;margin:28px 0 12px;page-break-after:avoid;break-after:avoid}
 .section-title.page-start{page-break-before:always}
-.pic{max-width:100%;margin:12px 0;border:1px solid #e5e7eb;border-radius:4px;display:block}
+.pic{max-width:100%;margin:12px 0;border:1px solid ${cor.gray200};border-radius:4px;display:block}
 .signature-pic{max-height:70px;display:block;margin:0 auto 4px}
 .subsection-title{font-size:13px;font-weight:800;color:#333;margin:18px 0 6px;page-break-after:avoid;break-after:avoid}
 p{margin:0 0 10px;text-align:justify}
 ul.bullets{margin:8px 0 8px 4px;padding-left:16px}
 ul.bullets li{margin:4px 0}
-.grupo-titulo{font-size:13px;font-weight:800;color:#1a56db;background:#eff6ff;border:1px solid #c7d2fe;padding:6px 10px;border-radius:4px;margin:16px 0 6px;page-break-after:avoid;break-after:avoid}
+.grupo-titulo{font-size:13px;font-weight:800;color:${cor.brand600};background:${cor.brand50};border:1px solid ${cor.brand200};padding:6px 10px;border-radius:4px;margin:16px 0 6px;page-break-after:avoid;break-after:avoid}
 table{width:100%;border-collapse:collapse;margin-top:4px;font-size:11px}
-th{background:#f3f4f6;text-align:left;padding:5px 8px;font-size:9px;text-transform:uppercase;color:#666;border:1px solid #ddd}
-td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fafafa}
-.total{margin-top:16px;text-align:right;font-size:15px;font-weight:800;color:#1a56db}
+th{background:${cor.gray100};text-align:left;padding:5px 8px;font-size:9px;text-transform:uppercase;color:#666;border:1px solid #ddd}
+td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{background:${cor.gray50}}
+.total{margin-top:16px;text-align:right;font-size:15px;font-weight:800;color:${cor.brand600}}
 .obs{margin-top:16px;font-size:11px;color:#444;white-space:pre-wrap}
 .closing-block{page-break-inside:avoid;break-inside:avoid}
 .condicoes{margin-top:20px}
@@ -683,14 +675,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                   <td className={tdCls}>{p.numero || "—"}</td>
                   <td className={tdCls}>{p.encaminhamento ? fmtDate(p.encaminhamento) : "—"}</td>
                   <td className={tdCls}>
-                    <span
-                      className={
-                        "inline-block px-2 py-0.5 rounded-full text-xs font-semibold " +
-                        statusBadge[p.status]
-                      }
-                    >
-                      {statusLabel[p.status]}
-                    </span>
+                    <EtiquetaStatus status={p.status} rotulo={statusLabel[p.status]} />
                   </td>
                   <td className={tdCls}>{p.motivoRejeicao || "—"}</td>
                   <td className={tdIdCls}><IdBadge id={p.id} /></td>
@@ -721,7 +706,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
       </div>
 
       {showNumeracaoModal && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={() => setShowNumeracaoModal(false)} className={modalOverlayCls}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Numeração Atual</h2>
@@ -736,8 +721,8 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
             <div className="p-6 space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className={labelCls}>Número Atual</label>
-                  <input
+                  <label htmlFor="propostas-numero-atual" className={labelCls}>Número Atual</label>
+                  <input id="propostas-numero-atual"
                     className={inputCls}
                     type="text"
                     placeholder="Ex.: 305"
@@ -747,8 +732,8 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                   <p className="text-xs text-gray-400 mt-1">A próxima proposta criada vai seguir a partir deste número.</p>
                 </div>
                 <div>
-                  <label className={labelCls}>Formato da Numeração</label>
-                  <input
+                  <label htmlFor="propostas-formato-da-numeracao" className={labelCls}>Formato da Numeração</label>
+                  <input id="propostas-formato-da-numeracao"
                     className={inputCls}
                     placeholder="Ex.: PROP-{numero}/{ano}"
                     value={formatoNumeracao}
@@ -771,11 +756,11 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {showModal && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={() => setShowModal(false)} className={modalOverlayCls}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editingId ? "Editar Proposta" : "Nova Proposta"}</h2>
@@ -790,8 +775,8 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
             <div className="p-6 space-y-4">
               <div className="grid grid-cols-5 gap-4">
                 <div ref={clienteRef} className="relative col-span-2">
-                  <label className={labelCls}>Cliente</label>
-                  <input
+                  <label htmlFor="propostas-cliente" className={labelCls}>Cliente</label>
+                  <input id="propostas-cliente"
                     className={inputCls}
                     placeholder="Selecione o cliente da proposta"
                     value={cliente}
@@ -814,12 +799,12 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                   )}
                 </div>
                 <div>
-                  <label className={labelCls}>Data Proposta</label>
-                  <DateInput value={dataProposta} onChange={(e) => setDataProposta(e.target.value)} />
+                  <label htmlFor="propostas-data-proposta" className={labelCls}>Data Proposta</label>
+                  <DateInput id="propostas-data-proposta" value={dataProposta} onChange={(e) => setDataProposta(e.target.value)} />
                 </div>
                 <div>
-                  <label className={labelCls}>Encaminhamento</label>
-                  <DateInput value={dataEncaminhamento} onChange={(e) => setDataEncaminhamento(e.target.value)} />
+                  <label htmlFor="propostas-encaminhamento" className={labelCls}>Encaminhamento</label>
+                  <DateInput id="propostas-encaminhamento" value={dataEncaminhamento} onChange={(e) => setDataEncaminhamento(e.target.value)} />
                 </div>
                 <div>
                   <label className={labelCls}>Nº Proposta</label>
@@ -877,8 +862,8 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                 </p>
                 <div className="mb-2 flex gap-2 items-end">
                   <div ref={itemRefProposta} className="relative flex-1">
-                    <label className={labelCls}>Item</label>
-                    <input
+                    <label htmlFor="propostas-item" className={labelCls}>Item</label>
+                    <input id="propostas-item"
                       className={inputCls}
                       placeholder="Selecione o serviço"
                       value={novoItemProposta.item}
@@ -910,8 +895,8 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                     )}
                   </div>
                   <div className="w-10 shrink-0">
-                    <label className={labelCls}>Qtd</label>
-                    <input
+                    <label htmlFor="propostas-qtd" className={labelCls}>Qtd</label>
+                    <input id="propostas-qtd"
                       className={inputCls + " text-right px-1"}
                       type="text"
                       inputMode="numeric"
@@ -920,10 +905,10 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                     />
                   </div>
                   <div className="w-28 shrink-0">
-                    <label className={labelCls}>Valor</label>
+                    <label htmlFor="propostas-valor" className={labelCls}>Valor</label>
                     <div className="relative">
                       <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-gray-400 pointer-events-none">R$</span>
-                      <input
+                      <input id="propostas-valor"
                         className={inputCls + " text-right pl-7"}
                         type="text"
                         inputMode="numeric"
@@ -934,10 +919,10 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                     </div>
                   </div>
                   <div className="w-28 shrink-0">
-                    <label className={labelCls}>Desconto</label>
+                    <label htmlFor="propostas-desconto" className={labelCls}>Desconto</label>
                     <div className="relative">
                       <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-gray-400 pointer-events-none">R$</span>
-                      <input
+                      <input id="propostas-desconto"
                         className={inputCls + " text-right pl-7"}
                         type="text"
                         inputMode="numeric"
@@ -1001,8 +986,8 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                 </p>
                 <div className="mb-2 flex gap-2 items-end">
                   <div ref={itemRefImplantacao} className="relative flex-1">
-                    <label className={labelCls}>Item</label>
-                    <input
+                    <label htmlFor="propostas-item-2" className={labelCls}>Item</label>
+                    <input id="propostas-item-2"
                       className={inputCls}
                       placeholder="Selecione o serviço"
                       value={novoItemImplantacao.item}
@@ -1034,8 +1019,8 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                     )}
                   </div>
                   <div className="w-10 shrink-0">
-                    <label className={labelCls}>Qtd</label>
-                    <input
+                    <label htmlFor="propostas-qtd-2" className={labelCls}>Qtd</label>
+                    <input id="propostas-qtd-2"
                       className={inputCls + " text-right px-1"}
                       type="text"
                       inputMode="numeric"
@@ -1044,10 +1029,10 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                     />
                   </div>
                   <div className="w-28 shrink-0">
-                    <label className={labelCls}>Valor</label>
+                    <label htmlFor="propostas-valor-2" className={labelCls}>Valor</label>
                     <div className="relative">
                       <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-gray-400 pointer-events-none">R$</span>
-                      <input
+                      <input id="propostas-valor-2"
                         className={inputCls + " text-right pl-7"}
                         type="text"
                         inputMode="numeric"
@@ -1058,10 +1043,10 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                     </div>
                   </div>
                   <div className="w-28 shrink-0">
-                    <label className={labelCls}>Desconto</label>
+                    <label htmlFor="propostas-desconto-2" className={labelCls}>Desconto</label>
                     <div className="relative">
                       <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-gray-400 pointer-events-none">R$</span>
-                      <input
+                      <input id="propostas-desconto-2"
                         className={inputCls + " text-right pl-7"}
                         type="text"
                         inputMode="numeric"
@@ -1126,8 +1111,8 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               </div>
 
               <div>
-                <label className={labelCls}>Observações</label>
-                <textarea
+                <label htmlFor="propostas-observacoes" className={labelCls}>Observações</label>
+                <textarea id="propostas-observacoes"
                   className={textareaCls}
                   placeholder="Observações da proposta..."
                   value={observacoes}
@@ -1146,11 +1131,11 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {rejeitarModal && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={() => setRejeitarModal(null)} className={modalOverlayCls}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Marcar como Rejeitada</h2>
@@ -1163,8 +1148,8 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
             </div>
             <div className="p-6 space-y-4">
               <div>
-                <label className={labelCls}>Motivo da Rejeição</label>
-                <textarea
+                <label htmlFor="propostas-motivo-da-rejeicao" className={labelCls}>Motivo da Rejeição</label>
+                <textarea id="propostas-motivo-da-rejeicao"
                   className={textareaCls}
                   placeholder="Explique o motivo da rejeição..."
                   value={rejeitarModal.motivo}
@@ -1182,11 +1167,11 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {previewModal.open && (
-        <div className="fixed inset-0 bg-black/50 z-[999998] flex items-center justify-center px-4">
+        <Janela aoFechar={() => setPreviewModal({ open: false, html: "" })} className="fixed inset-0 bg-black/50 z-janela flex items-center justify-center px-4">
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-4xl flex flex-col" style={{ height: "90vh" }}>
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700 shrink-0">
               <div className="flex items-center gap-3">
@@ -1221,7 +1206,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               </div>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       <ConfirmDialog

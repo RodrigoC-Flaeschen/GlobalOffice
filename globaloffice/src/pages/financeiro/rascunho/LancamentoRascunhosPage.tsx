@@ -33,6 +33,7 @@ import {
 } from "../../../styles/form";
 import { api } from "../../../services/api";
 import { useToast } from "../../../hooks/useToast";
+import { useAcaoUnica } from "../../../hooks/useAcaoUnica";
 import { usePagination } from "../../../hooks/usePagination";
 import { useConfirmDialog } from "../../../hooks/useConfirmDialog";
 import { Toast } from "../../../components/common/Toast";
@@ -41,6 +42,16 @@ import { Pagination } from "../../../components/common/Pagination";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { DateInput } from "../../../components/ui/DateInput";
 import { Loader2, Search, X, Eye, Pencil, Trash2, CheckCircle2, Plus } from "lucide-react";
+import { formatarMoeda as fmtMoney } from "../../../utils/formatar";
+import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
+import { Janela } from "../../../components/ui/Janela";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
+import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
+import { cn } from "../../../utils";
 
 interface Rascunho {
   id: number;
@@ -97,20 +108,7 @@ interface CatalogoItem {
 
 type Tab = "corpo" | "itens" | "parcelas";
 
-const statusBadge = (s: string) => {
-  const map: Record<string, string> = {
-    aberto: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300",
-    fechado: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300",
-  };
-  return (
-    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${map[s] ?? "bg-gray-100 text-gray-800"}`}>
-      {s}
-    </span>
-  );
-};
-
-const fmtMoney = (v: number | null | undefined) =>
-  v != null ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "—";
+const statusBadge = (s: string) => <EtiquetaStatus status={s} />;
 
 const hojeISO = () => new Date().toISOString().slice(0, 10);
 
@@ -140,13 +138,14 @@ const empty = () => ({
 export default function LancamentoRascunhosPage() {
   const [items, setItems] = useState<Rascunho[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<Tab>("corpo");
   const [editing, setEditing] = useState<Rascunho | null>(null);
   const [form, setForm] = useState(empty());
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
 
   const { toast, showToast } = useToast();
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
@@ -398,7 +397,9 @@ export default function LancamentoRascunhosPage() {
 
   const abrirEditarParcela = (p: RascunhoParcela) => setEditandoParcela(p);
 
-  const handleSalvarEdicaoParcela = async () => {
+  // Trava o "Salvar parcela" enquanto grava.
+  const gravacaoParcela = useAcaoUnica();
+  const handleSalvarEdicaoParcela = () => gravacaoParcela.executar(async () => {
     if (!editandoParcela) return;
     if (editandoParcela.id <= 0) {
       setParcelas((prev) => prev.map((p) => (p.id === editandoParcela.id ? editandoParcela : p)));
@@ -412,7 +413,7 @@ export default function LancamentoRascunhosPage() {
     } catch {
       showToast("error", "Erro ao editar parcela.");
     }
-  };
+  });
 
   const handleRemoverParcela = async (p: RascunhoParcela) => {
     if (p.id <= 0) {
@@ -429,10 +430,11 @@ export default function LancamentoRascunhosPage() {
 
   const load = useCallback(() => {
     setLoading(true);
+    setErroCarga(false);
     api
       .get("/v1/financeiro/rascunhos")
       .then((res) => setItems(Array.isArray(res.data) ? res.data : res.data?.data ?? []))
-      .catch(() => setItems([]))
+      .catch(() => { setItems([]); setErroCarga(true); })
       .finally(() => setLoading(false));
   }, []);
 
@@ -446,7 +448,8 @@ export default function LancamentoRascunhosPage() {
     return items.filter((r) => r.cliente?.toLowerCase().includes(q) || r.processo?.toLowerCase().includes(q));
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const openNew = () => {
     setEditing(null);
@@ -630,23 +633,21 @@ export default function LancamentoRascunhosPage() {
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
-                <th className={thCls}>Data</th>
-                <th className={thCls}>Cliente</th>
-                <th className={thCls}>Valor</th>
-                <th className={thCls}>Centro de Custos</th>
-                <th className={thCls}>Processo</th>
-                <th className={thCls}>Situação</th>
+                <ThOrdenavel ordem={ordem} campo="data" className={cn(thCls, "text-right")}>Data</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="cliente" className={thCls}>Cliente</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="valorTotal" className={cn(thCls, "text-right")}>Valor</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="centroCustos" className={thCls}>Centro de Custos</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="processo" className={thCls}>Processo</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="situacao" className={thCls}>Situação</ThOrdenavel>
                 <th className={thIdCls}>Id</th>
                 <th className={thAcoesCls}>Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
-                <tr>
-                  <td colSpan={8} className="text-center py-12">
-                    <Loader2 size={24} className="animate-spin text-gray-400 mx-auto" />
-                  </td>
-                </tr>
+                <EsqueletoTabela comoLinhas colunas={8} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={8} aoTentarDeNovo={() => load()} />
               ) : paginatedItems.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="text-center py-12">
@@ -656,9 +657,9 @@ export default function LancamentoRascunhosPage() {
               ) : (
                 paginatedItems.map((r) => (
                   <tr key={r.id} className={trRowCls}>
-                    <td className={tdCls}>{fmtDate(r.data)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(r.data)}</td>
                     <td className={tdCls}>{r.cliente || "—"}</td>
-                    <td className={tdCls}>{fmtMoney(r.valorTotal)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtMoney(r.valorTotal)}</td>
                     <td className={tdCls}>{r.centroCustos || "—"}</td>
                     <td className={tdCls}>{r.processo || "—"}</td>
                     <td className={tdCls}>{statusBadge(r.situacao)}</td>
@@ -689,7 +690,7 @@ export default function LancamentoRascunhosPage() {
 
       {/* Modal de lançamento */}
       {modalOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={() => setModalOpen(false)} className={modalOverlayCls}>
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-[96vw] xl:max-w-[1100px] shadow-xl">
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700">
               <div>
@@ -728,8 +729,8 @@ export default function LancamentoRascunhosPage() {
 
                 <div className="flex flex-wrap gap-4">
                   <div>
-                    <label className={labelCls}>Data</label>
-                    <DateInput value={form.data} onChange={(e) => set("data", e.target.value)} />
+                    <label htmlFor="lancamento-rascunhos-data" className={labelCls}>Data</label>
+                    <DateInput id="lancamento-rascunhos-data" value={form.data} onChange={(e) => set("data", e.target.value)} />
                   </div>
                   <div ref={clienteRef} className="relative w-80">
                     <label className={labelCls}>Cliente</label>
@@ -800,8 +801,8 @@ export default function LancamentoRascunhosPage() {
                     )}
                   </div>
                   <div className="w-48">
-                    <label className={labelCls}>Escritório</label>
-                    <select className={selectCls} value={form.escritorioId} onChange={(e) => set("escritorioId", e.target.value ? Number(e.target.value) : "")}>
+                    <label htmlFor="lancamento-rascunhos-escritorio" className={labelCls}>Escritório</label>
+                    <select id="lancamento-rascunhos-escritorio" className={selectCls} value={form.escritorioId} onChange={(e) => set("escritorioId", e.target.value ? Number(e.target.value) : "")}>
                       <option value="">-- Selecione --</option>
                       {escritorios.map((o) => (
                         <option key={o.id} value={o.id}>{o.nome}</option>
@@ -812,12 +813,12 @@ export default function LancamentoRascunhosPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
-                    <label className={labelCls}>Processo</label>
-                    <input type="text" className={inputCls} value={form.processo} onChange={(e) => set("processo", e.target.value)} />
+                    <label htmlFor="lancamento-rascunhos-processo" className={labelCls}>Processo</label>
+                    <input id="lancamento-rascunhos-processo" type="text" className={inputCls} value={form.processo} onChange={(e) => set("processo", e.target.value)} />
                   </div>
                   <div>
-                    <label className={labelCls}>Forma de pagamento</label>
-                    <select className={selectCls} value={form.formaPagamentoId} onChange={(e) => set("formaPagamentoId", e.target.value ? Number(e.target.value) : "")}>
+                    <label htmlFor="lancamento-rascunhos-forma-de-pagamento" className={labelCls}>Forma de pagamento</label>
+                    <select id="lancamento-rascunhos-forma-de-pagamento" className={selectCls} value={form.formaPagamentoId} onChange={(e) => set("formaPagamentoId", e.target.value ? Number(e.target.value) : "")}>
                       <option value="">-- Selecione --</option>
                       {formasPagamento.map((o) => (
                         <option key={o.id} value={o.id}>{o.nome}</option>
@@ -825,8 +826,8 @@ export default function LancamentoRascunhosPage() {
                     </select>
                   </div>
                   <div>
-                    <label className={labelCls}>Centro de custos</label>
-                    <select className={selectCls} style={{ width: 192 }} value={form.centroCustoId} onChange={(e) => set("centroCustoId", e.target.value ? Number(e.target.value) : "")}>
+                    <label htmlFor="lancamento-rascunhos-centro-de-custos" className={labelCls}>Centro de custos</label>
+                    <select id="lancamento-rascunhos-centro-de-custos" className={selectCls} style={{ width: 192 }} value={form.centroCustoId} onChange={(e) => set("centroCustoId", e.target.value ? Number(e.target.value) : "")}>
                       <option value="">-- Selecione --</option>
                       {centrosCusto.map((o) => (
                         <option key={o.id} value={o.id}>{o.nome}</option>
@@ -836,8 +837,8 @@ export default function LancamentoRascunhosPage() {
                 </div>
 
                 <div>
-                  <label className={labelCls}>Observações</label>
-                  <textarea
+                  <label htmlFor="lancamento-rascunhos-observacoes" className={labelCls}>Observações</label>
+                  <textarea id="lancamento-rascunhos-observacoes"
                     className={textareaCls}
                     value={form.observacoes}
                     onChange={(e) => set("observacoes", e.target.value)}
@@ -849,8 +850,8 @@ export default function LancamentoRascunhosPage() {
             {activeTab === "itens" && (
               <div className="p-6 space-y-4">
                 <div ref={itemRef} className="relative w-[520px] max-w-full">
-                  <label className={labelCls}>Item</label>
-                  <input
+                  <label htmlFor="lancamento-rascunhos-item" className={labelCls}>Item</label>
+                  <input id="lancamento-rascunhos-item"
                     type="text"
                     className={inputCls}
                     value={itemForm.item}
@@ -867,7 +868,7 @@ export default function LancamentoRascunhosPage() {
                           onMouseDown={() => selecionarItemCatalogo(c)}
                         >
                           <span>{c.descricao}</span>
-                          <span className="text-[10px] text-gray-400">{c.origem}</span>
+                          <span className="text-2xs text-gray-400">{c.origem}</span>
                         </li>
                       ))}
                     </ul>
@@ -875,14 +876,14 @@ export default function LancamentoRascunhosPage() {
                 </div>
 
                 <div className="w-[520px] max-w-full">
-                  <label className={labelCls}>Complemento</label>
-                  <input type="text" className={inputCls} value={itemForm.complemento} onChange={(e) => setItemForm((f) => ({ ...f, complemento: e.target.value }))} />
+                  <label htmlFor="lancamento-rascunhos-complemento" className={labelCls}>Complemento</label>
+                  <input id="lancamento-rascunhos-complemento" type="text" className={inputCls} value={itemForm.complemento} onChange={(e) => setItemForm((f) => ({ ...f, complemento: e.target.value }))} />
                 </div>
 
                 <div className="flex flex-wrap items-end gap-4">
                   <div className="w-24">
-                    <label className={labelCls}>QTD</label>
-                    <input
+                    <label htmlFor="lancamento-rascunhos-qtd" className={labelCls}>QTD</label>
+                    <input id="lancamento-rascunhos-qtd"
                       type="text"
                       inputMode="numeric"
                       className={inputCls}
@@ -891,8 +892,8 @@ export default function LancamentoRascunhosPage() {
                     />
                   </div>
                   <div className="w-64">
-                    <label className={labelCls}>Valor</label>
-                    <input
+                    <label htmlFor="lancamento-rascunhos-valor" className={labelCls}>Valor</label>
+                    <input id="lancamento-rascunhos-valor"
                       type="text"
                       inputMode="numeric"
                       className={inputCls}
@@ -913,9 +914,7 @@ export default function LancamentoRascunhosPage() {
 
                 <div className={tableCardCls}>
                   {itensLoading ? (
-                    <div className="flex items-center justify-center py-10 text-gray-400">
-                      <Loader2 size={24} className="animate-spin" />
-                    </div>
+                    <EsqueletoTabela linhas={3} colunas={8} />
                   ) : (
                     <table className="w-full">
                       <thead className="bg-gray-50 dark:bg-gray-700/50 border-b border-gray-100 dark:border-gray-700">
@@ -932,9 +931,7 @@ export default function LancamentoRascunhosPage() {
                       </thead>
                       <tbody className="divide-y divide-gray-50 dark:divide-gray-700">
                         {itensRascunho.length === 0 ? (
-                          <tr>
-                            <td colSpan={8} className="py-8 text-center text-gray-400 text-xs">Nenhum item incluído</td>
-                          </tr>
+                          <ListaVazia comoLinha colunas={8} titulo="Nenhum item incluído" />
                         ) : (
                           itensRascunho.map((it) => (
                             <tr key={it.id} className={trRowCls}>
@@ -969,16 +966,16 @@ export default function LancamentoRascunhosPage() {
               <div className="p-6 space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 items-end">
                   <div>
-                    <label className={labelCls}>1º Vencimento</label>
-                    <DateInput value={parcelaForm.primeiroVencimento} onChange={(e) => setParcelaForm((f) => ({ ...f, primeiroVencimento: e.target.value }))} />
+                    <label htmlFor="lancamento-rascunhos-1-vencimento" className={labelCls}>1º Vencimento</label>
+                    <DateInput id="lancamento-rascunhos-1-vencimento" value={parcelaForm.primeiroVencimento} onChange={(e) => setParcelaForm((f) => ({ ...f, primeiroVencimento: e.target.value }))} />
                   </div>
                   <div>
-                    <label className={labelCls}>QTD Parcelas</label>
-                    <input type="number" min="1" step="1" className={inputCls} value={parcelaForm.qtdParcelas} onChange={(e) => setParcelaForm((f) => ({ ...f, qtdParcelas: e.target.value }))} />
+                    <label htmlFor="lancamento-rascunhos-qtd-parcelas" className={labelCls}>QTD Parcelas</label>
+                    <input id="lancamento-rascunhos-qtd-parcelas" type="number" min="1" step="1" className={inputCls} value={parcelaForm.qtdParcelas} onChange={(e) => setParcelaForm((f) => ({ ...f, qtdParcelas: e.target.value }))} />
                   </div>
                   <div>
-                    <label className={labelCls}>Valor Total</label>
-                    <input type="text" readOnly className={inputCls} value={fmtMoney(editing ? editing.valorTotal : valorTotalItens)} />
+                    <label htmlFor="lancamento-rascunhos-valor-total" className={labelCls}>Valor Total</label>
+                    <input id="lancamento-rascunhos-valor-total" type="text" readOnly className={inputCls} value={fmtMoney(editing ? editing.valorTotal : valorTotalItens)} />
                   </div>
                   <div className="flex justify-end">
                     <button className={btnPrimaryCls} onClick={handleGerarParcelas} disabled={gravandoParcelas}>
@@ -991,12 +988,12 @@ export default function LancamentoRascunhosPage() {
                 {editandoParcela && (
                   <div className="flex flex-wrap items-end gap-4 bg-gray-50 dark:bg-gray-700/40 rounded-xl p-3">
                     <div>
-                      <label className={labelCls}>Vencimento</label>
-                      <DateInput value={editandoParcela.vencimento} onChange={(e) => setEditandoParcela((p) => p && { ...p, vencimento: e.target.value })} />
+                      <label htmlFor="lancamento-rascunhos-vencimento" className={labelCls}>Vencimento</label>
+                      <DateInput id="lancamento-rascunhos-vencimento" value={editandoParcela.vencimento} onChange={(e) => setEditandoParcela((p) => p && { ...p, vencimento: e.target.value })} />
                     </div>
                     <div>
-                      <label className={labelCls}>Valor</label>
-                      <input
+                      <label htmlFor="lancamento-rascunhos-valor-2" className={labelCls}>Valor</label>
+                      <input id="lancamento-rascunhos-valor-2"
                         type="number"
                         min="0"
                         step="0.01"
@@ -1005,16 +1002,14 @@ export default function LancamentoRascunhosPage() {
                         onChange={(e) => setEditandoParcela((p) => p && { ...p, valor: Number(e.target.value) })}
                       />
                     </div>
-                    <button className={btnPrimaryCls} onClick={handleSalvarEdicaoParcela}>Salvar parcela</button>
+                    <button className={btnPrimaryCls} disabled={gravacaoParcela.ocupado} onClick={handleSalvarEdicaoParcela}>Salvar parcela</button>
                     <button className={btnSecondaryCls} onClick={() => setEditandoParcela(null)}>Cancelar</button>
                   </div>
                 )}
 
                 <div className={tableCardCls}>
                   {parcelasLoading ? (
-                    <div className="flex items-center justify-center py-10 text-gray-400">
-                      <Loader2 size={24} className="animate-spin" />
-                    </div>
+                    <EsqueletoTabela linhas={3} colunas={4} />
                   ) : (
                     <table className="w-full">
                       <thead className="bg-gray-50 dark:bg-gray-700/50 border-b border-gray-100 dark:border-gray-700">
@@ -1027,9 +1022,7 @@ export default function LancamentoRascunhosPage() {
                       </thead>
                       <tbody className="divide-y divide-gray-50 dark:divide-gray-700">
                         {parcelas.length === 0 ? (
-                          <tr>
-                            <td colSpan={4} className="py-8 text-center text-gray-400 text-xs">Nenhuma parcela gerada</td>
-                          </tr>
+                          <ListaVazia comoLinha colunas={4} titulo="Nenhuma parcela gerada" />
                         ) : (
                           parcelas.map((p) => (
                             <tr key={p.id} className={trRowCls}>
@@ -1066,7 +1059,7 @@ export default function LancamentoRascunhosPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

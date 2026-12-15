@@ -9,6 +9,7 @@ import { useNavigate, useSearchParams } from "react-router";
 import { authService } from "../../services/auth.service";
 import { getErrorMessage } from "../../services/api";
 import { Eye, EyeOff } from "lucide-react";
+import { cor } from "../../styles/cores";
 
 export const ResetPasswordPage: React.FC = () => {
   const navigate = useNavigate();
@@ -57,7 +58,7 @@ export const ResetPasswordPage: React.FC = () => {
     <div
       className="min-h-screen flex items-center justify-center px-4"
       style={{
-        background: "linear-gradient(135deg, #0a1628 0%, #0d1f3d 50%, #112244 100%)",
+        background: `linear-gradient(135deg, ${cor.brand950} 0%, ${cor.brand900} 50%, ${cor.brand900} 100%)`,
       }}
     >
       <div className="w-full max-w-md">
@@ -102,7 +103,7 @@ export const ResetPasswordPage: React.FC = () => {
                   required
                   disabled={isLoading || !token}
                   className="w-full px-4 py-3 pr-12 rounded-xl border text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 transition"
-                  style={{ borderColor: "#D1D5DB", "--tw-ring-color": "#1D4ED8" } as React.CSSProperties}
+                  style={{ borderColor: cor.gray300, "--tw-ring-color": cor.brand600 } as React.CSSProperties}
                 />
                 <button
                   type="button"
@@ -128,7 +129,7 @@ export const ResetPasswordPage: React.FC = () => {
                   required
                   disabled={isLoading || !token}
                   className="w-full px-4 py-3 pr-12 rounded-xl border text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 transition"
-                  style={{ borderColor: "#D1D5DB", "--tw-ring-color": "#1D4ED8" } as React.CSSProperties}
+                  style={{ borderColor: cor.gray300, "--tw-ring-color": cor.brand600 } as React.CSSProperties}
                 />
                 <button
                   type="button"
@@ -145,7 +146,7 @@ export const ResetPasswordPage: React.FC = () => {
               disabled={isLoading || !token}
               className="w-full py-3 rounded-xl font-semibold text-white transition"
               style={{
-                background: isLoading || !token ? "#93c5fd" : "#1e54b7",
+                background: isLoading || !token ? cor.brand200 : cor.brand600,
                 cursor: isLoading || !token ? "not-allowed" : "pointer",
               }}
             >
@@ -158,14 +159,14 @@ export const ResetPasswordPage: React.FC = () => {
               type="button"
               onClick={() => navigate("/login")}
               className="text-sm font-medium hover:underline transition"
-              style={{ color: "#3B82F6" }}
+              style={{ color: cor.brand500 }}
             >
               Voltar ao login
             </button>
           </div>
         </div>
 
-        <p className="text-center text-xs mt-6" style={{ color: "#64748B" }}>
+        <p className="text-center text-xs mt-6" style={{ color: cor.gray500 }}>
           &copy; {new Date().getFullYear()} Global Office. Todos os direitos reservados.
         </p>
       </div>

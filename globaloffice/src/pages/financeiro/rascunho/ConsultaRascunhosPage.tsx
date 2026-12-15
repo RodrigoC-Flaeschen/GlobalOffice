@@ -35,8 +35,19 @@ import { Toast } from "../../../components/common/Toast";
 import { Pagination } from "../../../components/common/Pagination";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { DateInput } from "../../../components/ui/DateInput";
-import { Eye, Loader2, Search, X, Eraser, Printer, FileText, SlidersHorizontal } from "lucide-react";
+import { Eye, Search, X, Eraser, Printer, FileText, SlidersHorizontal } from "lucide-react";
 import { htmlSeguro } from "../../../utils/htmlSeguro";
+import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
+import { formatarMoeda as fmtMoney } from "../../../utils/formatar";
+import { Janela } from "../../../components/ui/Janela";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
+import { cor } from "../../../styles/cores";
+import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
+import { cn } from "../../../utils";
 
 interface Rascunho {
   id: number;
@@ -59,22 +70,8 @@ interface OpcaoSimples {
   nome: string;
 }
 
-const fmtMoney = (v: number | null | undefined) =>
-  v != null ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "—";
-
 function SituacaoBadge({ situacao }: { situacao: string }) {
-  const s = (situacao ?? "").toLowerCase();
-  const cls =
-    s === "aberto"
-      ? "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400"
-      : s === "fechado"
-      ? "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"
-      : "bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400";
-  return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wide ${cls}`}>
-      {situacao || "—"}
-    </span>
-  );
+  return <EtiquetaStatus status={situacao} />;
 }
 
 function DetailField({ label, value }: { label: string; value: string | null | undefined }) {
@@ -89,7 +86,8 @@ function DetailField({ label, value }: { label: string; value: string | null | u
 export default function ConsultaRascunhosPage() {
   const [items, setItems] = useState<Rascunho[]>([]);
   const [loading, setLoading] = useState(false);
-  const [busca, setBusca] = useState("");
+  const [erroCarga, setErroCarga] = useState(false);
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const { toast, showToast } = useToast();
 
   // ─── Cliente (autocomplete) ─────────────────────────────────────────────
@@ -127,12 +125,12 @@ export default function ConsultaRascunhosPage() {
 
   // ─── Demais filtros ──────────────────────────────────────────────────────
   const [processo, setProcesso] = useState("");
-  const [periodoDe, setPeriodoDe] = useState("");
-  const [periodoAte, setPeriodoAte] = useState("");
-  const [vencimentoDe, setVencimentoDe] = useState("");
-  const [vencimentoAte, setVencimentoAte] = useState("");
-  const [fechamentoDe, setFechamentoDe] = useState("");
-  const [fechamentoAte, setFechamentoAte] = useState("");
+  const [periodoDe, setPeriodoDe] = useEstadoNaUrl<string>("periodoDe", "");
+  const [periodoAte, setPeriodoAte] = useEstadoNaUrl<string>("periodoAte", "");
+  const [vencimentoDe, setVencimentoDe] = useEstadoNaUrl<string>("vencimentoDe", "");
+  const [vencimentoAte, setVencimentoAte] = useEstadoNaUrl<string>("vencimentoAte", "");
+  const [fechamentoDe, setFechamentoDe] = useEstadoNaUrl<string>("fechamentoDe", "");
+  const [fechamentoAte, setFechamentoAte] = useEstadoNaUrl<string>("fechamentoAte", "");
   const [opcaoRelatorio, setOpcaoRelatorio] = useState<"cliente" | "vencimento_parcela">("cliente");
   const [incluirParcelamento, setIncluirParcelamento] = useState(false);
 
@@ -141,6 +139,7 @@ export default function ConsultaRascunhosPage() {
 
   const load = useCallback(() => {
     setLoading(true);
+    setErroCarga(false);
     api
       .get("/v1/financeiro/rascunhos", {
         params: {
@@ -155,9 +154,9 @@ export default function ConsultaRascunhosPage() {
         },
       })
       .then((res) => setItems(Array.isArray(res.data) ? res.data : res.data?.data ?? []))
-      .catch(() => { showToast("error", "Erro ao carregar rascunhos"); setItems([]); })
+      .catch(() => { setItems([]); setErroCarga(true); })
       .finally(() => setLoading(false));
-  }, [clienteId, processo, periodoDe, periodoAte, vencimentoDe, vencimentoAte, fechamentoDe, fechamentoAte, showToast]);
+  }, [clienteId, processo, periodoDe, periodoAte, vencimentoDe, vencimentoAte, fechamentoDe, fechamentoAte]);
 
   useEffect(() => {
     load();
@@ -196,7 +195,8 @@ export default function ConsultaRascunhosPage() {
     return items.filter((item) => [item.cliente ?? "", item.processo ?? ""].some((f) => f.toLowerCase().includes(q)));
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const openDetail = (item: Rascunho) => {
     setDetailItem(item);
@@ -223,12 +223,12 @@ export default function ConsultaRascunhosPage() {
       )
       .join("");
     const cssBase = `*{box-sizing:border-box;margin:0;padding:0}html{background-color:#fff;color-scheme:light}body{font-family:Arial,sans-serif;font-size:12px;color:#222;padding:28px;background-color:#fff}
-.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:12px;border-bottom:2px solid #1a56db}
-.system-name{font-size:22px;font-weight:800;color:#1a56db;letter-spacing:-0.5px}
+.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:12px;border-bottom:2px solid ${cor.brand600}}
+.system-name{font-size:22px;font-weight:800;color:${cor.brand600};letter-spacing:-0.5px}
 .report-title{font-size:16px;font-weight:600;color:#333;margin-bottom:6px}.report-count{font-size:13px;color:#555}
 table{width:100%;border-collapse:collapse;margin-top:4px;font-size:11px}
-th{background:#f3f4f6;text-align:left;padding:5px 8px;font-size:9px;text-transform:uppercase;color:#666;border:1px solid #ddd}
-td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fafafa}
+th{background:${cor.gray100};text-align:left;padding:5px 8px;font-size:9px;text-transform:uppercase;color:#666;border:1px solid #ddd}
+td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{background:${cor.gray50}}
 .footer{margin-top:24px;font-size:10px;color:#bbb;text-align:right;border-top:1px solid #eee;padding-top:8px}
 @media print{body{padding:0}}`;
     const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"/><title>Rascunhos</title><style>${cssBase}</style></head><body>
@@ -302,8 +302,8 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
             )}
           </div>
           <div className="w-64">
-            <label className={labelCls}>Processo</label>
-            <input type="text" className={inputCls} placeholder="Número do processo" value={processo} onChange={(e) => setProcesso(e.target.value)} />
+            <label htmlFor="consulta-rascunhos-processo" className={labelCls}>Processo</label>
+            <input id="consulta-rascunhos-processo" type="text" className={inputCls} placeholder="Número do processo" value={processo} onChange={(e) => setProcesso(e.target.value)} />
           </div>
         </div>
 
@@ -377,32 +377,26 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
-                <th className={thCls}>Data</th>
-                <th className={thCls}>Cliente</th>
-                <th className={thCls + " text-right"}>Valor</th>
-                <th className={thCls}>Centro de Custos</th>
-                <th className={thCls}>Processo</th>
+                <ThOrdenavel ordem={ordem} campo="data" className={cn(thCls, "text-right")}>Data</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="cliente" className={thCls}>Cliente</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="valorTotal" className={thCls + " text-right"}>Valor</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="centroCustos" className={thCls}>Centro de Custos</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="processo" className={thCls}>Processo</ThOrdenavel>
                 <th className={thIdCls}>ID</th>
                 <th className={thAcoesCls}>Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
-                <tr>
-                  <td colSpan={7} className="py-12 text-center">
-                    <Loader2 size={24} className="animate-spin mx-auto text-gray-400" />
-                  </td>
-                </tr>
+                <EsqueletoTabela comoLinhas colunas={7} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={7} aoTentarDeNovo={() => load()} />
               ) : paginatedItems.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="py-10 text-center text-sm text-gray-400">
-                    Nenhum rascunho encontrado
-                  </td>
-                </tr>
+                <ListaVazia comoLinha colunas={7} titulo="Nenhum rascunho encontrado" filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
               ) : (
                 paginatedItems.map((item) => (
                   <tr key={item.id} className={trRowCls}>
-                    <td className={tdCls}>{fmtDate(item.data)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(item.data)}</td>
                     <td className={tdCls}>{item.cliente || "—"}</td>
                     <td className={tdCls + " text-right font-medium"}>{fmtMoney(item.valorTotal)}</td>
                     <td className={tdCls}>{item.centroCustos || "—"}</td>
@@ -428,7 +422,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
 
       {/* Detail modal (read-only) */}
       {detailOpen && detailItem && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={closeDetail} className={modalOverlayCls}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Detalhes do Rascunho</h2>
@@ -461,11 +455,11 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {previewModal.open && (
-        <div className="fixed inset-0 bg-black/50 z-[999998] flex items-center justify-center px-4">
+        <Janela aoFechar={() => setPreviewModal({ open: false, html: "" })} className="fixed inset-0 bg-black/50 z-janela flex items-center justify-center px-4">
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-4xl flex flex-col" style={{ height: "90vh" }}>
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700 shrink-0">
               <div className="flex items-center gap-3">
@@ -496,7 +490,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               </div>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

@@ -24,6 +24,14 @@ import {
 import { Eye, MessageSquareMore, Check, Trash2, Plus, Loader2, Search, X as XIcon, Users, History, Eraser, CalendarPlus, ClipboardList, Save, Pencil, Receipt, TrendingUp, FileSignature, BarChart2 } from "lucide-react";
 import { DateInput } from "../../components/ui/DateInput";
 import { FileDropZone } from "../../components/ui/FileDropZone";
+import { Janela } from "../../components/ui/Janela";
+import { ListaVazia } from "../../components/ui/ListaVazia";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
+import { cn } from "../../utils";
 
 interface ProcessoRow {
   id: number;
@@ -95,8 +103,9 @@ export default function RegistroAtendimentoPage() {
   const [novaPessoaId, setNovaPessoaId] = useState<number | undefined>(undefined);
   const [gruposClientes, setGruposClientes] = useState<{ id: number; descricao: string }[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [activeTab, setActiveTab] = useState("Clientes");
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useEstadoNaUrl<string>("busca", "");
   const [grupoFiltro, setGrupoFiltro] = useState("");
   const [selectedCliente, setSelectedCliente] = useState<Pessoa | null>(null);
   const { toast, showToast } = useToast();
@@ -138,16 +147,17 @@ export default function RegistroAtendimentoPage() {
 
   const carregarPessoas = useCallback(async (grupoId?: string) => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const url = grupoId ? `/v1/pessoas?grupoId=${grupoId}` : "/v1/pessoas";
       const pRes = await api.get(url);
       setPessoas(Array.isArray(pRes.data) ? pRes.data : pRes.data.data ?? []);
     } catch {
-      showToast("error", "Erro ao carregar pessoas");
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
-  }, [showToast]);
+  }, []);
 
   useEffect(() => {
     api.get("/v1/tabelas/grupos-clientes").then((r) => setGruposClientes(Array.isArray(r.data) ? r.data : r.data.data ?? [])).catch(() => {});
@@ -217,7 +227,8 @@ export default function RegistroAtendimentoPage() {
     });
   }, [pessoas, search]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   // Aba Processos Individuais
   const [processos, setProcessos] = useState<ProcessoRow[]>([]);
@@ -384,7 +395,8 @@ export default function RegistroAtendimentoPage() {
     return [...list].sort((a, b) => (b.data || "").localeCompare(a.data || ""));
   }, [atendimentos, searchAtend]);
 
-  const { page: pageA, setPage: setPageA, totalPages: totalPagesA, paginatedItems: paginatedAtend, total: totalAtend, pageSize: pageSizeA } = usePagination(filteredAtend);
+  const ordemAtend = useOrdenacao(filteredAtend, { naUrl: false });
+  const { page: pageA, setPage: setPageA, totalPages: totalPagesA, paginatedItems: paginatedAtend, total: totalAtend, pageSize: pageSizeA } = usePagination(ordemAtend.itens, undefined);
 
   const carregarAtendimentosFinanceiros = useCallback(async (pessoaId: number) => {
     setLoadingAtendFinan(true);
@@ -412,7 +424,8 @@ export default function RegistroAtendimentoPage() {
     return [...list].sort((a, b) => (b.data || "").localeCompare(a.data || ""));
   }, [atendFinanceiros, searchAtendFinan]);
 
-  const { page: pageAF, setPage: setPageAF, totalPages: totalPagesAF, paginatedItems: paginatedAtendFinan, total: totalAtendFinan, pageSize: pageSizeAF } = usePagination(filteredAtendFinanceiros);
+  const ordemAtendFinan = useOrdenacao(filteredAtendFinanceiros, { naUrl: false });
+  const { page: pageAF, setPage: setPageAF, totalPages: totalPagesAF, paginatedItems: paginatedAtendFinan, total: totalAtendFinan, pageSize: pageSizeAF } = usePagination(ordemAtendFinan.itens, undefined);
 
   const handleSelecionar = useCallback(
     (p: Pessoa) => {
@@ -440,13 +453,17 @@ export default function RegistroAtendimentoPage() {
       askConfirm({
         message: "Deseja excluir este registro?",
         onConfirm: async () => {
-          closeDialog();
+          // A janela só fecha no fim, mostrando o andamento enquanto grava.
           try {
-            await api.delete(`/v1/pessoas/${id}`);
-            setPessoas((prev) => prev.filter((p) => p.id !== id));
-            showToast("success", "Registro excluído com sucesso");
-          } catch {
-            showToast("error", "Erro ao excluir registro");
+            try {
+              await api.delete(`/v1/pessoas/${id}`);
+              setPessoas((prev) => prev.filter((p) => p.id !== id));
+              showToast("success", "Registro excluído com sucesso");
+            } catch {
+              showToast("error", "Erro ao excluir registro");
+            }
+          } finally {
+            closeDialog();
           }
         },
       });
@@ -509,13 +526,17 @@ export default function RegistroAtendimentoPage() {
     askConfirm({
       message: "Deseja excluir este atendimento?",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/administrativo/atendimentos/${a.id}`);
-          if (selectedCliente) carregarAtendimentos(selectedCliente.id);
-          showToast("success", "Atendimento excluído.");
-        } catch {
-          showToast("error", "Erro ao excluir.");
+          try {
+            await api.delete(`/v1/administrativo/atendimentos/${a.id}`);
+            if (selectedCliente) carregarAtendimentos(selectedCliente.id);
+            showToast("success", "Atendimento excluído.");
+          } catch {
+            showToast("error", "Erro ao excluir.");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -582,13 +603,17 @@ export default function RegistroAtendimentoPage() {
     askConfirm({
       message: "Deseja excluir este atendimento?",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/administrativo/atendimentos/${a.id}`);
-          if (selectedCliente) carregarAtendimentosFinanceiros(selectedCliente.id);
-          showToast("success", "Atendimento excluído.");
-        } catch {
-          showToast("error", "Erro ao excluir.");
+          try {
+            await api.delete(`/v1/administrativo/atendimentos/${a.id}`);
+            if (selectedCliente) carregarAtendimentosFinanceiros(selectedCliente.id);
+            showToast("success", "Atendimento excluído.");
+          } catch {
+            showToast("error", "Erro ao excluir.");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -682,14 +707,18 @@ export default function RegistroAtendimentoPage() {
     askConfirm({
       message: "Deseja excluir este documento?",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/pessoas/${selectedCliente.id}/documentos/${docId}`);
-          carregarDocumentos(selectedCliente.id);
-          carregarDocumentosFinanceiros(selectedCliente.id);
-          showToast("success", "Documento excluído.");
-        } catch {
-          showToast("error", "Erro ao excluir o documento.");
+          try {
+            await api.delete(`/v1/pessoas/${selectedCliente.id}/documentos/${docId}`);
+            carregarDocumentos(selectedCliente.id);
+            carregarDocumentosFinanceiros(selectedCliente.id);
+            showToast("success", "Documento excluído.");
+          } catch {
+            showToast("error", "Erro ao excluir o documento.");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -756,8 +785,8 @@ export default function RegistroAtendimentoPage() {
               {/* Filters row */}
               <div className="flex flex-wrap gap-3 items-end">
                 <div className="w-56">
-                  <label className={labelCls}>Grupos de clientes</label>
-                  <select
+                  <label htmlFor="registro-atendimento-grupos-de-clientes" className={labelCls}>Grupos de clientes</label>
+                  <select id="registro-atendimento-grupos-de-clientes"
                     className={selectCls}
                     value={grupoFiltro}
                     onChange={(e) => handleGrupoChange(e.target.value)}
@@ -804,29 +833,23 @@ export default function RegistroAtendimentoPage() {
                   <table className="w-full">
                     <thead className="bg-gray-50 dark:bg-gray-700">
                       <tr>
-                        <th className={thCls}>Nome/Razão Social</th>
-                        <th className={thCls}>CPF/CNPJ</th>
-                        <th className={thCls}>Cidade</th>
-                        <th className={thCls}>UF</th>
-                        <th className={thCls}>Celular</th>
-                        <th className={thCls}>eMail</th>
+                        <ThOrdenavel ordem={ordem} campo="nome" className={thCls}>Nome/Razão Social</ThOrdenavel>
+                        <ThOrdenavel ordem={ordem} campo="cpfCnpj" className={thCls}>CPF/CNPJ</ThOrdenavel>
+                        <ThOrdenavel ordem={ordem} campo="cidade" className={thCls}>Cidade</ThOrdenavel>
+                        <ThOrdenavel ordem={ordem} campo="uf" className={thCls}>UF</ThOrdenavel>
+                        <ThOrdenavel ordem={ordem} campo="celular" className={thCls}>Celular</ThOrdenavel>
+                        <ThOrdenavel ordem={ordem} campo="email" className={thCls}>eMail</ThOrdenavel>
                         <th className={thCls}>Id</th>
                         <th className={`${thCls.replace("text-left", "")} text-center`}>Ações</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
                       {loading ? (
-                        <tr>
-                          <td colSpan={8} className="text-center py-10">
-                            <Loader2 size={20} className="animate-spin mx-auto text-gray-400" />
-                          </td>
-                        </tr>
+                        <EsqueletoTabela comoLinhas colunas={8} />
+                      ) : erroCarga ? (
+                        <ErroCarregamento comoLinha colunas={8} aoTentarDeNovo={() => carregarPessoas()} />
                       ) : paginatedItems.length === 0 ? (
-                        <tr>
-                          <td colSpan={8} className="text-center py-10 text-sm text-gray-400">
-                            Nenhum registro encontrado
-                          </td>
-                        </tr>
+                        <ListaVazia comoLinha colunas={8} titulo="Nenhum registro encontrado" />
                       ) : (
                         paginatedItems.map((p) => (
                           <tr key={p.id} className={trRowCls}>
@@ -928,19 +951,19 @@ export default function RegistroAtendimentoPage() {
                 <div className="bg-brand-50 dark:bg-brand-900/20 border border-brand-100 dark:border-brand-800 rounded-xl p-4">
                   <div className="grid grid-cols-4 gap-x-6 text-sm">
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Cliente</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Cliente</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.nome}</span>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">CPF/CNPJ</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">CPF/CNPJ</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.cpfCnpj}</span>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Senha Meu INSS</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Senha Meu INSS</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.senhaInss || "—"}</span>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Nº do Beneficiário</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Nº do Beneficiário</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.noBeneficiario || "—"}</span>
                     </div>
                   </div>
@@ -955,23 +978,23 @@ export default function RegistroAtendimentoPage() {
               <div className="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl p-4 space-y-4">
                 <div className="flex flex-wrap gap-3 items-end">
                   <div className="w-28">
-                    <label className={labelCls}>Data</label>
-                    <DateInput value={atendForm.data} onChange={(e) => setAtendForm(f => ({ ...f, data: (e as React.ChangeEvent<HTMLInputElement>).target.value }))} />
+                    <label htmlFor="registro-atendimento-data" className={labelCls}>Data</label>
+                    <DateInput id="registro-atendimento-data" value={atendForm.data} onChange={(e) => setAtendForm(f => ({ ...f, data: (e as React.ChangeEvent<HTMLInputElement>).target.value }))} />
                   </div>
                   <div className="w-24">
-                    <label className={labelCls}>Hora</label>
-                    <input type="time" value={atendForm.hora} onChange={(e) => setAtendForm(f => ({ ...f, hora: e.target.value }))} className={inputCls} />
+                    <label htmlFor="registro-atendimento-hora" className={labelCls}>Hora</label>
+                    <input id="registro-atendimento-hora" type="time" value={atendForm.hora} onChange={(e) => setAtendForm(f => ({ ...f, hora: e.target.value }))} className={inputCls} />
                   </div>
                   <div className="w-52">
-                    <label className={labelCls}>Tipo de Atendimento</label>
-                    <select value={atendForm.tipoAtendimento} onChange={(e) => setAtendForm(f => ({ ...f, tipoAtendimento: e.target.value }))} className={selectCls}>
+                    <label htmlFor="registro-atendimento-tipo-de-atendimento" className={labelCls}>Tipo de Atendimento</label>
+                    <select id="registro-atendimento-tipo-de-atendimento" value={atendForm.tipoAtendimento} onChange={(e) => setAtendForm(f => ({ ...f, tipoAtendimento: e.target.value }))} className={selectCls}>
                       <option value="">-- Selecione --</option>
                       {tiposAtendimento.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
                     </select>
                   </div>
                   <div className="w-52">
-                    <label className={labelCls}>Assunto do Atendimento</label>
-                    <select value={atendForm.assunto} onChange={(e) => setAtendForm(f => ({ ...f, assunto: e.target.value }))} className={selectCls}>
+                    <label htmlFor="registro-atendimento-assunto-do-atendimento" className={labelCls}>Assunto do Atendimento</label>
+                    <select id="registro-atendimento-assunto-do-atendimento" value={atendForm.assunto} onChange={(e) => setAtendForm(f => ({ ...f, assunto: e.target.value }))} className={selectCls}>
                       <option value="">-- Selecione --</option>
                       {assuntosAtendimento.map(a => <option key={a.id} value={a.descricao}>{a.descricao}</option>)}
                     </select>
@@ -991,8 +1014,8 @@ export default function RegistroAtendimentoPage() {
 
                 {/* Detalhamento */}
                 <div>
-                  <label className={labelCls}>Detalhamento</label>
-                  <textarea value={atendForm.detalhamento} onChange={(e) => setAtendForm(f => ({ ...f, detalhamento: e.target.value }))} rows={3} placeholder="Descreva o que foi tratado no atendimento..." className={textareaCls} />
+                  <label htmlFor="registro-atendimento-detalhamento" className={labelCls}>Detalhamento</label>
+                  <textarea id="registro-atendimento-detalhamento" value={atendForm.detalhamento} onChange={(e) => setAtendForm(f => ({ ...f, detalhamento: e.target.value }))} rows={3} placeholder="Descreva o que foi tratado no atendimento..." className={textareaCls} />
                 </div>
               </div>
 
@@ -1018,12 +1041,12 @@ export default function RegistroAtendimentoPage() {
                   <table className="w-full">
                     <thead className="bg-gray-50 dark:bg-gray-700">
                       <tr>
-                        <th className={thCls + " w-24"}>Data</th>
-                        <th className={thCls + " w-48"}>Tipo</th>
-                        <th className={thCls + " w-48"}>Assunto</th>
-                        <th className={thCls}>Detalhamento</th>
-                        <th className={thCls}>Operador</th>
-                        <th className={thCls}>Opção</th>
+                        <ThOrdenavel ordem={ordemAtend} campo="data" className={cn(thCls + " w-24", "text-right")}>Data</ThOrdenavel>
+                        <ThOrdenavel ordem={ordemAtend} campo="tipoAtendimento" className={thCls + " w-48"}>Tipo</ThOrdenavel>
+                        <ThOrdenavel ordem={ordemAtend} campo="assunto" className={thCls + " w-48"}>Assunto</ThOrdenavel>
+                        <ThOrdenavel ordem={ordemAtend} campo="detalhamento" className={thCls}>Detalhamento</ThOrdenavel>
+                        <ThOrdenavel ordem={ordemAtend} campo="executor" className={thCls}>Operador</ThOrdenavel>
+                        <ThOrdenavel ordem={ordemAtend} campo="opcao" className={thCls}>Opção</ThOrdenavel>
                         <th className={thCls + " w-12"}>ID</th>
                         <th className={`${thCls.replace("text-left", "")} text-center w-16`}>Ações</th>
                       </tr>
@@ -1032,11 +1055,11 @@ export default function RegistroAtendimentoPage() {
                       {loadingAtend ? (
                         <tr><td colSpan={8} className="text-center py-8"><Loader2 size={18} className="animate-spin mx-auto text-gray-400" /></td></tr>
                       ) : paginatedAtend.length === 0 ? (
-                        <tr><td colSpan={8} className="text-center py-8 text-sm text-gray-400">Nenhum atendimento registrado</td></tr>
+                        <ListaVazia comoLinha colunas={8} titulo="Nenhum atendimento registrado" />
                       ) : (
                         paginatedAtend.map((a) => (
                           <tr key={a.id} className={trRowCls}>
-                            <td className={tdCls}>{a.data ? new Date(a.data + "T00:00:00").toLocaleDateString("pt-BR") : "—"}</td>
+                            <td className={cn(tdCls, "text-right tabular-nums")}>{a.data ? new Date(a.data + "T00:00:00").toLocaleDateString("pt-BR") : "—"}</td>
                             <td className={tdCls + " max-w-[192px] truncate"} title={a.tipoAtendimento || ""}>{a.tipoAtendimento || "—"}</td>
                             <td className={tdCls + " max-w-[192px] truncate"} title={a.assunto || ""}>{a.assunto || "—"}</td>
                             <td className={tdCls + " max-w-[200px] truncate"} title={a.detalhamento}>{a.detalhamento || "—"}</td>
@@ -1076,19 +1099,19 @@ export default function RegistroAtendimentoPage() {
                 <div className="bg-brand-50 dark:bg-brand-900/20 border border-brand-100 dark:border-brand-800 rounded-xl p-4">
                   <div className="grid grid-cols-4 gap-x-6 text-sm">
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Cliente</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Cliente</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.nome}</span>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">CPF/CNPJ</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">CPF/CNPJ</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.cpfCnpj}</span>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Senha Meu INSS</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Senha Meu INSS</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.senhaInss || "—"}</span>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Nº do Beneficiário</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Nº do Beneficiário</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.noBeneficiario || "—"}</span>
                     </div>
                   </div>
@@ -1161,11 +1184,7 @@ export default function RegistroAtendimentoPage() {
                           </td>
                         </tr>
                       ) : filteredProcessos.length === 0 ? (
-                        <tr>
-                          <td colSpan={8} className="text-center py-8 text-sm text-gray-400">
-                            Nenhum processo encontrado.
-                          </td>
-                        </tr>
+                        <ListaVazia comoLinha colunas={8} titulo="Nenhum processo encontrado" />
                       ) : filteredProcessos.map(p => (
                         <tr key={p.id} className={trRowCls}>
                           <td className={tdCls}>{p.pasta}</td>
@@ -1195,19 +1214,19 @@ export default function RegistroAtendimentoPage() {
                 <div className="bg-brand-50 dark:bg-brand-900/20 border border-brand-100 dark:border-brand-800 rounded-xl p-4">
                   <div className="grid grid-cols-4 gap-x-6 text-sm">
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Cliente</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Cliente</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.nome}</span>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">CPF/CNPJ</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">CPF/CNPJ</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.cpfCnpj}</span>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Senha Meu INSS</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Senha Meu INSS</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.senhaInss || "—"}</span>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Nº do Beneficiário</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Nº do Beneficiário</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.noBeneficiario || "—"}</span>
                     </div>
                   </div>
@@ -1262,11 +1281,7 @@ export default function RegistroAtendimentoPage() {
                           </td>
                         </tr>
                       ) : filteredProcessosColetivos.length === 0 ? (
-                        <tr>
-                          <td colSpan={8} className="text-center py-8 text-sm text-gray-400">
-                            Nenhum processo coletivo encontrado.
-                          </td>
-                        </tr>
+                        <ListaVazia comoLinha colunas={8} titulo="Nenhum processo coletivo encontrado" />
                       ) : filteredProcessosColetivos.map(p => (
                         <tr key={p.id} className={trRowCls}>
                           <td className={tdCls}>{p.pasta}</td>
@@ -1303,19 +1318,19 @@ export default function RegistroAtendimentoPage() {
                 <div className="bg-brand-50 dark:bg-brand-900/20 border border-brand-100 dark:border-brand-800 rounded-xl p-4">
                   <div className="grid grid-cols-4 gap-x-6 text-sm">
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Cliente</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Cliente</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.nome}</span>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">CPF/CNPJ</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">CPF/CNPJ</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.cpfCnpj}</span>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Senha Meu INSS</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Senha Meu INSS</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.senhaInss || "—"}</span>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Nº do Beneficiário</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Nº do Beneficiário</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.noBeneficiario || "—"}</span>
                     </div>
                   </div>
@@ -1369,11 +1384,7 @@ export default function RegistroAtendimentoPage() {
                           </td>
                         </tr>
                       ) : filteredDocumentos.length === 0 ? (
-                        <tr>
-                          <td colSpan={7} className="text-center py-8 text-sm text-gray-400">
-                            Nenhum documento encontrado.
-                          </td>
-                        </tr>
+                        <ListaVazia comoLinha colunas={7} titulo="Nenhum documento encontrado" />
                       ) : filteredDocumentos.map(d => (
                         <tr key={d.id} className={trRowCls}>
                           <td className={tdCls}>{d.nome}</td>
@@ -1410,19 +1421,19 @@ export default function RegistroAtendimentoPage() {
                 <div className="bg-brand-50 dark:bg-brand-900/20 border border-brand-100 dark:border-brand-800 rounded-xl p-4">
                   <div className="grid grid-cols-4 gap-x-6 text-sm">
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Cliente</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Cliente</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.nome}</span>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">CPF/CNPJ</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">CPF/CNPJ</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.cpfCnpj}</span>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Senha Meu INSS</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Senha Meu INSS</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.senhaInss || "—"}</span>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Nº do Beneficiário</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Nº do Beneficiário</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.noBeneficiario || "—"}</span>
                     </div>
                   </div>
@@ -1476,11 +1487,7 @@ export default function RegistroAtendimentoPage() {
                           </td>
                         </tr>
                       ) : filteredDocumentosFinanceiros.length === 0 ? (
-                        <tr>
-                          <td colSpan={7} className="text-center py-8 text-sm text-gray-400">
-                            Nenhum documento financeiro encontrado.
-                          </td>
-                        </tr>
+                        <ListaVazia comoLinha colunas={7} titulo="Nenhum documento financeiro encontrado" />
                       ) : filteredDocumentosFinanceiros.map(d => (
                         <tr key={d.id} className={trRowCls}>
                           <td className={tdCls}>{d.nome}</td>
@@ -1541,19 +1548,19 @@ export default function RegistroAtendimentoPage() {
                 <div className="bg-brand-50 dark:bg-brand-900/20 border border-brand-100 dark:border-brand-800 rounded-xl p-4">
                   <div className="grid grid-cols-4 gap-x-6 text-sm">
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Cliente</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Cliente</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.nome}</span>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">CPF/CNPJ</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">CPF/CNPJ</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.cpfCnpj}</span>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Senha Meu INSS</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Senha Meu INSS</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.senhaInss || "—"}</span>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Nº do Beneficiário</span>
+                      <span className="block text-2xs font-semibold text-brand-500 uppercase tracking-wide mb-0.5">Nº do Beneficiário</span>
                       <span className="font-medium text-gray-800 dark:text-white">{selectedCliente.noBeneficiario || "—"}</span>
                     </div>
                   </div>
@@ -1568,23 +1575,23 @@ export default function RegistroAtendimentoPage() {
               <div className="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl p-4 space-y-4">
                 <div className="flex flex-wrap gap-3 items-end">
                   <div className="w-28">
-                    <label className={labelCls}>Data</label>
-                    <DateInput value={atendFinanForm.data} onChange={(e) => setAtendFinanForm(f => ({ ...f, data: (e as React.ChangeEvent<HTMLInputElement>).target.value }))} />
+                    <label htmlFor="registro-atendimento-data-2" className={labelCls}>Data</label>
+                    <DateInput id="registro-atendimento-data-2" value={atendFinanForm.data} onChange={(e) => setAtendFinanForm(f => ({ ...f, data: (e as React.ChangeEvent<HTMLInputElement>).target.value }))} />
                   </div>
                   <div className="w-24">
-                    <label className={labelCls}>Hora</label>
-                    <input type="time" value={atendFinanForm.hora} onChange={(e) => setAtendFinanForm(f => ({ ...f, hora: e.target.value }))} className={inputCls} />
+                    <label htmlFor="registro-atendimento-hora-2" className={labelCls}>Hora</label>
+                    <input id="registro-atendimento-hora-2" type="time" value={atendFinanForm.hora} onChange={(e) => setAtendFinanForm(f => ({ ...f, hora: e.target.value }))} className={inputCls} />
                   </div>
                   <div className="w-52">
-                    <label className={labelCls}>Tipo de Atendimento</label>
-                    <select value={atendFinanForm.tipoAtendimento} onChange={(e) => setAtendFinanForm(f => ({ ...f, tipoAtendimento: e.target.value }))} className={selectCls}>
+                    <label htmlFor="registro-atendimento-tipo-de-atendimento-2" className={labelCls}>Tipo de Atendimento</label>
+                    <select id="registro-atendimento-tipo-de-atendimento-2" value={atendFinanForm.tipoAtendimento} onChange={(e) => setAtendFinanForm(f => ({ ...f, tipoAtendimento: e.target.value }))} className={selectCls}>
                       <option value="">-- Selecione --</option>
                       {tiposAtendimento.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
                     </select>
                   </div>
                   <div className="w-52">
-                    <label className={labelCls}>Assunto do Atendimento</label>
-                    <select value={atendFinanForm.assunto} onChange={(e) => setAtendFinanForm(f => ({ ...f, assunto: e.target.value }))} className={selectCls}>
+                    <label htmlFor="registro-atendimento-assunto-do-atendimento-2" className={labelCls}>Assunto do Atendimento</label>
+                    <select id="registro-atendimento-assunto-do-atendimento-2" value={atendFinanForm.assunto} onChange={(e) => setAtendFinanForm(f => ({ ...f, assunto: e.target.value }))} className={selectCls}>
                       <option value="">-- Selecione --</option>
                       {assuntosAtendimento.map(a => <option key={a.id} value={a.descricao}>{a.descricao}</option>)}
                     </select>
@@ -1604,8 +1611,8 @@ export default function RegistroAtendimentoPage() {
 
                 {/* Detalhamento */}
                 <div>
-                  <label className={labelCls}>Detalhamento</label>
-                  <textarea value={atendFinanForm.detalhamento} onChange={(e) => setAtendFinanForm(f => ({ ...f, detalhamento: e.target.value }))} rows={3} placeholder="Descreva o que foi tratado no atendimento financeiro..." className={textareaCls} />
+                  <label htmlFor="registro-atendimento-detalhamento-2" className={labelCls}>Detalhamento</label>
+                  <textarea id="registro-atendimento-detalhamento-2" value={atendFinanForm.detalhamento} onChange={(e) => setAtendFinanForm(f => ({ ...f, detalhamento: e.target.value }))} rows={3} placeholder="Descreva o que foi tratado no atendimento financeiro..." className={textareaCls} />
                 </div>
               </div>
 
@@ -1631,12 +1638,12 @@ export default function RegistroAtendimentoPage() {
                   <table className="w-full">
                     <thead className="bg-gray-50 dark:bg-gray-700">
                       <tr>
-                        <th className={thCls + " w-24"}>Data</th>
-                        <th className={thCls + " w-48"}>Tipo</th>
-                        <th className={thCls + " w-48"}>Assunto</th>
-                        <th className={thCls}>Detalhamento</th>
-                        <th className={thCls}>Operador</th>
-                        <th className={thCls}>Opção</th>
+                        <ThOrdenavel ordem={ordemAtendFinan} campo="data" className={cn(thCls + " w-24", "text-right")}>Data</ThOrdenavel>
+                        <ThOrdenavel ordem={ordemAtendFinan} campo="tipoAtendimento" className={thCls + " w-48"}>Tipo</ThOrdenavel>
+                        <ThOrdenavel ordem={ordemAtendFinan} campo="assunto" className={thCls + " w-48"}>Assunto</ThOrdenavel>
+                        <ThOrdenavel ordem={ordemAtendFinan} campo="detalhamento" className={thCls}>Detalhamento</ThOrdenavel>
+                        <ThOrdenavel ordem={ordemAtendFinan} campo="executor" className={thCls}>Operador</ThOrdenavel>
+                        <ThOrdenavel ordem={ordemAtendFinan} campo="opcao" className={thCls}>Opção</ThOrdenavel>
                         <th className={thCls + " w-12"}>ID</th>
                         <th className={`${thCls.replace("text-left", "")} text-center w-16`}>Ações</th>
                       </tr>
@@ -1645,11 +1652,11 @@ export default function RegistroAtendimentoPage() {
                       {loadingAtendFinan ? (
                         <tr><td colSpan={8} className="text-center py-8"><Loader2 size={18} className="animate-spin mx-auto text-gray-400" /></td></tr>
                       ) : paginatedAtendFinan.length === 0 ? (
-                        <tr><td colSpan={8} className="text-center py-8 text-sm text-gray-400">Nenhum atendimento financeiro registrado</td></tr>
+                        <ListaVazia comoLinha colunas={8} titulo="Nenhum atendimento financeiro registrado" />
                       ) : (
                         paginatedAtendFinan.map((a) => (
                           <tr key={a.id} className={trRowCls}>
-                            <td className={tdCls}>{a.data ? new Date(a.data + "T00:00:00").toLocaleDateString("pt-BR") : "—"}</td>
+                            <td className={cn(tdCls, "text-right tabular-nums")}>{a.data ? new Date(a.data + "T00:00:00").toLocaleDateString("pt-BR") : "—"}</td>
                             <td className={tdCls + " max-w-[192px] truncate"} title={a.tipoAtendimento || ""}>{a.tipoAtendimento || "—"}</td>
                             <td className={tdCls + " max-w-[192px] truncate"} title={a.assunto || ""}>{a.assunto || "—"}</td>
                             <td className={tdCls + " max-w-[200px] truncate"} title={a.detalhamento}>{a.detalhamento || "—"}</td>
@@ -1685,7 +1692,7 @@ export default function RegistroAtendimentoPage() {
 
       {/* Modal Agenda de Atendimento */}
       {agendaModalOpen && (
-        <div className={modalOverlayCls} onClick={e => e.target === e.currentTarget && setAgendaModalOpen(false)}>
+        <Janela aoFechar={() => setAgendaModalOpen(false)} className={modalOverlayCls} onClick={e => e.target === e.currentTarget && setAgendaModalOpen(false)}>
           <div className={modalBoxCls + " !max-w-4xl"}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Inclusão de Atendimentos — Agenda</h2>
@@ -1696,8 +1703,8 @@ export default function RegistroAtendimentoPage() {
               {/* Cliente + Notificação + Antecedência */}
               <div className="flex gap-3 items-end">
                 <div className="flex-1 relative">
-                  <label className={labelCls}>Cliente</label>
-                  <input
+                  <label htmlFor="registro-atendimento-cliente" className={labelCls}>Cliente</label>
+                  <input id="registro-atendimento-cliente"
                     value={agendaForm.clienteNome}
                     onChange={e => { setAgendaField("clienteNome", e.target.value); buscarClientesAgenda(e.target.value); }}
                     onFocus={() => { if (agendaClienteSugestoes.length > 0) setAgendaClienteSugestoesOpen(true); }}
@@ -1724,8 +1731,8 @@ export default function RegistroAtendimentoPage() {
                   </label>
                 </div>
                 <div className="shrink-0" style={{ width: "110px" }}>
-                  <label className={labelCls + " whitespace-nowrap"}>Antecedência (dias)</label>
-                  <input type="number" min={0} value={agendaForm.antecedencia ?? ""} onChange={e => setAgendaField("antecedencia", e.target.value ? Number(e.target.value) : null)} className={inputCls} placeholder="ex: 1" />
+                  <label htmlFor="registro-atendimento-antecedencia-dias" className={labelCls + " whitespace-nowrap"}>Antecedência (dias)</label>
+                  <input id="registro-atendimento-antecedencia-dias" type="number" min={0} value={agendaForm.antecedencia ?? ""} onChange={e => setAgendaField("antecedencia", e.target.value ? Number(e.target.value) : null)} className={inputCls} placeholder="ex: 1" />
                 </div>
               </div>
 
@@ -1776,8 +1783,8 @@ export default function RegistroAtendimentoPage() {
                   </div>
                 </div>
                 <div className="flex-1 min-w-[130px]">
-                  <label className={labelCls}>Escritório</label>
-                  <select value={agendaForm.escritorio} onChange={e => setAgendaField("escritorio", e.target.value)} className={inputCls}>
+                  <label htmlFor="registro-atendimento-escritorio" className={labelCls}>Escritório</label>
+                  <select id="registro-atendimento-escritorio" value={agendaForm.escritorio} onChange={e => setAgendaField("escritorio", e.target.value)} className={inputCls}>
                     <option value="">— Selecione —</option>
                     {agendaEscritorios.map(e => <option key={e} value={e}>{e}</option>)}
                   </select>
@@ -1787,22 +1794,22 @@ export default function RegistroAtendimentoPage() {
               {/* Executor + Tipo + Assunto */}
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className={labelCls}>Executor</label>
-                  <select value={agendaForm.executor} onChange={e => setAgendaField("executor", e.target.value)} className={inputCls}>
+                  <label htmlFor="registro-atendimento-executor" className={labelCls}>Executor</label>
+                  <select id="registro-atendimento-executor" value={agendaForm.executor} onChange={e => setAgendaField("executor", e.target.value)} className={inputCls}>
                     <option value="">— Selecione —</option>
                     {agendaExecutores.map(u => <option key={u} value={u}>{u}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className={labelCls}>Tipo Atendimento</label>
-                  <select value={agendaForm.tipoAtendimento} onChange={e => setAgendaField("tipoAtendimento", e.target.value)} className={inputCls}>
+                  <label htmlFor="registro-atendimento-tipo-atendimento" className={labelCls}>Tipo Atendimento</label>
+                  <select id="registro-atendimento-tipo-atendimento" value={agendaForm.tipoAtendimento} onChange={e => setAgendaField("tipoAtendimento", e.target.value)} className={inputCls}>
                     <option value="">— Selecione —</option>
                     {tiposAtendimento.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className={labelCls}>Assunto</label>
-                  <select value={agendaForm.assunto} onChange={e => setAgendaField("assunto", e.target.value)} className={inputCls}>
+                  <label htmlFor="registro-atendimento-assunto" className={labelCls}>Assunto</label>
+                  <select id="registro-atendimento-assunto" value={agendaForm.assunto} onChange={e => setAgendaField("assunto", e.target.value)} className={inputCls}>
                     <option value="">— Selecione —</option>
                     {assuntosAtendimento.map(a => <option key={a.id} value={a.descricao}>{a.descricao}</option>)}
                   </select>
@@ -1810,8 +1817,8 @@ export default function RegistroAtendimentoPage() {
               </div>
 
               <div>
-                <label className={labelCls}>Detalhamento</label>
-                <textarea value={agendaForm.detalhamento} onChange={e => setAgendaField("detalhamento", e.target.value)} className={textareaCls} rows={3} />
+                <label htmlFor="registro-atendimento-detalhamento-3" className={labelCls}>Detalhamento</label>
+                <textarea id="registro-atendimento-detalhamento-3" value={agendaForm.detalhamento} onChange={e => setAgendaField("detalhamento", e.target.value)} className={textareaCls} rows={3} />
               </div>
 
               {agendaForm.executor && (() => {
@@ -1828,7 +1835,7 @@ export default function RegistroAtendimentoPage() {
                       <span className="text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
                         Agenda do Executor — {agendaForm.executor}{agendaForm.data ? ` | ${fmtDate(agendaForm.data)}` : ""}
                       </span>
-                      <span className="text-[10px] text-gray-400">{rows.length} registro(s)</span>
+                      <span className="text-2xs text-gray-400">{rows.length} registro(s)</span>
                     </div>
                     <div className="max-h-40 overflow-y-auto">
                       <table className="w-full text-xs">
@@ -1853,7 +1860,7 @@ export default function RegistroAtendimentoPage() {
                               <td className="px-2 py-1.5 text-gray-700 dark:text-gray-300">{it.clienteNome}</td>
                               <td className="px-2 py-1.5 text-gray-700 dark:text-gray-300">{it.tipo}</td>
                               <td className="px-2 py-1.5">
-                                <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${it.fonte === "Atendimento" ? "bg-brand-100 text-brand-700 dark:bg-brand-900/30 dark:text-brand-300" : "bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300"}`}>
+                                <span className={`text-2xs font-semibold px-1.5 py-0.5 rounded ${it.fonte === "Atendimento" ? "bg-brand-100 text-brand-700 dark:bg-brand-900/30 dark:text-brand-300" : "bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300"}`}>
                                   {it.fonte}
                                 </span>
                               </td>
@@ -1875,12 +1882,12 @@ export default function RegistroAtendimentoPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {/* Modal Grupos do Cliente */}
       {gruposModal.open && (
-        <div className="fixed inset-0 bg-black/50 z-[999] flex items-center justify-center px-4">
+        <Janela aoFechar={() => setGruposModal({ open: false, pessoa: null, grupos: [] })} className="fixed inset-0 bg-black/50 z-janela flex items-center justify-center px-4">
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md p-6 flex flex-col gap-4">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold text-gray-800 dark:text-white">
@@ -1921,11 +1928,11 @@ export default function RegistroAtendimentoPage() {
                   </div>
                 )}
           </div>
-        </div>
+        </Janela>
       )}
       {/* Modal Novo/Editar Documento */}
       {docModalOpen && (
-        <div className={modalOverlayCls} onClick={e => e.target === e.currentTarget && setDocModalOpen(false)}>
+        <Janela aoFechar={() => setDocModalOpen(false)} className={modalOverlayCls} onClick={e => e.target === e.currentTarget && setDocModalOpen(false)}>
           <div className={modalBoxCls + " !max-w-2xl"}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editingDocumento ? "Editar Documento" : "Novo Documento"}</h2>
@@ -1934,8 +1941,8 @@ export default function RegistroAtendimentoPage() {
             <form onSubmit={handleSaveDocumento} className="px-6 py-5 space-y-4">
               <div className="grid grid-cols-[10fr_9fr_6fr] gap-3">
                 <div>
-                  <label className={labelCls}>Nome *</label>
-                  <input
+                  <label htmlFor="registro-atendimento-nome" className={labelCls}>Nome *</label>
+                  <input id="registro-atendimento-nome"
                     required
                     value={docForm.nome}
                     onChange={e => setDocForm(f => ({ ...f, nome: e.target.value }))}
@@ -1944,15 +1951,15 @@ export default function RegistroAtendimentoPage() {
                   />
                 </div>
                 <div>
-                  <label className={labelCls}>Tipo de Documento</label>
-                  <select value={docForm.tipoDocumento} onChange={e => setDocForm(f => ({ ...f, tipoDocumento: e.target.value }))} className={selectCls}>
+                  <label htmlFor="registro-atendimento-tipo-de-documento" className={labelCls}>Tipo de Documento</label>
+                  <select id="registro-atendimento-tipo-de-documento" value={docForm.tipoDocumento} onChange={e => setDocForm(f => ({ ...f, tipoDocumento: e.target.value }))} className={selectCls}>
                     <option value="">— Selecionar —</option>
                     {tiposDocumento.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className={labelCls}>Data do Registro</label>
-                  <DateInput
+                  <label htmlFor="registro-atendimento-data-do-registro" className={labelCls}>Data do Registro</label>
+                  <DateInput id="registro-atendimento-data-do-registro"
                     className={inputCls + " w-full"}
                     value={docForm.dataRegistro}
                     onChange={e => setDocForm(f => ({ ...f, dataRegistro: (e as React.ChangeEvent<HTMLInputElement>).target.value }))}
@@ -1975,7 +1982,7 @@ export default function RegistroAtendimentoPage() {
               </div>
             </form>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

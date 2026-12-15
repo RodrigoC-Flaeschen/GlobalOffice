@@ -21,11 +21,19 @@ import {
   fmtDate,
 } from "../../styles/form";
 import { IdBadge } from "../../components/common/IdBadge";
-import { Pencil, Trash2, Loader2, X, Search, Eraser } from "lucide-react";
+import { Pencil, Trash2, X, Search, Eraser } from "lucide-react";
 import { DateInput } from "../../components/ui/DateInput";
 import { TarefaModal } from "../../components/administrativo/TarefaModal";
 import type { Tarefa } from "../../components/administrativo/TarefaModal";
+import { ListaVazia } from "../../components/ui/ListaVazia";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
+import { cn } from "../../utils";
 
+import { SemaforoPrazo } from "../../components/ui/SemaforoPrazo";
 const getRowCls = (situacao: string) => {
   if (situacao === "atrasada")
     return "bg-red-50 dark:bg-red-900/20 hover:bg-red-100 dark:hover:bg-red-900/30 transition";
@@ -46,7 +54,8 @@ const emptyFilters = { prazoDe: "", prazoAte: "", executor: "", situacao: "" };
 export default function QuadroAtividadesPage() {
   const [tarefas, setTarefas] = useState<Tarefa[]>([]);
   const [loading, setLoading] = useState(false);
-  const [search, setSearch] = useState("");
+  const [erroCarga, setErroCarga] = useState(false);
+  const [search, setSearch] = useEstadoNaUrl<string>("busca", "");
   const [filters, setFilters] = useState(emptyFilters);
   const [optsExecutor, setOptsExecutor] = useState<string[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
@@ -62,11 +71,12 @@ export default function QuadroAtividadesPage() {
 
   const loadData = useCallback(() => {
     setLoading(true);
+    setErroCarga(false);
     api.get("/v1/administrativo/tarefas")
       .then((r) => setTarefas(Array.isArray(r.data) ? r.data : (r.data.data ?? [])))
-      .catch(() => showToast("error", "Erro ao carregar atividades"))
+      .catch(() => setErroCarga(true))
       .finally(() => setLoading(false));
-  }, [showToast]);
+  }, []);
 
   useEffect(() => {
     loadData();
@@ -89,19 +99,24 @@ export default function QuadroAtividadesPage() {
     });
   }, [tarefas, filters, search]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const handleDelete = useCallback((id: number) => {
     askConfirm({
       message: "Deseja excluir esta atividade?",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/administrativo/tarefas/${id}`);
-          setTarefas((prev) => prev.filter((t) => t.id !== id));
-          showToast("success", "Atividade excluída");
-        } catch {
-          showToast("error", "Erro ao excluir");
+          try {
+            await api.delete(`/v1/administrativo/tarefas/${id}`);
+            setTarefas((prev) => prev.filter((t) => t.id !== id));
+            showToast("success", "Atividade excluída");
+          } catch {
+            showToast("error", "Erro ao excluir");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -136,8 +151,8 @@ export default function QuadroAtividadesPage() {
             </div>
           </div>
           <div className="w-[215px]">
-            <label className={labelCls}>Executor</label>
-            <select className={selectCls} value={filters.executor} onChange={(e) => setF("executor", e.target.value)}>
+            <label htmlFor="quadro-atividades-executor" className={labelCls}>Executor</label>
+            <select id="quadro-atividades-executor" className={selectCls} value={filters.executor} onChange={(e) => setF("executor", e.target.value)}>
               <option value="">-- Selecione --</option>
               {optsExecutor.map((o) => <option key={o} value={o}>{o}</option>)}
             </select>
@@ -191,28 +206,30 @@ export default function QuadroAtividadesPage() {
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
-                <th className={thCls}>Prazo final</th>
-                <th className={thCls}>Executor responsável</th>
-                <th className={thCls}>Tarefa</th>
-                <th className={thCls}>Data solicitação</th>
-                <th className={thCls}>Atividade</th>
-                <th className="pl-2 pr-0 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap text-center w-10">Status</th>
+                <ThOrdenavel ordem={ordem} campo="prazo" className={cn(thCls, "text-right")}>Prazo final</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="executor" className={thCls}>Executor responsável</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="tipoTarefa" className={thCls}>Tarefa</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="dataSolicitacao" className={cn(thCls, "text-right")}>Data solicitação</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="atividade" className={thCls}>Atividade</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="statusKanban" className="pl-2 pr-0 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap text-center w-10">Status</ThOrdenavel>
                 <th className={thIdCls}>Id</th>
                 <th className={thAcoesCls}>Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
-                <tr><td colSpan={8} className="text-center py-10"><Loader2 size={20} className="animate-spin mx-auto text-gray-400" /></td></tr>
+                <EsqueletoTabela comoLinhas colunas={8} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={8} aoTentarDeNovo={() => loadData()} />
               ) : paginatedItems.length === 0 ? (
-                <tr><td colSpan={8} className="text-center py-10 text-sm text-gray-400">Nenhum registro encontrado</td></tr>
+                <ListaVazia comoLinha colunas={8} titulo="Nenhuma atividade no quadro" filtro={search.trim() || Object.values(filters).some(Boolean) ? { termo: search, aoLimpar: () => { setSearch(""); clearFilters(); } } : undefined} />
               ) : (
                 paginatedItems.map((t) => (
                   <tr key={t.id} className={getRowCls(t.situacao)}>
-                    <td className={tdCls}>{fmtDate(t.prazo)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(t.prazo)} <SemaforoPrazo prazo={t.prazo} cumprido={t.situacao === "concluida"} className="ml-1" /></td>
                     <td className={tdCls}>{t.executor}</td>
                     <td className={tdCls}>{t.tipoTarefa}</td>
-                    <td className={tdCls}>{fmtDate(t.dataSolicitacao)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(t.dataSolicitacao)}</td>
                     <td className={tdCls}>{t.atividade}</td>
                     <td className="pl-2 pr-0 py-3 text-center">
                       <span title={{ novas: "Nova", andamento: "Andamento", conferencia: "Conferência", concluidas: "Concluída" }[t.statusKanban] ?? t.statusKanban}

@@ -15,6 +15,9 @@ import { useToast } from "../../../hooks/useToast";
 import { Toast } from "../../../components/common/Toast";
 import { DateInput } from "../../../components/ui/DateInput";
 import { FileText, Loader2 } from "lucide-react";
+import { formatarMoeda as fmtMoney } from "../../../utils/formatar";
+import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 
 interface DreLinhaRaw {
   classificacao_id: string | null;
@@ -38,19 +41,18 @@ const EMPTY: DreData = {
   resultado: 0,
 };
 
-const fmtMoney = (v: number | null | undefined) =>
-  v != null ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "—";
-
 export default function DrePage() {
   const [data, setData] = useState<DreData>(EMPTY);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [periodoDE, setPeriodoDE] = useState("");
   const [periodoATE, setPeriodoATE] = useState("");
   const [opcao, setOpcao] = useState<"Geral" | "Mensal">("Geral");
-  const { toast, showToast } = useToast();
+  const { toast } = useToast();
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const params = new URLSearchParams();
       if (periodoDE) params.set("periodo_de", periodoDE);
@@ -66,12 +68,12 @@ export default function DrePage() {
         resultado: Number(d?.resultado ?? 0),
       });
     } catch {
-      showToast("error", "Erro ao gerar DRE");
+      setErroCarga(true);
       setData(EMPTY);
     } finally {
       setLoading(false);
     }
-  }, [periodoDE, periodoATE, opcao, showToast]);
+  }, [periodoDE, periodoATE, opcao]);
 
   const totalLinhas = data.receitas.length + data.despesas.length;
 
@@ -94,8 +96,8 @@ export default function DrePage() {
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4">
         <div className="flex flex-wrap items-end gap-4">
           <div>
-            <label className={labelCls}>Período De</label>
-            <DateInput
+            <label htmlFor="dre-periodo-de" className={labelCls}>Período De</label>
+            <DateInput id="dre-periodo-de"
               value={periodoDE}
               onChange={e => setPeriodoDE(e.target.value)}
               placeholder="dd/mm/aaaa"
@@ -103,8 +105,8 @@ export default function DrePage() {
             />
           </div>
           <div>
-            <label className={labelCls}>Até</label>
-            <DateInput
+            <label htmlFor="dre-ate" className={labelCls}>Até</label>
+            <DateInput id="dre-ate"
               value={periodoATE}
               onChange={e => setPeriodoATE(e.target.value)}
               placeholder="dd/mm/aaaa"
@@ -137,6 +139,12 @@ export default function DrePage() {
       </div>
 
       {/* Receitas */}
+      {erroCarga && !loading && (
+        <div className={`${tableCardCls} mb-4`}>
+          <ErroCarregamento oQue="o DRE" aoTentarDeNovo={() => load()} />
+        </div>
+      )}
+
       <div className={tableCardCls}>
         <div className="px-4 pt-3 pb-2 border-b border-gray-100 dark:border-gray-700">
           <h2 className="text-sm font-semibold text-green-700 dark:text-green-400 uppercase tracking-wide">
@@ -153,11 +161,7 @@ export default function DrePage() {
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
-                <tr>
-                  <td colSpan={2} className="py-8 text-center">
-                    <Loader2 size={20} className="animate-spin mx-auto text-gray-400" />
-                  </td>
-                </tr>
+                <EsqueletoTabela comoLinhas colunas={2} />
               ) : data.receitas.length === 0 ? (
                 <tr>
                   <td colSpan={2} className="py-8 text-center">
@@ -205,11 +209,7 @@ export default function DrePage() {
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
-                <tr>
-                  <td colSpan={2} className="py-8 text-center">
-                    <Loader2 size={20} className="animate-spin mx-auto text-gray-400" />
-                  </td>
-                </tr>
+                <EsqueletoTabela comoLinhas colunas={2} />
               ) : data.despesas.length === 0 ? (
                 <tr>
                   <td colSpan={2} className="py-8 text-center">

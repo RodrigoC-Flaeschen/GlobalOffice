@@ -5,7 +5,7 @@
  *
  * ATENÇÃO: o html raiz tem font-size: 90% (index.css).
  * Isso reduz todas as fontes rem em 10% automaticamente.
- * Classes px fixas (ex: text-[10px]) NÃO são afetadas pelo root font-size.
+ * Classes px fixas (ex: text-2xs) NÃO são afetadas pelo root font-size.
  */
 
 // ─── Inputs & Labels ──────────────────────────────────────────────────────────
@@ -15,8 +15,9 @@ export const inputCls =
 
 export const selectCls = inputCls;
 
+// Rótulo do campo: 12 px, letra normal ("Data de vencimento"), para ler com facilidade.
 export const labelCls =
-  "block text-[10px] font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1";
+  "block text-rotulo font-medium text-gray-600 dark:text-gray-300 mb-1";
 
 export const textareaCls = inputCls + " resize-y min-h-[72px]";
 
@@ -44,7 +45,7 @@ export const iconBtnDangerCls = iconBtnCls;
 // ─── Modais ───────────────────────────────────────────────────────────────────
 
 export const modalOverlayCls =
-  "fixed inset-0 bg-black/50 z-[999999] flex items-start justify-center pt-8 px-4 pb-4 overflow-y-auto";
+  "fixed inset-0 bg-black/50 z-janela flex items-start justify-center pt-8 px-4 pb-4 overflow-y-auto";
 export const modalBoxCls =
   "bg-white dark:bg-gray-800 rounded-2xl w-full max-w-3xl shadow-xl";
 
@@ -112,7 +113,7 @@ export const checkLabelCls =
 
 // ─── Campo de erro inline ─────────────────────────────────────────────────────
 
-export const fieldErrorCls = "text-[10px] text-red-500 mt-0.5 block";
+export const fieldErrorCls = "text-2xs text-red-500 mt-0.5 block";
 
 // ─── Alerta de erro no formulário ─────────────────────────────────────────────
 

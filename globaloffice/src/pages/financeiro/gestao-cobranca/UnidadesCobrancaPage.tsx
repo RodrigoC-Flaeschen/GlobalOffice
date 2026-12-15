@@ -33,6 +33,10 @@ import { useConfirmDialog } from "../../../hooks/useConfirmDialog";
 import { Toast } from "../../../components/common/Toast";
 import { ConfirmDialog } from "../../../components/common/ConfirmDialog";
 import { IdBadge } from "../../../components/common/IdBadge";
+import { Janela } from "../../../components/ui/Janela";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
+import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 
 const UF_ESTADOS = [
   "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG",
@@ -125,6 +129,7 @@ const emptyContatoForm = () => ({
 export default function UnidadesCobrancaPage() {
   const [unidades, setUnidades] = useState<Unidade[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [search, setSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -136,12 +141,13 @@ export default function UnidadesCobrancaPage() {
 
   const load = useCallback(() => {
     setLoading(true);
+    setErroCarga(false);
     api
       .get("/v1/gestao-cobranca/unidades")
       .then((res) => setUnidades(Array.isArray(res.data) ? res.data : res.data?.data ?? []))
-      .catch(() => showToast("error", "Erro ao carregar unidades."))
+      .catch(() => setErroCarga(true))
       .finally(() => setLoading(false));
-  }, [showToast]);
+  }, []);
 
   useEffect(() => {
     load();
@@ -308,13 +314,17 @@ export default function UnidadesCobrancaPage() {
       confirmLabel: "Excluir",
       variant: "danger",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/gestao-cobranca/unidades/${item.id}`);
-          showToast("success", "Unidade excluída com sucesso!");
-          load();
-        } catch (err) {
-          showToast("error", getErrorMessage(err));
+          try {
+            await api.delete(`/v1/gestao-cobranca/unidades/${item.id}`);
+            showToast("success", "Unidade excluída com sucesso!");
+            load();
+          } catch (err) {
+            showToast("error", getErrorMessage(err));
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -460,13 +470,17 @@ export default function UnidadesCobrancaPage() {
       confirmLabel: "Excluir",
       variant: "danger",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/gestao-cobranca/unidades/${unidadeId}/contatos/${c.id}`);
-          showToast("success", "Contato excluído com sucesso!");
-          loadContatos(unidadeId);
-        } catch (err) {
-          showToast("error", getErrorMessage(err));
+          try {
+            await api.delete(`/v1/gestao-cobranca/unidades/${unidadeId}/contatos/${c.id}`);
+            showToast("success", "Contato excluído com sucesso!");
+            loadContatos(unidadeId);
+          } catch (err) {
+            showToast("error", getErrorMessage(err));
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -562,17 +576,11 @@ export default function UnidadesCobrancaPage() {
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
-                <tr>
-                  <td colSpan={5} className="text-center py-8">
-                    <Loader2 size={22} className="animate-spin text-gray-400 mx-auto" />
-                  </td>
-                </tr>
+                <EsqueletoTabela comoLinhas colunas={5} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={5} aoTentarDeNovo={() => load()} />
               ) : filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="text-center py-8 text-gray-400">
-                    Nenhuma unidade encontrada.
-                  </td>
-                </tr>
+                <ListaVazia comoLinha colunas={5} titulo="Nenhuma unidade cadastrada" acao={{ rotulo: "Cadastrar unidade", aoClicar: openNew }} filtro={search.trim() ? { termo: search, aoLimpar: () => setSearch("") } : undefined} />
               ) : (
                 filtered.map((u) => (
                   <tr key={u.id} className={trRowCls}>
@@ -614,7 +622,7 @@ export default function UnidadesCobrancaPage() {
       </div>
 
       {modalOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={handleCancel} className={modalOverlayCls}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editingId == null ? "Nova Unidade" : "Editar Unidade"}</h2>
@@ -622,8 +630,8 @@ export default function UnidadesCobrancaPage() {
 
             <div className="p-6 space-y-3 max-h-[75vh] overflow-y-auto">
               <div>
-                <label className={labelCls}>Cliente</label>
-                <input
+                <label htmlFor="unidades-cobranca-cliente" className={labelCls}>Cliente</label>
+                <input id="unidades-cobranca-cliente"
                   type="text"
                   className={inputCls + " opacity-70 cursor-not-allowed"}
                   value={form.cliente}
@@ -632,8 +640,8 @@ export default function UnidadesCobrancaPage() {
                 />
               </div>
               <div>
-                <label className={labelCls}>Identificação da Unidade</label>
-                <input
+                <label htmlFor="unidades-cobranca-identificacao-da-unidade" className={labelCls}>Identificação da Unidade</label>
+                <input id="unidades-cobranca-identificacao-da-unidade"
                   type="text"
                   className={inputCls}
                   placeholder="Ex: Bloco A - Apto 101"
@@ -648,8 +656,8 @@ export default function UnidadesCobrancaPage() {
 
               <div className="grid grid-cols-12 gap-3">
                 <div className="col-span-6">
-                  <label className={labelCls}>Nome do Contato</label>
-                  <input
+                  <label htmlFor="unidades-cobranca-nome-do-contato" className={labelCls}>Nome do Contato</label>
+                  <input id="unidades-cobranca-nome-do-contato"
                     type="text"
                     className={inputCls}
                     placeholder="Nome do contato"
@@ -658,8 +666,8 @@ export default function UnidadesCobrancaPage() {
                   />
                 </div>
                 <div className="col-span-3">
-                  <label className={labelCls}>CPF</label>
-                  <input
+                  <label htmlFor="unidades-cobranca-cpf" className={labelCls}>CPF</label>
+                  <input id="unidades-cobranca-cpf"
                     type="text"
                     className={inputCls}
                     placeholder="000.000.000-00"
@@ -668,8 +676,8 @@ export default function UnidadesCobrancaPage() {
                   />
                 </div>
                 <div className="col-span-3">
-                  <label className={labelCls}>Tipo de Contato</label>
-                  <select
+                  <label htmlFor="unidades-cobranca-tipo-de-contato" className={labelCls}>Tipo de Contato</label>
+                  <select id="unidades-cobranca-tipo-de-contato"
                     className={selectCls}
                     value={form.tipoContato}
                     onChange={(e) => setForm({ ...form, tipoContato: e.target.value })}
@@ -684,10 +692,10 @@ export default function UnidadesCobrancaPage() {
 
               <div className="grid grid-cols-12 gap-3">
                 <div className="col-span-3">
-                  <label className={labelCls}>
-                    CEP {cepLoading && <span className="text-brand-500 normal-case text-[9px]">buscando...</span>}
+                  <label htmlFor="unidades-cobranca-cep" className={labelCls}>
+                    CEP {cepLoading && <span className="text-brand-500 normal-case text-3xs">buscando...</span>}
                   </label>
-                  <input
+                  <input id="unidades-cobranca-cep"
                     type="text"
                     className={inputCls}
                     placeholder="00000-000"
@@ -700,8 +708,8 @@ export default function UnidadesCobrancaPage() {
 
               <div className="grid grid-cols-12 gap-3">
                 <div className="col-span-9">
-                  <label className={labelCls}>Endereço</label>
-                  <input
+                  <label htmlFor="unidades-cobranca-endereco" className={labelCls}>Endereço</label>
+                  <input id="unidades-cobranca-endereco"
                     type="text"
                     className={inputCls}
                     placeholder="Rua, Avenida..."
@@ -710,8 +718,8 @@ export default function UnidadesCobrancaPage() {
                   />
                 </div>
                 <div className="col-span-3">
-                  <label className={labelCls}>Número</label>
-                  <input
+                  <label htmlFor="unidades-cobranca-numero" className={labelCls}>Número</label>
+                  <input id="unidades-cobranca-numero"
                     type="text"
                     className={inputCls}
                     value={form.numero}
@@ -722,8 +730,8 @@ export default function UnidadesCobrancaPage() {
 
               <div className="grid grid-cols-12 gap-3">
                 <div className="col-span-6">
-                  <label className={labelCls}>Complemento</label>
-                  <input
+                  <label htmlFor="unidades-cobranca-complemento" className={labelCls}>Complemento</label>
+                  <input id="unidades-cobranca-complemento"
                     type="text"
                     className={inputCls}
                     placeholder="Apto, Sala..."
@@ -732,8 +740,8 @@ export default function UnidadesCobrancaPage() {
                   />
                 </div>
                 <div className="col-span-6">
-                  <label className={labelCls}>Bairro</label>
-                  <input
+                  <label htmlFor="unidades-cobranca-bairro" className={labelCls}>Bairro</label>
+                  <input id="unidades-cobranca-bairro"
                     type="text"
                     className={inputCls}
                     value={form.bairro}
@@ -744,8 +752,8 @@ export default function UnidadesCobrancaPage() {
 
               <div className="grid grid-cols-12 gap-3">
                 <div className="col-span-9">
-                  <label className={labelCls}>Cidade</label>
-                  <input
+                  <label htmlFor="unidades-cobranca-cidade" className={labelCls}>Cidade</label>
+                  <input id="unidades-cobranca-cidade"
                     type="text"
                     className={inputCls}
                     value={form.cidade}
@@ -753,8 +761,8 @@ export default function UnidadesCobrancaPage() {
                   />
                 </div>
                 <div className="col-span-3">
-                  <label className={labelCls}>UF</label>
-                  <select
+                  <label htmlFor="unidades-cobranca-uf" className={labelCls}>UF</label>
+                  <select id="unidades-cobranca-uf"
                     className={selectCls}
                     value={form.uf}
                     onChange={(e) => setForm({ ...form, uf: e.target.value })}
@@ -769,8 +777,8 @@ export default function UnidadesCobrancaPage() {
 
               <div className="grid grid-cols-12 gap-3">
                 <div className="col-span-6">
-                  <label className={labelCls}>Email</label>
-                  <input
+                  <label htmlFor="unidades-cobranca-email" className={labelCls}>Email</label>
+                  <input id="unidades-cobranca-email"
                     type="email"
                     className={inputCls}
                     placeholder="email@exemplo.com"
@@ -779,8 +787,8 @@ export default function UnidadesCobrancaPage() {
                   />
                 </div>
                 <div className="col-span-3">
-                  <label className={labelCls}>Telefone</label>
-                  <input
+                  <label htmlFor="unidades-cobranca-telefone" className={labelCls}>Telefone</label>
+                  <input id="unidades-cobranca-telefone"
                     type="text"
                     className={inputCls}
                     placeholder="(00) 0000-0000"
@@ -789,8 +797,8 @@ export default function UnidadesCobrancaPage() {
                   />
                 </div>
                 <div className="col-span-3">
-                  <label className={labelCls}>Celular</label>
-                  <input
+                  <label htmlFor="unidades-cobranca-celular" className={labelCls}>Celular</label>
+                  <input id="unidades-cobranca-celular"
                     type="text"
                     className={inputCls}
                     placeholder="(00) 00000-0000"
@@ -801,8 +809,8 @@ export default function UnidadesCobrancaPage() {
               </div>
 
               <div>
-                <label className={labelCls}>Observações</label>
-                <textarea
+                <label htmlFor="unidades-cobranca-observacoes" className={labelCls}>Observações</label>
+                <textarea id="unidades-cobranca-observacoes"
                   className={textareaCls}
                   placeholder="Observações sobre a unidade ou o contato"
                   value={form.observacoes}
@@ -821,11 +829,11 @@ export default function UnidadesCobrancaPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {contatosModal.open && contatosModal.unidade && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={closeContatosModal} className={modalOverlayCls}>
           <div className={modalBoxCls} style={{ width: "min(96vw, 1000px)", maxWidth: "1000px" }}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Lista de Contatos - {contatosModal.unidade.identificacaoUnidade}</h2>
@@ -864,11 +872,7 @@ export default function UnidadesCobrancaPage() {
                         </td>
                       </tr>
                     ) : contatos.length === 0 ? (
-                      <tr>
-                        <td colSpan={8} className="text-center py-6 text-gray-400 italic">
-                          Nenhum contato cadastrado.
-                        </td>
-                      </tr>
+                      <ListaVazia comoLinha compacto colunas={8} titulo="Nenhum contato cadastrado" />
                     ) : (
                       contatos.map((c) => (
                         <tr key={c.id} className={trRowCls}>
@@ -904,11 +908,11 @@ export default function UnidadesCobrancaPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {showContatoForm && contatosModal.unidade && (
-        <div className="fixed inset-0 bg-black/50 z-[9999999] flex items-center justify-center px-4">
+        <Janela aoFechar={handleCancelEditContato} className="fixed inset-0 bg-black/50 z-janela flex items-center justify-center px-4">
           <div className={modalBoxCls} style={{ width: "min(96vw, 820px)", maxWidth: "820px" }}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editingContatoId == null ? "Novo Contato" : `Editando: ${contatoForm.nomeContato}`}</h2>
@@ -920,8 +924,8 @@ export default function UnidadesCobrancaPage() {
             <form onSubmit={handleSaveContato} className="p-6 space-y-3 max-h-[75vh] overflow-y-auto">
               <div className="grid grid-cols-12 gap-3">
                 <div className="col-span-6">
-                  <label className={labelCls}>Nome do Contato</label>
-                  <input
+                  <label htmlFor="unidades-cobranca-nome-do-contato-2" className={labelCls}>Nome do Contato</label>
+                  <input id="unidades-cobranca-nome-do-contato-2"
                     type="text"
                     className={inputCls}
                     placeholder="Nome do contato"
@@ -930,8 +934,8 @@ export default function UnidadesCobrancaPage() {
                   />
                 </div>
                 <div className="col-span-3">
-                  <label className={labelCls}>CPF</label>
-                  <input
+                  <label htmlFor="unidades-cobranca-cpf-2" className={labelCls}>CPF</label>
+                  <input id="unidades-cobranca-cpf-2"
                     type="text"
                     className={inputCls}
                     placeholder="000.000.000-00"
@@ -940,8 +944,8 @@ export default function UnidadesCobrancaPage() {
                   />
                 </div>
                 <div className="col-span-3">
-                  <label className={labelCls}>Tipo de Contato</label>
-                  <select
+                  <label htmlFor="unidades-cobranca-tipo-de-contato-2" className={labelCls}>Tipo de Contato</label>
+                  <select id="unidades-cobranca-tipo-de-contato-2"
                     className={selectCls}
                     value={contatoForm.tipoContato}
                     onChange={(e) => setContatoForm({ ...contatoForm, tipoContato: e.target.value })}
@@ -956,10 +960,10 @@ export default function UnidadesCobrancaPage() {
 
               <div className="grid grid-cols-12 gap-3">
                 <div className="col-span-2">
-                  <label className={labelCls}>
-                    CEP {cepContatoLoading && <span className="text-brand-500 normal-case text-[9px]">buscando...</span>}
+                  <label htmlFor="unidades-cobranca-cep-2" className={labelCls}>
+                    CEP {cepContatoLoading && <span className="text-brand-500 normal-case text-3xs">buscando...</span>}
                   </label>
-                  <input
+                  <input id="unidades-cobranca-cep-2"
                     type="text"
                     className={inputCls}
                     placeholder="00000-000"
@@ -969,8 +973,8 @@ export default function UnidadesCobrancaPage() {
                   />
                 </div>
                 <div className="col-span-7">
-                  <label className={labelCls}>Endereço</label>
-                  <input
+                  <label htmlFor="unidades-cobranca-endereco-2" className={labelCls}>Endereço</label>
+                  <input id="unidades-cobranca-endereco-2"
                     type="text"
                     className={inputCls}
                     placeholder="Rua, Avenida..."
@@ -979,8 +983,8 @@ export default function UnidadesCobrancaPage() {
                   />
                 </div>
                 <div className="col-span-3">
-                  <label className={labelCls}>Número</label>
-                  <input
+                  <label htmlFor="unidades-cobranca-numero-2" className={labelCls}>Número</label>
+                  <input id="unidades-cobranca-numero-2"
                     type="text"
                     className={inputCls}
                     value={contatoForm.numero}
@@ -991,8 +995,8 @@ export default function UnidadesCobrancaPage() {
 
               <div className="grid grid-cols-12 gap-3">
                 <div className="col-span-4">
-                  <label className={labelCls}>Complemento</label>
-                  <input
+                  <label htmlFor="unidades-cobranca-complemento-2" className={labelCls}>Complemento</label>
+                  <input id="unidades-cobranca-complemento-2"
                     type="text"
                     className={inputCls}
                     placeholder="Apto, Sala..."
@@ -1001,8 +1005,8 @@ export default function UnidadesCobrancaPage() {
                   />
                 </div>
                 <div className="col-span-4">
-                  <label className={labelCls}>Bairro</label>
-                  <input
+                  <label htmlFor="unidades-cobranca-bairro-2" className={labelCls}>Bairro</label>
+                  <input id="unidades-cobranca-bairro-2"
                     type="text"
                     className={inputCls}
                     value={contatoForm.bairro}
@@ -1010,8 +1014,8 @@ export default function UnidadesCobrancaPage() {
                   />
                 </div>
                 <div className="col-span-3">
-                  <label className={labelCls}>Cidade</label>
-                  <input
+                  <label htmlFor="unidades-cobranca-cidade-2" className={labelCls}>Cidade</label>
+                  <input id="unidades-cobranca-cidade-2"
                     type="text"
                     className={inputCls}
                     value={contatoForm.cidade}
@@ -1019,8 +1023,8 @@ export default function UnidadesCobrancaPage() {
                   />
                 </div>
                 <div className="col-span-1">
-                  <label className={labelCls}>UF</label>
-                  <select
+                  <label htmlFor="unidades-cobranca-uf-2" className={labelCls}>UF</label>
+                  <select id="unidades-cobranca-uf-2"
                     className={selectCls}
                     value={contatoForm.uf}
                     onChange={(e) => setContatoForm({ ...contatoForm, uf: e.target.value })}
@@ -1035,8 +1039,8 @@ export default function UnidadesCobrancaPage() {
 
               <div className="grid grid-cols-12 gap-3">
                 <div className="col-span-6">
-                  <label className={labelCls}>Email</label>
-                  <input
+                  <label htmlFor="unidades-cobranca-email-2" className={labelCls}>Email</label>
+                  <input id="unidades-cobranca-email-2"
                     type="email"
                     className={inputCls}
                     placeholder="email@exemplo.com"
@@ -1045,8 +1049,8 @@ export default function UnidadesCobrancaPage() {
                   />
                 </div>
                 <div className="col-span-3">
-                  <label className={labelCls}>Telefone</label>
-                  <input
+                  <label htmlFor="unidades-cobranca-telefone-2" className={labelCls}>Telefone</label>
+                  <input id="unidades-cobranca-telefone-2"
                     type="text"
                     className={inputCls}
                     placeholder="(00) 0000-0000"
@@ -1055,8 +1059,8 @@ export default function UnidadesCobrancaPage() {
                   />
                 </div>
                 <div className="col-span-3">
-                  <label className={labelCls}>Celular</label>
-                  <input
+                  <label htmlFor="unidades-cobranca-celular-2" className={labelCls}>Celular</label>
+                  <input id="unidades-cobranca-celular-2"
                     type="text"
                     className={inputCls}
                     placeholder="(00) 00000-0000"
@@ -1067,8 +1071,8 @@ export default function UnidadesCobrancaPage() {
               </div>
 
               <div>
-                <label className={labelCls}>Observações</label>
-                <textarea
+                <label htmlFor="unidades-cobranca-observacoes-2" className={labelCls}>Observações</label>
+                <textarea id="unidades-cobranca-observacoes-2"
                   className={textareaCls}
                   placeholder="Observações sobre o contato"
                   value={contatoForm.observacoes}
@@ -1087,7 +1091,7 @@ export default function UnidadesCobrancaPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

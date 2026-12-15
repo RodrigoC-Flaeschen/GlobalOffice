@@ -8,6 +8,12 @@ import { IdBadge } from "../../components/common/IdBadge";
 import { Pagination } from "../../components/common/Pagination";
 import { Toast } from "../../components/common/Toast";
 import { ConfirmDialog } from "../../components/common/ConfirmDialog";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { ListaVazia } from "../../components/ui/ListaVazia";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 
 interface SimpleItem {
   id: number;
@@ -20,12 +26,13 @@ const AssuntosAtendimentoPage: React.FC = () => {
   const [especialidades, setEspecialidades] = useState<SimpleItem[]>([]);
   const [items, setItems] = useState<SimpleItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [editingItem, setEditingItem] = useState<SimpleItem | null>(null);
   const [descricao, setDescricao] = useState("");
   const [especialidadeId, setEspecialidadeId] = useState<number | "">("");
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const { toast, showToast } = useToast();
   const [confirmDialog, setConfirmDialog] = useState<{ open: boolean; item: SimpleItem | null }>({
     open: false,
@@ -44,12 +51,14 @@ const AssuntosAtendimentoPage: React.FC = () => {
 
   const load = useCallback(async () => {
     setIsLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/tabelas/assuntos-atendimento");
       const data = res.data;
       setItems(Array.isArray(data) ? data : data.data || []);
     } catch {
       setItems([]);
+      setErroCarga(true);
     } finally {
       setIsLoading(false);
     }
@@ -74,7 +83,8 @@ const AssuntosAtendimentoPage: React.FC = () => {
     );
   }, [items, busca, especialidades]);
 
-  const { page, totalPages, paginatedItems, total, pageSize, setPage } = usePagination(itemsFiltrados);
+  const ordem = useOrdenacao(itemsFiltrados);
+  const { page, totalPages, paginatedItems, total, pageSize, setPage } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const startEdit = (item: SimpleItem) => {
     setEditingItem(item);
@@ -125,15 +135,19 @@ const AssuntosAtendimentoPage: React.FC = () => {
 
   const confirmDelete = async () => {
     const item = confirmDialog.item;
-    setConfirmDialog({ open: false, item: null });
-    if (!item) return;
+    // A janela só fecha no fim, mostrando o andamento enquanto grava.
     try {
-      await api.delete(`/v1/tabelas/assuntos-atendimento/${item.id}`);
-      if (editingItem?.id === item.id) cancelEdit();
-      load();
-      showToast("success", `"${item.descricao}" excluído com sucesso!`);
-    } catch {
-      showToast("error", "Erro ao excluir. Tente novamente.");
+      if (!item) return;
+      try {
+        await api.delete(`/v1/tabelas/assuntos-atendimento/${item.id}`);
+        if (editingItem?.id === item.id) cancelEdit();
+        load();
+        showToast("success", `"${item.descricao}" excluído com sucesso!`);
+      } catch {
+        showToast("error", "Erro ao excluir. Tente novamente.");
+      }
+    } finally {
+      setConfirmDialog({ open: false, item: null });
     }
   };
 
@@ -166,8 +180,8 @@ const AssuntosAtendimentoPage: React.FC = () => {
         <div className="flex gap-2 items-end">
           {/* Select Especialidade */}
           <div className="w-1/4">
-            <label className={labelCls}>Especialidade</label>
-            <select
+            <label htmlFor="assuntos-atendimento-especialidade" className={labelCls}>Especialidade</label>
+            <select id="assuntos-atendimento-especialidade"
               value={especialidadeId}
               onChange={(e) => { setEspecialidadeId(e.target.value ? Number(e.target.value) : ""); setFormError(""); }}
               className={selectCls}
@@ -182,8 +196,8 @@ const AssuntosAtendimentoPage: React.FC = () => {
 
           {/* Input Assunto */}
           <div className="w-1/4">
-            <label className={labelCls}>Assunto</label>
-            <input
+            <label htmlFor="assuntos-atendimento-assunto" className={labelCls}>Assunto</label>
+            <input id="assuntos-atendimento-assunto"
               ref={inputRef}
               value={descricao}
               onChange={(e) => { setDescricao(e.target.value); setFormError(""); }}
@@ -236,32 +250,20 @@ const AssuntosAtendimentoPage: React.FC = () => {
       {/* Tabela */}
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
         {isLoading ? (
-          <div className="flex items-center justify-center py-16">
-            <Loader2 className="animate-spin text-gray-400" size={32} />
-          </div>
+          <EsqueletoTabela colunas={4} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
-            <List size={48} className="mb-4" />
-            <p className="text-lg font-medium">Nenhum registro ainda</p>
-            <p className="text-sm mt-1">Use os campos acima para adicionar o primeiro assunto</p>
-          </div>
+          <ListaVazia icone={<List size={36} strokeWidth={1.5} />} titulo="Nenhum registro ainda" descricao={"Use os campos acima para adicionar o primeiro assunto"} acao={{ rotulo: "Cadastrar assunto", aoClicar: () => inputRef.current?.focus() }} />
         ) : itemsFiltrados.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
-            <Search size={48} className="mb-4" />
-            <p className="text-lg font-medium">Nenhum resultado encontrado</p>
-            <p className="text-sm mt-1">Tente outro termo ou filtro</p>
-          </div>
+          <ListaVazia filtro={{ termo: busca, aoLimpar: () => setBusca("") }} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  <th className="text-left px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Especialidade
-                  </th>
-                  <th className="text-left px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Assunto
-                  </th>
+                  <th className="text-left px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Especialidade</th>
+                  <ThOrdenavel ordem={ordem} campo="descricao" className="text-left px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Assunto</ThOrdenavel>
                   <th className={thIdCls}>
                     ID
                   </th>

@@ -21,7 +21,10 @@ import { Toast } from "../../components/common/Toast";
 import {
   inputCls, labelCls, selectCls, btnPrimaryCls, btnSecondaryCls,
 } from "../../styles/form";
+import { cor } from "../../styles/cores";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 
+import { DateInput } from "../../components/ui/DateInput";
 interface CalendarEvent {
   id: string;
   title: string;
@@ -33,6 +36,7 @@ interface CalendarEvent {
 const CalendarioPage: React.FC = () => {
   const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const { toast, showToast } = useToast();
   const { user } = useAuthContext();
   const hasJuridico = user?.modules?.includes("juridico");
@@ -46,6 +50,7 @@ const CalendarioPage: React.FC = () => {
 
   const loadEvents = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const [atendRes, geralRes] = await Promise.all([
         api.get("/v1/administrativo/agendas-atendimento"),
@@ -62,18 +67,18 @@ const CalendarioPage: React.FC = () => {
         title: `${a.clienteNome} - ${a.assunto}`,
         start: `${a.data}T${a.horaInicio}`,
         end: `${a.data}T${a.horaFim}`,
-        color: "#3B82F6",
+        color: cor.brand500,
       }));
 
       const eventsGeral: CalendarEvent[] = geralItems.map((g: {
         id: number; compromisso: string; clienteNome: string; data: string; horaInicio: string; cor: string;
       }) => {
-        let color = "#8B5CF6";
-        if (g.cor === "Vermelho") color = "#EF4444";
-        else if (g.cor === "Verde") color = "#22C55E";
-        else if (g.cor === "Azul") color = "#3B82F6";
-        else if (g.cor === "Amarelo") color = "#EAB308";
-        else if (g.cor === "Laranja") color = "#F97316";
+        let color = cor.purple500;
+        if (g.cor === "Vermelho") color = cor.error500;
+        else if (g.cor === "Verde") color = cor.success500;
+        else if (g.cor === "Azul") color = cor.brand500;
+        else if (g.cor === "Amarelo") color = cor.warning400;
+        else if (g.cor === "Laranja") color = cor.orange500;
         return {
           id: `g${g.id}`,
           title: g.compromisso + (g.clienteNome ? ` - ${g.clienteNome}` : ""),
@@ -84,7 +89,7 @@ const CalendarioPage: React.FC = () => {
 
       setCalendarEvents([...eventsAtend, ...eventsGeral]);
     } catch {
-      showToast("error", "Erro ao carregar eventos do calendário");
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
@@ -136,38 +141,38 @@ const CalendarioPage: React.FC = () => {
       <div className="bg-white dark:bg-gray-800 rounded-2xl p-4 border border-gray-100 dark:border-gray-700">
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 items-end">
           <div>
-            <label className={labelCls}>Compromissos de</label>
-            <select value={filtroResponsavel} onChange={e => setFiltroResponsavel(e.target.value)} className={selectCls}>
+            <label htmlFor="calendario-compromissos-de" className={labelCls}>Compromissos de</label>
+            <select id="calendario-compromissos-de" value={filtroResponsavel} onChange={e => setFiltroResponsavel(e.target.value)} className={selectCls}>
               <option value="">Todos</option>
             </select>
           </div>
           <div>
-            <label className={labelCls}>Tipo compromisso</label>
-            <select value={filtroTipoCompromisso} onChange={e => setFiltroTipoCompromisso(e.target.value)} className={selectCls}>
+            <label htmlFor="calendario-tipo-compromisso" className={labelCls}>Tipo compromisso</label>
+            <select id="calendario-tipo-compromisso" value={filtroTipoCompromisso} onChange={e => setFiltroTipoCompromisso(e.target.value)} className={selectCls}>
               <option value="">Todos</option>
             </select>
           </div>
           <div>
-            <label className={labelCls}>Setor/Lotação</label>
-            <select value={filtroSetor} onChange={e => setFiltroSetor(e.target.value)} className={selectCls}>
+            <label htmlFor="calendario-setor-lotacao" className={labelCls}>Setor/Lotação</label>
+            <select id="calendario-setor-lotacao" value={filtroSetor} onChange={e => setFiltroSetor(e.target.value)} className={selectCls}>
               <option value="">Todos</option>
             </select>
           </div>
           <div>
-            <label className={labelCls}>Fonte</label>
-            <select value={filtroFonte} onChange={e => setFiltroFonte(e.target.value)} className={selectCls}>
+            <label htmlFor="calendario-fonte" className={labelCls}>Fonte</label>
+            <select id="calendario-fonte" value={filtroFonte} onChange={e => setFiltroFonte(e.target.value)} className={selectCls}>
               <option value="">Todas</option>
               <option value="atendimento">Atendimento</option>
               <option value="geral">Agenda Geral</option>
             </select>
           </div>
           <div>
-            <label className={labelCls}>Período de</label>
-            <input type="date" value={filtroPeriodoInicio} onChange={e => setFiltroPeriodoInicio(e.target.value)} className={inputCls} />
+            <label htmlFor="calendario-periodo-de" className={labelCls}>Período de</label>
+            <DateInput id="calendario-periodo-de" value={filtroPeriodoInicio} onChange={e => setFiltroPeriodoInicio(e.target.value)} className={inputCls} />
           </div>
           <div>
-            <label className={labelCls}>Período até</label>
-            <input type="date" value={filtroPeriodoFim} onChange={e => setFiltroPeriodoFim(e.target.value)} className={inputCls} />
+            <label htmlFor="calendario-periodo-ate" className={labelCls}>Período até</label>
+            <DateInput id="calendario-periodo-ate" value={filtroPeriodoFim} onChange={e => setFiltroPeriodoFim(e.target.value)} className={inputCls} />
           </div>
         </div>
         <div className="mt-3 flex justify-end">
@@ -184,6 +189,8 @@ const CalendarioPage: React.FC = () => {
           <div className="py-16 flex justify-center text-gray-400">
             <Loader2 size={32} className="animate-spin" />
           </div>
+        ) : erroCarga ? (
+          <ErroCarregamento oQue="o calendário" aoTentarDeNovo={() => loadEvents()} />
         ) : (
           <FullCalendar
             plugins={[dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin]}

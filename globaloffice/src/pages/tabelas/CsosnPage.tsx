@@ -8,6 +8,12 @@ import { IdBadge } from "../../components/common/IdBadge";
 import { Pagination } from "../../components/common/Pagination";
 import { Toast } from "../../components/common/Toast";
 import { ConfirmDialog } from "../../components/common/ConfirmDialog";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { ListaVazia } from "../../components/ui/ListaVazia";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 
 interface CodigoItem {
   id: number;
@@ -21,17 +27,19 @@ const CsosnPage: React.FC = () => {
   const descRef = useRef<HTMLInputElement>(null);
   const [items, setItems] = useState<CodigoItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [editingItem, setEditingItem] = useState<CodigoItem | null>(null);
   const [codigo, setCodigo] = useState("");
   const [descricao, setDescricao] = useState("");
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const { toast, showToast } = useToast();
   const [confirmDialog, setConfirmDialog] = useState<{ open: boolean; item: CodigoItem | null }>({ open: false, item: null });
 
   const load = useCallback(async () => {
     setIsLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/tabelas/csosn");
       const data = res.data;
@@ -43,7 +51,7 @@ const CsosnPage: React.FC = () => {
         return (a.codigo ?? "").localeCompare(b.codigo ?? "");
       });
       setItems(arr);
-    } catch { setItems([]); } finally { setIsLoading(false); }
+    } catch { setItems([]); setErroCarga(true); } finally { setIsLoading(false); }
   }, []);
 
   useEffect(() => { load(); }, [load]);
@@ -54,7 +62,8 @@ const CsosnPage: React.FC = () => {
     return items.filter(i => String(i.id).includes(q) || (i.codigo ?? "").toLowerCase().includes(q) || i.descricao.toLowerCase().includes(q));
   }, [items, busca]);
 
-  const { page, totalPages, paginatedItems, total, pageSize, setPage } = usePagination(itemsFiltrados);
+  const ordem = useOrdenacao(itemsFiltrados);
+  const { page, totalPages, paginatedItems, total, pageSize, setPage } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const startEdit = (item: CodigoItem) => {
     setEditingItem(item); setCodigo(item.codigo ?? ""); setDescricao(item.descricao); setFormError("");
@@ -88,13 +97,17 @@ const CsosnPage: React.FC = () => {
 
   const confirmDelete = async () => {
     const item = confirmDialog.item;
-    setConfirmDialog({ open: false, item: null });
-    if (!item) return;
+    // A janela só fecha no fim, mostrando o andamento enquanto grava.
     try {
-      await api.delete(`/v1/tabelas/csosn/${item.id}`);
-      if (editingItem?.id === item.id) cancelEdit();
-      load(); showToast("success", `"${item.descricao}" excluído com sucesso!`);
-    } catch { showToast("error", "Erro ao excluir. Tente novamente."); }
+      if (!item) return;
+      try {
+        await api.delete(`/v1/tabelas/csosn/${item.id}`);
+        if (editingItem?.id === item.id) cancelEdit();
+        load(); showToast("success", `"${item.descricao}" excluído com sucesso!`);
+      } catch { showToast("error", "Erro ao excluir. Tente novamente."); }
+    } finally {
+      setConfirmDialog({ open: false, item: null });
+    }
   };
 
   const isEditing = !!editingItem;
@@ -124,14 +137,14 @@ const CsosnPage: React.FC = () => {
         )}
         <div className="flex gap-2 items-end">
           <div className="w-[120px]">
-            <label className={labelCls}>Código</label>
-            <input ref={codigoRef} value={codigo} onChange={(e) => { setCodigo(e.target.value); setFormError(""); }}
+            <label htmlFor="csosn-codigo" className={labelCls}>Código</label>
+            <input id="csosn-codigo" ref={codigoRef} value={codigo} onChange={(e) => { setCodigo(e.target.value); setFormError(""); }}
               placeholder="Ex: 101" disabled={saving}
               className={`${inputCls} ${isEditing ? "border-brand-400 ring-1 ring-brand-400 dark:border-brand-500 dark:ring-brand-500" : ""}`} />
           </div>
           <div className="w-1/3">
-            <label className={labelCls}>CSOSN</label>
-            <input ref={descRef} value={descricao} onChange={(e) => { setDescricao(e.target.value); setFormError(""); }}
+            <label htmlFor="csosn-csosn" className={labelCls}>CSOSN</label>
+            <input id="csosn-csosn" ref={descRef} value={descricao} onChange={(e) => { setDescricao(e.target.value); setFormError(""); }}
               placeholder={isEditing ? "Editar descrição..." : "Digite a descrição..."} disabled={saving}
               className={`${inputCls} ${isEditing ? "border-brand-400 ring-1 ring-brand-400 dark:border-brand-500 dark:ring-brand-500" : ""}`} />
           </div>
@@ -160,24 +173,20 @@ const CsosnPage: React.FC = () => {
 
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
         {isLoading ? (
-          <div className="flex items-center justify-center py-16"><Loader2 className="animate-spin text-gray-400" size={32} /></div>
+          <EsqueletoTabela colunas={4} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
-            <List size={48} className="mb-4" />
-            <p className="text-lg font-medium">Nenhum registro ainda</p>
-            <p className="text-sm mt-1">Use os campos acima para adicionar o primeiro CSOSN</p>
-          </div>
+          <ListaVazia icone={<List size={36} strokeWidth={1.5} />} titulo="Nenhum registro ainda" descricao={"Use os campos acima para adicionar o primeiro CSOSN"} acao={{ rotulo: "Cadastrar CSOSN", aoClicar: () => codigoRef.current?.focus() }} />
         ) : itemsFiltrados.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
-            <Search size={48} className="mb-4" /><p className="text-lg font-medium">Nenhum resultado para "{busca}"</p>
-          </div>
+          <ListaVazia icone={<Search size={36} strokeWidth={1.5} />} titulo={`Nenhum resultado para "${busca}"`} descricao="Confira a grafia ou tente outro termo." acao={{ rotulo: "Limpar busca", aoClicar: () => setBusca("") }} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  <th className="text-left px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider w-28">Código</th>
-                  <th className="text-left px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Descrição</th>
+                  <ThOrdenavel ordem={ordem} campo="codigo" className="text-left px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider w-28">Código</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="descricao" className="text-left px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Descrição</ThOrdenavel>
                   <th className={thIdCls}>ID</th>
                   <th className={thAcoesCls}>Ações</th>
                 </tr>

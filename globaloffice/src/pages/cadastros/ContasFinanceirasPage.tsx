@@ -19,6 +19,17 @@ import { Toast } from "../../components/common/Toast";
 import { ConfirmDialog } from "../../components/common/ConfirmDialog";
 import { Pagination } from "../../components/common/Pagination";
 import { IdBadge } from "../../components/common/IdBadge";
+import { formatarMoeda as fmtVal } from "../../utils/formatar";
+import { Janela } from "../../components/ui/Janela";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { ListaVazia } from "../../components/ui/ListaVazia";
+import { useErrosCampos } from "../../hooks/useErrosCampos";
+import { MensagemCampo } from "../../components/ui/MensagemCampo";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
+import { cn } from "../../utils";
 
 interface ContaFinanceira {
   id: number;
@@ -56,22 +67,27 @@ const CLASSIFICACOES = ["Conta Título", "Conta Movimento"];
 export default function ContasFinanceirasPage() {
   const [items, setItems] = useState<ContaFinanceira[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ContaFinanceira | null>(null);
   const [form, setForm] = useState(empty());
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
-  const [busca, setBusca] = useState("");
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const { toast, showToast } = useToast();
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/cadastros/contas-financeiras");
       setItems(Array.isArray(res.data) ? res.data : res.data.data ?? []);
     } catch {
       setItems([]);
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
@@ -90,9 +106,10 @@ export default function ContasFinanceirasPage() {
     );
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
-  const openNew = () => { setEditing(null); setForm(empty()); setFormError(""); setModalOpen(true); };
+  const openNew = () => { setEditing(null); setForm(empty()); setFormError(""); campos.limparTodos(); setModalOpen(true); };
   const openEdit = (item: ContaFinanceira) => {
     setEditing(item);
     const keys = Object.keys(empty()) as Array<keyof ReturnType<typeof empty>>;
@@ -105,14 +122,14 @@ export default function ContasFinanceirasPage() {
       picked.saldoInicial = Number(item.saldoInicial).toFixed(2).replace(".", ",");
     }
     setForm(picked);
-    setFormError(""); setModalOpen(true);
+    setFormError(""); campos.limparTodos(); setModalOpen(true);
   };
   const closeModal = () => setModalOpen(false);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.descricao.trim()) { setFormError("Descrição é obrigatória."); return; }
-    setSaving(true); setFormError("");
+    if (!form.descricao.trim()) { campos.marcar("descricao", "Descrição é obrigatória."); return; }
+    setSaving(true); setFormError(""); campos.limparTodos();
     try {
       const saldoStr = form.saldoInicial.replace(/\./g, "").replace(",", ".");
       const payload = {
@@ -148,13 +165,17 @@ export default function ContasFinanceirasPage() {
     askConfirm({
       message: `Excluir conta "${item.descricao}"?`,
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/cadastros/contas-financeiras/${item.id}`);
-          showToast("success", "Conta excluída com sucesso!");
-          load();
-        } catch {
-          showToast("error", "Erro ao excluir. Tente novamente.");
+          try {
+            await api.delete(`/v1/cadastros/contas-financeiras/${item.id}`);
+            showToast("success", "Conta excluída com sucesso!");
+            load();
+          } catch {
+            showToast("error", "Erro ao excluir. Tente novamente.");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -162,8 +183,6 @@ export default function ContasFinanceirasPage() {
 
   const f = (field: keyof ReturnType<typeof empty>) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setForm(prev => ({ ...prev, [field]: e.target.value }));
-
-  const fmtVal = (v: number | null) => v != null ? `R$ ${Number(v).toFixed(2).replace(".", ",")}` : "—";
 
   return (
     <div className="space-y-4">
@@ -186,23 +205,25 @@ export default function ContasFinanceirasPage() {
 
       <div className={tableCardCls}>
         {loading ? (
-          <div className="flex items-center justify-center py-16"><Loader2 className="animate-spin text-gray-400" size={32} /></div>
+          <EsqueletoTabela colunas={8} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Wallet size={48} className="mb-4" /><p className="text-lg font-medium">Nenhuma conta cadastrada</p></div>
+          <ListaVazia icone={<Wallet size={36} strokeWidth={1.5} />} titulo="Nenhuma conta cadastrada" acao={{ rotulo: "Cadastrar conta", aoClicar: openNew }} />
         ) : filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Search size={48} className="mb-4" /><p>Nenhum resultado para "{busca}"</p></div>
+          <ListaVazia icone={<Search size={36} strokeWidth={1.5} />} titulo={`Nenhum resultado para "${busca}"`} descricao="Confira a grafia ou tente outro termo." acao={{ rotulo: "Limpar busca", aoClicar: () => setBusca("") }} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  <th className={thCls}>Nome da Conta</th>
-                  <th className={thCls}>Conta Banco</th>
-                  <th className={thCls}>Agência</th>
-                  <th className={thCls}>Conta Corrente</th>
-                  <th className={thCls}>Banco</th>
-                  <th className={thCls}>Saldo de Abertura</th>
-                  <th className={thCls}>Saldo Atual</th>
+                  <ThOrdenavel ordem={ordem} campo="descricao" className={thCls}>Nome da Conta</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="numeroBanco" className={thCls}>Conta Banco</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="agencia" className={thCls}>Agência</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="numeroConta" className={thCls}>Conta Corrente</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="banco" className={thCls}>Banco</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="saldoInicial" className={cn(thCls, "text-right")}>Saldo de Abertura</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="saldoAtual" className={cn(thCls, "text-right")}>Saldo Atual</ThOrdenavel>
                   <th className={thIdCls}>ID</th>
                   <th className={thAcoesCls}>Ações</th>
                 </tr>
@@ -215,8 +236,8 @@ export default function ContasFinanceirasPage() {
                     <td className={tdCls}>{item.agencia ?? "—"}</td>
                     <td className={tdCls}>{item.numeroConta ?? "—"}</td>
                     <td className={tdCls}>{item.banco ?? "—"}</td>
-                    <td className={tdCls}>{fmtVal(item.saldoInicial)}</td>
-                    <td className={tdCls}>{fmtVal(item.saldoAtual)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtVal(item.saldoInicial)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtVal(item.saldoAtual)}</td>
                     <td className={tdIdCls}><IdBadge id={item.id} /></td>
                     <td className={tdAcoesCls}>
                       <div className="flex items-center justify-center gap-1">
@@ -234,7 +255,7 @@ export default function ContasFinanceirasPage() {
       </div>
 
       {modalOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={closeModal} className={modalOverlayCls}>
           <div className={modalBoxCls} style={{ width: "min(96vw, 800px)" }}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editing ? "Editar Conta Financeira" : "Nova Conta Financeira"}</h2>
@@ -245,19 +266,20 @@ export default function ContasFinanceirasPage() {
                 {/* Linha 1: Nome da conta | Classificação | Conta mãe */}
                 <div className="flex gap-3">
                   <div className="flex-1">
-                    <label className={labelCls}>Nome da conta *</label>
-                    <input autoFocus value={form.descricao} onChange={f("descricao")} placeholder="Ex: Conta Corrente Bradesco" className={inputCls} />
+                    <label htmlFor="contas-financeiras-nome-da-conta" className={labelCls}>Nome da conta *</label>
+                    <input id="contas-financeiras-nome-da-conta" autoFocus value={form.descricao} onChange={f("descricao")} placeholder="Ex: Conta Corrente Bradesco" {...campos.props("descricao")} className={campos.cls("descricao", inputCls)} />
+                    <MensagemCampo campos={campos} nome="descricao" />
                   </div>
                   <div className="w-44">
-                    <label className={labelCls}>Classificação</label>
-                    <select value={form.classificacao} onChange={f("classificacao")} className={selectCls}>
+                    <label htmlFor="contas-financeiras-classificacao" className={labelCls}>Classificação</label>
+                    <select id="contas-financeiras-classificacao" value={form.classificacao} onChange={f("classificacao")} className={selectCls}>
                       <option value="">— Selecione —</option>
                       {CLASSIFICACOES.map(c => <option key={c} value={c}>{c}</option>)}
                     </select>
                   </div>
                   <div className="w-48">
-                    <label className={labelCls}>Conta mãe</label>
-                    <select value={form.contaMaeId} onChange={f("contaMaeId")} className={selectCls}>
+                    <label htmlFor="contas-financeiras-conta-mae" className={labelCls}>Conta mãe</label>
+                    <select id="contas-financeiras-conta-mae" value={form.contaMaeId} onChange={f("contaMaeId")} className={selectCls}>
                       <option value="">— Selecione —</option>
                       {items.filter(i => !editing || i.id !== editing.id).map(i => (
                         <option key={i.id} value={String(i.id)}>{i.descricao}</option>
@@ -268,15 +290,15 @@ export default function ContasFinanceirasPage() {
                 {/* Linha 2: Tipo | Saldo de abertura */}
                 <div className="flex gap-3">
                   <div className="w-48">
-                    <label className={labelCls}>Tipo</label>
-                    <select value={form.tipo} onChange={f("tipo")} className={selectCls}>
+                    <label htmlFor="contas-financeiras-tipo" className={labelCls}>Tipo</label>
+                    <select id="contas-financeiras-tipo" value={form.tipo} onChange={f("tipo")} className={selectCls}>
                       <option value="">— Selecione —</option>
                       {TIPOS.map(t => <option key={t} value={t}>{t}</option>)}
                     </select>
                   </div>
                   <div className="w-36">
-                    <label className={labelCls}>Saldo de abertura</label>
-                    <input
+                    <label htmlFor="contas-financeiras-saldo-de-abertura" className={labelCls}>Saldo de abertura</label>
+                    <input id="contas-financeiras-saldo-de-abertura"
                       value={form.saldoInicial}
                       onChange={f("saldoInicial")}
                       onBlur={e => {
@@ -291,27 +313,27 @@ export default function ContasFinanceirasPage() {
                 {/* Linha 3: Número do Banco | Nome do Banco */}
                 <div className="flex gap-3">
                   <div className="w-28">
-                    <label className={labelCls}>Número do Banco</label>
-                    <input value={form.numeroBanco} onChange={f("numeroBanco")} placeholder="Ex: 237" disabled={form.tipo !== "Banco"} className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`} />
+                    <label htmlFor="contas-financeiras-numero-do-banco" className={labelCls}>Número do Banco</label>
+                    <input id="contas-financeiras-numero-do-banco" value={form.numeroBanco} onChange={f("numeroBanco")} placeholder="Ex: 237" disabled={form.tipo !== "Banco"} className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`} />
                   </div>
                   <div className="flex-1">
-                    <label className={labelCls}>Nome do Banco</label>
-                    <input value={form.banco} onChange={f("banco")} placeholder="Ex: Bradesco" disabled={form.tipo !== "Banco"} className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`} />
+                    <label htmlFor="contas-financeiras-nome-do-banco" className={labelCls}>Nome do Banco</label>
+                    <input id="contas-financeiras-nome-do-banco" value={form.banco} onChange={f("banco")} placeholder="Ex: Bradesco" disabled={form.tipo !== "Banco"} className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`} />
                   </div>
                 </div>
                 {/* Linha 4: Agência | Conta corrente | Código contábil */}
                 <div className="flex gap-3">
                   <div className="flex-1">
-                    <label className={labelCls}>Agência</label>
-                    <input value={form.agencia} onChange={f("agencia")} placeholder="Ex: 0001" disabled={form.tipo !== "Banco"} className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`} />
+                    <label htmlFor="contas-financeiras-agencia" className={labelCls}>Agência</label>
+                    <input id="contas-financeiras-agencia" value={form.agencia} onChange={f("agencia")} placeholder="Ex: 0001" disabled={form.tipo !== "Banco"} className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`} />
                   </div>
                   <div className="flex-1">
-                    <label className={labelCls}>Conta corrente</label>
-                    <input value={form.numeroConta} onChange={f("numeroConta")} placeholder="Ex: 12345-6" disabled={form.tipo !== "Banco"} className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`} />
+                    <label htmlFor="contas-financeiras-conta-corrente" className={labelCls}>Conta corrente</label>
+                    <input id="contas-financeiras-conta-corrente" value={form.numeroConta} onChange={f("numeroConta")} placeholder="Ex: 12345-6" disabled={form.tipo !== "Banco"} className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`} />
                   </div>
                   <div className="flex-1">
-                    <label className={labelCls}>Código contábil</label>
-                    <input value={form.codigoContabil} onChange={f("codigoContabil")} placeholder="Código contábil" className={inputCls} />
+                    <label htmlFor="contas-financeiras-codigo-contabil" className={labelCls}>Código contábil</label>
+                    <input id="contas-financeiras-codigo-contabil" value={form.codigoContabil} onChange={f("codigoContabil")} placeholder="Código contábil" className={inputCls} />
                   </div>
                 </div>
                 {formError && <p className="text-xs text-red-500">{formError}</p>}
@@ -325,7 +347,7 @@ export default function ContasFinanceirasPage() {
               </div>
             </form>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

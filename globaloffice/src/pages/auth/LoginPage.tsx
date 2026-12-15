@@ -5,6 +5,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { authService } from "../../services/auth.service";
 import { getErrorMessage } from "../../services/api";
 import { Lock, User, Eye, EyeOff, Building2, X, ShieldCheck } from "lucide-react";
+import { cor } from "../../styles/cores";
 
 /* ─── Iframe Modal ─── */
 const IframeModal: React.FC<{ url: string; title: string; onClose: () => void }> = ({ url, title, onClose }) => (
@@ -14,10 +15,10 @@ const IframeModal: React.FC<{ url: string; title: string; onClose: () => void }>
     onClick={(e) => e.target === e.currentTarget && onClose()}
   >
     <div className="flex flex-col w-full max-w-4xl rounded-xl overflow-hidden shadow-2xl"
-      style={{ height: "85vh", background: "#0d1f3d" }}>
+      style={{ height: "85vh", background: cor.brand900 }}>
       <div className="flex items-center justify-between px-4 py-2.5"
         style={{ background: "rgba(8,25,65,0.95)", borderBottom: "1px solid rgba(100,160,255,0.2)" }}>
-        <span className="text-xs font-semibold tracking-widest" style={{ color: "#60a5fa" }}>
+        <span className="text-xs font-semibold tracking-widest" style={{ color: cor.brand300 }}>
           {title}
         </span>
         <button aria-label="Fechar" onClick={onClose} className="text-blue-300 hover:text-white transition">
@@ -97,7 +98,7 @@ const ForgotPasswordModal: React.FC<{ onClose: () => void }> = ({ onClose }) => 
             <button
               onClick={onClose}
               className="w-full py-2.5 rounded-lg font-bold text-sm text-white uppercase tracking-wider"
-              style={{ background: "#1e54b7" }}
+              style={{ background: cor.brand600 }}
             >
               Fechar
             </button>
@@ -153,7 +154,7 @@ const ForgotPasswordModal: React.FC<{ onClose: () => void }> = ({ onClose }) => 
                   type="submit"
                   disabled={isLoading}
                   className="flex-1 py-2.5 rounded-lg text-sm font-bold uppercase tracking-wider text-white"
-                  style={{ background: isLoading ? "#3b5ea6" : "#1e54b7" }}
+                  style={{ background: isLoading ? cor.brand700 : cor.brand600 }}
                 >
                   {isLoading ? "Enviando..." : "Enviar"}
                 </button>
@@ -275,7 +276,7 @@ const OtpStep: React.FC<OtpStepProps> = ({ twoFAToken, onBack, onSuccess }) => {
       style={{
         background: `
           radial-gradient(ellipse at 50% 40%, rgba(30, 84, 183, 0.35) 0%, transparent 65%),
-          linear-gradient(160deg, #010d1f 0%, #04163a 40%, #061840 60%, #010d1f 100%)
+          linear-gradient(160deg, ${cor.brand950} 0%, ${cor.brand900} 40%, ${cor.brand900} 60%, ${cor.brand950} 100%)
         `,
       }}
     >
@@ -296,21 +297,21 @@ const OtpStep: React.FC<OtpStepProps> = ({ twoFAToken, onBack, onSuccess }) => {
             className="w-12 h-12 rounded-full flex items-center justify-center mb-3"
             style={{ background: "rgba(30,84,183,0.25)", border: "1px solid rgba(100,160,255,0.3)" }}
           >
-            <ShieldCheck size={22} style={{ color: "#60a5fa" }} />
+            <ShieldCheck size={22} style={{ color: cor.brand300 }} />
           </div>
-          <p className="text-xs font-semibold tracking-widest" style={{ color: "#60a5fa", letterSpacing: "0.2em" }}>
+          <p className="text-xs font-semibold tracking-widest" style={{ color: cor.brand300, letterSpacing: "0.2em" }}>
             VERIFICACAO EM 2 ETAPAS
           </p>
         </div>
 
-        <p className="text-center text-xs mb-5" style={{ color: "#93c5fd" }}>
+        <p className="text-center text-xs mb-5" style={{ color: cor.brand200 }}>
           Digite o código de 6 dígitos enviado para o seu e-mail.
         </p>
 
         {error && (
           <div
             className="text-xs rounded-lg p-2.5 mb-4 text-center"
-            style={{ background: "rgba(239,68,68,0.15)", border: "1px solid rgba(239,68,68,0.3)", color: "#fca5a5" }}
+            style={{ background: "rgba(239,68,68,0.15)", border: "1px solid rgba(239,68,68,0.3)", color: cor.error300 }}
           >
             {error}
           </div>
@@ -337,7 +338,7 @@ const OtpStep: React.FC<OtpStepProps> = ({ twoFAToken, onBack, onSuccess }) => {
           </div>
 
           {/* Timer */}
-          <p className="text-center text-xs mb-5" style={{ color: secondsLeft <= 60 ? "#fca5a5" : "#93c5fd" }}>
+          <p className="text-center text-xs mb-5" style={{ color: secondsLeft <= 60 ? cor.error300 : cor.brand200 }}>
             {secondsLeft > 0
               ? `Código válido por ${formatTimer(secondsLeft)}`
               : "Código expirado. Volte e faça login novamente."}
@@ -348,7 +349,7 @@ const OtpStep: React.FC<OtpStepProps> = ({ twoFAToken, onBack, onSuccess }) => {
             disabled={isLoading || secondsLeft <= 0}
             className="w-full py-2 rounded-lg font-bold text-sm text-white uppercase tracking-widest transition flex items-center justify-center gap-2 mb-2"
             style={{
-              background: isLoading || secondsLeft <= 0 ? "#3b5ea6" : "linear-gradient(135deg, #1e54b7 0%, #2563eb 100%)",
+              background: isLoading || secondsLeft <= 0 ? cor.brand700 : `linear-gradient(135deg, ${cor.brand600} 0%, ${cor.brand500} 100%)`,
               cursor: isLoading || secondsLeft <= 0 ? "not-allowed" : "pointer",
               boxShadow: "0 2px 12px rgba(30,84,183,0.4)",
             }}
@@ -368,7 +369,7 @@ const OtpStep: React.FC<OtpStepProps> = ({ twoFAToken, onBack, onSuccess }) => {
             onClick={onBack}
             disabled={isLoading}
             className="w-full py-2 rounded-lg font-bold text-sm uppercase tracking-widest transition"
-            style={{ color: "#93c5fd", border: "1px solid rgba(100,160,255,0.25)", background: "transparent" }}
+            style={{ color: cor.brand200, border: "1px solid rgba(100,160,255,0.25)", background: "transparent" }}
           >
             VOLTAR
           </button>
@@ -455,7 +456,7 @@ export const LoginPage: React.FC = () => {
         style={{
           background: `
             radial-gradient(ellipse at 50% 40%, rgba(30, 84, 183, 0.35) 0%, transparent 65%),
-            linear-gradient(160deg, #010d1f 0%, #04163a 40%, #061840 60%, #010d1f 100%)
+            linear-gradient(160deg, ${cor.brand950} 0%, ${cor.brand900} 40%, ${cor.brand900} 60%, ${cor.brand950} 100%)
           `,
         }}
       >
@@ -482,20 +483,20 @@ export const LoginPage: React.FC = () => {
 
           {/* Title */}
           <p className="text-center text-xs font-semibold tracking-widest mb-4"
-            style={{ color: "#60a5fa", letterSpacing: "0.2em" }}>
+            style={{ color: cor.brand300, letterSpacing: "0.2em" }}>
             ACESSO AO SISTEMA
           </p>
 
           {/* Error / success banners */}
           {successMessage && !error && (
             <div className="text-xs rounded-lg p-2.5 mb-4 text-center"
-              style={{ background: "rgba(34,197,94,0.15)", border: "1px solid rgba(34,197,94,0.3)", color: "#86efac" }}>
+              style={{ background: "rgba(34,197,94,0.15)", border: "1px solid rgba(34,197,94,0.3)", color: cor.success300 }}>
               {successMessage}
             </div>
           )}
           {error && (
             <div className="text-xs rounded-lg p-2.5 mb-4 text-center"
-              style={{ background: "rgba(239,68,68,0.15)", border: "1px solid rgba(239,68,68,0.3)", color: "#fca5a5" }}>
+              style={{ background: "rgba(239,68,68,0.15)", border: "1px solid rgba(239,68,68,0.3)", color: cor.error300 }}>
               {error}
             </div>
           )}
@@ -503,7 +504,7 @@ export const LoginPage: React.FC = () => {
           <form onSubmit={handleSubmit} className="space-y-3" autoComplete="off">
             {/* CPF / CNPJ */}
             <div className="relative">
-              <Building2 size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2" style={{ color: "#60a5fa" }} />
+              <Building2 size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2" style={{ color: cor.brand300 }} />
               <input
                 type="text"
                 value={cnpj}
@@ -528,7 +529,7 @@ export const LoginPage: React.FC = () => {
 
             {/* Usuário */}
             <div className="relative">
-              <User size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2" style={{ color: "#60a5fa" }} />
+              <User size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2" style={{ color: cor.brand300 }} />
               <input
                 type="text"
                 value={loginStr}
@@ -545,7 +546,7 @@ export const LoginPage: React.FC = () => {
 
             {/* Senha */}
             <div className="relative">
-              <Lock size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2" style={{ color: "#60a5fa" }} />
+              <Lock size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2" style={{ color: cor.brand300 }} />
               <input
                 type={showPassword ? "text" : "password"}
                 value={password}
@@ -562,14 +563,14 @@ export const LoginPage: React.FC = () => {
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2"
-                style={{ color: "#60a5fa" }}
+                style={{ color: cor.brand300 }}
               >
                 {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
               </button>
             </div>
 
             {/* Política de privacidade */}
-            <p className="text-xs text-center" style={{ color: "#93c5fd" }}>
+            <p className="text-xs text-center" style={{ color: cor.brand200 }}>
               Confirmando o acesso, você declara estar de acordo com a nossa{" "}
               <span
                 className="underline cursor-pointer"
@@ -599,7 +600,7 @@ export const LoginPage: React.FC = () => {
               disabled={isLoading}
               className="w-full py-2 rounded-lg font-bold text-sm text-white uppercase tracking-widest transition flex items-center justify-center gap-2"
               style={{
-                background: isLoading ? "#3b5ea6" : "linear-gradient(135deg, #1e54b7 0%, #2563eb 100%)",
+                background: isLoading ? cor.brand700 : `linear-gradient(135deg, ${cor.brand600} 0%, ${cor.brand500} 100%)`,
                 cursor: isLoading ? "not-allowed" : "pointer",
                 boxShadow: "0 2px 12px rgba(30,84,183,0.4)",
               }}
@@ -620,7 +621,7 @@ export const LoginPage: React.FC = () => {
               onClick={() => setShowForgot(true)}
               className="w-full py-2 rounded-lg font-bold text-sm uppercase tracking-widest transition"
               style={{
-                color: "#93c5fd",
+                color: cor.brand200,
                 border: "1px solid rgba(100,160,255,0.25)",
                 background: "transparent",
               }}
@@ -633,7 +634,7 @@ export const LoginPage: React.FC = () => {
           <div className="text-center mt-3">
             <span
               className="text-xs cursor-pointer"
-              style={{ color: "#60a5fa" }}
+              style={{ color: cor.brand300 }}
               onClick={() => setIframeModal({ url: "https://www.globalofficeweb.com.br/apresentacaoglobaloffice", title: "CONHEÇA O GLOBAL OFFICE" })}
             >
               + Conheça as funcionalidades do Global Office

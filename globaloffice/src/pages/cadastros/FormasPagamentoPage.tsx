@@ -19,6 +19,16 @@ import { Toast } from "../../components/common/Toast";
 import { ConfirmDialog } from "../../components/common/ConfirmDialog";
 import { Pagination } from "../../components/common/Pagination";
 import { IdBadge } from "../../components/common/IdBadge";
+import { Janela } from "../../components/ui/Janela";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { ListaVazia } from "../../components/ui/ListaVazia";
+import { useErrosCampos } from "../../hooks/useErrosCampos";
+import { MensagemCampo } from "../../components/ui/MensagemCampo";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
+import { cn } from "../../utils";
 
 interface FormaPagamento {
   id: number;
@@ -44,23 +54,28 @@ const empty = () => ({
 export default function FormasPagamentoPage() {
   const [items, setItems] = useState<FormaPagamento[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<FormaPagamento | null>(null);
   const [form, setForm] = useState(empty());
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
-  const [busca, setBusca] = useState("");
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const [modelosBoleto] = useState<TabelaItem[]>([]);
   const { toast, showToast } = useToast();
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/cadastros/formas-pagamento");
       setItems(Array.isArray(res.data) ? res.data : res.data.data ?? []);
     } catch {
       setItems([]);
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
@@ -78,9 +93,10 @@ export default function FormasPagamentoPage() {
     );
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
-  const openNew = () => { setEditing(null); setForm(empty()); setFormError(""); setModalOpen(true); };
+  const openNew = () => { setEditing(null); setForm(empty()); setFormError(""); campos.limparTodos(); setModalOpen(true); };
   const openEdit = (item: FormaPagamento) => {
     setEditing(item);
     setForm({
@@ -90,14 +106,14 @@ export default function FormasPagamentoPage() {
       prazoPrimeiraParcela: String(item.prazoPrimeiraParcela ?? 0),
       modeloBoleto: item.modeloBoleto ?? "",
     });
-    setFormError(""); setModalOpen(true);
+    setFormError(""); campos.limparTodos(); setModalOpen(true);
   };
   const closeModal = () => setModalOpen(false);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.descricao.trim()) { setFormError("Descrição é obrigatória."); return; }
-    setSaving(true); setFormError("");
+    if (!form.descricao.trim()) { campos.marcar("descricao", "Descrição é obrigatória."); return; }
+    setSaving(true); setFormError(""); campos.limparTodos();
     try {
       const payload = {
         opcao: form.opcao, permiteDesconto: form.permiteDesconto, descricao: form.descricao.trim(),
@@ -127,13 +143,17 @@ export default function FormasPagamentoPage() {
     askConfirm({
       message: `Excluir forma de pagamento "${item.descricao}"?`,
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/cadastros/formas-pagamento/${item.id}`);
-          showToast("success", "Excluída com sucesso!");
-          load();
-        } catch {
-          showToast("error", "Erro ao excluir. Tente novamente.");
+          try {
+            await api.delete(`/v1/cadastros/formas-pagamento/${item.id}`);
+            showToast("success", "Excluída com sucesso!");
+            load();
+          } catch {
+            showToast("error", "Erro ao excluir. Tente novamente.");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -163,23 +183,25 @@ export default function FormasPagamentoPage() {
 
       <div className={tableCardCls}>
         {loading ? (
-          <div className="flex items-center justify-center py-16"><Loader2 className="animate-spin text-gray-400" size={32} /></div>
+          <EsqueletoTabela colunas={8} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400"><CreditCard size={48} className="mb-4" /><p className="text-lg font-medium">Nenhuma forma de pagamento cadastrada</p></div>
+          <ListaVazia icone={<CreditCard size={36} strokeWidth={1.5} />} titulo="Nenhuma forma de pagamento cadastrada" acao={{ rotulo: "Cadastrar forma de pagamento", aoClicar: openNew }} />
         ) : filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Search size={48} className="mb-4" /><p>Nenhum resultado para "{busca}"</p></div>
+          <ListaVazia icone={<Search size={36} strokeWidth={1.5} />} titulo={`Nenhum resultado para "${busca}"`} descricao="Confira a grafia ou tente outro termo." acao={{ rotulo: "Limpar busca", aoClicar: () => setBusca("") }} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  <th className={thCls}>Descrição</th>
-                  <th className={thCls}>Abreviatura</th>
-                  <th className={thCls}>Nº Parcelas</th>
-                  <th className={thCls}>Permite Desconto</th>
-                  <th className={thCls}>Intervalo Parcelas</th>
-                  <th className={thCls}>Pgto Todo Dia</th>
-                  <th className={thCls}>Prazo 1ª Parcela</th>
+                  <ThOrdenavel ordem={ordem} campo="descricao" className={thCls}>Descrição</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="abreviatura" className={thCls}>Abreviatura</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="numParcelas" className={cn(thCls, "text-right")}>Nº Parcelas</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="permiteDesconto" className={thCls}>Permite Desconto</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="intervaloParcelas" className={cn(thCls, "text-right")}>Intervalo Parcelas</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="pagamentoTodoDia" className={thCls}>Pgto Todo Dia</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="prazoPrimeiraParcela" className={cn(thCls, "text-right")}>Prazo 1ª Parcela</ThOrdenavel>
                   <th className={thIdCls}>ID</th>
                   <th className={thAcoesCls}>Ações</th>
                 </tr>
@@ -189,13 +211,13 @@ export default function FormasPagamentoPage() {
                   <tr key={item.id} className={trRowCls}>
                     <td className={`${tdCls} font-medium text-gray-800 dark:text-white`}>{item.descricao}</td>
                     <td className={tdCls}>{item.abreviatura ?? "—"}</td>
-                    <td className={tdCls}>{item.numParcelas ?? 0}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{item.numParcelas ?? 0}</td>
                     <td className={tdCls}>
                       {item.permiteDesconto ? <span className="inline-flex items-center gap-1 text-green-600 dark:text-green-400"><Check size={13} /> Sim</span> : <span className="text-gray-400">Não</span>}
                     </td>
-                    <td className={tdCls}>{item.intervaloParcelas ?? 0}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{item.intervaloParcelas ?? 0}</td>
                     <td className={tdCls}>{item.pagamentoTodoDia ?? 0}</td>
-                    <td className={tdCls}>{item.prazoPrimeiraParcela ?? 0}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{item.prazoPrimeiraParcela ?? 0}</td>
                     <td className={tdIdCls}><IdBadge id={item.id} /></td>
                     <td className={tdAcoesCls}>
                       <div className="flex items-center justify-center gap-1">
@@ -213,7 +235,7 @@ export default function FormasPagamentoPage() {
       </div>
 
       {modalOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={closeModal} className={modalOverlayCls}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editing ? "Editar Forma de Pagamento" : "Nova Forma de Pagamento"}</h2>
@@ -238,8 +260,8 @@ export default function FormasPagamentoPage() {
                     Permite Desconto
                   </label>
                   <div className="flex flex-col gap-1 ml-auto">
-                    <label className={labelCls}>Modelo de Boleto</label>
-                    <select
+                    <label htmlFor="formas-pagamento-modelo-de-boleto" className={labelCls}>Modelo de Boleto</label>
+                    <select id="formas-pagamento-modelo-de-boleto"
                       value={form.modeloBoleto}
                       onChange={e => setForm(prev => ({ ...prev, modeloBoleto: e.target.value }))}
                       className={`${inputCls} min-w-[180px]`}
@@ -255,31 +277,32 @@ export default function FormasPagamentoPage() {
                   {/* Linha: Descrição | Abreviatura */}
                   <div className="flex gap-3">
                     <div className="flex-1">
-                      <label className={labelCls}>Descrição *</label>
-                      <input value={form.descricao} onChange={f("descricao")} placeholder="Ex: Cartão de Crédito" className={inputCls} />
+                      <label htmlFor="formas-pagamento-descricao" className={labelCls}>Descrição *</label>
+                      <input id="formas-pagamento-descricao" value={form.descricao} onChange={f("descricao")} placeholder="Ex: Cartão de Crédito" {...campos.props("descricao")} className={campos.cls("descricao", inputCls)} />
+                      <MensagemCampo campos={campos} nome="descricao" />
                     </div>
                     <div className="w-36">
-                      <label className={labelCls}>Abreviatura</label>
-                      <input value={form.abreviatura} onChange={f("abreviatura")} placeholder="Ex: CC" className={inputCls} />
+                      <label htmlFor="formas-pagamento-abreviatura" className={labelCls}>Abreviatura</label>
+                      <input id="formas-pagamento-abreviatura" value={form.abreviatura} onChange={f("abreviatura")} placeholder="Ex: CC" className={inputCls} />
                     </div>
                   </div>
                   {/* Linha: 4 campos numéricos */}
                   <div className="flex gap-3">
                     <div className="flex-1">
-                      <label className={labelCls}>Nº Parcelas</label>
-                      <input type="text" inputMode="numeric" value={form.numParcelas} onChange={f("numParcelas")} className={inputCls} />
+                      <label htmlFor="formas-pagamento-n-parcelas" className={labelCls}>Nº Parcelas</label>
+                      <input id="formas-pagamento-n-parcelas" type="text" inputMode="numeric" value={form.numParcelas} onChange={f("numParcelas")} className={inputCls} />
                     </div>
                     <div className="flex-1">
-                      <label className={labelCls}>Pagamento Todo Dia</label>
-                      <input type="text" inputMode="numeric" value={form.pagamentoTodoDia} onChange={f("pagamentoTodoDia")} className={inputCls} />
+                      <label htmlFor="formas-pagamento-pagamento-todo-dia" className={labelCls}>Pagamento Todo Dia</label>
+                      <input id="formas-pagamento-pagamento-todo-dia" type="text" inputMode="numeric" value={form.pagamentoTodoDia} onChange={f("pagamentoTodoDia")} className={inputCls} />
                     </div>
                     <div className="flex-1">
-                      <label className={labelCls}>Intervalo Parcelas (dias)</label>
-                      <input type="text" inputMode="numeric" value={form.intervaloParcelas} onChange={f("intervaloParcelas")} className={inputCls} />
+                      <label htmlFor="formas-pagamento-intervalo-parcelas-dias" className={labelCls}>Intervalo Parcelas (dias)</label>
+                      <input id="formas-pagamento-intervalo-parcelas-dias" type="text" inputMode="numeric" value={form.intervaloParcelas} onChange={f("intervaloParcelas")} className={inputCls} />
                     </div>
                     <div className="flex-1">
-                      <label className={labelCls}>Prazo 1ª Parcela (dias)</label>
-                      <input type="text" inputMode="numeric" value={form.prazoPrimeiraParcela} onChange={f("prazoPrimeiraParcela")} className={inputCls} />
+                      <label htmlFor="formas-pagamento-prazo-1-parcela-dias" className={labelCls}>Prazo 1ª Parcela (dias)</label>
+                      <input id="formas-pagamento-prazo-1-parcela-dias" type="text" inputMode="numeric" value={form.prazoPrimeiraParcela} onChange={f("prazoPrimeiraParcela")} className={inputCls} />
                     </div>
                   </div>
                   {formError && <p className="text-xs text-red-500">{formError}</p>}
@@ -294,7 +317,7 @@ export default function FormasPagamentoPage() {
               </div>
             </form>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

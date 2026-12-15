@@ -20,10 +20,19 @@ import {
   thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
   fmtDate,
 } from "../../styles/form";
-import { Pencil, Trash2, Loader2, Search, X, Printer, FileText, Eraser } from "lucide-react";
+import { Pencil, Trash2, Search, X, Printer, FileText, Eraser } from "lucide-react";
 import { DateInput } from "../../components/ui/DateInput";
 import { TarefaModal } from "../../components/administrativo/TarefaModal";
 import { htmlSeguro } from "../../utils/htmlSeguro";
+import { Janela } from "../../components/ui/Janela";
+import { ListaVazia } from "../../components/ui/ListaVazia";
+import { cor } from "../../styles/cores";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
+import { cn } from "../../utils";
 
 interface Tarefa {
   id: number;
@@ -77,9 +86,10 @@ const emptyFilters = {
 export default function ConsultaTarefasPage() {
   const [tarefas, setTarefas] = useState<Tarefa[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingTarefa, setEditingTarefa] = useState<Tarefa | null>(null);
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const [filters, setFilters] = useState(emptyFilters);
   const [tipoRelatorio, setTipoRelatorio] = useState(RELATORIO_OPTIONS[0]);
   const [optsTipoTarefa, setOptsTipoTarefa]       = useState<string[]>([]);
@@ -98,19 +108,24 @@ export default function ConsultaTarefasPage() {
     return (Array.isArray(d) ? d : []).map((x: Record<string, string>) => x[field]).filter(Boolean).sort() as string[];
   };
 
-  useEffect(() => {
+  const carregarTarefas = useCallback(() => {
     setLoading(true);
+    setErroCarga(false);
     api
       .get("/v1/administrativo/tarefas")
       .then((r) => setTarefas(Array.isArray(r.data) ? r.data : (r.data.data ?? [])))
-      .catch(() => showToast("error", "Erro ao carregar tarefas"))
+      .catch(() => setErroCarga(true))
       .finally(() => setLoading(false));
+  }, []);
+
+  useEffect(() => {
+    carregarTarefas();
     api.get("/v1/tabelas/tipos-tarefa").then((r) => setOptsTipoTarefa(pick(r, "descricao"))).catch(() => {});
     api.get("/v1/tabelas/materias").then((r) => setOptsMateria(pick(r, "descricao"))).catch(() => {});
     api.get("/v1/users?page=1&limit=100").then((r) => setOptsUsuarios(pick(r, "nome"))).catch(() => {});
     api.get("/v1/tabelas/class-tarefas").then((r) => setOptsClassificacao(pick(r, "descricao"))).catch(() => {});
     api.get("/v1/tabelas/assuntos-tarefas").then((r) => setOptsAssunto(pick(r, "descricao"))).catch(() => {});
-  }, []);
+  }, [carregarTarefas]);
 
   const filtered = useMemo(() => {
     const f = filters;
@@ -136,19 +151,24 @@ export default function ConsultaTarefasPage() {
   }, [tarefas, filters, busca]);
 
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const handleDelete = useCallback((id: number) => {
     askConfirm({
       message: "Deseja excluir esta tarefa?",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/administrativo/tarefas/${id}`);
-          setTarefas((prev) => prev.filter((t) => t.id !== id));
-          showToast("success", "Tarefa excluída");
-        } catch {
-          showToast("error", "Erro ao excluir");
+          try {
+            await api.delete(`/v1/administrativo/tarefas/${id}`);
+            setTarefas((prev) => prev.filter((t) => t.id !== id));
+            showToast("success", "Tarefa excluída");
+          } catch {
+            showToast("error", "Erro ao excluir");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -178,25 +198,25 @@ export default function ConsultaTarefasPage() {
       : "";
 
     const css = `*{box-sizing:border-box;margin:0;padding:0}html{background:#fff;color-scheme:light}body{font-family:Arial,sans-serif;font-size:12px;color:#222;padding:28px;background:#fff}
-.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:12px;border-bottom:2px solid #1a56db}
-.system-name{font-size:22px;font-weight:800;color:#1a56db;letter-spacing:-0.5px}
+.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:12px;border-bottom:2px solid ${cor.brand600}}
+.system-name{font-size:22px;font-weight:800;color:${cor.brand600};letter-spacing:-0.5px}
 .report-title{font-size:16px;font-weight:600;color:#333;margin-bottom:6px}.report-count{font-size:13px;color:#555}
-.filtros{background:#f0f4ff;border:1px solid #c7d2fe;border-radius:4px;padding:6px 10px;margin-bottom:14px;font-size:10px;color:#374151}
+.filtros{background:${cor.brand25};border:1px solid ${cor.brand200};border-radius:4px;padding:6px 10px;margin-bottom:14px;font-size:10px;color:${cor.gray700}}
 h2{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#555;border-bottom:1px solid #ddd;padding-bottom:4px;margin:14px 0 8px}
 .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px 16px;margin-bottom:4px}
 .field label{font-size:9px;font-weight:700;text-transform:uppercase;color:#999;display:block;margin-bottom:2px}.field span{font-size:12px;color:#222}
 .detalhe{font-size:11px;color:#333;white-space:pre-wrap;margin-bottom:4px}
-.card{border:1px solid #e5e7eb;border-radius:6px;padding:14px 16px;margin-bottom:14px;break-inside:avoid}
+.card{border:1px solid ${cor.gray200};border-radius:6px;padding:14px 16px;margin-bottom:14px;break-inside:avoid}
 .card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .card-title{font-size:15px;font-weight:700;color:#111}
 .badge{display:inline-block;border-radius:9999px;padding:2px 10px;font-size:10px;font-weight:700}
-.badge-andamento{background:#dbeafe;color:#1d4ed8}.badge-concluida{background:#dcfce7;color:#166534}.badge-atrasada{background:#fee2e2;color:#991b1b}
-.group{margin-bottom:22px;break-inside:avoid}.group-header{display:flex;align-items:center;gap:10px;margin-bottom:8px;padding-bottom:6px;border-bottom:2px solid #1a56db}
-.group-title{font-size:13px;font-weight:700;color:#111}.group-meta{font-size:10px;color:#888;background:#f3f4f6;border-radius:9999px;padding:1px 8px}
-.total-row td{font-weight:700;background:#eef2ff!important;border-top:2px solid #6366f1}
+.badge-andamento{background:${cor.brand100};color:${cor.brand600}}.badge-concluida{background:${cor.success100};color:${cor.success800}}.badge-atrasada{background:${cor.error100};color:${cor.error800}}
+.group{margin-bottom:22px;break-inside:avoid}.group-header{display:flex;align-items:center;gap:10px;margin-bottom:8px;padding-bottom:6px;border-bottom:2px solid ${cor.brand600}}
+.group-title{font-size:13px;font-weight:700;color:#111}.group-meta{font-size:10px;color:#888;background:${cor.gray100};border-radius:9999px;padding:1px 8px}
+.total-row td{font-weight:700;background:${cor.brand50}!important;border-top:2px solid ${cor.brand500}}
 table{width:100%;border-collapse:collapse;font-size:11px}
-th{background:#f3f4f6;text-align:left;padding:5px 8px;font-size:9px;text-transform:uppercase;color:#666;border:1px solid #ddd}
-td{padding:5px 8px;border:1px solid #e5e7eb;vertical-align:top}tr:nth-child(even) td{background:#fafafa}
+th{background:${cor.gray100};text-align:left;padding:5px 8px;font-size:9px;text-transform:uppercase;color:#666;border:1px solid #ddd}
+td{padding:5px 8px;border:1px solid ${cor.gray200};vertical-align:top}tr:nth-child(even) td{background:${cor.gray50}}
 .footer{margin-top:24px;font-size:10px;color:#bbb;text-align:right;border-top:1px solid #eee;padding-top:8px}
 @media print{body{padding:0}.card{page-break-inside:avoid}.group{page-break-inside:avoid}}`;
 
@@ -392,34 +412,34 @@ td{padding:5px 8px;border:1px solid #e5e7eb;vertical-align:top}tr:nth-child(even
               </div>
             </div>
             <div className="w-[400px]">
-              <label className={labelCls}>Cliente</label>
-              <input className={inputCls} placeholder="Nome do cliente" value={filters.cliente} onChange={(e) => setF("cliente", e.target.value)} />
+              <label htmlFor="consulta-tarefas-cliente" className={labelCls}>Cliente</label>
+              <input id="consulta-tarefas-cliente" className={inputCls} placeholder="Nome do cliente" value={filters.cliente} onChange={(e) => setF("cliente", e.target.value)} />
             </div>
             <div className="w-24">
-              <label className={labelCls}>Número</label>
-              <input className={inputCls} placeholder="Nº registro" value={filters.numero} onChange={(e) => setF("numero", e.target.value)} />
+              <label htmlFor="consulta-tarefas-numero" className={labelCls}>Número</label>
+              <input id="consulta-tarefas-numero" className={inputCls} placeholder="Nº registro" value={filters.numero} onChange={(e) => setF("numero", e.target.value)} />
             </div>
           </div>
 
           {/* Linha 2: Classificação | Tipo tarefa | Assunto */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <div>
-              <label className={labelCls}>Classificação</label>
-              <select className={selectCls} value={filters.classificacao} onChange={(e) => setF("classificacao", e.target.value)}>
+              <label htmlFor="consulta-tarefas-classificacao" className={labelCls}>Classificação</label>
+              <select id="consulta-tarefas-classificacao" className={selectCls} value={filters.classificacao} onChange={(e) => setF("classificacao", e.target.value)}>
                 <option value="">-- Selecione --</option>
                 {optsClassificacao.map((o) => <option key={o} value={o}>{o}</option>)}
               </select>
             </div>
             <div>
-              <label className={labelCls}>Tipo tarefa</label>
-              <select className={selectCls} value={filters.tipoTarefa} onChange={(e) => setF("tipoTarefa", e.target.value)}>
+              <label htmlFor="consulta-tarefas-tipo-tarefa" className={labelCls}>Tipo tarefa</label>
+              <select id="consulta-tarefas-tipo-tarefa" className={selectCls} value={filters.tipoTarefa} onChange={(e) => setF("tipoTarefa", e.target.value)}>
                 <option value="">-- Selecione --</option>
                 {optsTipoTarefa.map((o) => <option key={o} value={o}>{o}</option>)}
               </select>
             </div>
             <div>
-              <label className={labelCls}>Assunto</label>
-              <select className={selectCls} value={filters.assunto} onChange={(e) => setF("assunto", e.target.value)}>
+              <label htmlFor="consulta-tarefas-assunto" className={labelCls}>Assunto</label>
+              <select id="consulta-tarefas-assunto" className={selectCls} value={filters.assunto} onChange={(e) => setF("assunto", e.target.value)}>
                 <option value="">-- Selecione --</option>
                 {optsAssunto.map((o) => <option key={o} value={o}>{o}</option>)}
               </select>
@@ -429,22 +449,22 @@ td{padding:5px 8px;border:1px solid #e5e7eb;vertical-align:top}tr:nth-child(even
           {/* Linha 3: Executor | Gestor | Matéria */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <div>
-              <label className={labelCls}>Executor</label>
-              <select className={selectCls} value={filters.executor} onChange={(e) => setF("executor", e.target.value)}>
+              <label htmlFor="consulta-tarefas-executor" className={labelCls}>Executor</label>
+              <select id="consulta-tarefas-executor" className={selectCls} value={filters.executor} onChange={(e) => setF("executor", e.target.value)}>
                 <option value="">-- Selecione --</option>
                 {optsUsuarios.map((o) => <option key={o} value={o}>{o}</option>)}
               </select>
             </div>
             <div>
-              <label className={labelCls}>Gestor</label>
-              <select className={selectCls} value={filters.gestor} onChange={(e) => setF("gestor", e.target.value)}>
+              <label htmlFor="consulta-tarefas-gestor" className={labelCls}>Gestor</label>
+              <select id="consulta-tarefas-gestor" className={selectCls} value={filters.gestor} onChange={(e) => setF("gestor", e.target.value)}>
                 <option value="">-- Selecione --</option>
                 {optsUsuarios.map((o) => <option key={o} value={o}>{o}</option>)}
               </select>
             </div>
             <div>
-              <label className={labelCls}>Matéria</label>
-              <select className={selectCls} value={filters.materia} onChange={(e) => setF("materia", e.target.value)}>
+              <label htmlFor="consulta-tarefas-materia" className={labelCls}>Matéria</label>
+              <select id="consulta-tarefas-materia" className={selectCls} value={filters.materia} onChange={(e) => setF("materia", e.target.value)}>
                 <option value="">-- Selecione --</option>
                 {optsMateria.map((o) => <option key={o} value={o}>{o}</option>)}
               </select>
@@ -514,27 +534,29 @@ td{padding:5px 8px;border:1px solid #e5e7eb;vertical-align:top}tr:nth-child(even
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
-                <th className={thCls}>Data</th>
-                <th className={thCls}>Nome do Cliente</th>
-                <th className={thCls}>Nº Registro</th>
-                <th className={thCls}>Classificação</th>
-                <th className={thCls}>Tipo</th>
-                <th className={thCls}>Executor</th>
-                <th className={thCls}>Gestor</th>
-                <th className={thCls}>Conclusão</th>
+                <ThOrdenavel ordem={ordem} campo="dataSolicitacao" className={cn(thCls, "text-right")}>Data</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="clienteNome" className={thCls}>Nome do Cliente</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="numeroRegistro" className={thCls}>Nº Registro</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="classificacao" className={thCls}>Classificação</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="tipoTarefa" className={thCls}>Tipo</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="executor" className={thCls}>Executor</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="gestor" className={thCls}>Gestor</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="situacao" className={thCls}>Conclusão</ThOrdenavel>
                 <th className={thIdCls}>Id</th>
                 <th className={thAcoesCls}>Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
-                <tr><td colSpan={10} className="text-center py-10"><Loader2 size={20} className="animate-spin mx-auto text-gray-400" /></td></tr>
+                <EsqueletoTabela comoLinhas colunas={10} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={10} oQue="as tarefas" aoTentarDeNovo={carregarTarefas} />
               ) : paginatedItems.length === 0 ? (
-                <tr><td colSpan={10} className="text-center py-10 text-sm text-gray-400">Nenhum registro encontrado</td></tr>
+                <ListaVazia comoLinha colunas={10} titulo="Nenhuma tarefa cadastrada" filtro={busca.trim() || Object.values(filters).some(Boolean) ? { termo: busca, aoLimpar: () => { setBusca(""); clearFilters(); } } : undefined} />
               ) : (
                 paginatedItems.map((t) => (
                   <tr key={t.id} className={getRowCls(t.situacao)}>
-                    <td className={tdCls}>{fmtDate(t.dataSolicitacao)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(t.dataSolicitacao)}</td>
                     <td className={tdCls}>{t.clienteNome}</td>
                     <td className={tdCls}>{t.numeroRegistro}</td>
                     <td className={tdCls}>{t.classificacao}</td>
@@ -560,7 +582,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb;vertical-align:top}tr:nth-child(even
 
       {/* Modal de prévia de impressão */}
       {previewModal.open && (
-        <div className="fixed inset-0 bg-black/50 z-[999998] flex items-center justify-center px-4">
+        <Janela aoFechar={() => setPreviewModal({ open: false, html: "" })} className="fixed inset-0 bg-black/50 z-janela flex items-center justify-center px-4">
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-4xl flex flex-col" style={{ height: "90vh" }}>
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700 shrink-0">
               <div className="flex items-center gap-3">
@@ -596,7 +618,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb;vertical-align:top}tr:nth-child(even
               </div>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       <TarefaModal

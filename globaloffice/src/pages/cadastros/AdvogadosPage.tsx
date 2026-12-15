@@ -16,6 +16,16 @@ import { ConfirmDialog } from "../../components/common/ConfirmDialog";
 import { Pagination } from "../../components/common/Pagination";
 import { IdBadge } from "../../components/common/IdBadge";
 import { DateInput } from "../../components/ui/DateInput";
+import { Janela } from "../../components/ui/Janela";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { ListaVazia } from "../../components/ui/ListaVazia";
+import { useErrosCampos } from "../../hooks/useErrosCampos";
+import { MensagemCampo } from "../../components/ui/MensagemCampo";
+import { erroDocumento } from "../../utils/documento";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 
 interface Advogado {
   id: number;
@@ -87,12 +97,15 @@ const parseEspecialidades = (v: string | null): string[] => {
 export default function AdvogadosPage() {
   const [items, setItems] = useState<Advogado[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Advogado | null>(null);
   const [form, setForm] = useState(emptyForm());
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
-  const [busca, setBusca] = useState("");
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const [aba, setAba] = useState<Aba>("principal");
   const [cepLoadingPess, setCepLoadingPess] = useState(false);
   const [cepLoadingComm, setCepLoadingComm] = useState(false);
@@ -109,10 +122,11 @@ export default function AdvogadosPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/cadastros/advogados");
       setItems(Array.isArray(res.data) ? res.data : res.data.data ?? []);
-    } catch { setItems([]); } finally { setLoading(false); }
+    } catch { setItems([]); setErroCarga(true); } finally { setLoading(false); }
   }, []);
 
   useEffect(() => { load(); }, [load]);
@@ -149,7 +163,8 @@ export default function AdvogadosPage() {
     );
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const setF = (field: keyof ReturnType<typeof emptyForm>) =>
     (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
@@ -199,7 +214,7 @@ export default function AdvogadosPage() {
 
   const openNew = () => {
     setEditing(null); setForm(emptyForm()); setEspecialidadesSel([]);
-    setFormError(""); setAba("principal"); setModalOpen(true);
+    setFormError(""); campos.limparTodos(); setAba("principal"); setModalOpen(true);
   };
 
   const openEdit = (item: Advogado) => {
@@ -242,15 +257,20 @@ export default function AdvogadosPage() {
       valorHora: item.valorHora != null ? (Number(item.valorHora).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) as unknown as number) : null,
     });
     setEspecialidadesSel(parseEspecialidades(item.especialidades));
-    setFormError(""); setAba("principal"); setModalOpen(true);
+    setFormError(""); campos.limparTodos(); setAba("principal"); setModalOpen(true);
   };
 
   const closeModal = () => setModalOpen(false);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.nome.trim()) { setFormError("Nome é obrigatório."); setAba("principal"); return; }
-    setSaving(true); setFormError("");
+    if (!form.nome.trim()) { campos.marcar("nome", "Nome é obrigatório."); setAba("principal"); return; }
+    // CPF e CNPJ com o dígito conferido, como no Cadastro de Pessoas.
+    const erroCpf = erroDocumento(form.cpf, "cpf");
+    if (erroCpf) { setAba("principal"); campos.marcar("cpf", erroCpf); return; }
+    const erroCnpj = erroDocumento(form.commCnpj, "cnpj");
+    if (erroCnpj) { setAba("comercial"); campos.marcar("commCnpj", erroCnpj); return; }
+    setSaving(true); setFormError(""); campos.limparTodos();
     const payload = {
       ...form,
       nome: form.nome.trim(),
@@ -278,12 +298,16 @@ export default function AdvogadosPage() {
     askConfirm({
       message: `Excluir advogado "${item.nome}"?`,
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/cadastros/advogados/${item.id}`);
-          showToast("success", "Advogado excluído com sucesso!");
-          load();
-        } catch { showToast("error", "Erro ao excluir. Tente novamente."); }
+          try {
+            await api.delete(`/v1/cadastros/advogados/${item.id}`);
+            showToast("success", "Advogado excluído com sucesso!");
+            load();
+          } catch { showToast("error", "Erro ao excluir. Tente novamente."); }
+        } finally {
+          closeDialog();
+        }
       },
     });
   };
@@ -315,20 +339,22 @@ export default function AdvogadosPage() {
 
       <div className={tableCardCls}>
         {loading ? (
-          <div className="flex items-center justify-center py-16"><Loader2 className="animate-spin text-gray-400" size={32} /></div>
+          <EsqueletoTabela colunas={6} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Users size={48} className="mb-4" /><p className="text-lg font-medium">Nenhum advogado cadastrado</p></div>
+          <ListaVazia icone={<Users size={36} strokeWidth={1.5} />} titulo="Nenhum advogado cadastrado" acao={{ rotulo: "Cadastrar advogado", aoClicar: openNew }} />
         ) : filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Search size={48} className="mb-4" /><p>Nenhum resultado para "{busca}"</p></div>
+          <ListaVazia icone={<Search size={36} strokeWidth={1.5} />} titulo={`Nenhum resultado para "${busca}"`} descricao="Confira a grafia ou tente outro termo." acao={{ rotulo: "Limpar busca", aoClicar: () => setBusca("") }} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  <th className={thCls}>Nome</th>
-                  <th className={thCls}>OAB</th>
-                  <th className={thCls}>Email</th>
-                  <th className={thCls}>Celular</th>
+                  <ThOrdenavel ordem={ordem} campo="nome" className={thCls}>Nome</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="oab" className={thCls}>OAB</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="pessEmail" className={thCls}>Email</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="pessCelular" className={thCls}>Celular</ThOrdenavel>
                   <th className={thIdCls}>ID</th>
                   <th className={thAcoesCls}>Ações</th>
                 </tr>
@@ -361,7 +387,7 @@ export default function AdvogadosPage() {
 
       {/* ── Modal ─────────────────────────────────────────────────────────── */}
       {modalOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={closeModal} className={modalOverlayCls}>
           <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl flex flex-col"
             style={{ width: "min(96vw, 860px)", maxHeight: "calc(100vh - 48px)" }}>
 
@@ -387,24 +413,26 @@ export default function AdvogadosPage() {
                     {/* Nome, OAB, CPF, RG e Sigla na mesma linha */}
                     <div className="col-span-2 grid grid-cols-12 gap-3">
                       <div className="col-span-5">
-                        <label className={labelCls}>Nome</label>
-                        <input value={form.nome} onChange={setF("nome")} placeholder="Nome completo" className={inputCls} />
+                        <label htmlFor="advogados-nome" className={labelCls}>Nome</label>
+                        <input id="advogados-nome" value={form.nome} onChange={setF("nome")} placeholder="Nome completo" {...campos.props("nome")} className={campos.cls("nome", inputCls)} />
+                        <MensagemCampo campos={campos} nome="nome" />
                       </div>
                       <div className="col-span-2">
-                        <label className={labelCls}>OAB</label>
-                        <input value={form.oab ?? ""} onChange={setF("oab")} placeholder="Ex: SP123456" className={inputCls} />
+                        <label htmlFor="advogados-oab" className={labelCls}>OAB</label>
+                        <input id="advogados-oab" value={form.oab ?? ""} onChange={setF("oab")} placeholder="Ex: SP123456" className={inputCls} />
                       </div>
                       <div className="col-span-2">
-                        <label className={labelCls}>CPF</label>
-                        <input value={form.cpf ?? ""} onChange={setMasked("cpf", maskCpf)} placeholder="000.000.000-00" className={inputCls} />
+                        <label htmlFor="advogados-cpf" className={labelCls}>CPF</label>
+                        <input id="advogados-cpf" value={form.cpf ?? ""} onChange={setMasked("cpf", maskCpf)} placeholder="000.000.000-00" {...campos.props("cpf")} onBlur={() => campos.avisar("cpf", erroDocumento(form.cpf, "cpf"))} className={campos.cls("cpf", inputCls)} />
+                        <MensagemCampo campos={campos} nome="cpf" />
                       </div>
                       <div className="col-span-2">
-                        <label className={labelCls}>RG</label>
-                        <input value={form.rg ?? ""} onChange={setF("rg")} placeholder="RG" className={inputCls} />
+                        <label htmlFor="advogados-rg" className={labelCls}>RG</label>
+                        <input id="advogados-rg" value={form.rg ?? ""} onChange={setF("rg")} placeholder="RG" className={inputCls} />
                       </div>
                       <div className="col-span-1">
-                        <label className={labelCls}>Sigla</label>
-                        <input value={form.sigla ?? ""} onChange={setF("sigla")} placeholder="JRS" className={inputCls} />
+                        <label htmlFor="advogados-sigla" className={labelCls}>Sigla</label>
+                        <input id="advogados-sigla" value={form.sigla ?? ""} onChange={setF("sigla")} placeholder="JRS" className={inputCls} />
                       </div>
                     </div>
 
@@ -413,8 +441,8 @@ export default function AdvogadosPage() {
                       {/* Email + checkbox + rádios (todos na mesma linha) */}
                       <div className="flex items-center gap-4 flex-wrap">
                         <div className="w-72">
-                          <label className={labelCls}>eMail para notificações</label>
-                          <input type="email" value={form.emailNotif ?? ""} onChange={setF("emailNotif")} placeholder="email@exemplo.com" className={inputCls} />
+                          <label htmlFor="advogados-email-para-notificacoes" className={labelCls}>eMail para notificações</label>
+                          <input id="advogados-email-para-notificacoes" type="email" value={form.emailNotif ?? ""} onChange={setF("emailNotif")} placeholder="email@exemplo.com" className={inputCls} />
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
                           <input
@@ -456,22 +484,22 @@ export default function AdvogadosPage() {
                       {/* Esquerda: Área, Classificação, Vinculado, Valor-hora (fixos) */}
                       <div className="flex-1 grid grid-cols-2 gap-4">
                         <div>
-                          <label className={labelCls}>Área</label>
-                          <select value={form.area ?? ""} onChange={setF("area")} className={inputCls}>
+                          <label htmlFor="advogados-area" className={labelCls}>Área</label>
+                          <select id="advogados-area" value={form.area ?? ""} onChange={setF("area")} className={inputCls}>
                             <option value="">— Selecione —</option>
                             {areas.map(a => <option key={a.id} value={a.descricao}>{a.descricao}</option>)}
                           </select>
                         </div>
                         <div>
-                          <label className={labelCls}>Classificação</label>
-                          <select value={form.classificacao ?? ""} onChange={setF("classificacao")} className={inputCls}>
+                          <label htmlFor="advogados-classificacao" className={labelCls}>Classificação</label>
+                          <select id="advogados-classificacao" value={form.classificacao ?? ""} onChange={setF("classificacao")} className={inputCls}>
                             <option value="">— Selecione —</option>
                             {classificacoes.map(c => <option key={c.id} value={c.descricao}>{c.descricao}</option>)}
                           </select>
                         </div>
                         <div>
-                          <label className={labelCls}>Vinculado ao usuário</label>
-                          <select
+                          <label htmlFor="advogados-vinculado-ao-usuario" className={labelCls}>Vinculado ao usuário</label>
+                          <select id="advogados-vinculado-ao-usuario"
                             value={form.usuariosVinculados ?? ""}
                             onChange={setF("usuariosVinculados")}
                             className={inputCls}
@@ -481,10 +509,10 @@ export default function AdvogadosPage() {
                           </select>
                         </div>
                         <div>
-                          <label className={labelCls}>Valor-hora</label>
+                          <label htmlFor="advogados-valor-hora" className={labelCls}>Valor-hora</label>
                           <div className="relative">
                             <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-gray-400 pointer-events-none">R$</span>
-                            <input
+                            <input id="advogados-valor-hora"
                               value={form.valorHora != null ? String(form.valorHora) : ""}
                               onChange={e => {
                                 const raw = e.target.value.replace(/\D/g, "");
@@ -501,8 +529,8 @@ export default function AdvogadosPage() {
                       </div>
                       {/* Direita: Especialidades (expansível independentemente) */}
                       <div className="w-64 flex flex-col">
-                        <label className={labelCls}>Especialidades</label>
-                        <select
+                        <label htmlFor="advogados-especialidades" className={labelCls}>Especialidades</label>
+                        <select id="advogados-especialidades"
                           value=""
                           onChange={e => {
                             const v = e.target.value;
@@ -557,57 +585,57 @@ export default function AdvogadosPage() {
                         </div>
                       </div>
                       <div className="flex-1">
-                        <label className={labelCls}>Endereço</label>
-                        <input value={form.pessEndereco ?? ""} onChange={setF("pessEndereco")} placeholder="Rua, Av., etc." className={inputCls} />
+                        <label htmlFor="advogados-endereco" className={labelCls}>Endereço</label>
+                        <input id="advogados-endereco" value={form.pessEndereco ?? ""} onChange={setF("pessEndereco")} placeholder="Rua, Av., etc." className={inputCls} />
                       </div>
                       <div className="w-20">
-                        <label className={labelCls}>Número</label>
-                        <input value={form.pessNumero ?? ""} onChange={setF("pessNumero")} placeholder="Nº" className={inputCls} />
+                        <label htmlFor="advogados-numero" className={labelCls}>Número</label>
+                        <input id="advogados-numero" value={form.pessNumero ?? ""} onChange={setF("pessNumero")} placeholder="Nº" className={inputCls} />
                       </div>
                     </div>
                     {/* Linha 2: Bairro | Cidade | UF */}
                     <div className="col-span-2 flex gap-3">
                       <div className="flex-1">
-                        <label className={labelCls}>Bairro</label>
-                        <input value={form.pessBairro ?? ""} onChange={setF("pessBairro")} className={inputCls} />
+                        <label htmlFor="advogados-bairro" className={labelCls}>Bairro</label>
+                        <input id="advogados-bairro" value={form.pessBairro ?? ""} onChange={setF("pessBairro")} className={inputCls} />
                       </div>
                       <div className="flex-1">
-                        <label className={labelCls}>Cidade</label>
-                        <input value={form.pessCidade ?? ""} onChange={setF("pessCidade")} className={inputCls} />
+                        <label htmlFor="advogados-cidade" className={labelCls}>Cidade</label>
+                        <input id="advogados-cidade" value={form.pessCidade ?? ""} onChange={setF("pessCidade")} className={inputCls} />
                       </div>
                       <div className="w-20">
-                        <label className={labelCls}>UF</label>
-                        <input value={form.pessUf ?? ""} onChange={setF("pessUf")} maxLength={2} placeholder="SP" className={inputCls} />
+                        <label htmlFor="advogados-uf" className={labelCls}>UF</label>
+                        <input id="advogados-uf" value={form.pessUf ?? ""} onChange={setF("pessUf")} maxLength={2} placeholder="SP" className={inputCls} />
                       </div>
                     </div>
                     {/* Linha 3: Ponto de referência */}
                     <div className="col-span-2">
-                      <label className={labelCls}>Ponto de referência</label>
-                      <input value={form.pessReferencia ?? ""} onChange={setF("pessReferencia")} placeholder="Próximo a..." className={inputCls} />
+                      <label htmlFor="advogados-ponto-de-referencia" className={labelCls}>Ponto de referência</label>
+                      <input id="advogados-ponto-de-referencia" value={form.pessReferencia ?? ""} onChange={setF("pessReferencia")} placeholder="Próximo a..." className={inputCls} />
                     </div>
 
                     <div className="col-span-2 text-xs font-semibold text-gray-400 uppercase tracking-wider pb-1 border-b border-gray-100 dark:border-gray-700 mt-2">
                       Contato
                     </div>
                     <div>
-                      <label className={labelCls}>eMail</label>
-                      <input type="email" value={form.pessEmail ?? ""} onChange={setF("pessEmail")} placeholder="email@exemplo.com" className={inputCls} />
+                      <label htmlFor="advogados-email" className={labelCls}>eMail</label>
+                      <input id="advogados-email" type="email" value={form.pessEmail ?? ""} onChange={setF("pessEmail")} placeholder="email@exemplo.com" className={inputCls} />
                     </div>
                     <div>
-                      <label className={labelCls}>Data de Nascimento</label>
-                      <DateInput
+                      <label htmlFor="advogados-data-de-nascimento" className={labelCls}>Data de Nascimento</label>
+                      <DateInput id="advogados-data-de-nascimento"
                         value={form.pessDataNascimento ?? ""}
                         onChange={e => setForm(prev => ({ ...prev, pessDataNascimento: e.target.value }))}
                       />
                     </div>
                     <div className="col-span-2 flex gap-3">
                       <div className="w-48">
-                        <label className={labelCls}>Telefone</label>
-                        <input value={form.pessTelefone ?? ""} onChange={setMasked("pessTelefone", maskPhone)} placeholder="(00) 0000-0000" className={inputCls} />
+                        <label htmlFor="advogados-telefone" className={labelCls}>Telefone</label>
+                        <input id="advogados-telefone" value={form.pessTelefone ?? ""} onChange={setMasked("pessTelefone", maskPhone)} placeholder="(00) 0000-0000" className={inputCls} />
                       </div>
                       <div className="w-48">
-                        <label className={labelCls}>Celular</label>
-                        <input value={form.pessCelular ?? ""} onChange={setMasked("pessCelular", maskPhone)} placeholder="(00) 00000-0000" className={inputCls} />
+                        <label htmlFor="advogados-celular" className={labelCls}>Celular</label>
+                        <input id="advogados-celular" value={form.pessCelular ?? ""} onChange={setMasked("pessCelular", maskPhone)} placeholder="(00) 00000-0000" className={inputCls} />
                       </div>
                     </div>
                   </div>
@@ -618,12 +646,13 @@ export default function AdvogadosPage() {
                   <div className="grid grid-cols-2 gap-4">
                     <div className="col-span-2 flex gap-3">
                       <div className="flex-1">
-                        <label className={labelCls}>Escritório</label>
-                        <input value={form.commEscritorio ?? ""} onChange={setF("commEscritorio")} className={inputCls} />
+                        <label htmlFor="advogados-escritorio" className={labelCls}>Escritório</label>
+                        <input id="advogados-escritorio" value={form.commEscritorio ?? ""} onChange={setF("commEscritorio")} className={inputCls} />
                       </div>
                       <div className="w-48">
-                        <label className={labelCls}>CNPJ</label>
-                        <input value={form.commCnpj ?? ""} onChange={setMasked("commCnpj", maskCnpj)} placeholder="00.000.000/0000-00" className={inputCls} />
+                        <label htmlFor="advogados-cnpj" className={labelCls}>CNPJ</label>
+                        <input id="advogados-cnpj" value={form.commCnpj ?? ""} onChange={setMasked("commCnpj", maskCnpj)} placeholder="00.000.000/0000-00" {...campos.props("commCnpj")} onBlur={() => campos.avisar("commCnpj", erroDocumento(form.commCnpj, "cnpj"))} className={campos.cls("commCnpj", inputCls)} />
+                        <MensagemCampo campos={campos} nome="commCnpj" />
                       </div>
                     </div>
 
@@ -646,27 +675,27 @@ export default function AdvogadosPage() {
                         </div>
                       </div>
                       <div className="flex-1">
-                        <label className={labelCls}>Endereço</label>
-                        <input value={form.commEndereco ?? ""} onChange={setF("commEndereco")} placeholder="Rua, Av., etc." className={inputCls} />
+                        <label htmlFor="advogados-endereco-2" className={labelCls}>Endereço</label>
+                        <input id="advogados-endereco-2" value={form.commEndereco ?? ""} onChange={setF("commEndereco")} placeholder="Rua, Av., etc." className={inputCls} />
                       </div>
                       <div className="w-20">
-                        <label className={labelCls}>Número</label>
-                        <input value={form.commNumero ?? ""} onChange={setF("commNumero")} placeholder="Nº" className={inputCls} />
+                        <label htmlFor="advogados-numero-2" className={labelCls}>Número</label>
+                        <input id="advogados-numero-2" value={form.commNumero ?? ""} onChange={setF("commNumero")} placeholder="Nº" className={inputCls} />
                       </div>
                     </div>
                     {/* Linha 2: Bairro | Cidade | UF */}
                     <div className="col-span-2 flex gap-3">
                       <div className="flex-1">
-                        <label className={labelCls}>Bairro</label>
-                        <input value={form.commBairro ?? ""} onChange={setF("commBairro")} className={inputCls} />
+                        <label htmlFor="advogados-bairro-2" className={labelCls}>Bairro</label>
+                        <input id="advogados-bairro-2" value={form.commBairro ?? ""} onChange={setF("commBairro")} className={inputCls} />
                       </div>
                       <div className="flex-1">
-                        <label className={labelCls}>Cidade</label>
-                        <input value={form.commCidade ?? ""} onChange={setF("commCidade")} className={inputCls} />
+                        <label htmlFor="advogados-cidade-2" className={labelCls}>Cidade</label>
+                        <input id="advogados-cidade-2" value={form.commCidade ?? ""} onChange={setF("commCidade")} className={inputCls} />
                       </div>
                       <div className="w-20">
-                        <label className={labelCls}>UF</label>
-                        <input value={form.commUf ?? ""} onChange={setF("commUf")} maxLength={2} placeholder="SP" className={inputCls} />
+                        <label htmlFor="advogados-uf-2" className={labelCls}>UF</label>
+                        <input id="advogados-uf-2" value={form.commUf ?? ""} onChange={setF("commUf")} maxLength={2} placeholder="SP" className={inputCls} />
                       </div>
                     </div>
 
@@ -675,16 +704,16 @@ export default function AdvogadosPage() {
                     </div>
                     <div className="col-span-2 flex gap-3">
                       <div className="flex-1">
-                        <label className={labelCls}>eMail</label>
-                        <input type="email" value={form.commEmail ?? ""} onChange={setF("commEmail")} placeholder="email@empresa.com" className={inputCls} />
+                        <label htmlFor="advogados-email-2" className={labelCls}>eMail</label>
+                        <input id="advogados-email-2" type="email" value={form.commEmail ?? ""} onChange={setF("commEmail")} placeholder="email@empresa.com" className={inputCls} />
                       </div>
                       <div className="w-48">
-                        <label className={labelCls}>Telefone</label>
-                        <input value={form.commTelefone ?? ""} onChange={setMasked("commTelefone", maskPhone)} placeholder="(00) 0000-0000" className={inputCls} />
+                        <label htmlFor="advogados-telefone-2" className={labelCls}>Telefone</label>
+                        <input id="advogados-telefone-2" value={form.commTelefone ?? ""} onChange={setMasked("commTelefone", maskPhone)} placeholder="(00) 0000-0000" className={inputCls} />
                       </div>
                       <div className="w-48">
-                        <label className={labelCls}>Celular</label>
-                        <input value={form.commCelular ?? ""} onChange={setMasked("commCelular", maskPhone)} placeholder="(00) 00000-0000" className={inputCls} />
+                        <label htmlFor="advogados-celular-2" className={labelCls}>Celular</label>
+                        <input id="advogados-celular-2" value={form.commCelular ?? ""} onChange={setMasked("commCelular", maskPhone)} placeholder="(00) 00000-0000" className={inputCls} />
                       </div>
                     </div>
                   </div>
@@ -702,7 +731,7 @@ export default function AdvogadosPage() {
               </div>
             </form>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

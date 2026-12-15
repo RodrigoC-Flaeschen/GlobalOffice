@@ -103,8 +103,8 @@ export default function ImportacaoXmlPage() {
       </div>
 
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4">
-        <label className={labelCls}>Arquivo XML</label>
-        <input ref={fileInputRef} type="file" accept=".xml" className="hidden" onChange={handleFileChange} />
+        <label htmlFor="importacao-xml-arquivo-xml" className={labelCls}>Arquivo XML</label>
+        <input id="importacao-xml-arquivo-xml" ref={fileInputRef} type="file" accept=".xml" className="hidden" onChange={handleFileChange} />
         {nomeArquivo ? (
           <div className="flex items-center justify-between gap-3 rounded-xl border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700/50 px-4 py-3">
             <div className="flex items-center gap-2 min-w-0">
@@ -140,16 +140,16 @@ export default function ImportacaoXmlPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4">
-          <label className={labelCls}>Dados do RPS / NFSe</label>
-          <textarea readOnly className={`${inputCls} h-72 resize-y font-mono text-xs`} value={dadosRps} />
+          <label htmlFor="importacao-xml-dados-do-rps-nfse" className={labelCls}>Dados do RPS / NFSe</label>
+          <textarea id="importacao-xml-dados-do-rps-nfse" readOnly className={`${inputCls} h-72 resize-y font-mono text-xs`} value={dadosRps} />
         </div>
         <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4">
-          <label className={labelCls}>Dados dos Itens</label>
-          <textarea readOnly className={`${inputCls} h-72 resize-y font-mono text-xs`} value={dadosItens} />
+          <label htmlFor="importacao-xml-dados-dos-itens" className={labelCls}>Dados dos Itens</label>
+          <textarea id="importacao-xml-dados-dos-itens" readOnly className={`${inputCls} h-72 resize-y font-mono text-xs`} value={dadosItens} />
         </div>
         <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4">
-          <label className={labelCls}>Dados da Fatura</label>
-          <textarea readOnly className={`${inputCls} h-72 resize-y font-mono text-xs`} value={dadosFatura} />
+          <label htmlFor="importacao-xml-dados-da-fatura" className={labelCls}>Dados da Fatura</label>
+          <textarea id="importacao-xml-dados-da-fatura" readOnly className={`${inputCls} h-72 resize-y font-mono text-xs`} value={dadosFatura} />
         </div>
       </div>
     </div>

@@ -28,6 +28,15 @@ import {
   fmtDate,
 } from "../../styles/form";
 import { htmlSeguro } from "../../utils/htmlSeguro";
+import { Janela } from "../../components/ui/Janela";
+import { ListaVazia } from "../../components/ui/ListaVazia";
+import { cor } from "../../styles/cores";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
+import { cn } from "../../utils";
 
 interface AgendaAtendimento {
   id: number;
@@ -80,23 +89,24 @@ const AgendaAtendimentoPage: React.FC = () => {
   const [items, setItems] = useState<AgendaAtendimento[]>([]);
   const [compromissosGeral, setCompromissosGeral] = useState<AgendaGeralItem[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<AgendaAtendimento | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [confirmadoEmHora, setConfirmadoEmHora] = useState("");
   const [saving, setSaving] = useState(false);
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const { user } = useAuthContext();
   const { toast, showToast } = useToast();
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
-  const [filterExecutor, setFilterExecutor] = useState("");
-  const [filterSetor, setFilterSetor] = useState("");
-  const [filterDataInicio, setFilterDataInicio] = useState("");
-  const [filterDataFim, setFilterDataFim] = useState("");
-  const [filterSituacao, setFilterSituacao] = useState("Não atendidos");
-  const [filterCliente, setFilterCliente] = useState("");
-  const [filterOpcaoImpressao, setFilterOpcaoImpressao] = useState("Relatório completo");
+  const [filterExecutor, setFilterExecutor] = useEstadoNaUrl<string>("executor", "");
+  const [filterSetor, setFilterSetor] = useEstadoNaUrl<string>("setor", "");
+  const [filterDataInicio, setFilterDataInicio] = useEstadoNaUrl<string>("dataInicio", "");
+  const [filterDataFim, setFilterDataFim] = useEstadoNaUrl<string>("dataFim", "");
+  const [filterSituacao, setFilterSituacao] = useEstadoNaUrl<string>("situacao", "Não atendidos");
+  const [filterCliente, setFilterCliente] = useEstadoNaUrl<string>("cliente", "");
+  const [filterOpcaoImpressao, setFilterOpcaoImpressao] = useEstadoNaUrl<string>("opcaoImpressao", "Relatório completo");
   const [enviandoEmailId, setEnviandoEmailId] = useState<number | null>(null);
   const [loadingWaMsgId, setLoadingWaMsgId] = useState<number | null>(null);
   const [loadingWaAbrirId, setLoadingWaAbrirId] = useState<number | null>(null);
@@ -119,11 +129,12 @@ const AgendaAtendimentoPage: React.FC = () => {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/administrativo/agendas-atendimento");
       setItems(Array.isArray(res.data) ? res.data : res.data.data ?? []);
     } catch {
-      showToast("error", "Erro ao carregar dados");
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
@@ -245,7 +256,8 @@ const AgendaAtendimentoPage: React.FC = () => {
       });
   }, [items, filterExecutor, filterSetor, filterDataInicio, filterDataFim, filterSituacao, filterCliente, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const handleImprimir = () => {
     const isCompleto = filterOpcaoImpressao === "Relatório completo";
@@ -299,23 +311,23 @@ const AgendaAtendimentoPage: React.FC = () => {
       </tr>`).join("");
 
     const cssBase = `*{box-sizing:border-box;margin:0;padding:0}html{background-color:#fff;color-scheme:light}body{font-family:Arial,sans-serif;font-size:12px;color:#222;padding:28px;background-color:#fff}
-.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:12px;border-bottom:2px solid #1a56db}
-.system-name{font-size:22px;font-weight:800;color:#1a56db;letter-spacing:-0.5px}
+.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:12px;border-bottom:2px solid ${cor.brand600}}
+.system-name{font-size:22px;font-weight:800;color:${cor.brand600};letter-spacing:-0.5px}
 .report-title{font-size:16px;font-weight:600;color:#333;margin-bottom:6px}.report-count{font-size:13px;color:#555}
-.filtros{background:#f0f4ff;border:1px solid #c7d2fe;border-radius:4px;padding:6px 10px;margin-bottom:14px;font-size:10px;color:#374151}
+.filtros{background:${cor.brand25};border:1px solid ${cor.brand200};border-radius:4px;padding:6px 10px;margin-bottom:14px;font-size:10px;color:${cor.gray700}}
 h2{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#555;border-bottom:1px solid #ddd;padding-bottom:4px;margin:14px 0 8px}
 .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px 16px;margin-bottom:4px}
 .field label{font-size:9px;font-weight:700;text-transform:uppercase;color:#999;display:block;margin-bottom:2px}.field span{font-size:12px;color:#222}
 .detalhe{font-size:11px;color:#333;white-space:pre-wrap;margin-bottom:4px}
-.card{border:1px solid #e5e7eb;border-radius:6px;padding:14px 16px;margin-bottom:14px;break-inside:avoid}
+.card{border:1px solid ${cor.gray200};border-radius:6px;padding:14px 16px;margin-bottom:14px;break-inside:avoid}
 .card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .card-title{font-size:15px;font-weight:700;color:#111}
 .badge{display:inline-block;border-radius:9999px;padding:2px 10px;font-size:10px;font-weight:700}
-.badge-ok{background:#d1fae5;color:#065f46}.badge-pend{background:#fee2e2;color:#991b1b}
+.badge-ok{background:${cor.success100};color:${cor.success800}}.badge-pend{background:${cor.error100};color:${cor.error800}}
 table{width:100%;border-collapse:collapse;margin-top:4px;font-size:11px}
-th{background:#f3f4f6;text-align:left;padding:5px 8px;font-size:9px;text-transform:uppercase;color:#666;border:1px solid #ddd}
-td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fafafa}
-.sim{color:#15803d;font-weight:bold}.nao{color:#b91c1c}
+th{background:${cor.gray100};text-align:left;padding:5px 8px;font-size:9px;text-transform:uppercase;color:#666;border:1px solid #ddd}
+td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{background:${cor.gray50}}
+.sim{color:${cor.success700};font-weight:bold}.nao{color:${cor.error700}}
 .footer{margin-top:24px;font-size:10px;color:#bbb;text-align:right;border-top:1px solid #eee;padding-top:8px}
 @media print{body{padding:0}}`;
 
@@ -427,13 +439,17 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
     askConfirm({
       message: "Confirmar exclusão?",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/administrativo/agendas-atendimento/${id}`);
-          showToast("success", "Excluído com sucesso");
-          load();
-        } catch {
-          showToast("error", "Erro ao excluir");
+          try {
+            await api.delete(`/v1/administrativo/agendas-atendimento/${id}`);
+            showToast("success", "Excluído com sucesso");
+            load();
+          } catch {
+            showToast("error", "Erro ao excluir");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -502,15 +518,19 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
       confirmLabel: "Sim, notificar",
       variant: "primary",
       onConfirm: async () => {
-        closeDialog();
-        setLoadingWaMsgId(item.id);
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          const res = await api.post<{ message: string }>(`/v1/administrativo/agendas-atendimento/${item.id}/whatsapp`, {});
-          showToast("success", res.data.message ?? "Mensagem WhatsApp enviada com sucesso!");
-        } catch (err: any) {
-          showToast("error", err?.response?.data?.message ?? "Erro ao enviar mensagem WhatsApp");
+          setLoadingWaMsgId(item.id);
+          try {
+            const res = await api.post<{ message: string }>(`/v1/administrativo/agendas-atendimento/${item.id}/whatsapp`, {});
+            showToast("success", res.data.message ?? "Mensagem WhatsApp enviada com sucesso!");
+          } catch (err: any) {
+            showToast("error", err?.response?.data?.message ?? "Erro ao enviar mensagem WhatsApp");
+          } finally {
+            setLoadingWaMsgId(null);
+          }
         } finally {
-          setLoadingWaMsgId(null);
+          closeDialog();
         }
       },
     });
@@ -568,25 +588,29 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
       variant: "primary",
       onCancel: () => setSelectedIds(new Set()),
       onConfirm: async () => {
-        closeDialog();
-        setConfirmandoMassa(true);
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await Promise.all(
-            idsParaConfirmar.map(id =>
-              api.put(`/v1/administrativo/agendas-atendimento/${id}`, {
-                confirmado: true,
-                confirmadoEm: new Date().toISOString(),
-                confirmadoPor: user?.name ?? "",
-              })
-            )
-          );
-          showToast("success", `${idsParaConfirmar.length} atendimento${idsParaConfirmar.length !== 1 ? "s" : ""} confirmado${idsParaConfirmar.length !== 1 ? "s" : ""} com sucesso!`);
-          setSelectedIds(new Set());
-          load();
-        } catch {
-          showToast("error", "Erro ao confirmar os atendimentos. Tente novamente.");
+          setConfirmandoMassa(true);
+          try {
+            await Promise.all(
+              idsParaConfirmar.map(id =>
+                api.put(`/v1/administrativo/agendas-atendimento/${id}`, {
+                  confirmado: true,
+                  confirmadoEm: new Date().toISOString(),
+                  confirmadoPor: user?.name ?? "",
+                })
+              )
+            );
+            showToast("success", `${idsParaConfirmar.length} atendimento${idsParaConfirmar.length !== 1 ? "s" : ""} confirmado${idsParaConfirmar.length !== 1 ? "s" : ""} com sucesso!`);
+            setSelectedIds(new Set());
+            load();
+          } catch {
+            showToast("error", "Erro ao confirmar os atendimentos. Tente novamente.");
+          } finally {
+            setConfirmandoMassa(false);
+          }
         } finally {
-          setConfirmandoMassa(false);
+          closeDialog();
         }
       },
     });
@@ -599,17 +623,21 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
       confirmLabel: "Confirmar atendimento",
       variant: "primary",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.put(`/v1/administrativo/agendas-atendimento/${id}`, {
-            confirmado: true,
-            confirmadoEm: new Date().toISOString(),
-            confirmadoPor: user?.name ?? "",
-          });
-          showToast("success", "Atendimento confirmado");
-          load();
-        } catch {
-          showToast("error", "Erro ao confirmar");
+          try {
+            await api.put(`/v1/administrativo/agendas-atendimento/${id}`, {
+              confirmado: true,
+              confirmadoEm: new Date().toISOString(),
+              confirmadoPor: user?.name ?? "",
+            });
+            showToast("success", "Atendimento confirmado");
+            load();
+          } catch {
+            showToast("error", "Erro ao confirmar");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -671,15 +699,15 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
         {/* Linha 1: Executor | Setor | Período | Situação */}
         <div className="flex flex-wrap gap-3 items-end">
           <div className="min-w-[160px] flex-1">
-            <label className={labelCls}>Executor designado</label>
-            <select value={filterExecutor} onChange={e => setFilterExecutor(e.target.value)} className={inputCls}>
+            <label htmlFor="agenda-atendimento-executor-designado" className={labelCls}>Executor designado</label>
+            <select id="agenda-atendimento-executor-designado" value={filterExecutor} onChange={e => setFilterExecutor(e.target.value)} className={inputCls}>
               <option value="">-- Selecione --</option>
               {executores.map(ex => <option key={ex} value={ex}>{ex}</option>)}
             </select>
           </div>
           <div className="min-w-[160px] flex-1">
-            <label className={labelCls}>Setor (Lotação)</label>
-            <select value={filterSetor} onChange={e => setFilterSetor(e.target.value)} className={inputCls}>
+            <label htmlFor="agenda-atendimento-setor-lotacao" className={labelCls}>Setor (Lotação)</label>
+            <select id="agenda-atendimento-setor-lotacao" value={filterSetor} onChange={e => setFilterSetor(e.target.value)} className={inputCls}>
               <option value="">-- Selecione --</option>
               {setores.map(s => <option key={s} value={s}>{s}</option>)}
             </select>
@@ -767,28 +795,30 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
         <table className="w-full">
           <thead className="bg-gray-50 dark:bg-gray-700 border-b border-gray-100 dark:border-gray-700">
             <tr>
-              <th className={thCls}>Data</th>
-              <th className={thCls}>Início</th>
-              <th className={thCls}>Fim</th>
-              <th className={thCls}>Nome do Cliente</th>
-              <th className={thCls}>Assunto</th>
-              <th className={thCls}>Executor</th>
-              <th className={thCls}>Atendido em</th>
-              <th className={thCls}>Atendido por</th>
+              <ThOrdenavel ordem={ordem} campo="data" className={cn(thCls, "text-right")}>Data</ThOrdenavel>
+              <ThOrdenavel ordem={ordem} campo="horaInicio" className={cn(thCls, "text-right")}>Início</ThOrdenavel>
+              <ThOrdenavel ordem={ordem} campo="horaFim" className={cn(thCls, "text-right")}>Fim</ThOrdenavel>
+              <ThOrdenavel ordem={ordem} campo="clienteNome" className={thCls}>Nome do Cliente</ThOrdenavel>
+              <ThOrdenavel ordem={ordem} campo="assunto" className={thCls}>Assunto</ThOrdenavel>
+              <ThOrdenavel ordem={ordem} campo="executor" className={thCls}>Executor</ThOrdenavel>
+              <ThOrdenavel ordem={ordem} campo="confirmadoEm" className={thCls}>Atendido em</ThOrdenavel>
+              <ThOrdenavel ordem={ordem} campo="confirmadoPor" className={thCls}>Atendido por</ThOrdenavel>
               <th className={thIdCls}>Id</th>
               <th className={thAcoesCls + " !text-center"}>Ações</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
             {loading ? (
-              <tr><td colSpan={10} className="py-8 text-center text-gray-400"><Loader2 size={24} className="mx-auto animate-spin" /></td></tr>
+              <EsqueletoTabela comoLinhas colunas={10} />
+            ) : erroCarga ? (
+              <ErroCarregamento comoLinha colunas={10} aoTentarDeNovo={() => load()} />
             ) : paginatedItems.length === 0 ? (
-              <tr><td colSpan={10} className="py-8 text-center text-gray-400 text-sm">Nenhum registro encontrado</td></tr>
+              <ListaVazia comoLinha colunas={10} titulo="Nenhum atendimento agendado" acao={{ rotulo: "Agendar atendimento", aoClicar: openNew }} filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
             ) : paginatedItems.map(item => (
               <tr key={item.id} className={trRowCls + (selectedIds.has(item.id) ? " !bg-brand-50 dark:!bg-brand-900/20" : "")}>
-                <td className={tdCls}>{fmtDate(item.data)}</td>
-                <td className={tdCls}>{item.horaInicio}</td>
-                <td className={tdCls}>{item.horaFim}</td>
+                <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(item.data)}</td>
+                <td className={cn(tdCls, "text-right tabular-nums")}>{item.horaInicio}</td>
+                <td className={cn(tdCls, "text-right tabular-nums")}>{item.horaFim}</td>
                 <td className={tdCls}>{item.clienteNome}</td>
                 <td className={tdCls}>{item.assunto}</td>
                 <td className={tdCls}>{item.executor}</td>
@@ -850,7 +880,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
       <Pagination page={page} totalPages={totalPages} total={total} pageSize={pageSize} onPageChange={setPage} />
 
       {modalOpen && (
-        <div className={modalOverlayCls} onClick={e => e.target === e.currentTarget && setModalOpen(false)}>
+        <Janela aoFechar={() => setModalOpen(false)} className={modalOverlayCls} onClick={e => e.target === e.currentTarget && setModalOpen(false)}>
           <div className={modalBoxCls + " !max-w-4xl"}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Inclusão de Atendimentos</h2>
@@ -861,8 +891,8 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               {/* Cliente + Notificação + Antecedência em uma linha */}
               <div className="flex gap-3 items-end">
                 <div className="flex-1 relative">
-                  <label className={labelCls}>Cliente</label>
-                  <input
+                  <label htmlFor="agenda-atendimento-cliente" className={labelCls}>Cliente</label>
+                  <input id="agenda-atendimento-cliente"
                     value={form.clienteNome}
                     onChange={e => { setField("clienteNome", e.target.value); buscarClientesForm(e.target.value); }}
                     onFocus={() => { if (formClienteSugestoes.length > 0) setFormClienteSugestoesOpen(true); }}
@@ -889,8 +919,8 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                   </label>
                 </div>
                 <div className="shrink-0" style={{ width: "110px" }}>
-                  <label className={labelCls + " whitespace-nowrap"}>Antecedência (dias)</label>
-                  <input
+                  <label htmlFor="agenda-atendimento-antecedencia-dias" className={labelCls + " whitespace-nowrap"}>Antecedência (dias)</label>
+                  <input id="agenda-atendimento-antecedencia-dias"
                     type="number"
                     min={0}
                     value={form.antecedencia ?? ""}
@@ -923,7 +953,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                   >
                     <CalendarPlus size={16} />
                     {datasAdicionais.length > 0 && (
-                      <span className="absolute -top-1.5 -right-1.5 bg-brand-600 text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
+                      <span className="absolute -top-1.5 -right-1.5 bg-brand-600 text-white text-2xs font-bold rounded-full w-4 h-4 flex items-center justify-center">
                         {datasAdicionais.length}
                       </span>
                     )}
@@ -963,8 +993,8 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                   </div>
                 </div>
                 <div className="flex-1 min-w-[130px]">
-                  <label className={labelCls}>Escritório</label>
-                  <select value={form.escritorio} onChange={e => setField("escritorio", e.target.value)} className={inputCls}>
+                  <label htmlFor="agenda-atendimento-escritorio" className={labelCls}>Escritório</label>
+                  <select id="agenda-atendimento-escritorio" value={form.escritorio} onChange={e => setField("escritorio", e.target.value)} className={inputCls}>
                     <option value="">— Selecione —</option>
                     {escritoriosList.map(e => <option key={e} value={e}>{e}</option>)}
                   </select>
@@ -974,22 +1004,22 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               {/* Executor + Tipo + Assunto — linha 2 */}
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className={labelCls}>Executor</label>
-                  <select value={form.executor} onChange={e => setField("executor", e.target.value)} className={inputCls}>
+                  <label htmlFor="agenda-atendimento-executor" className={labelCls}>Executor</label>
+                  <select id="agenda-atendimento-executor" value={form.executor} onChange={e => setField("executor", e.target.value)} className={inputCls}>
                     <option value="">— Selecione —</option>
                     {executores.map(u => <option key={u} value={u}>{u}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className={labelCls}>Tipo Atendimento</label>
-                  <select value={form.tipoAtendimento} onChange={e => setField("tipoAtendimento", e.target.value)} className={inputCls}>
+                  <label htmlFor="agenda-atendimento-tipo-atendimento" className={labelCls}>Tipo Atendimento</label>
+                  <select id="agenda-atendimento-tipo-atendimento" value={form.tipoAtendimento} onChange={e => setField("tipoAtendimento", e.target.value)} className={inputCls}>
                     <option value="">— Selecione —</option>
                     {tiposAtendimento.map(t => <option key={t} value={t}>{t}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className={labelCls}>Assunto</label>
-                  <select value={form.assunto} onChange={e => setField("assunto", e.target.value)} className={inputCls}>
+                  <label htmlFor="agenda-atendimento-assunto" className={labelCls}>Assunto</label>
+                  <select id="agenda-atendimento-assunto" value={form.assunto} onChange={e => setField("assunto", e.target.value)} className={inputCls}>
                     <option value="">— Selecione —</option>
                     {assuntosAtendimento.map(a => <option key={a} value={a}>{a}</option>)}
                   </select>
@@ -997,8 +1027,8 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               </div>
 
               <div>
-                <label className={labelCls}>Detalhamento</label>
-                <textarea value={form.detalhamento} onChange={e => setField("detalhamento", e.target.value)} className={textareaCls} />
+                <label htmlFor="agenda-atendimento-detalhamento" className={labelCls}>Detalhamento</label>
+                <textarea id="agenda-atendimento-detalhamento" value={form.detalhamento} onChange={e => setField("detalhamento", e.target.value)} className={textareaCls} />
               </div>
 
               {/* Agenda do Executor:
@@ -1029,7 +1059,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                       <span className="text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
                         Agenda do Executor — {form.executor}
                       </span>
-                      <span className="text-[10px] text-gray-400">{agendaEx.length} registro(s)</span>
+                      <span className="text-2xs text-gray-400">{agendaEx.length} registro(s)</span>
                     </div>
                     <div className="max-h-40 overflow-y-auto">
                       <table className="w-full text-xs">
@@ -1045,7 +1075,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                         </thead>
                         <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
                           {agendaEx.length === 0 ? (
-                            <tr><td colSpan={6} className="px-2 py-3 text-center text-gray-400">Nenhum registro agendado para este executor</td></tr>
+                            <ListaVazia comoLinha compacto colunas={6} titulo="Nenhum registro agendado para este executor" />
                           ) : agendaEx.map(it => (
                             <tr key={it.key} className="hover:bg-gray-50 dark:hover:bg-gray-700/30">
                               <td className="px-2 py-1.5 text-gray-700 dark:text-gray-300">{fmtDate(it.data)}</td>
@@ -1079,12 +1109,12 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                       </div>
                     </div>
                     <div>
-                      <label className={labelCls}>Horário</label>
-                      <input type="time" value={confirmadoEmHora} onChange={e => setConfirmadoEmHora(e.target.value)} className={inputCls + " !w-28"} />
+                      <label htmlFor="agenda-atendimento-horario" className={labelCls}>Horário</label>
+                      <input id="agenda-atendimento-horario" type="time" value={confirmadoEmHora} onChange={e => setConfirmadoEmHora(e.target.value)} className={inputCls + " !w-28"} />
                     </div>
                     <div className="flex-1">
-                      <label className={labelCls}>Atendido por</label>
-                      <select value={form.confirmadoPor ?? ""} onChange={e => setField("confirmadoPor", e.target.value || null)} className={selectCls}>
+                      <label htmlFor="agenda-atendimento-atendido-por" className={labelCls}>Atendido por</label>
+                      <select id="agenda-atendimento-atendido-por" value={form.confirmadoPor ?? ""} onChange={e => setField("confirmadoPor", e.target.value || null)} className={selectCls}>
                         <option value="">-- Selecione --</option>
                         {executores.map(e => <option key={e} value={e}>{e}</option>)}
                       </select>
@@ -1101,7 +1131,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       <ConfirmDialog
@@ -1116,7 +1146,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
 
       {/* Mini-modal: Datas Adicionais */}
       {modalDatasOpen && (
-        <div className={modalOverlayCls} onClick={e => e.target === e.currentTarget && setModalDatasOpen(false)}>
+        <Janela aoFechar={() => setModalDatasOpen(false)} className={modalOverlayCls} onClick={e => e.target === e.currentTarget && setModalDatasOpen(false)}>
           <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-sm mx-4 overflow-hidden">
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Datas adicionais</h2>
@@ -1162,12 +1192,12 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               <button onClick={() => setModalDatasOpen(false)} className={btnSecondaryCls}>Fechar</button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {/* Modal Prévia do Relatório */}
       {previewModal.open && (
-        <div className="fixed inset-0 bg-black/50 z-[999998] flex items-center justify-center px-4">
+        <Janela aoFechar={() => setPreviewModal({open: false, html: ""})} className="fixed inset-0 bg-black/50 z-janela flex items-center justify-center px-4">
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-4xl flex flex-col" style={{height: "90vh"}}>
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700 shrink-0">
@@ -1208,7 +1238,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               </div>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

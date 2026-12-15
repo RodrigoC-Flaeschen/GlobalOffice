@@ -16,12 +16,14 @@ import { Toast } from "../../../components/common/Toast";
 import { DateInput } from "../../../components/ui/DateInput";
 import { api } from "../../../services/api";
 import { htmlSeguro } from "../../../utils/htmlSeguro";
+import { formatarData as fmtDate } from "../../../utils/formatar";
+import { Janela } from "../../../components/ui/Janela";
+import { cor } from "../../../styles/cores";
+import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 
 const normalizar = (s: string) =>
   s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-
-const fmtDate = (d: string) =>
-  d ? new Date(d.slice(0, 10) + "T12:00:00").toLocaleDateString("pt-BR") : "—";
 
 type MovTipo = "entrada" | "saida" | "transferencia";
 
@@ -55,21 +57,22 @@ const tipoLabel: Record<MovTipo, string> = {
 };
 
 const RELATORIO_CSS = `*{box-sizing:border-box;margin:0;padding:0}html{background-color:#fff;color-scheme:light}body{font-family:Arial,sans-serif;font-size:12px;color:#222;padding:28px;background-color:#fff}
-.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:12px;border-bottom:2px solid #1a56db}
-.system-name{font-size:22px;font-weight:800;color:#1a56db;letter-spacing:-0.5px}
+.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:12px;border-bottom:2px solid ${cor.brand600}}
+.system-name{font-size:22px;font-weight:800;color:${cor.brand600};letter-spacing:-0.5px}
 .report-title{font-size:16px;font-weight:600;color:#333;margin-bottom:6px}.report-count{font-size:13px;color:#555}
-.filtros{background:#f0f4ff;border:1px solid #c7d2fe;border-radius:4px;padding:6px 10px;margin-bottom:14px;font-size:10px;color:#374151}
+.filtros{background:${cor.brand25};border:1px solid ${cor.brand200};border-radius:4px;padding:6px 10px;margin-bottom:14px;font-size:10px;color:${cor.gray700}}
 table{width:100%;border-collapse:collapse;margin-top:4px;font-size:11px}
-th{background:#f3f4f6;text-align:left;padding:5px 8px;font-size:9px;text-transform:uppercase;color:#666;border:1px solid #ddd}
-td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fafafa}
-.total-row td{font-weight:800;background:#eff6ff}
+th{background:${cor.gray100};text-align:left;padding:5px 8px;font-size:9px;text-transform:uppercase;color:#666;border:1px solid #ddd}
+td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{background:${cor.gray50}}
+.total-row td{font-weight:800;background:${cor.brand50}}
 .footer{margin-top:24px;font-size:10px;color:#bbb;text-align:right;border-top:1px solid #eee;padding-top:8px}
 @media print{body{padding:0}}`;
 
 export default function ConsultaEstoquePage() {
   const [items, setItems] = useState<Movimentacao[]>([]);
   const [loading, setLoading] = useState(false);
-  const { toast, showToast } = useToast();
+  const [erroCarga, setErroCarga] = useState(false);
+  const { toast } = useToast();
 
   const [relatorioOpcao, setRelatorioOpcao] = useState<"extrato" | "inventario">("extrato");
   const [filtroDeposito, setFiltroDeposito] = useState("");
@@ -134,12 +137,13 @@ export default function ConsultaEstoquePage() {
 
   const load = useCallback(() => {
     setLoading(true);
+    setErroCarga(false);
     api
       .get("/v1/estoque/movimentacoes")
       .then((res) => setItems(Array.isArray(res.data) ? res.data : res.data?.data ?? []))
-      .catch(() => showToast("error", "Erro ao carregar movimentações."))
+      .catch(() => setErroCarga(true))
       .finally(() => setLoading(false));
-  }, [showToast]);
+  }, []);
 
   useEffect(() => {
     load();
@@ -187,7 +191,7 @@ export default function ConsultaEstoquePage() {
       ? `<div class="filtros"><strong>Filtros:</strong> ${filtrosAtivos.join(" · ")}</div>`
       : "";
 
-    const depositoHtml = `<div style="background:#1a56db;color:#fff;font-weight:800;font-size:13px;padding:8px 12px;border-radius:4px;margin-bottom:14px">Depósito: ${filtroDeposito || "Todos"}</div>`;
+    const depositoHtml = `<div style="background:${cor.brand600};color:#fff;font-weight:800;font-size:13px;padding:8px 12px;border-radius:4px;margin-bottom:14px">Depósito: ${filtroDeposito || "Todos"}</div>`;
 
     let tituloRelatorio: string;
     let bodyHtml: string;
@@ -274,8 +278,8 @@ export default function ConsultaEstoquePage() {
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4 space-y-4">
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4 items-start">
           <div>
-            <label className={labelCls}>Depósito</label>
-            <select
+            <label htmlFor="consulta-estoque-deposito" className={labelCls}>Depósito</label>
+            <select id="consulta-estoque-deposito"
               className={selectCls}
               value={filtroDeposito}
               onChange={(e) => setFiltroDeposito(e.target.value)}
@@ -317,9 +321,9 @@ export default function ConsultaEstoquePage() {
 
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4 items-end">
           <div>
-            <label className={labelCls}>Item do Estoque</label>
+            <label htmlFor="consulta-estoque-item-do-estoque" className={labelCls}>Item do Estoque</label>
             <div className="relative" ref={itemRef}>
-              <input
+              <input id="consulta-estoque-item-do-estoque"
                 type="text"
                 className={inputCls}
                 placeholder="Pesquisar item de estoque..."
@@ -446,9 +450,9 @@ export default function ConsultaEstoquePage() {
 
       <div className={tableCardCls}>
         {loading ? (
-          <div className="flex items-center justify-center py-16 text-gray-400">
-            <Loader2 size={28} className="animate-spin" />
-          </div>
+          <EsqueletoTabela colunas={7} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : (
         <table className="w-full">
           <thead className="bg-gray-50 dark:bg-gray-700/50">
@@ -496,7 +500,7 @@ export default function ConsultaEstoquePage() {
       </div>
 
       {previewModal.open && (
-        <div className="fixed inset-0 bg-black/50 z-[999998] flex items-center justify-center px-4">
+        <Janela aoFechar={() => setPreviewModal({ open: false, html: "" })} className="fixed inset-0 bg-black/50 z-janela flex items-center justify-center px-4">
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-4xl flex flex-col" style={{ height: "90vh" }}>
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700 shrink-0">
               <div className="flex items-center gap-3">
@@ -534,7 +538,7 @@ export default function ConsultaEstoquePage() {
               </div>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

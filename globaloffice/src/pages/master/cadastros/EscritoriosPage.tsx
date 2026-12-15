@@ -14,7 +14,18 @@ import { usePagination } from '../../../hooks/usePagination';
 import { Toast } from '../../../components/common/Toast';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 import { Pagination } from '../../../components/common/Pagination';
+import { Janela } from "../../../components/ui/Janela";
+import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
+import { useErrosCampos } from "../../../hooks/useErrosCampos";
+import { MensagemCampo } from "../../../components/ui/MensagemCampo";
+import { documentoRepetidoNaLista, erroDocumento } from "../../../utils/documento";
+import { emailValido } from "../../../utils/formatar";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
 
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 interface Empresa {
   id: number;
   razaoSocial: string;
@@ -64,17 +75,20 @@ const emptyForm: Omit<Escritorio, "id"> = {
 const EscritoriosPage: React.FC = () => {
   const [items, setItems] = useState<Escritorio[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Escritorio | null>(null);
   const [form, setForm] = useState<Omit<Escritorio, "id">>(emptyForm);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
-  const [busca, setBusca] = useState("");
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const [cepLoading, setCepLoading] = useState(false);
   const [empresas, setEmpresas] = useState<Empresa[]>([]);
   const [empresaSelecionada, setEmpresaSelecionada] = useState<Empresa | null>(null);
   const { toast, showToast } = useToast();
-  const [confirmDialog, setConfirmDialog] = useState<{ open: boolean; label: string; onConfirm: () => void }>({
+  const [confirmDialog, setConfirmDialog] = useState<{ open: boolean; label: string; onConfirm: () => void | Promise<unknown> }>({
     open: false, label: "", onConfirm: () => {},
   });
 
@@ -105,16 +119,19 @@ const EscritoriosPage: React.FC = () => {
     });
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(itensFiltrados);
+  const ordem = useOrdenacao(itensFiltrados);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const load = useCallback(async (empresaId?: number) => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const url = empresaId ? `/v1/escritorios?empresaId=${empresaId}` : '/v1/escritorios';
       const res = await api.get(url);
       setItems(Array.isArray(res.data) ? res.data : res.data.data || []);
     } catch {
       setItems([]);
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
@@ -154,31 +171,45 @@ const EscritoriosPage: React.FC = () => {
   const openCreate = () => {
     setEditing(null);
     setForm({ ...emptyForm, empresaId: empresaSelecionada?.id ?? null });
-    setFormError("");
+    setFormError(""); campos.limparTodos();
     setModalOpen(true);
   };
 
   const openEdit = (item: Escritorio) => {
     setEditing(item);
     setForm({ ...emptyForm, ...item });
-    setFormError("");
+    setFormError(""); campos.limparTodos();
     setModalOpen(true);
   };
 
   const closeModal = () => {
     setModalOpen(false);
     setEditing(null);
-    setFormError("");
+    setFormError(""); campos.limparTodos();
   };
+
+  /** CNPJ com dígito certo e que não seja de outro escritório já cadastrado. */
+  const conferirCnpj = () =>
+    erroDocumento(form.cnpj, "cnpj") ??
+    documentoRepetidoNaLista(items, form.cnpj, (e) => e.cnpj, (e) => `o escritório ${e.escritorio}`, editing?.id);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.escritorio.trim()) {
-      setFormError("Nome do escritório é obrigatório.");
+      campos.marcar("escritorio", "Nome do escritório é obrigatório.");
+      return;
+    }
+    const erroCnpj = conferirCnpj();
+    if (erroCnpj) {
+      campos.marcar("cnpj", erroCnpj);
+      return;
+    }
+    if (!emailValido(form.email)) {
+      campos.marcar("email", "E-mail inválido. Ex.: email@escritorio.com");
       return;
     }
     setSaving(true);
-    setFormError("");
+    setFormError(""); campos.limparTodos();
     try {
       const payload = { ...form, empresaId: empresaSelecionada?.id ?? null };
       if (editing) {
@@ -191,6 +222,11 @@ const EscritoriosPage: React.FC = () => {
       showToast('success', editing ? 'Escritório alterado com sucesso!' : 'Escritório cadastrado com sucesso!');
     } catch (err: any) {
       const msg = err?.response?.data?.message || "Erro ao salvar. Tente novamente.";
+      // CNPJ que já é de outro escritório: o aviso aparece no próprio campo.
+      if (err?.response?.status === 409) {
+        campos.marcar("cnpj", msg);
+        return;
+      }
       setFormError(msg);
       showToast('error', msg);
     } finally {
@@ -203,13 +239,17 @@ const EscritoriosPage: React.FC = () => {
       open: true,
       label: item.escritorio,
       onConfirm: async () => {
-        setConfirmDialog((prev) => ({ ...prev, open: false }));
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/escritorios/${item.id}`);
-          if (empresaSelecionada) load(empresaSelecionada.id);
-          showToast('success', `"${item.escritorio}" excluído com sucesso!`);
-        } catch {
-          showToast('error', 'Erro ao excluir. Tente novamente.');
+          try {
+            await api.delete(`/v1/escritorios/${item.id}`);
+            if (empresaSelecionada) load(empresaSelecionada.id);
+            showToast('success', `"${item.escritorio}" excluído com sucesso!`);
+          } catch {
+            showToast('error', 'Erro ao excluir. Tente novamente.');
+          }
+        } finally {
+          setConfirmDialog((prev) => ({ ...prev, open: false }));
         }
       },
     });
@@ -236,7 +276,7 @@ const EscritoriosPage: React.FC = () => {
         <div className="flex items-center gap-3">
           {/* Seletor de empresa — sempre visível */}
           <div className="flex flex-col items-end gap-0.5">
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-brand-600 dark:text-brand-400">
+            <span className="text-2xs font-semibold uppercase tracking-wide text-brand-600 dark:text-brand-400">
               Empresa
             </span>
             {empresas.length > 0 ? (
@@ -299,28 +339,20 @@ const EscritoriosPage: React.FC = () => {
 
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
         {loading ? (
-          <div className="flex items-center justify-center py-16">
-            <Loader2 className="animate-spin text-gray-400" size={32} />
-          </div>
+          <EsqueletoTabela colunas={3} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
-            <Building size={48} className="mb-4" />
-            <p className="text-lg font-medium">Nenhum escritório cadastrado</p>
-            <p className="text-sm mt-1">
-              {empresaSelecionada
-                ? `Nenhum escritório encontrado para ${nomeEmpresa(empresaSelecionada)}`
-                : 'Clique em "Novo" para adicionar'}
-            </p>
-          </div>
+          <ListaVazia icone={<Building size={36} strokeWidth={1.5} />} titulo="Nenhum escritório cadastrado" descricao={empresaSelecionada ? `Nenhum escritório encontrado para ${nomeEmpresa(empresaSelecionada)}` : undefined} acao={{ rotulo: "Cadastrar escritório", aoClicar: empresaSelecionada ? openCreate : () => showToast("error", "Selecione uma empresa antes de cadastrar um escritório.") }} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  {["Nome do Escritório", "CNPJ", "Telefone", "Id", "Ações"].map((h) => (
-                    <th key={h} className={h === "Id" ? thIdCls : h === "Ações" ? thAcoesCls : "px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-left"}>
+                  {([["Nome do Escritório", "escritorio"], ["CNPJ", "cnpj"], ["Telefone", "telefone"], ["Id", null], ["Ações", null]] as [string, string | null][]).map(([h, campo]) => (
+                    <ThOrdenavel key={h} ordem={ordem} campo={campo} className={h === "Id" ? thIdCls : h === "Ações" ? thAcoesCls : "px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-left"}>
                       {h}
-                    </th>
+                    </ThOrdenavel>
                   ))}
                 </tr>
               </thead>
@@ -352,7 +384,7 @@ const EscritoriosPage: React.FC = () => {
 
       {/* Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 bg-black/50 z-[999999] flex items-start justify-center pt-14 px-4 pb-4 overflow-y-auto">
+        <Janela aoFechar={closeModal} className="fixed inset-0 bg-black/50 z-janela flex items-start justify-center pt-14 px-4 pb-4 overflow-y-auto">
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-2xl shadow-xl">
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700">
               <div>
@@ -367,45 +399,49 @@ const EscritoriosPage: React.FC = () => {
                 <X size={20} />
               </button>
             </div>
-            <form onSubmit={handleSave} className="p-6 space-y-4">
+            <form onSubmit={handleSave} noValidate className="p-6 space-y-4">
               {formError && (
                 <div className="bg-red-50 dark:bg-red-900/20 text-red-600 text-sm rounded-xl p-3">{formError}</div>
               )}
 
               {/* Nome */}
               <div>
-                <label className={labelCls}>Nome do Escritório *</label>
-                <input required value={form.escritorio} onChange={setField("escritorio")} placeholder="Nome do escritório" className={inputCls} />
+                <label htmlFor="escritorios-nome-do-escritorio" className={labelCls}>Nome do Escritório *</label>
+                <input id="escritorios-nome-do-escritorio" required value={form.escritorio} onChange={setField("escritorio")} placeholder="Nome do escritório" {...campos.props("escritorio")} className={campos.cls("escritorio", inputCls)} />
+                <MensagemCampo campos={campos} nome="escritorio" />
               </div>
 
               {/* CNPJ | Inscrição Estadual | Inscrição Municipal */}
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className={labelCls}>CNPJ</label>
-                  <input
+                  <label htmlFor="escritorios-cnpj" className={labelCls}>CNPJ</label>
+                  <input id="escritorios-cnpj"
                     value={form.cnpj || ''}
                     onChange={(e) => setForm((p) => ({ ...p, cnpj: maskCnpj(e.target.value) }))}
                     placeholder="00.000.000/0000-00"
-                    className={inputCls}
+                    {...campos.props("cnpj")}
+                    onBlur={() => campos.avisar("cnpj", conferirCnpj())}
+                    className={campos.cls("cnpj", inputCls)}
                   />
+                  <MensagemCampo campos={campos} nome="cnpj" />
                 </div>
                 <div>
-                  <label className={labelCls}>Inscrição Estadual</label>
-                  <input value={form.inscricaoEstadual || ''} onChange={setField("inscricaoEstadual")} className={inputCls} />
+                  <label htmlFor="escritorios-inscricao-estadual" className={labelCls}>Inscrição Estadual</label>
+                  <input id="escritorios-inscricao-estadual" value={form.inscricaoEstadual || ''} onChange={setField("inscricaoEstadual")} className={inputCls} />
                 </div>
                 <div>
-                  <label className={labelCls}>Inscrição Municipal</label>
-                  <input value={form.inscricaoMunicipal || ''} onChange={setField("inscricaoMunicipal")} className={inputCls} />
+                  <label htmlFor="escritorios-inscricao-municipal" className={labelCls}>Inscrição Municipal</label>
+                  <input id="escritorios-inscricao-municipal" value={form.inscricaoMunicipal || ''} onChange={setField("inscricaoMunicipal")} className={inputCls} />
                 </div>
               </div>
 
               {/* CEP | Endereço | Número */}
               <div className="grid grid-cols-12 gap-3">
                 <div className="col-span-2">
-                  <label className={labelCls}>
-                    CEP {cepLoading && <span className="text-brand-500 normal-case text-[9px]">buscando...</span>}
+                  <label htmlFor="escritorios-cep" className={labelCls}>
+                    CEP {cepLoading && <span className="text-brand-500 normal-case text-3xs">buscando...</span>}
                   </label>
-                  <input
+                  <input id="escritorios-cep"
                     value={form.cep || ''}
                     onChange={(e) => {
                       const masked = maskCep(e.target.value);
@@ -418,40 +454,40 @@ const EscritoriosPage: React.FC = () => {
                   />
                 </div>
                 <div className="col-span-8">
-                  <label className={labelCls}>Endereço</label>
-                  <input value={form.endereco || ''} onChange={setField("endereco")} placeholder="Rua, Av., etc." className={inputCls} />
+                  <label htmlFor="escritorios-endereco" className={labelCls}>Endereço</label>
+                  <input id="escritorios-endereco" value={form.endereco || ''} onChange={setField("endereco")} placeholder="Rua, Av., etc." className={inputCls} />
                 </div>
                 <div className="col-span-2">
-                  <label className={labelCls}>Número</label>
-                  <input value={form.numero || ''} onChange={setField("numero")} className={inputCls} />
+                  <label htmlFor="escritorios-numero" className={labelCls}>Número</label>
+                  <input id="escritorios-numero" value={form.numero || ''} onChange={setField("numero")} className={inputCls} />
                 </div>
               </div>
 
               {/* Complemento | Bairro */}
               <div className="grid grid-cols-12 gap-3">
                 <div className="col-span-7">
-                  <label className={labelCls}>Complemento</label>
-                  <input value={form.complemento || ''} onChange={setField("complemento")} className={inputCls} />
+                  <label htmlFor="escritorios-complemento" className={labelCls}>Complemento</label>
+                  <input id="escritorios-complemento" value={form.complemento || ''} onChange={setField("complemento")} className={inputCls} />
                 </div>
                 <div className="col-span-5">
-                  <label className={labelCls}>Bairro</label>
-                  <input value={form.bairro || ''} onChange={setField("bairro")} className={inputCls} />
+                  <label htmlFor="escritorios-bairro" className={labelCls}>Bairro</label>
+                  <input id="escritorios-bairro" value={form.bairro || ''} onChange={setField("bairro")} className={inputCls} />
                 </div>
               </div>
 
               {/* UF | Cidade | Código do Município | CNAE */}
               <div className="grid grid-cols-12 gap-3">
                 <div className="col-span-2">
-                  <label className={labelCls}>UF</label>
-                  <input value={form.uf || ''} onChange={setField("uf")} placeholder="DF" maxLength={2} className={inputCls} />
+                  <label htmlFor="escritorios-uf" className={labelCls}>UF</label>
+                  <input id="escritorios-uf" value={form.uf || ''} onChange={setField("uf")} placeholder="DF" maxLength={2} className={inputCls} />
                 </div>
                 <div className="col-span-4">
-                  <label className={labelCls}>Cidade</label>
-                  <input value={form.cidade || ''} onChange={setField("cidade")} className={inputCls} />
+                  <label htmlFor="escritorios-cidade" className={labelCls}>Cidade</label>
+                  <input id="escritorios-cidade" value={form.cidade || ''} onChange={setField("cidade")} className={inputCls} />
                 </div>
                 <div className="col-span-3">
-                  <label className={labelCls}>Código do Município</label>
-                  <input value={form.codMunicipio || ''} onChange={setField("codMunicipio")} className={inputCls} />
+                  <label htmlFor="escritorios-codigo-do-municipio" className={labelCls}>Código do Município</label>
+                  <input id="escritorios-codigo-do-municipio" value={form.codMunicipio || ''} onChange={setField("codMunicipio")} className={inputCls} />
                 </div>
                 <div className="col-span-3">
                   <div className="flex items-center gap-1 mb-1">
@@ -461,7 +497,7 @@ const EscritoriosPage: React.FC = () => {
                       target="_blank"
                       rel="noopener noreferrer"
                       title="Consultar tabela CNAE no IBGE"
-                      className="flex items-center justify-center w-4 h-4 rounded-full bg-brand-500 text-white text-[10px] font-bold leading-none hover:bg-brand-700 transition"
+                      className="flex items-center justify-center w-4 h-4 rounded-full bg-brand-500 text-white text-2xs font-bold leading-none hover:bg-brand-700 transition"
                     >
                       ?
                     </a>
@@ -473,8 +509,8 @@ const EscritoriosPage: React.FC = () => {
               {/* Telefone | eMail */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className={labelCls}>Telefone</label>
-                  <input
+                  <label htmlFor="escritorios-telefone" className={labelCls}>Telefone</label>
+                  <input id="escritorios-telefone"
                     value={form.telefone || ''}
                     onChange={(e) => setForm((p) => ({ ...p, telefone: maskPhone(e.target.value) }))}
                     placeholder="(61) 99999-9999"
@@ -482,8 +518,9 @@ const EscritoriosPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className={labelCls}>eMail</label>
-                  <input type="email" value={form.email || ''} onChange={setField("email")} placeholder="email@escritorio.com" className={inputCls} />
+                  <label htmlFor="escritorios-email" className={labelCls}>eMail</label>
+                  <input id="escritorios-email" type="email" value={form.email || ''} onChange={setField("email")} placeholder="email@escritorio.com" {...campos.props("email")} className={campos.cls("email", inputCls)} />
+                  <MensagemCampo campos={campos} nome="email" />
                 </div>
               </div>
               <div className="flex gap-3 pt-2">
@@ -497,7 +534,7 @@ const EscritoriosPage: React.FC = () => {
               </div>
             </form>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

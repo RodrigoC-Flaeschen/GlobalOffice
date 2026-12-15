@@ -477,7 +477,7 @@ const MenuSistemaPage: React.FC = () => {
                 {/* Itens com subgrupo */}
                 {Object.entries(subgroups).map(([sg, sgItems]) => (
                   <div key={sg} className="mt-2">
-                    <p className="text-[10px] font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider px-1 mb-1">
+                    <p className="text-2xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider px-1 mb-1">
                       {sg}
                     </p>
                     <div className="flex flex-col gap-1">
@@ -554,7 +554,7 @@ const ItemCard: React.FC<ItemCardProps> = ({
                 checked={checked}
                 className={`w-3 h-3 rounded border cursor-pointer ${s.cor}`}
               />
-              <span className={`text-[10px] font-bold leading-none ${s.cor.split(" ")[0]}`}>{s.sigla}</span>
+              <span className={`text-2xs font-bold leading-none ${s.cor.split(" ")[0]}`}>{s.sigla}</span>
             </label>
           );
         })}

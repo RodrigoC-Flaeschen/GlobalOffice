@@ -37,6 +37,14 @@ import {
   checkLabelCls,
 } from "../../styles/form";
 import { Play, Pause, Square, Timer, Plus, Loader2, X, Search, Pencil, Trash2, RotateCcw } from "lucide-react";
+import { Janela } from "../../components/ui/Janela";
+import { ListaVazia } from "../../components/ui/ListaVazia";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
+import { cn } from "../../utils";
 
 interface Cronometro {
   id: number;
@@ -85,8 +93,9 @@ export default function CronometrosPage() {
 
   const [items, setItems] = useState<Cronometro[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState(emptyForm());
@@ -130,12 +139,13 @@ export default function CronometrosPage() {
 
   const load = useCallback(() => {
     setLoading(true);
+    setErroCarga(false);
     api
       .get("/v1/administrativo/cronometros")
       .then((res) => setItems(Array.isArray(res.data) ? res.data : res.data.data ?? []))
-      .catch(() => showToast("error", "Erro ao carregar cronômetros"))
+      .catch(() => setErroCarga(true))
       .finally(() => setLoading(false));
-  }, [showToast]);
+  }, []);
 
   useEffect(() => {
     load();
@@ -227,36 +237,40 @@ export default function CronometrosPage() {
       confirmLabel: "Finalizar",
       variant: "warning",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          const tempo = computeTempo(c);
-          const agora = new Date().toISOString();
+          try {
+            const tempo = computeTempo(c);
+            const agora = new Date().toISOString();
 
-          // Cria lançamento em banco-horas com os dados do cronômetro
-          await api.post("/v1/administrativo/banco-horas", {
-            data: agora.slice(0, 10),
-            processo: c.processo ?? "",
-            clienteNome: c.clienteNome ?? "",
-            executor: user?.name ?? "",
-            area: c.area ?? "",
-            tarefa: c.tarefa ?? "",
-            setor: c.setor ?? "",
-            tipoCobranca: c.tipoCobranca ?? "",
-            tabelaHonorarios: c.tabelaHonorarios ?? "",
-            valorDiferenciado: c.valorDiferenciado ?? 0,
-            detalhamento: c.detalhamento ?? "",
-            inicio: c.inicio,
-            fim: agora,
-            tempoTotal: tempo,
-            cobrar: false,
-          });
+            // Cria lançamento em banco-horas com os dados do cronômetro
+            await api.post("/v1/administrativo/banco-horas", {
+              data: agora.slice(0, 10),
+              processo: c.processo ?? "",
+              clienteNome: c.clienteNome ?? "",
+              executor: user?.name ?? "",
+              area: c.area ?? "",
+              tarefa: c.tarefa ?? "",
+              setor: c.setor ?? "",
+              tipoCobranca: c.tipoCobranca ?? "",
+              tabelaHonorarios: c.tabelaHonorarios ?? "",
+              valorDiferenciado: c.valorDiferenciado ?? 0,
+              detalhamento: c.detalhamento ?? "",
+              inicio: c.inicio,
+              fim: agora,
+              tempoTotal: tempo,
+              cobrar: false,
+            });
 
-          // Remove o cronômetro da lista
-          await api.delete(`/v1/administrativo/cronometros/${c.id}`);
-          setItems((prev) => prev.filter((item) => item.id !== c.id));
-          showToast("success", "Cronômetro finalizado e salvo em Lançamento de Atividades");
-        } catch {
-          showToast("error", "Erro ao finalizar cronômetro");
+            // Remove o cronômetro da lista
+            await api.delete(`/v1/administrativo/cronometros/${c.id}`);
+            setItems((prev) => prev.filter((item) => item.id !== c.id));
+            showToast("success", "Cronômetro finalizado e salvo em Lançamento de Atividades");
+          } catch {
+            showToast("error", "Erro ao finalizar cronômetro");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -293,13 +307,17 @@ export default function CronometrosPage() {
       confirmLabel: "Excluir",
       variant: "danger",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/administrativo/cronometros/${c.id}`);
-          setItems((prev) => prev.filter((item) => item.id !== c.id));
-          showToast("success", "Cronômetro excluído");
-        } catch {
-          showToast("error", "Erro ao excluir cronômetro");
+          try {
+            await api.delete(`/v1/administrativo/cronometros/${c.id}`);
+            setItems((prev) => prev.filter((item) => item.id !== c.id));
+            showToast("success", "Cronômetro excluído");
+          } catch {
+            showToast("error", "Erro ao excluir cronômetro");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -344,7 +362,8 @@ export default function CronometrosPage() {
     );
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(itensFiltrados);
+  const ordem = useOrdenacao(itensFiltrados);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const setField = (key: keyof ReturnType<typeof emptyForm>, value: string | number | boolean) =>
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -403,32 +422,26 @@ export default function CronometrosPage() {
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
-                <th className={thCls}>Início</th>
+                <ThOrdenavel ordem={ordem} campo="inicio" className={cn(thCls, "text-right")}>Início</ThOrdenavel>
                 <th className={thCls}>Tempo</th>
-                <th className={thCls}>Processo</th>
-                <th className={thCls}>Cliente</th>
-                <th className={thCls}>Tarefa</th>
-                <th className={thCls}>Status</th>
+                <ThOrdenavel ordem={ordem} campo="processo" className={thCls}>Processo</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="clienteNome" className={thCls}>Cliente</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="tarefa" className={thCls}>Tarefa</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="status" className={thCls}>Status</ThOrdenavel>
                 <th className={thAcoesCls}>Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
-                <tr>
-                  <td colSpan={7} className="text-center py-10">
-                    <Loader2 size={20} className="animate-spin mx-auto text-gray-400" />
-                  </td>
-                </tr>
+                <EsqueletoTabela comoLinhas colunas={7} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={7} aoTentarDeNovo={() => load()} />
               ) : paginatedItems.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="text-center py-10 text-sm text-gray-400">
-                    Nenhum cronômetro encontrado
-                  </td>
-                </tr>
+                <ListaVazia comoLinha colunas={7} titulo="Nenhum cronômetro encontrado" filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
               ) : (
                 paginatedItems.map((c) => (
                   <tr key={c.id} className={trRowCls}>
-                    <td className={tdCls}>{new Date(c.inicio).toLocaleString("pt-BR")}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{new Date(c.inicio).toLocaleString("pt-BR")}</td>
                     <td className={`${tdCls} font-mono font-semibold ${c.status === "em-andamento" ? "text-green-600 dark:text-green-400" : ""}`}>
                       {computeTempo(c)}
                     </td>
@@ -486,7 +499,7 @@ export default function CronometrosPage() {
 
       {/* Modal — Iniciar Cronômetro */}
       {showModal && (
-        <div className={modalOverlayCls} onClick={() => setShowModal(false)}>
+        <Janela aoFechar={() => { setShowModal(false); setEditingId(null); setForm(emptyForm()); setValorDisplay(""); }} className={modalOverlayCls} onClick={() => setShowModal(false)}>
           <div className={modalBoxCls} onClick={(e) => e.stopPropagation()}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editingId ? "Editar Cronômetro" : "Iniciar Cronômetro"}</h2>
@@ -554,8 +567,8 @@ export default function CronometrosPage() {
               {/* Tabela de Honorários (só Jurídico) */}
               {hasJuridico && (
                 <div>
-                  <label className={labelCls}>Tabela de Honorários</label>
-                  <select className={inputCls} value={form.tabelaHonorarios} onChange={(e) => setField("tabelaHonorarios", e.target.value)}>
+                  <label htmlFor="cronometros-tabela-de-honorarios" className={labelCls}>Tabela de Honorários</label>
+                  <select id="cronometros-tabela-de-honorarios" className={inputCls} value={form.tabelaHonorarios} onChange={(e) => setField("tabelaHonorarios", e.target.value)}>
                     <option value="">— Selecione —</option>
                     {tabelasHonorariosOpts.map(o => <option key={o} value={o}>{o}</option>)}
                   </select>
@@ -564,8 +577,8 @@ export default function CronometrosPage() {
 
               {/* Área */}
               <div>
-                <label className={labelCls}>Área</label>
-                <select className={inputCls} value={form.area} onChange={(e) => setField("area", e.target.value)}>
+                <label htmlFor="cronometros-area" className={labelCls}>Área</label>
+                <select id="cronometros-area" className={inputCls} value={form.area} onChange={(e) => setField("area", e.target.value)}>
                   <option value="">— Selecione —</option>
                   {areasOpts.map(o => <option key={o} value={o}>{o}</option>)}
                 </select>
@@ -573,8 +586,8 @@ export default function CronometrosPage() {
 
               {/* Tarefa */}
               <div>
-                <label className={labelCls}>Tarefa</label>
-                <select className={inputCls} value={form.tarefa} onChange={(e) => setField("tarefa", e.target.value)}>
+                <label htmlFor="cronometros-tarefa" className={labelCls}>Tarefa</label>
+                <select id="cronometros-tarefa" className={inputCls} value={form.tarefa} onChange={(e) => setField("tarefa", e.target.value)}>
                   <option value="">— Selecione —</option>
                   {tarefasOpts.map(o => <option key={o} value={o}>{o}</option>)}
                 </select>
@@ -582,8 +595,8 @@ export default function CronometrosPage() {
 
               {/* Setor */}
               <div>
-                <label className={labelCls}>Setor</label>
-                <select className={inputCls} value={form.setor} onChange={(e) => setField("setor", e.target.value)}>
+                <label htmlFor="cronometros-setor" className={labelCls}>Setor</label>
+                <select id="cronometros-setor" className={inputCls} value={form.setor} onChange={(e) => setField("setor", e.target.value)}>
                   <option value="">— Selecione —</option>
                   {setoresOpts.map(o => <option key={o} value={o}>{o}</option>)}
                 </select>
@@ -591,8 +604,8 @@ export default function CronometrosPage() {
 
               {/* Tipo de Cobrança */}
               <div>
-                <label className={labelCls}>Tipo de Cobrança</label>
-                <select className={inputCls} value={form.tipoCobranca} onChange={(e) => setField("tipoCobranca", e.target.value)}>
+                <label htmlFor="cronometros-tipo-de-cobranca" className={labelCls}>Tipo de Cobrança</label>
+                <select id="cronometros-tipo-de-cobranca" className={inputCls} value={form.tipoCobranca} onChange={(e) => setField("tipoCobranca", e.target.value)}>
                   <option value="">— Selecione —</option>
                   {tiposCobrancaOpts.map(o => <option key={o} value={o}>{o}</option>)}
                 </select>
@@ -637,8 +650,8 @@ export default function CronometrosPage() {
 
               {/* Detalhamento */}
               <div className="col-span-2">
-                <label className={labelCls}>Detalhamento</label>
-                <textarea className={textareaCls} value={form.detalhamento} onChange={(e) => setField("detalhamento", e.target.value)} />
+                <label htmlFor="cronometros-detalhamento" className={labelCls}>Detalhamento</label>
+                <textarea id="cronometros-detalhamento" className={textareaCls} value={form.detalhamento} onChange={(e) => setField("detalhamento", e.target.value)} />
               </div>
             </div>
 
@@ -652,7 +665,7 @@ export default function CronometrosPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

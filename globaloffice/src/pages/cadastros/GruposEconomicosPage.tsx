@@ -14,6 +14,13 @@ import { Toast } from "../../components/common/Toast";
 import { ConfirmDialog } from "../../components/common/ConfirmDialog";
 import { Pagination } from "../../components/common/Pagination";
 import { IdBadge } from "../../components/common/IdBadge";
+import { Janela } from "../../components/ui/Janela";
+import { ListaVazia } from "../../components/ui/ListaVazia";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 
 interface GrupoEconomico {
   id: number | string;
@@ -38,11 +45,12 @@ const GruposEconomicosPage: React.FC = () => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [items, setItems] = useState<GrupoEconomico[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [editingItem, setEditingItem] = useState<GrupoEconomico | null>(null);
   const [descricao, setDescricao] = useState("");
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const [integrantesModal, setIntegrantesModal] = useState<GrupoEconomico | null>(null);
   const [integrantes, setIntegrantes] = useState<Integrante[]>([]);
   const [empresas, setEmpresas] = useState<Empresa[]>([]);
@@ -54,12 +62,14 @@ const GruposEconomicosPage: React.FC = () => {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/tabelas/grupos-economicos");
       const data = res.data;
       setItems(Array.isArray(data) ? data : data.data ?? []);
     } catch {
       setItems([]);
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
@@ -75,7 +85,8 @@ const GruposEconomicosPage: React.FC = () => {
     );
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const startEdit = (item: GrupoEconomico) => {
     setEditingItem(item);
@@ -112,14 +123,18 @@ const GruposEconomicosPage: React.FC = () => {
     askConfirm({
       message: `Excluir grupo econômico "${item.descricao}"?`,
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/tabelas/grupos-economicos/${item.id}`);
-          if (editingItem?.id === item.id) cancelEdit();
-          showToast("success", "Excluído com sucesso!");
-          load();
-        } catch {
-          showToast("error", "Erro ao excluir. Tente novamente.");
+          try {
+            await api.delete(`/v1/tabelas/grupos-economicos/${item.id}`);
+            if (editingItem?.id === item.id) cancelEdit();
+            showToast("success", "Excluído com sucesso!");
+            load();
+          } catch {
+            showToast("error", "Erro ao excluir. Tente novamente.");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -200,8 +215,8 @@ const GruposEconomicosPage: React.FC = () => {
         )}
         <div className="flex gap-2 items-end">
           <div className="w-1/3">
-            <label className={labelCls}>Grupo Econômico</label>
-            <input
+            <label htmlFor="grupos-economicos-grupo-economico" className={labelCls}>Grupo Econômico</label>
+            <input id="grupos-economicos-grupo-economico"
               ref={inputRef}
               value={descricao}
               onChange={e => { setDescricao(e.target.value); setFormError(""); }}
@@ -240,17 +255,19 @@ const GruposEconomicosPage: React.FC = () => {
 
       <div className={tableCardCls}>
         {loading ? (
-          <div className="flex items-center justify-center py-16"><Loader2 className="animate-spin text-gray-400" size={32} /></div>
+          <EsqueletoTabela colunas={3} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400"><List size={48} className="mb-4" /><p className="text-lg font-medium">Nenhum grupo econômico cadastrado</p></div>
+          <ListaVazia icone={<List size={36} strokeWidth={1.5} />} titulo="Nenhum grupo econômico cadastrado" acao={{ rotulo: "Cadastrar grupo econômico", aoClicar: () => inputRef.current?.focus() }} />
         ) : filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Search size={48} className="mb-4" /><p>Nenhum resultado para "{busca}"</p></div>
+          <ListaVazia icone={<Search size={36} strokeWidth={1.5} />} titulo={`Nenhum resultado para "${busca}"`} descricao="Confira a grafia ou tente outro termo." acao={{ rotulo: "Limpar busca", aoClicar: () => setBusca("") }} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  <th className={thCls}>Descrição</th>
+                  <ThOrdenavel ordem={ordem} campo="descricao" className={thCls}>Descrição</ThOrdenavel>
                   <th className={thIdCls}>ID</th>
                   <th className={thAcoesCls}>Ações</th>
                 </tr>
@@ -298,7 +315,7 @@ const GruposEconomicosPage: React.FC = () => {
 
       {/* Modal Integrantes */}
       {integrantesModal && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={() => setIntegrantesModal(null)} className={modalOverlayCls}>
           <div className={modalBoxCls} style={{ width: "min(96vw, 860px)", maxHeight: "calc(100vh - 48px)" }}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>
@@ -318,12 +335,12 @@ const GruposEconomicosPage: React.FC = () => {
               )}
               <div className="flex gap-3">
                 <div className="w-64">
-                  <label className={labelCls}>Grupo Econômico</label>
-                  <input value={integrantesModal.descricao} readOnly className={`${inputCls} bg-gray-100 dark:bg-gray-700 cursor-default`} />
+                  <label htmlFor="grupos-economicos-grupo-economico-2" className={labelCls}>Grupo Econômico</label>
+                  <input id="grupos-economicos-grupo-economico-2" value={integrantesModal.descricao} readOnly className={`${inputCls} bg-gray-100 dark:bg-gray-700 cursor-default`} />
                 </div>
                 <div className="flex-1">
-                  <label className={labelCls}>Empresa</label>
-                  <select value={empresaId} onChange={e => setEmpresaId(e.target.value)} className={`${inputCls} ${editingIntegrante ? "border-brand-400 ring-1 ring-brand-400 dark:border-brand-500 dark:ring-brand-500" : ""}`}>
+                  <label htmlFor="grupos-economicos-empresa" className={labelCls}>Empresa</label>
+                  <select id="grupos-economicos-empresa" value={empresaId} onChange={e => setEmpresaId(e.target.value)} className={`${inputCls} ${editingIntegrante ? "border-brand-400 ring-1 ring-brand-400 dark:border-brand-500 dark:ring-brand-500" : ""}`}>
                     <option value="">— Selecione —</option>
                     {empresas.map(e => (
                       <option key={e.id} value={String(e.id)}>
@@ -347,11 +364,7 @@ const GruposEconomicosPage: React.FC = () => {
                   </thead>
                   <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
                     {integrantes.length === 0 ? (
-                      <tr>
-                        <td colSpan={4} className="text-center py-8 text-gray-400 text-sm">
-                          Nenhum integrante adicionado ainda
-                        </td>
-                      </tr>
+                      <ListaVazia comoLinha colunas={4} titulo="Nenhum integrante adicionado ainda" />
                     ) : integrantes.map(i => (
                       <tr key={i.id} className={trRowCls}>
                         <td className={tdCls}>{i.grupoEconomicoNome ?? "—"}</td>
@@ -391,7 +404,7 @@ const GruposEconomicosPage: React.FC = () => {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

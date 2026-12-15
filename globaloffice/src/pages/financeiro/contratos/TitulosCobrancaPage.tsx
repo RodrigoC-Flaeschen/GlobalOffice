@@ -34,9 +34,10 @@ import { api, getErrorMessage } from "../../../services/api";
 import { useToast } from "../../../hooks/useToast";
 import { Toast } from "../../../components/common/Toast";
 import { IdBadge } from "../../../components/common/IdBadge";
-
-const fmtMoney = (v: number | null | undefined) =>
-  v != null ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "—";
+import { formatarMoeda as fmtMoney } from "../../../utils/formatar";
+import { Janela } from "../../../components/ui/Janela";
+import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 
 interface OpcaoSelect {
   id: number;
@@ -103,6 +104,7 @@ export default function TitulosCobrancaPage() {
 
   const [items, setItems] = useState<Titulo[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [busca, setBusca] = useState("");
   const [gerando, setGerando] = useState(false);
   const [selecionados, setSelecionados] = useState<Set<number>>(new Set());
@@ -163,6 +165,7 @@ export default function TitulosCobrancaPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const params: Record<string, string> = {};
       if (clienteId) params.clienteId = String(clienteId);
@@ -175,6 +178,7 @@ export default function TitulosCobrancaPage() {
       setItems(Array.isArray(res.data) ? res.data : (res.data?.data ?? []));
     } catch {
       setItems([]);
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
@@ -274,8 +278,8 @@ export default function TitulosCobrancaPage() {
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div ref={clienteRef} className="relative">
-            <label className={labelCls}>Cliente</label>
-            <input
+            <label htmlFor="titulos-cobranca-cliente" className={labelCls}>Cliente</label>
+            <input id="titulos-cobranca-cliente"
               type="text"
               className={inputCls}
               placeholder="Nome do cliente"
@@ -300,8 +304,8 @@ export default function TitulosCobrancaPage() {
           </div>
 
           <div>
-            <label className={labelCls}>Escritório</label>
-            <select className={selectCls} value={escritorioId} onChange={(e) => setEscritorioId(e.target.value)}>
+            <label htmlFor="titulos-cobranca-escritorio" className={labelCls}>Escritório</label>
+            <select id="titulos-cobranca-escritorio" className={selectCls} value={escritorioId} onChange={(e) => setEscritorioId(e.target.value)}>
               <option value="">--Selecione--</option>
               {escritorios.map((o) => (
                 <option key={o.id} value={String(o.id)}>{o.descricao}</option>
@@ -310,8 +314,8 @@ export default function TitulosCobrancaPage() {
           </div>
 
           <div>
-            <label className={labelCls}>Tipo de Cobrança</label>
-            <select className={selectCls} value={tipoCobrancaId} onChange={(e) => setTipoCobrancaId(e.target.value)}>
+            <label htmlFor="titulos-cobranca-tipo-de-cobranca" className={labelCls}>Tipo de Cobrança</label>
+            <select id="titulos-cobranca-tipo-de-cobranca" className={selectCls} value={tipoCobrancaId} onChange={(e) => setTipoCobrancaId(e.target.value)}>
               <option value="">--Selecione--</option>
               {tiposCobranca.map((o) => (
                 <option key={o.id} value={String(o.id)}>{o.descricao}</option>
@@ -320,8 +324,8 @@ export default function TitulosCobrancaPage() {
           </div>
 
           <div>
-            <label className={labelCls}>Série NFe</label>
-            <select className={selectCls} value={serieNfeId} onChange={(e) => setSerieNfeId(e.target.value)}>
+            <label htmlFor="titulos-cobranca-serie-nfe" className={labelCls}>Série NFe</label>
+            <select id="titulos-cobranca-serie-nfe" className={selectCls} value={serieNfeId} onChange={(e) => setSerieNfeId(e.target.value)}>
               <option value="">--Selecione--</option>
               {seriesNfe.map((o) => (
                 <option key={o.id} value={String(o.id)}>{o.descricao}</option>
@@ -330,8 +334,8 @@ export default function TitulosCobrancaPage() {
           </div>
 
           <div>
-            <label className={labelCls}>Centro de Custo</label>
-            <select className={selectCls} value={centroCustoId} onChange={(e) => setCentroCustoId(e.target.value)}>
+            <label htmlFor="titulos-cobranca-centro-de-custo" className={labelCls}>Centro de Custo</label>
+            <select id="titulos-cobranca-centro-de-custo" className={selectCls} value={centroCustoId} onChange={(e) => setCentroCustoId(e.target.value)}>
               <option value="">--Selecione--</option>
               {centrosCusto.map((o) => (
                 <option key={o.id} value={String(o.id)}>{o.descricao}</option>
@@ -340,8 +344,8 @@ export default function TitulosCobrancaPage() {
           </div>
 
           <div>
-            <label className={labelCls}>Forma de Pagamento</label>
-            <select className={selectCls} value={formaPagamentoId} onChange={(e) => setFormaPagamentoId(e.target.value)}>
+            <label htmlFor="titulos-cobranca-forma-de-pagamento" className={labelCls}>Forma de Pagamento</label>
+            <select id="titulos-cobranca-forma-de-pagamento" className={selectCls} value={formaPagamentoId} onChange={(e) => setFormaPagamentoId(e.target.value)}>
               <option value="">--Selecione--</option>
               {formasPagamento.map((o) => (
                 <option key={o.id} value={String(o.id)}>{o.descricao}</option>
@@ -385,7 +389,9 @@ export default function TitulosCobrancaPage() {
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
-                <tr><td colSpan={7} className="text-center py-8"><Loader2 className="animate-spin text-gray-400 mx-auto" size={22} /></td></tr>
+                <EsqueletoTabela comoLinhas colunas={7} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={7} aoTentarDeNovo={() => load()} />
               ) : filtered.length === 0 ? (
                 <tr><td colSpan={7} className={tdCls + " text-center py-8"}>Nenhum título encontrado.</td></tr>
               ) : (
@@ -428,7 +434,7 @@ export default function TitulosCobrancaPage() {
       </div>
 
       {detalheModal.open && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={() => setDetalheModal({ open: false, loading: false, cliente: "", contrato: null })} className={modalOverlayCls}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Detalhes do Contrato</h2>
@@ -493,7 +499,7 @@ export default function TitulosCobrancaPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

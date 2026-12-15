@@ -40,8 +40,8 @@ export default function EnviarXmlContadorPage() {
 
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4 space-y-4">
         <div className="flex flex-col gap-1 w-40">
-          <label className={labelCls}>Período</label>
-          <input
+          <label htmlFor="enviar-xml-contador-periodo" className={labelCls}>Período</label>
+          <input id="enviar-xml-contador-periodo"
             type="text"
             inputMode="numeric"
             className={inputCls}
@@ -67,8 +67,8 @@ export default function EnviarXmlContadorPage() {
 
         <div className="flex flex-wrap gap-4 items-end">
           <div className="flex flex-col gap-1 w-72">
-            <label className={labelCls}>E-mail Alternativo</label>
-            <input
+            <label htmlFor="enviar-xml-contador-e-mail-alternativo" className={labelCls}>E-mail Alternativo</label>
+            <input id="enviar-xml-contador-e-mail-alternativo"
               type="email"
               className={inputCls}
               value={emailAlternativo}

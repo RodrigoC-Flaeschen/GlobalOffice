@@ -25,6 +25,16 @@ import {
 import { Plus, Trash2, Loader2, Search, X, Eye, Download, FileText, Eraser, Save } from "lucide-react";
 import { DateInput } from "../../components/ui/DateInput";
 import { FileDropZone } from "../../components/ui/FileDropZone";
+import { Janela } from "../../components/ui/Janela";
+import { ListaVazia } from "../../components/ui/ListaVazia";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { useErrosCampos } from "../../hooks/useErrosCampos";
+import { MensagemCampo } from "../../components/ui/MensagemCampo";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
+import { cn } from "../../utils";
 
 const API_BASE = (import.meta.env.VITE_API_URL ?? "http://localhost:3000/api").replace(/\/api$/, "");
 
@@ -96,9 +106,10 @@ const ORIGEM_LABELS: Record<string, string> = {
 export default function DocumentosDigitalizadosPage() {
   const [items, setItems] = useState<DocumentoUnificado[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [busca, setBusca] = useState("");
-  const [filtroOrigem, setFiltroOrigem] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
+  const [filtroOrigem, setFiltroOrigem] = useEstadoNaUrl<string>("origem", "");
   const [modalOpen, setModalOpen] = useState(false);
   const [docForm, setDocForm] = useState<DocForm>(emptyDocForm);
   const [, setIsDragging] = useState(false);
@@ -107,7 +118,7 @@ export default function DocumentosDigitalizadosPage() {
 
   // Filtro por cliente
   const [clienteNome, setClienteNome] = useState("");
-  const [filtroCliente, setFiltroCliente] = useState("");
+  const [filtroCliente, setFiltroCliente] = useEstadoNaUrl<string>("cliente", "");
   const [sugestoes, setSugestoes] = useState<PessoaSugestao[]>([]);
   const [sugestoesOpen, setSugestoesOpen] = useState(false);
   const [buscandoCliente, setBuscandoCliente] = useState(false);
@@ -121,15 +132,18 @@ export default function DocumentosDigitalizadosPage() {
   const modalClienteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { toast, showToast } = useToast();
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
   const loadData = useCallback(() => {
     setLoading(true);
+    setErroCarga(false);
     api.get("/v1/administrativo/documentos/todos")
       .then((r) => setItems(Array.isArray(r.data) ? r.data : (r.data?.data ?? [])))
-      .catch(() => showToast("error", "Erro ao carregar documentos"))
+      .catch(() => setErroCarga(true))
       .finally(() => setLoading(false));
-  }, [showToast]);
+  }, []);
 
   useEffect(() => { loadData(); }, [loadData]);
 
@@ -207,11 +221,12 @@ export default function DocumentosDigitalizadosPage() {
     [items, busca, filtroOrigem, filtroCliente]
   );
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const handleSave = async () => {
     if (!docForm.pessoaId) { showToast("error", "Selecione um cliente"); return; }
-    if (!docForm.nome.trim()) { showToast("error", "Nome do documento é obrigatório"); return; }
+    if (!docForm.nome.trim()) { campos.marcar("nome", "Informe o nome do documento."); return; }
     setSaving(true);
     try {
       const fd = new FormData();
@@ -235,21 +250,25 @@ export default function DocumentosDigitalizadosPage() {
     askConfirm({
       message: "Deseja excluir este documento?",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          if (item.origem === "Cliente" && item.pessoaId) {
-            await api.delete(`/v1/pessoas/${item.pessoaId}/documentos/${item.rawId}`);
-          } else if (item.origem === "Tarefa") {
-            await api.delete(`/v1/administrativo/tarefas-documentos/${item.rawId}`);
-          } else if (item.origem === "Registrado") {
-            await api.delete(`/v1/administrativo/documentos/registrados/${item.rawId}`);
-          } else {
-            await api.delete(`/v1/administrativo/documentos/digitalizados/${item.rawId}`);
+          try {
+            if (item.origem === "Cliente" && item.pessoaId) {
+              await api.delete(`/v1/pessoas/${item.pessoaId}/documentos/${item.rawId}`);
+            } else if (item.origem === "Tarefa") {
+              await api.delete(`/v1/administrativo/tarefas-documentos/${item.rawId}`);
+            } else if (item.origem === "Registrado") {
+              await api.delete(`/v1/administrativo/documentos/registrados/${item.rawId}`);
+            } else {
+              await api.delete(`/v1/administrativo/documentos/digitalizados/${item.rawId}`);
+            }
+            setItems((prev) => prev.filter((i) => i.id !== item.id));
+            showToast("success", "Documento excluído");
+          } catch {
+            showToast("error", "Erro ao excluir");
           }
-          setItems((prev) => prev.filter((i) => i.id !== item.id));
-          showToast("success", "Documento excluído");
-        } catch {
-          showToast("error", "Erro ao excluir");
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -278,7 +297,7 @@ export default function DocumentosDigitalizadosPage() {
           <button className={btnSecondaryCls} onClick={limparFiltros}>
             <Eraser size={15} /> Apagar Filtros
           </button>
-          <button onClick={() => setModalOpen(true)} className={btnPrimaryCls}>
+          <button onClick={() => { campos.limparTodos(); setModalOpen(true); }} className={btnPrimaryCls}>
             <Plus size={16} /> Novo
           </button>
         </div>
@@ -326,8 +345,8 @@ export default function DocumentosDigitalizadosPage() {
 
           {/* Campo Origem */}
           <div>
-            <label className={labelCls}>Origem</label>
-            <select className={selectCls + " w-52"} value={filtroOrigem} onChange={(e) => setFiltroOrigem(e.target.value)}>
+            <label htmlFor="documentos-digitalizados-origem" className={labelCls}>Origem</label>
+            <select id="documentos-digitalizados-origem" className={selectCls + " w-52"} value={filtroOrigem} onChange={(e) => setFiltroOrigem(e.target.value)}>
               <option value="">Todas as origens</option>
               <option value="Digitalizado">Digitalizado</option>
               <option value="Tarefa">Tarefa</option>
@@ -358,19 +377,21 @@ export default function DocumentosDigitalizadosPage() {
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
-                <th className={thCls}>Cliente</th>
-                <th className={thCls}>Tipo / Título</th>
-                <th className={thCls}>Arquivo / Descrição</th>
-                <th className={thCls}>Data</th>
-                <th className={thCls + " w-28"}>Origem</th>
+                <ThOrdenavel ordem={ordem} campo="clienteNome" className={thCls}>Cliente</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="tipoDocumento" className={thCls}>Tipo / Título</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="arquivoNome" className={thCls}>Arquivo / Descrição</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="data" className={cn(thCls, "text-right")}>Data</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="origem" className={thCls + " w-28"}>Origem</ThOrdenavel>
                 <th className={thAcoesCls + " w-20"}>Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
-                <tr><td colSpan={6} className="text-center py-10"><Loader2 size={20} className="animate-spin mx-auto text-gray-400" /></td></tr>
+                <EsqueletoTabela comoLinhas colunas={6} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={6} aoTentarDeNovo={() => loadData()} />
               ) : paginatedItems.length === 0 ? (
-                <tr><td colSpan={6} className="text-center py-10 text-sm text-gray-400">Nenhum documento encontrado</td></tr>
+                <ListaVazia comoLinha colunas={6} titulo="Nenhum documento digitalizado" acao={{ rotulo: "Cadastrar documento", aoClicar: () => { campos.limparTodos(); setModalOpen(true); } }} filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
               ) : (
                 paginatedItems.map((item) => {
                   const downloadUrl = buildDownloadUrl(item.arquivoPath);
@@ -388,7 +409,7 @@ export default function DocumentosDigitalizadosPage() {
                           <span className="text-gray-500 dark:text-gray-400 text-xs">{item.descricao}</span>
                         ) : "—"}
                       </td>
-                      <td className={tdCls}>{fmtDate(item.data || item.createdAt)}</td>
+                      <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(item.data || item.createdAt)}</td>
                       <td className={tdCls}>
                         <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${ORIGEM_COLORS[item.origem] ?? ""}`}>
                           {ORIGEM_LABELS[item.origem] ?? item.origem}
@@ -431,7 +452,7 @@ export default function DocumentosDigitalizadosPage() {
 
       {/* Modal — Novo Documento */}
       {modalOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={closeModal} className={modalOverlayCls}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Novo Documento</h2>
@@ -481,21 +502,22 @@ export default function DocumentosDigitalizadosPage() {
               {/* Nome + Tipo + Data */}
               <div className="grid grid-cols-[10fr_7fr_7fr] gap-3">
                 <div>
-                  <label className={labelCls}>Nome</label>
-                  <input className={inputCls} placeholder="Nome do documento"
+                  <label htmlFor="documentos-digitalizados-nome" className={labelCls}>Nome</label>
+                  <input id="documentos-digitalizados-nome" {...campos.props("nome")} className={campos.cls("nome", inputCls)} placeholder="Nome do documento"
                     value={docForm.nome} onChange={e => setDocForm(f => ({ ...f, nome: e.target.value }))} />
+                  <MensagemCampo campos={campos} nome="nome" />
                 </div>
                 <div>
-                  <label className={labelCls}>Tipo de Documento</label>
-                  <select className={selectCls} value={docForm.tipoDocumento}
+                  <label htmlFor="documentos-digitalizados-tipo-de-documento" className={labelCls}>Tipo de Documento</label>
+                  <select id="documentos-digitalizados-tipo-de-documento" className={selectCls} value={docForm.tipoDocumento}
                     onChange={e => setDocForm(f => ({ ...f, tipoDocumento: e.target.value }))}>
                     <option value="">— Selecionar —</option>
                     {tiposDocumento.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className={labelCls}>Data do Registro</label>
-                  <DateInput
+                  <label htmlFor="documentos-digitalizados-data-do-registro" className={labelCls}>Data do Registro</label>
+                  <DateInput id="documentos-digitalizados-data-do-registro"
                     className={inputCls + " w-full"}
                     value={docForm.dataRegistro}
                     onChange={e => setDocForm(f => ({ ...f, dataRegistro: e.target.value }))}
@@ -505,8 +527,8 @@ export default function DocumentosDigitalizadosPage() {
 
               {/* Observação */}
               <div>
-                <label className={labelCls}>Observação</label>
-                <textarea className={textareaCls} rows={2}
+                <label htmlFor="documentos-digitalizados-observacao" className={labelCls}>Observação</label>
+                <textarea id="documentos-digitalizados-observacao" className={textareaCls} rows={2}
                   value={docForm.observacao} onChange={e => setDocForm(f => ({ ...f, observacao: e.target.value }))} />
               </div>
 
@@ -527,7 +549,7 @@ export default function DocumentosDigitalizadosPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

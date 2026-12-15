@@ -102,8 +102,8 @@ const ConfigurarClaudePage: React.FC = () => {
           </h2>
           <div className="grid grid-cols-[2.2fr_3.15fr_auto] gap-4 items-end">
             <div>
-              <label className={labelCls}>eMail do contrato</label>
-              <input
+              <label htmlFor="configurar-claude-email-do-contrato" className={labelCls}>eMail do contrato</label>
+              <input id="configurar-claude-email-do-contrato"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -112,8 +112,8 @@ const ConfigurarClaudePage: React.FC = () => {
               />
             </div>
             <div>
-              <label className={labelCls}>API Key (sk-ant-...)</label>
-              <input
+              <label htmlFor="configurar-claude-api-key-sk-ant" className={labelCls}>API Key (sk-ant-...)</label>
+              <input id="configurar-claude-api-key-sk-ant"
                 type="text"
                 value={token}
                 onChange={(e) => setToken(e.target.value)}
@@ -158,8 +158,8 @@ const ConfigurarClaudePage: React.FC = () => {
           </h2>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className={labelCls}>Mensagem de envio</label>
-              <textarea
+              <label htmlFor="configurar-claude-mensagem-de-envio" className={labelCls}>Mensagem de envio</label>
+              <textarea id="configurar-claude-mensagem-de-envio"
                 value={msgEnvio}
                 onChange={(e) => setMsgEnvio(e.target.value)}
                 placeholder="Digite uma mensagem para testar..."
@@ -168,8 +168,8 @@ const ConfigurarClaudePage: React.FC = () => {
               />
             </div>
             <div>
-              <label className={labelCls}>Mensagem de resposta</label>
-              <textarea
+              <label htmlFor="configurar-claude-mensagem-de-resposta" className={labelCls}>Mensagem de resposta</label>
+              <textarea id="configurar-claude-mensagem-de-resposta"
                 value={msgResposta}
                 readOnly
                 placeholder="A resposta do Claude aparecerá aqui..."

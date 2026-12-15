@@ -168,8 +168,8 @@ const ConfigurarWhatsappPage: React.FC = () => {
 
         <div className="space-y-4">
           <div>
-            <label className={labelCls}>Telefone remetente</label>
-            <input
+            <label htmlFor="configurar-whatsapp-telefone-remetente" className={labelCls}>Telefone remetente</label>
+            <input id="configurar-whatsapp-telefone-remetente"
               type="text"
               value={config.telefone}
               onChange={set("telefone")}
@@ -178,8 +178,8 @@ const ConfigurarWhatsappPage: React.FC = () => {
             />
           </div>
           <div>
-            <label className={labelCls}>Token</label>
-            <input
+            <label htmlFor="configurar-whatsapp-token" className={labelCls}>Token</label>
+            <input id="configurar-whatsapp-token"
               type="text"
               value={config.token}
               onChange={set("token")}
@@ -217,8 +217,8 @@ const ConfigurarWhatsappPage: React.FC = () => {
         <div className="space-y-4">
           {/* Destinatário */}
           <div>
-            <label className={labelCls}>Destinatário</label>
-            <input
+            <label htmlFor="configurar-whatsapp-destinatario" className={labelCls}>Destinatário</label>
+            <input id="configurar-whatsapp-destinatario"
               type="text"
               value={destinatario}
               onChange={(e) => setDestinatario(e.target.value)}
@@ -229,8 +229,8 @@ const ConfigurarWhatsappPage: React.FC = () => {
 
           {/* Mensagem */}
           <div>
-            <label className={labelCls}>Mensagem</label>
-            <textarea
+            <label htmlFor="configurar-whatsapp-mensagem" className={labelCls}>Mensagem</label>
+            <textarea id="configurar-whatsapp-mensagem"
               value={mensagem}
               onChange={(e) => setMensagem(e.target.value)}
               placeholder="Digite a mensagem a ser enviada..."
@@ -271,7 +271,7 @@ const ConfigurarWhatsappPage: React.FC = () => {
                   Arraste um arquivo até aqui ou{" "}
                   <span className="text-brand-600 font-medium">clique para selecionar</span>
                 </span>
-                <span className="text-[10px] text-gray-400">PDF, imagem, vídeo e outros</span>
+                <span className="text-2xs text-gray-400">PDF, imagem, vídeo e outros</span>
                 <input
                   ref={fileInputRef}
                   type="file"

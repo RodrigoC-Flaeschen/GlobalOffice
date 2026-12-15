@@ -14,6 +14,17 @@ import { Toast } from "../../components/common/Toast";
 import { ConfirmDialog } from "../../components/common/ConfirmDialog";
 import { Pagination } from "../../components/common/Pagination";
 import { IdBadge } from "../../components/common/IdBadge";
+import { formatarNumero as formatCurrency } from "../../utils/formatar";
+import { Janela } from "../../components/ui/Janela";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { ListaVazia } from "../../components/ui/ListaVazia";
+import { useErrosCampos } from "../../hooks/useErrosCampos";
+import { MensagemCampo } from "../../components/ui/MensagemCampo";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
+import { cn } from "../../utils";
 
 interface Imposto {
   id: number;
@@ -32,9 +43,6 @@ interface TabelaItem { id: number; descricao: string; }
 
 const MOEDAS = ["BRL", "USD", "EUR"];
 
-const formatCurrency = (num: number) =>
-  num.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
 const empty = (): Omit<Imposto, "id"> => ({
   codigo: "", descricao: "", planoContas: "", valor: null, moeda: "BRL",
   codigoContabil: "", historicoPadrao: "", sigla: "",
@@ -43,12 +51,15 @@ const empty = (): Omit<Imposto, "id"> => ({
 export default function ImpostosPage() {
   const [items, setItems] = useState<Imposto[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Imposto | null>(null);
   const [form, setForm] = useState(empty());
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
-  const [busca, setBusca] = useState("");
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const [planoContasOpts, setPlanoContasOpts] = useState<PlanoContasItem[]>([]);
   const [historicosOpts, setHistoricosOpts] = useState<TabelaItem[]>([]);
   const { toast, showToast } = useToast();
@@ -56,12 +67,14 @@ export default function ImpostosPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/cadastros/impostos");
       const data = res.data?.data?.data ?? res.data?.data ?? res.data ?? [];
       setItems(Array.isArray(data) ? data : []);
     } catch {
       setItems([]);
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
@@ -90,13 +103,14 @@ export default function ImpostosPage() {
     );
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const setF = (field: keyof typeof form) =>
     (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
       setForm(prev => ({ ...prev, [field]: e.target.value }));
 
-  const openNew = () => { setEditing(null); setForm(empty()); setFormError(""); setModalOpen(true); };
+  const openNew = () => { setEditing(null); setForm(empty()); setFormError(""); campos.limparTodos(); setModalOpen(true); };
   const openEdit = (item: Imposto) => {
     setEditing(item);
     setForm({
@@ -109,14 +123,14 @@ export default function ImpostosPage() {
       historicoPadrao: item.historicoPadrao ?? "",
       sigla: item.sigla ?? "",
     });
-    setFormError(""); setModalOpen(true);
+    setFormError(""); campos.limparTodos(); setModalOpen(true);
   };
   const closeModal = () => setModalOpen(false);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.descricao.trim()) { setFormError("Descrição é obrigatória."); return; }
-    setSaving(true); setFormError("");
+    if (!form.descricao.trim()) { campos.marcar("descricao", "Descrição é obrigatória."); return; }
+    setSaving(true); setFormError(""); campos.limparTodos();
     try {
       const payload = {
         codigo: form.codigo || null,
@@ -148,13 +162,17 @@ export default function ImpostosPage() {
     askConfirm({
       message: `Excluir imposto "${item.descricao}"?`,
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/cadastros/impostos/${item.id}`);
-          showToast("success", "Imposto excluído com sucesso!");
-          load();
-        } catch {
-          showToast("error", "Erro ao excluir. Tente novamente.");
+          try {
+            await api.delete(`/v1/cadastros/impostos/${item.id}`);
+            showToast("success", "Imposto excluído com sucesso!");
+            load();
+          } catch {
+            showToast("error", "Erro ao excluir. Tente novamente.");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -181,20 +199,22 @@ export default function ImpostosPage() {
 
       <div className={tableCardCls}>
         {loading ? (
-          <div className="flex items-center justify-center py-16"><Loader2 className="animate-spin text-gray-400" size={32} /></div>
+          <EsqueletoTabela colunas={6} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Receipt size={48} className="mb-4" /><p className="text-lg font-medium">Nenhum imposto cadastrado</p></div>
+          <ListaVazia icone={<Receipt size={36} strokeWidth={1.5} />} titulo="Nenhum imposto cadastrado" acao={{ rotulo: "Cadastrar imposto", aoClicar: openNew }} />
         ) : filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Search size={48} className="mb-4" /><p>Nenhum resultado para "{busca}"</p></div>
+          <ListaVazia icone={<Search size={36} strokeWidth={1.5} />} titulo={`Nenhum resultado para "${busca}"`} descricao="Confira a grafia ou tente outro termo." acao={{ rotulo: "Limpar busca", aoClicar: () => setBusca("") }} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  <th className={thCls}>Código</th>
-                  <th className={thCls}>Descrição</th>
-                  <th className={thCls}>Valor</th>
-                  <th className={thCls}>Moeda</th>
+                  <ThOrdenavel ordem={ordem} campo="codigo" className={thCls}>Código</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="descricao" className={thCls}>Descrição</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="valor" className={cn(thCls, "text-right")}>Valor</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="moeda" className={thCls}>Moeda</ThOrdenavel>
                   <th className={thIdCls}>ID</th>
                   <th className={thAcoesCls}>Ações</th>
                 </tr>
@@ -204,7 +224,7 @@ export default function ImpostosPage() {
                   <tr key={item.id} className={trRowCls}>
                     <td className={tdCls}>{item.codigo ?? "—"}</td>
                     <td className={`${tdCls} font-medium text-gray-800 dark:text-white`}>{item.descricao}</td>
-                    <td className={tdCls}>{item.valor != null ? `R$ ${Number(item.valor).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{item.valor != null ? `R$ ${Number(item.valor).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"}</td>
                     <td className={tdCls}>{item.moeda ?? "—"}</td>
                     <td className={tdIdCls}><IdBadge id={item.id} /></td>
                     <td className={tdAcoesCls}>
@@ -223,7 +243,7 @@ export default function ImpostosPage() {
       </div>
 
       {modalOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={closeModal} className={modalOverlayCls}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editing ? "Editar Imposto" : "Novo Imposto"}</h2>
@@ -235,16 +255,17 @@ export default function ImpostosPage() {
                 {/* Linha 1: Código | Descrição | Plano de Contas */}
                 <div className="flex gap-3">
                   <div className="w-32">
-                    <label className={labelCls}>Código</label>
-                    <input value={form.codigo ?? ""} onChange={setF("codigo")} placeholder="Ex: IR" className={inputCls} />
+                    <label htmlFor="impostos-codigo" className={labelCls}>Código</label>
+                    <input id="impostos-codigo" value={form.codigo ?? ""} onChange={setF("codigo")} placeholder="Ex: IR" className={inputCls} />
                   </div>
                   <div className="flex-[1.69]">
-                    <label className={labelCls}>Descrição</label>
-                    <input value={form.descricao} onChange={setF("descricao")} placeholder="Ex: Imposto de Renda" className={inputCls} />
+                    <label htmlFor="impostos-descricao" className={labelCls}>Descrição</label>
+                    <input id="impostos-descricao" value={form.descricao} onChange={setF("descricao")} placeholder="Ex: Imposto de Renda" {...campos.props("descricao")} className={campos.cls("descricao", inputCls)} />
+                    <MensagemCampo campos={campos} nome="descricao" />
                   </div>
                   <div className="flex-1">
-                    <label className={labelCls}>Plano de Contas</label>
-                    <select value={form.planoContas ?? ""} onChange={setF("planoContas")} className={inputCls}>
+                    <label htmlFor="impostos-plano-de-contas" className={labelCls}>Plano de Contas</label>
+                    <select id="impostos-plano-de-contas" value={form.planoContas ?? ""} onChange={setF("planoContas")} className={inputCls}>
                       <option value="">— Selecione —</option>
                       {planoContasOpts.filter(p => p.tipo === "Conta Movimento").map(p => (
                         <option key={p.id} value={p.nome}>{p.indice ? `${p.indice} — ` : ""}{p.nome}</option>
@@ -256,10 +277,10 @@ export default function ImpostosPage() {
                 {/* Linha 2: Valor | Moeda */}
                 <div className="flex gap-3">
                   <div className="w-48">
-                    <label className={labelCls}>Valor</label>
+                    <label htmlFor="impostos-valor" className={labelCls}>Valor</label>
                     <div className="relative">
                       <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-gray-400 pointer-events-none">R$</span>
-                      <input
+                      <input id="impostos-valor"
                         value={form.valor != null ? String(form.valor) : ""}
                         onChange={e => {
                           const raw = e.target.value.replace(/\D/g, "");
@@ -273,8 +294,8 @@ export default function ImpostosPage() {
                     </div>
                   </div>
                   <div className="w-32">
-                    <label className={labelCls}>Moeda</label>
-                    <select value={form.moeda ?? "BRL"} onChange={setF("moeda")} className={inputCls}>
+                    <label htmlFor="impostos-moeda" className={labelCls}>Moeda</label>
+                    <select id="impostos-moeda" value={form.moeda ?? "BRL"} onChange={setF("moeda")} className={inputCls}>
                       {MOEDAS.map(m => <option key={m} value={m}>{m}</option>)}
                     </select>
                   </div>
@@ -286,12 +307,12 @@ export default function ImpostosPage() {
                 {/* Linha 3: Código Contábil | Histórico Padrão */}
                 <div className="flex gap-3">
                   <div className="w-48">
-                    <label className={labelCls}>Código Contábil</label>
-                    <input value={form.codigoContabil ?? ""} onChange={setF("codigoContabil")} placeholder="Código contábil" className={inputCls} />
+                    <label htmlFor="impostos-codigo-contabil" className={labelCls}>Código Contábil</label>
+                    <input id="impostos-codigo-contabil" value={form.codigoContabil ?? ""} onChange={setF("codigoContabil")} placeholder="Código contábil" className={inputCls} />
                   </div>
                   <div className="flex-1">
-                    <label className={labelCls}>Histórico Padrão</label>
-                    <select value={form.historicoPadrao ?? ""} onChange={setF("historicoPadrao")} className={inputCls}>
+                    <label htmlFor="impostos-historico-padrao" className={labelCls}>Histórico Padrão</label>
+                    <select id="impostos-historico-padrao" value={form.historicoPadrao ?? ""} onChange={setF("historicoPadrao")} className={inputCls}>
                       <option value="">— Selecione —</option>
                       {historicosOpts.map(h => (
                         <option key={h.id} value={h.descricao}>{h.descricao}</option>
@@ -311,7 +332,7 @@ export default function ImpostosPage() {
               </div>
             </form>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

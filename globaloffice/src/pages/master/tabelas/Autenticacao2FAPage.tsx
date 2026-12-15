@@ -6,6 +6,7 @@
 import React, { useState, useEffect } from "react";
 import { Loader2, ShieldCheck } from "lucide-react";
 import { api } from '../../../services/api';
+import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 
 const Autenticacao2FAPage: React.FC = () => {
   const [habilitado, setHabilitado] = useState<"nao" | "sim">("nao");
@@ -56,9 +57,7 @@ const Autenticacao2FAPage: React.FC = () => {
 
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-6 max-w-lg">
         {loading ? (
-          <div className="flex items-center justify-center py-8">
-            <Loader2 className="animate-spin text-gray-400" size={28} />
-          </div>
+          <EsqueletoTabela colunas={5} />
         ) : (
           <div className="space-y-6">
             <div className="flex items-center gap-3 mb-2">

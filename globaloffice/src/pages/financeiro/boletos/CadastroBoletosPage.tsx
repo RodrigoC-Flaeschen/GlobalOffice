@@ -39,6 +39,14 @@ import { Pagination } from "../../../components/common/Pagination";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { DateInput } from "../../../components/ui/DateInput";
 import { htmlSeguro } from "../../../utils/htmlSeguro";
+import { formatarMoeda as fmtCurrency } from "../../../utils/formatar";
+import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
+import { Janela } from "../../../components/ui/Janela";
+import { cor } from "../../../styles/cores";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
+import { cn } from "../../../utils";
 
 interface Boleto {
   id: string;
@@ -62,21 +70,7 @@ interface Boleto {
   homologacao: boolean;
 }
 
-const fmtCurrency = (v: number | null | undefined) =>
-  v != null ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "—";
-
-const statusBadge = (status: string) => {
-  const map: Record<string, string> = {
-    Aberto: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300",
-    Pago: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
-    Cancelado: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300",
-  };
-  return (
-    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${map[status] ?? "bg-gray-100 text-gray-700"}`}>
-      {status}
-    </span>
-  );
-};
+const statusBadge = (status: string) => <EtiquetaStatus status={status} />;
 
 type Situacao = "Todos" | "Em aberto" | "Quitados" | "Cancelados";
 type EmailFiltro = "Não aplica" | "Já enviados" | "Não enviados";
@@ -99,7 +93,7 @@ export default function CadastroBoletosPage() {
       return next;
     });
   };
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const [modalOpen, setModalOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState(FORM_VAZIO);
@@ -146,10 +140,10 @@ export default function CadastroBoletosPage() {
   const [filtCliente, setFiltCliente] = useState("");
   const [filtEscritorio, setFiltEscritorio] = useState("");
   const [filtModelo, setFiltModelo] = useState("");
-  const [vencDe, setVencDe] = useState("");
-  const [vencAte, setVencAte] = useState("");
-  const [geradoDe, setGeradoDe] = useState("");
-  const [geradoAte, setGeradoAte] = useState("");
+  const [vencDe, setVencDe] = useEstadoNaUrl<string>("vencDe", "");
+  const [vencAte, setVencAte] = useEstadoNaUrl<string>("vencAte", "");
+  const [geradoDe, setGeradoDe] = useEstadoNaUrl<string>("geradoDe", "");
+  const [geradoAte, setGeradoAte] = useEstadoNaUrl<string>("geradoAte", "");
   const [situacao, setSituacao] = useState<Situacao>("Todos");
   const [emailFiltro, setEmailFiltro] = useState<EmailFiltro>("Não aplica");
   const [relatorio, setRelatorio] = useState<RelatorioOpcao>("Por Cliente");
@@ -409,7 +403,8 @@ export default function CadastroBoletosPage() {
     });
   }, [boletos, busca, filtCliente, filtEscritorio, filtModelo, vencDe, vencAte, geradoDe, geradoAte, emailFiltro, situacao]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const handleImprimir = () => {
     const now = new Date().toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -470,16 +465,16 @@ export default function CadastroBoletosPage() {
       </div>`).join("");
 
     const cssBase = `*{box-sizing:border-box;margin:0;padding:0}html{background-color:#fff;color-scheme:light}body{font-family:Arial,sans-serif;font-size:12px;color:#222;padding:28px;background-color:#fff}
-.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:12px;border-bottom:2px solid #1a56db}
-.system-name{font-size:22px;font-weight:800;color:#1a56db;letter-spacing:-0.5px}
+.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:12px;border-bottom:2px solid ${cor.brand600}}
+.system-name{font-size:22px;font-weight:800;color:${cor.brand600};letter-spacing:-0.5px}
 .report-title{font-size:16px;font-weight:600;color:#333;margin-bottom:6px}.report-count{font-size:13px;color:#555}
-.filtros{background:#f0f4ff;border:1px solid #c7d2fe;border-radius:4px;padding:6px 10px;margin-bottom:14px;font-size:10px;color:#374151}
+.filtros{background:${cor.brand25};border:1px solid ${cor.brand200};border-radius:4px;padding:6px 10px;margin-bottom:14px;font-size:10px;color:${cor.gray700}}
 .grupo{margin-bottom:16px;break-inside:avoid}
-.grupo-titulo{font-size:13px;font-weight:800;color:#1a56db;background:#eff6ff;border:1px solid #c7d2fe;padding:6px 10px;border-radius:4px;margin-bottom:6px}
+.grupo-titulo{font-size:13px;font-weight:800;color:${cor.brand600};background:${cor.brand50};border:1px solid ${cor.brand200};padding:6px 10px;border-radius:4px;margin-bottom:6px}
 table{width:100%;border-collapse:collapse;margin-top:4px;font-size:11px}
-th{background:#f3f4f6;text-align:left;padding:5px 8px;font-size:9px;text-transform:uppercase;color:#666;border:1px solid #ddd}
-td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fafafa}
-.status{font-weight:bold}.status-aberto{color:#92640a}.status-pago{color:#15803d}.status-cancelado{color:#b91c1c}
+th{background:${cor.gray100};text-align:left;padding:5px 8px;font-size:9px;text-transform:uppercase;color:#666;border:1px solid #ddd}
+td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{background:${cor.gray50}}
+.status{font-weight:bold}.status-aberto{color:${cor.warning700}}.status-pago{color:${cor.success700}}.status-cancelado{color:${cor.error700}}
 .footer{margin-top:24px;font-size:10px;color:#bbb;text-align:right;border-top:1px solid #eee;padding-top:8px}
 @media print{body{padding:0}}`;
 
@@ -582,13 +577,17 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
     askConfirm({
       message: `Excluir o boleto de "${b.cliente || "cliente sem nome"}" no valor de ${fmtCurrency(b.valor)}?`,
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/financeiro/boletos/${b.id}`);
-          showToast("success", "Boleto excluído com sucesso!");
-          loadBoletos();
-        } catch {
-          showToast("error", "Erro ao excluir boleto. Tente novamente.");
+          try {
+            await api.delete(`/v1/financeiro/boletos/${b.id}`);
+            showToast("success", "Boleto excluído com sucesso!");
+            loadBoletos();
+          } catch {
+            showToast("error", "Erro ao excluir boleto. Tente novamente.");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -637,8 +636,8 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
         {/* Row 1: Cliente, Escritório, Modelo */}
         <div className="flex gap-4 items-end">
           <div ref={clienteRef} className="relative flex-1">
-            <label className={labelCls}>Cliente</label>
-            <input
+            <label htmlFor="cadastro-boletos-cliente" className={labelCls}>Cliente</label>
+            <input id="cadastro-boletos-cliente"
               type="text"
               className={inputCls}
               placeholder="Pesquisar cliente..."
@@ -662,8 +661,8 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
             )}
           </div>
           <div className="flex flex-col shrink-0">
-            <label className={labelCls}>Escritório</label>
-            <select
+            <label htmlFor="cadastro-boletos-escritorio" className={labelCls}>Escritório</label>
+            <select id="cadastro-boletos-escritorio"
               className="px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-800 dark:text-white text-xs focus:outline-none focus:ring-2 focus:ring-brand-500 max-w-[294px] w-[294px]"
               value={filtEscritorio}
               onChange={(e) => setFiltEscritorio(e.target.value)}
@@ -675,8 +674,8 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
             </select>
           </div>
           <div className="shrink-0">
-            <label className={labelCls}>Modelo</label>
-            <select
+            <label htmlFor="cadastro-boletos-modelo" className={labelCls}>Modelo</label>
+            <select id="cadastro-boletos-modelo"
               className="px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-800 dark:text-white text-xs focus:outline-none focus:ring-2 focus:ring-brand-500 max-w-[294px] w-[294px]"
               value={filtModelo}
               onChange={(e) => setFiltModelo(e.target.value)}
@@ -773,13 +772,13 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
           <table className="w-full text-sm">
             <thead className="border-b border-gray-200 dark:border-white/10">
               <tr>
-                <th className={`${thCls} !px-2`}>Data Emissão</th>
-                <th className={`${thCls} !px-2`}>Cliente</th>
-                <th className={`${thCls} !px-2`}>Valor</th>
-                <th className={`${thCls} !px-2`}>Vencimento</th>
-                <th className={`${thCls} !px-2`}>Status</th>
-                <th className={`${thCls} !px-2`}>Nota</th>
-                <th className={`${thCls} !px-2`}>RPS</th>
+                <ThOrdenavel ordem={ordem} campo="dataEmissao" className={cn(`${thCls} !px-2`, "text-right")}>Data Emissão</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="cliente" className={`${thCls} !px-2`}>Cliente</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="valor" className={cn(`${thCls} !px-2`, "text-right")}>Valor</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="vencimento" className={cn(`${thCls} !px-2`, "text-right")}>Vencimento</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="status" className={`${thCls} !px-2`}>Status</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="nota" className={`${thCls} !px-2`}>Nota</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="rps" className={`${thCls} !px-2`}>RPS</ThOrdenavel>
                 <th className={thIdCls}>Id</th>
                 <th className={`${thAcoesCls} !text-center`}>Ações</th>
               </tr>
@@ -805,10 +804,10 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               ) : (
                 paginatedItems.map((b) => (
                   <tr key={b.id} className={trRowCls}>
-                    <td className={`${tdCls} !px-2`}>{fmtDate(b.dataEmissao)}</td>
+                    <td className={cn(`${tdCls} !px-2`, "text-right tabular-nums")}>{fmtDate(b.dataEmissao)}</td>
                     <td className={`${tdCls} !px-2`}>{b.cliente}</td>
-                    <td className={`${tdCls} !px-2`}>{fmtCurrency(b.valor)}</td>
-                    <td className={`${tdCls} !px-2`}>{fmtDate(b.vencimento)}</td>
+                    <td className={cn(`${tdCls} !px-2`, "text-right tabular-nums")}>{fmtCurrency(b.valor)}</td>
+                    <td className={cn(`${tdCls} !px-2`, "text-right tabular-nums")}>{fmtDate(b.vencimento)}</td>
                     <td className={`${tdCls} !px-2`}>{statusBadge(b.status)}</td>
                     <td className={`${tdCls} !px-2`}>{b.nota || "—"}</td>
                     <td className={`${tdCls} !px-2`}>{b.rps || "—"}</td>
@@ -846,7 +845,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
 
       {/* Form Modal */}
       {modalOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={handleCancel} className={modalOverlayCls}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editingId ? "Editar Boleto" : "Novo Boleto"}</h2>
@@ -863,22 +862,22 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               {/* Linha 1: Escritório, Modelo, Padrão de Receitas, Homologação */}
               <div className="flex flex-wrap items-end gap-3">
                 <div>
-                  <label className={labelCls}>Escritório</label>
-                  <select className={`${inputCls} !w-[185px]`} value={form.escritorio} onChange={(e) => setForm({ ...form, escritorio: e.target.value })}>
+                  <label htmlFor="cadastro-boletos-escritorio-2" className={labelCls}>Escritório</label>
+                  <select id="cadastro-boletos-escritorio-2" className={`${inputCls} !w-[185px]`} value={form.escritorio} onChange={(e) => setForm({ ...form, escritorio: e.target.value })}>
                     <option value="">-- Selecione --</option>
                     {escritorios.map((e) => <option key={e.id} value={String(e.id)}>{e.nome}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className={labelCls}>Modelo</label>
-                  <select className={`${inputCls} !w-[185px]`} value={form.modelo} onChange={(e) => setForm({ ...form, modelo: e.target.value })}>
+                  <label htmlFor="cadastro-boletos-modelo-2" className={labelCls}>Modelo</label>
+                  <select id="cadastro-boletos-modelo-2" className={`${inputCls} !w-[185px]`} value={form.modelo} onChange={(e) => setForm({ ...form, modelo: e.target.value })}>
                     <option value="">-- Selecione --</option>
                     {modelos.map((m) => <option key={m.id} value={String(m.id)}>{m.descricao}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className={labelCls}>Padrão de Receitas</label>
-                  <select className={`${inputCls} !w-[185px]`} value={form.padraoReceitas} onChange={(e) => setForm({ ...form, padraoReceitas: e.target.value })}>
+                  <label htmlFor="cadastro-boletos-padrao-de-receitas" className={labelCls}>Padrão de Receitas</label>
+                  <select id="cadastro-boletos-padrao-de-receitas" className={`${inputCls} !w-[185px]`} value={form.padraoReceitas} onChange={(e) => setForm({ ...form, padraoReceitas: e.target.value })}>
                     <option value="">-- Selecione --</option>
                     {padroesReceita.map((p) => (
                       <option key={p.id} value={String(p.id)}>{p.titulo}</option>
@@ -893,8 +892,8 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
 
               {/* Cliente */}
               <div ref={modalClienteRef} className="relative">
-                <label className={labelCls}>Cliente</label>
-                <input
+                <label htmlFor="cadastro-boletos-cliente-2" className={labelCls}>Cliente</label>
+                <input id="cadastro-boletos-cliente-2"
                   type="text"
                   className={inputCls}
                   placeholder="Digite o nome do cliente..."
@@ -920,8 +919,8 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
 
               {/* Item da Venda */}
               <div ref={itemVendaRef} className="relative">
-                <label className={labelCls}>Item da Venda <span className="normal-case font-normal text-gray-400">(Gerar fatura)</span></label>
-                <input
+                <label htmlFor="cadastro-boletos-item-da-venda" className={labelCls}>Item da Venda <span className="normal-case font-normal text-gray-400">(Gerar fatura)</span></label>
+                <input id="cadastro-boletos-item-da-venda"
                   type="text"
                   className={inputCls}
                   placeholder="Informe parte do Código ou Descrição para pesquisar o item..."
@@ -949,8 +948,8 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               {/* Valor, Vencimento, Repetição */}
               <div className="flex gap-4 items-end">
                 <div className="w-36">
-                  <label className={labelCls}>Valor</label>
-                  <input
+                  <label htmlFor="cadastro-boletos-valor" className={labelCls}>Valor</label>
+                  <input id="cadastro-boletos-valor"
                     type="text"
                     className={inputCls}
                     value={form.valor}
@@ -959,12 +958,12 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
                   />
                 </div>
                 <div>
-                  <label className={labelCls}>Vencimento</label>
-                  <DateInput value={form.vencimento} onChange={(e) => setForm({ ...form, vencimento: e.target.value })} />
+                  <label htmlFor="cadastro-boletos-vencimento" className={labelCls}>Vencimento</label>
+                  <DateInput id="cadastro-boletos-vencimento" value={form.vencimento} onChange={(e) => setForm({ ...form, vencimento: e.target.value })} />
                 </div>
                 <div className="w-20">
-                  <label className={labelCls}>Repetição</label>
-                  <input
+                  <label htmlFor="cadastro-boletos-repeticao" className={labelCls}>Repetição</label>
+                  <input id="cadastro-boletos-repeticao"
                     type="text"
                     className={inputCls}
                     value={form.repeticao}
@@ -1001,8 +1000,8 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
 
               {/* E-mail alternativo */}
               <div>
-                <label className={labelCls}>E-mail alternativo</label>
-                <input
+                <label htmlFor="cadastro-boletos-e-mail-alternativo" className={labelCls}>E-mail alternativo</label>
+                <input id="cadastro-boletos-e-mail-alternativo"
                   type="email"
                   className={inputCls}
                   placeholder="email@exemplo.com.br"
@@ -1022,12 +1021,12 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {/* Modal Ações em Massa */}
       {acoesMassaOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={() => setAcoesMassaOpen(false)} className={modalOverlayCls}>
           <div className={`${modalBoxCls} !max-w-lg`}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Ações em Massa</h2>
@@ -1107,12 +1106,12 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {/* Modal Download */}
       {downloadOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={() => setDownloadOpen(false)} className={modalOverlayCls}>
           <div className={`${modalBoxCls} !max-w-md`}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Download de Boletos</h2>
@@ -1146,12 +1145,12 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               <button className={btnPrimaryCls} onClick={handleDownloadConfirmar}>Download</button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {/* Modal Replicar */}
       {replicarOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={() => setReplicarOpen(false)} className={modalOverlayCls}>
           <div className={`${modalBoxCls} !max-w-md`}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Replicar Boletos</h2>
@@ -1170,8 +1169,8 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
 
               {/* Boletos com vencimento no período */}
               <div>
-                <label className={labelCls}>Boletos com vencimento no período</label>
-                <DateInput
+                <label htmlFor="cadastro-boletos-boletos-com-vencimento-no-peri" className={labelCls}>Boletos com vencimento no período</label>
+                <DateInput id="cadastro-boletos-boletos-com-vencimento-no-peri"
                   value={replicarForm.periodo}
                   onChange={(e) => setReplicarForm({ ...replicarForm, periodo: e.target.value })}
                 />
@@ -1179,8 +1178,8 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
 
               {/* Número de repetições */}
               <div>
-                <label className={labelCls}>Número de repetições</label>
-                <input
+                <label htmlFor="cadastro-boletos-numero-de-repeticoes" className={labelCls}>Número de repetições</label>
+                <input id="cadastro-boletos-numero-de-repeticoes"
                   type="text"
                   className={`${inputCls} !w-24`}
                   value={replicarForm.numRepeticoes}
@@ -1249,12 +1248,12 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               <button className={btnPrimaryCls} onClick={handleReplicarConfirmar}>Replicar</button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {/* Modal seletor de Instruções Padronizadas */}
       {instrucaoPickerOpen && (
-        <div className={modalOverlayCls} style={{ zIndex: 9999999 }}>
+        <Janela aoFechar={() => setInstrucaoPickerOpen(false)} className={modalOverlayCls}>
           <div className={`${modalBoxCls} !max-w-lg`}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Instruções Padronizadas</h2>
@@ -1299,12 +1298,12 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               </ul>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {/* Modal Prévia do Relatório */}
       {previewModal.open && (
-        <div className="fixed inset-0 bg-black/50 z-[999998] flex items-center justify-center px-4">
+        <Janela aoFechar={() => setPreviewModal({ open: false, html: "" })} className="fixed inset-0 bg-black/50 z-janela flex items-center justify-center px-4">
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-4xl flex flex-col" style={{ height: "90vh" }}>
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700 shrink-0">
               <div className="flex items-center gap-3">
@@ -1342,7 +1341,7 @@ td{padding:5px 8px;border:1px solid #e5e7eb}tr:nth-child(even) td{background:#fa
               </div>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

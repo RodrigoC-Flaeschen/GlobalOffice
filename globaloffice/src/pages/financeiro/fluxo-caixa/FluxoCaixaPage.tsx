@@ -28,6 +28,9 @@ import { Toast } from "../../../components/common/Toast";
 import { DateInput } from "../../../components/ui/DateInput";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { TrendingUp, Loader2, Eraser, BarChart2, Search, X, Eye } from "lucide-react";
+import { formatarMesAno as fmtMes, formatarMoeda as fmtMoney } from "../../../utils/formatar";
+import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 
 interface FluxoMes {
   mes: string;
@@ -41,15 +44,6 @@ interface OpcaoSelect {
   descricao: string;
 }
 
-const fmtMoney = (v: number | null | undefined) =>
-  v != null ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "—";
-
-const fmtMes = (m: string) => {
-  if (!m) return "—";
-  const [ano, mes] = m.split("-");
-  return `${mes}/${ano}`;
-};
-
 type OpcaoFluxo = "Geral" | "Mensal" | "Resultado financeiro";
 
 const OPCOES: OpcaoFluxo[] = ["Geral", "Mensal", "Resultado financeiro"];
@@ -57,6 +51,7 @@ const OPCOES: OpcaoFluxo[] = ["Geral", "Mensal", "Resultado financeiro"];
 export default function FluxoCaixaPage() {
   const [items, setItems] = useState<FluxoMes[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [periodoDE, setPeriodoDE] = useState("");
   const [periodoATE, setPeriodoATE] = useState("");
   const [opcao, setOpcao] = useState<OpcaoFluxo>("Geral");
@@ -82,6 +77,7 @@ export default function FluxoCaixaPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const params = new URLSearchParams();
       if (periodoDE) params.set("periodo_de", periodoDE);
@@ -93,7 +89,7 @@ export default function FluxoCaixaPage() {
       const raw = Array.isArray(res.data) ? res.data : res.data?.data ?? [];
       setItems(raw as FluxoMes[]);
     } catch {
-      showToast("error", "Erro ao carregar fluxo de caixa");
+      setErroCarga(true);
       setItems([]);
     } finally {
       setLoading(false);
@@ -150,8 +146,8 @@ export default function FluxoCaixaPage() {
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4 space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
           <div>
-            <label className={labelCls}>Escritório</label>
-            <select className={selectCls} value={escritorioId} onChange={(e) => setEscritorioId(e.target.value)}>
+            <label htmlFor="fluxo-caixa-escritorio" className={labelCls}>Escritório</label>
+            <select id="fluxo-caixa-escritorio" className={selectCls} value={escritorioId} onChange={(e) => setEscritorioId(e.target.value)}>
               <option value="">--Selecione--</option>
               {escritorios.map((o) => (
                 <option key={o.id} value={String(o.id)}>{o.descricao}</option>
@@ -159,8 +155,8 @@ export default function FluxoCaixaPage() {
             </select>
           </div>
           <div>
-            <label className={labelCls}>Grupo Econômico</label>
-            <select className={selectCls} value={grupoEconomicoId} onChange={(e) => setGrupoEconomicoId(e.target.value)}>
+            <label htmlFor="fluxo-caixa-grupo-economico" className={labelCls}>Grupo Econômico</label>
+            <select id="fluxo-caixa-grupo-economico" className={selectCls} value={grupoEconomicoId} onChange={(e) => setGrupoEconomicoId(e.target.value)}>
               <option value="">--Selecione--</option>
               {gruposEconomicos.map((o) => (
                 <option key={o.id} value={String(o.id)}>{o.descricao}</option>
@@ -233,11 +229,9 @@ export default function FluxoCaixaPage() {
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
-                <tr>
-                  <td colSpan={6} className="py-12 text-center">
-                    <Loader2 size={24} className="animate-spin mx-auto text-gray-400" />
-                  </td>
-                </tr>
+                <EsqueletoTabela comoLinhas colunas={6} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={6} aoTentarDeNovo={() => load()} />
               ) : filtered.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-12 text-center">

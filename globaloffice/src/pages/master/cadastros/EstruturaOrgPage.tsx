@@ -15,7 +15,16 @@ import { usePagination } from '../../../hooks/usePagination';
 import { Toast } from '../../../components/common/Toast';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 import { Pagination } from '../../../components/common/Pagination';
+import { Janela } from "../../../components/ui/Janela";
+import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
+import { ListaVazia } from "../../../components/ui/ListaVazia";
+import { useErrosCampos } from "../../../hooks/useErrosCampos";
+import { MensagemCampo } from "../../../components/ui/MensagemCampo";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
 
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 interface Empresa {
   id: number;
   razaoSocial: string;
@@ -50,16 +59,19 @@ const EstruturaOrgPage: React.FC = () => {
   const [todasEscritorios, setTodasEscritorios] = useState<Escritorio[]>([]);
   const [coordenadores, setCoordenadores] = useState<Coordenador[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Setor | null>(null);
   const [form, setForm] = useState({ escritorioId: "", setor: "", sigla: "", coordenadorId: "" });
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
-  const [busca, setBusca] = useState("");
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const [empresas, setEmpresas] = useState<Empresa[]>([]);
   const [empresaSelecionada, setEmpresaSelecionada] = useState<Empresa | null>(null);
   const { toast, showToast } = useToast();
-  const [confirmDialog, setConfirmDialog] = useState<{ open: boolean; label: string; onConfirm: () => void }>({
+  const [confirmDialog, setConfirmDialog] = useState<{ open: boolean; label: string; onConfirm: () => void | Promise<unknown> }>({
     open: false, label: "", onConfirm: () => {},
   });
 
@@ -77,7 +89,8 @@ const EstruturaOrgPage: React.FC = () => {
     );
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(itensFiltrados);
+  const ordem = useOrdenacao(itensFiltrados);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   useEffect(() => {
     const loadEmpresas = async () => {
@@ -96,6 +109,7 @@ const EstruturaOrgPage: React.FC = () => {
 
   const load = useCallback(async (empresaId?: number) => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const [setoresRes, escritoriosRes, coordRes] = await Promise.all([
         api.get(empresaId ? `/v1/estrutura-organizacional?empresaId=${empresaId}` : '/v1/estrutura-organizacional'),
@@ -107,7 +121,7 @@ const EstruturaOrgPage: React.FC = () => {
       const coordData = coordRes.data?.data;
       setCoordenadores(Array.isArray(coordData) ? coordData : coordData?.data ?? []);
     } catch {
-      // silencioso
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
@@ -120,7 +134,7 @@ const EstruturaOrgPage: React.FC = () => {
   const openCreate = () => {
     setEditing(null);
     setForm({ escritorioId: "", setor: "", sigla: "", coordenadorId: "" });
-    setFormError("");
+    setFormError(""); campos.limparTodos();
     setModalOpen(true);
   };
 
@@ -132,24 +146,24 @@ const EstruturaOrgPage: React.FC = () => {
       sigla: item.sigla || "",
       coordenadorId: String(item.coordenadorId || ""),
     });
-    setFormError("");
+    setFormError(""); campos.limparTodos();
     setModalOpen(true);
   };
 
   const closeModal = () => {
     setModalOpen(false);
     setEditing(null);
-    setFormError("");
+    setFormError(""); campos.limparTodos();
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.escritorioId || !form.setor.trim()) {
-      setFormError("Escritório e Setor são obrigatórios.");
-      return;
-    }
+    if (!campos.validar({
+      escritorioId: !form.escritorioId && "Escolha o escritório.",
+      setor: !form.setor.trim() && "Informe o nome do setor.",
+    })) return;
     setSaving(true);
-    setFormError("");
+    setFormError(""); campos.limparTodos();
     try {
       const payload = { ...form, empresaId: empresaSelecionada?.id ?? null };
       if (editing) {
@@ -174,13 +188,17 @@ const EstruturaOrgPage: React.FC = () => {
       open: true,
       label: item.setor,
       onConfirm: async () => {
-        setConfirmDialog((prev) => ({ ...prev, open: false }));
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/estrutura-organizacional/${item.id}`);
-          if (empresaSelecionada) load(empresaSelecionada.id);
-          showToast('success', `"${item.setor}" excluído com sucesso!`);
-        } catch {
-          showToast('error', 'Erro ao excluir. Tente novamente.');
+          try {
+            await api.delete(`/v1/estrutura-organizacional/${item.id}`);
+            if (empresaSelecionada) load(empresaSelecionada.id);
+            showToast('success', `"${item.setor}" excluído com sucesso!`);
+          } catch {
+            showToast('error', 'Erro ao excluir. Tente novamente.');
+          }
+        } finally {
+          setConfirmDialog((prev) => ({ ...prev, open: false }));
         }
       },
     });
@@ -208,7 +226,7 @@ const EstruturaOrgPage: React.FC = () => {
           {/* Seletor de empresa */}
           {empresas.length > 0 && (
             <div className="flex flex-col items-end gap-0.5">
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-brand-600 dark:text-brand-400">
+              <span className="text-2xs font-semibold uppercase tracking-wide text-brand-600 dark:text-brand-400">
                 Selecione a empresa para trabalhar
               </span>
               <div className="relative">
@@ -260,28 +278,20 @@ const EstruturaOrgPage: React.FC = () => {
 
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
         {loading ? (
-          <div className="flex items-center justify-center py-16">
-            <Loader2 className="animate-spin text-gray-400" size={32} />
-          </div>
+          <EsqueletoTabela colunas={3} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
-            <Network size={48} className="mb-4" />
-            <p className="text-lg font-medium">Nenhum setor cadastrado</p>
-            <p className="text-sm mt-1">
-              {empresaSelecionada
-                ? `Nenhum setor encontrado para ${empresaSelecionada.razaoSocial}`
-                : 'Clique em "Novo" para adicionar'}
-            </p>
-          </div>
+          <ListaVazia icone={<Network size={36} strokeWidth={1.5} />} titulo="Nenhum setor cadastrado" descricao={empresaSelecionada ? `Nenhum setor encontrado para ${empresaSelecionada.razaoSocial}` : undefined} acao={{ rotulo: "Cadastrar setor", aoClicar: openCreate }} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  {["Escritório", "Setor", "Sigla", "Coordenador", "Id", "Ações"].map((h) => (
-                    <th key={h} className={h === "Id" ? thIdCls : h === "Ações" ? thAcoesCls : "px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-left"}>
+                  {([["Escritório", "escritorioNome"], ["Setor", "setor"], ["Sigla", "sigla"], ["Coordenador", "coordenadorNome"], ["Id", null], ["Ações", null]] as [string, string | null][]).map(([h, campo]) => (
+                    <ThOrdenavel key={h} ordem={ordem} campo={campo} className={h === "Id" ? thIdCls : h === "Ações" ? thAcoesCls : "px-3 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-left"}>
                       {h}
-                    </th>
+                    </ThOrdenavel>
                   ))}
                 </tr>
               </thead>
@@ -314,7 +324,7 @@ const EstruturaOrgPage: React.FC = () => {
 
       {/* Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 bg-black/50 z-[999999] flex items-start justify-center pt-14 px-4 pb-4 overflow-y-auto">
+        <Janela aoFechar={closeModal} className="fixed inset-0 bg-black/50 z-janela flex items-start justify-center pt-14 px-4 pb-4 overflow-y-auto">
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-lg shadow-xl">
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700">
               <div>
@@ -329,35 +339,37 @@ const EstruturaOrgPage: React.FC = () => {
                 <X size={20} />
               </button>
             </div>
-            <form onSubmit={handleSave} className="p-6 space-y-4">
+            <form onSubmit={handleSave} noValidate className="p-6 space-y-4">
               {formError && (
                 <div className="bg-red-50 dark:bg-red-900/20 text-red-600 text-sm rounded-xl p-3">{formError}</div>
               )}
               <div>
-                <label className={labelCls}>Escritório *</label>
-                <select value={form.escritorioId} onChange={(e) => setForm((p) => ({ ...p, escritorioId: e.target.value }))} className={inputCls}>
+                <label htmlFor="estrutura-org-escritorio" className={labelCls}>Escritório *</label>
+                <select id="estrutura-org-escritorio" value={form.escritorioId} onChange={(e) => setForm((p) => ({ ...p, escritorioId: e.target.value }))} {...campos.props("escritorioId")} className={campos.cls("escritorioId", inputCls)}>
                   <option value="">Selecione o escritório</option>
                   {escritoriosFiltrados.map((e) => (
                     <option key={e.id} value={String(e.id)}>{e.escritorio}</option>
                   ))}
                 </select>
+                <MensagemCampo campos={campos} nome="escritorioId" />
                 {escritoriosFiltrados.length === 0 && (
                   <p className="text-xs text-amber-600 mt-1">Nenhum escritório cadastrado para esta empresa.</p>
                 )}
               </div>
               <div className="grid grid-cols-12 gap-3">
                 <div className="col-span-8">
-                  <label className={labelCls}>Setor *</label>
-                  <input required value={form.setor} onChange={(e) => setForm((p) => ({ ...p, setor: e.target.value }))} placeholder="Nome do setor" className={inputCls} />
+                  <label htmlFor="estrutura-org-setor" className={labelCls}>Setor *</label>
+                  <input id="estrutura-org-setor" required value={form.setor} onChange={(e) => setForm((p) => ({ ...p, setor: e.target.value }))} placeholder="Nome do setor" {...campos.props("setor")} className={campos.cls("setor", inputCls)} />
+                  <MensagemCampo campos={campos} nome="setor" />
                 </div>
                 <div className="col-span-4">
-                  <label className={labelCls}>Sigla</label>
-                  <input value={form.sigla} onChange={(e) => setForm((p) => ({ ...p, sigla: e.target.value }))} placeholder="Sigla" className={inputCls} />
+                  <label htmlFor="estrutura-org-sigla" className={labelCls}>Sigla</label>
+                  <input id="estrutura-org-sigla" value={form.sigla} onChange={(e) => setForm((p) => ({ ...p, sigla: e.target.value }))} placeholder="Sigla" className={inputCls} />
                 </div>
               </div>
               <div>
-                <label className={labelCls}>Coordenador</label>
-                <select value={form.coordenadorId} onChange={(e) => setForm((p) => ({ ...p, coordenadorId: e.target.value }))} className={inputCls}>
+                <label htmlFor="estrutura-org-coordenador" className={labelCls}>Coordenador</label>
+                <select id="estrutura-org-coordenador" value={form.coordenadorId} onChange={(e) => setForm((p) => ({ ...p, coordenadorId: e.target.value }))} className={inputCls}>
                   <option value="">Selecione o coordenador</option>
                   {coordenadores.map((c) => (
                     <option key={c.id} value={String(c.id)}>{c.nome}</option>
@@ -375,7 +387,7 @@ const EstruturaOrgPage: React.FC = () => {
               </div>
             </form>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

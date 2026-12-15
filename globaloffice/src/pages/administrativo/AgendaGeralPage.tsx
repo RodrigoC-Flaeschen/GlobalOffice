@@ -25,7 +25,13 @@ import {
   thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
   fmtDate,
 } from "../../styles/form";
+import { Janela } from "../../components/ui/Janela";
+import { ListaVazia } from "../../components/ui/ListaVazia";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 
+import { DateInput } from "../../components/ui/DateInput";
 interface AgendaGeral {
   id: number;
   data: string;
@@ -61,31 +67,33 @@ const FONTES_OPCOES = ["Agenda atendimento", "compromissos", "tarefas"];
 const AgendaGeralPage: React.FC = () => {
   const [items, setItems] = useState<AgendaGeral[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<AgendaGeral | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const { toast, showToast } = useToast();
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
-  const [filterExecutor, setFilterExecutor] = useState("");
-  const [filterCompromisso, setFilterCompromisso] = useState("");
-  const [filterDataInicio, setFilterDataInicio] = useState("");
-  const [filterDataFim, setFilterDataFim] = useState("");
-  const [filterSituacao, setFilterSituacao] = useState("Todos");
-  const [filterCliente, setFilterCliente] = useState("");
+  const [filterExecutor, setFilterExecutor] = useEstadoNaUrl<string>("executor", "");
+  const [filterCompromisso, setFilterCompromisso] = useEstadoNaUrl<string>("compromisso", "");
+  const [filterDataInicio, setFilterDataInicio] = useEstadoNaUrl<string>("dataInicio", "");
+  const [filterDataFim, setFilterDataFim] = useEstadoNaUrl<string>("dataFim", "");
+  const [filterSituacao, setFilterSituacao] = useEstadoNaUrl<string>("situacao", "Todos");
+  const [filterCliente, setFilterCliente] = useEstadoNaUrl<string>("cliente", "");
   const [filterFontes, setFilterFontes] = useState<Set<string>>(new Set());
   const [showFilters, setShowFilters] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/administrativo/agenda-geral");
       setItems(Array.isArray(res.data) ? res.data : res.data.data ?? []);
     } catch {
-      showToast("error", "Erro ao carregar dados");
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
@@ -115,7 +123,7 @@ const AgendaGeralPage: React.FC = () => {
     });
   }, [items, filterExecutor, filterCompromisso, filterDataInicio, filterDataFim, filterSituacao, filterCliente, filterFontes, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered, undefined, { naUrl: true });
 
   const toggleSelect = (id: number) => {
     setSelectedIds(prev => {
@@ -178,13 +186,17 @@ const AgendaGeralPage: React.FC = () => {
     askConfirm({
       message: "Confirmar exclusão?",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/administrativo/agenda-geral/${id}`);
-          showToast("success", "Excluído com sucesso");
-          load();
-        } catch {
-          showToast("error", "Erro ao excluir");
+          try {
+            await api.delete(`/v1/administrativo/agenda-geral/${id}`);
+            showToast("success", "Excluído com sucesso");
+            load();
+          } catch {
+            showToast("error", "Erro ao excluir");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -195,16 +207,20 @@ const AgendaGeralPage: React.FC = () => {
     askConfirm({
       message: `Excluir ${selectedIds.size} registro(s) selecionado(s)?`,
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          for (const id of Array.from(selectedIds)) {
-            await api.delete(`/v1/administrativo/agenda-geral/${id}`);
+          try {
+            for (const id of Array.from(selectedIds)) {
+              await api.delete(`/v1/administrativo/agenda-geral/${id}`);
+            }
+            showToast("success", "Registros excluídos");
+            setSelectedIds(new Set());
+            load();
+          } catch {
+            showToast("error", "Erro ao excluir registros");
           }
-          showToast("success", "Registros excluídos");
-          setSelectedIds(new Set());
-          load();
-        } catch {
-          showToast("error", "Erro ao excluir registros");
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -247,24 +263,24 @@ const AgendaGeralPage: React.FC = () => {
         <div className="bg-white dark:bg-gray-800 rounded-2xl p-4 border border-gray-100 dark:border-gray-700 space-y-4">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div>
-              <label className={labelCls}>Executor</label>
-              <input value={filterExecutor} onChange={e => setFilterExecutor(e.target.value)} className={inputCls} placeholder="Executor..." />
+              <label htmlFor="agenda-geral-executor" className={labelCls}>Executor</label>
+              <input id="agenda-geral-executor" value={filterExecutor} onChange={e => setFilterExecutor(e.target.value)} className={inputCls} placeholder="Executor..." />
             </div>
             <div>
-              <label className={labelCls}>Compromisso</label>
-              <input value={filterCompromisso} onChange={e => setFilterCompromisso(e.target.value)} className={inputCls} placeholder="Compromisso..." />
+              <label htmlFor="agenda-geral-compromisso" className={labelCls}>Compromisso</label>
+              <input id="agenda-geral-compromisso" value={filterCompromisso} onChange={e => setFilterCompromisso(e.target.value)} className={inputCls} placeholder="Compromisso..." />
             </div>
             <div>
-              <label className={labelCls}>Período início</label>
-              <input type="date" value={filterDataInicio} onChange={e => setFilterDataInicio(e.target.value)} className={inputCls} />
+              <label htmlFor="agenda-geral-periodo-inicio" className={labelCls}>Período início</label>
+              <DateInput id="agenda-geral-periodo-inicio" value={filterDataInicio} onChange={e => setFilterDataInicio(e.target.value)} className={inputCls} />
             </div>
             <div>
-              <label className={labelCls}>Período fim</label>
-              <input type="date" value={filterDataFim} onChange={e => setFilterDataFim(e.target.value)} className={inputCls} />
+              <label htmlFor="agenda-geral-periodo-fim" className={labelCls}>Período fim</label>
+              <DateInput id="agenda-geral-periodo-fim" value={filterDataFim} onChange={e => setFilterDataFim(e.target.value)} className={inputCls} />
             </div>
             <div>
-              <label className={labelCls}>Cliente</label>
-              <input value={filterCliente} onChange={e => setFilterCliente(e.target.value)} className={inputCls} placeholder="Cliente..." />
+              <label htmlFor="agenda-geral-cliente" className={labelCls}>Cliente</label>
+              <input id="agenda-geral-cliente" value={filterCliente} onChange={e => setFilterCliente(e.target.value)} className={inputCls} placeholder="Cliente..." />
             </div>
           </div>
           <div className="flex flex-wrap gap-6">
@@ -325,9 +341,11 @@ const AgendaGeralPage: React.FC = () => {
           </thead>
           <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
             {loading ? (
-              <tr><td colSpan={11} className="py-8 text-center text-gray-400"><Loader2 size={24} className="mx-auto animate-spin" /></td></tr>
+              <EsqueletoTabela comoLinhas colunas={11} />
+            ) : erroCarga ? (
+              <ErroCarregamento comoLinha colunas={11} aoTentarDeNovo={() => load()} />
             ) : paginatedItems.length === 0 ? (
-              <tr><td colSpan={11} className="py-8 text-center text-gray-400 text-sm">Nenhum registro encontrado</td></tr>
+              <ListaVazia comoLinha colunas={11} titulo="Nenhum compromisso na agenda" acao={{ rotulo: "Cadastrar compromisso", aoClicar: openNew }} filtro={busca.trim() ? { termo: busca, aoLimpar: () => setBusca("") } : undefined} />
             ) : paginatedItems.map(item => (
               <tr key={item.id} className={trRowCls}>
                 <td className={tdCls}>
@@ -367,7 +385,7 @@ const AgendaGeralPage: React.FC = () => {
       />
 
       {modalOpen && (
-        <div className={modalOverlayCls} onClick={e => e.target === e.currentTarget && setModalOpen(false)}>
+        <Janela aoFechar={() => setModalOpen(false)} className={modalOverlayCls} onClick={e => e.target === e.currentTarget && setModalOpen(false)}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editing ? "Editar" : "Nova"} Agenda Geral</h2>
@@ -375,29 +393,29 @@ const AgendaGeralPage: React.FC = () => {
             </div>
             <div className="px-6 py-4 space-y-4">
               <div>
-                <label className={labelCls}>Cliente</label>
-                <input value={form.clienteNome} onChange={e => setField("clienteNome", e.target.value)} className={inputCls} placeholder="Nome do cliente" />
+                <label htmlFor="agenda-geral-cliente-2" className={labelCls}>Cliente</label>
+                <input id="agenda-geral-cliente-2" value={form.clienteNome} onChange={e => setField("clienteNome", e.target.value)} className={inputCls} placeholder="Nome do cliente" />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className={labelCls}>Data</label>
-                  <input type="date" value={form.data} onChange={e => setField("data", e.target.value)} className={inputCls} />
+                  <label htmlFor="agenda-geral-data" className={labelCls}>Data</label>
+                  <DateInput id="agenda-geral-data" value={form.data} onChange={e => setField("data", e.target.value)} className={inputCls} />
                 </div>
                 <div>
-                  <label className={labelCls}>Cor</label>
-                  <select value={form.cor} onChange={e => setField("cor", e.target.value)} className={selectCls}>
+                  <label htmlFor="agenda-geral-cor" className={labelCls}>Cor</label>
+                  <select id="agenda-geral-cor" value={form.cor} onChange={e => setField("cor", e.target.value)} className={selectCls}>
                     {CORES.map(c => <option key={c} value={c}>{c}</option>)}
                   </select>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className={labelCls}>Hora Início</label>
-                  <input type="time" value={form.horaInicio} onChange={e => setField("horaInicio", e.target.value)} className={inputCls} />
+                  <label htmlFor="agenda-geral-hora-inicio" className={labelCls}>Hora Início</label>
+                  <input id="agenda-geral-hora-inicio" type="time" value={form.horaInicio} onChange={e => setField("horaInicio", e.target.value)} className={inputCls} />
                 </div>
                 <div>
-                  <label className={labelCls}>Hora Fim</label>
-                  <input type="time" value={form.horaFim} onChange={e => setField("horaFim", e.target.value)} className={inputCls} />
+                  <label htmlFor="agenda-geral-hora-fim" className={labelCls}>Hora Fim</label>
+                  <input id="agenda-geral-hora-fim" type="time" value={form.horaFim} onChange={e => setField("horaFim", e.target.value)} className={inputCls} />
                 </div>
               </div>
               <div>
@@ -413,17 +431,17 @@ const AgendaGeralPage: React.FC = () => {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className={labelCls}>Executor</label>
-                  <input value={form.executor} onChange={e => setField("executor", e.target.value)} className={inputCls} />
+                  <label htmlFor="agenda-geral-executor-2" className={labelCls}>Executor</label>
+                  <input id="agenda-geral-executor-2" value={form.executor} onChange={e => setField("executor", e.target.value)} className={inputCls} />
                 </div>
                 <div>
-                  <label className={labelCls}>Local</label>
-                  <input value={form.local} onChange={e => setField("local", e.target.value)} className={inputCls} />
+                  <label htmlFor="agenda-geral-local" className={labelCls}>Local</label>
+                  <input id="agenda-geral-local" value={form.local} onChange={e => setField("local", e.target.value)} className={inputCls} />
                 </div>
               </div>
               <div>
-                <label className={labelCls}>Detalhamento</label>
-                <textarea value={form.detalhamento} onChange={e => setField("detalhamento", e.target.value)} className={textareaCls} />
+                <label htmlFor="agenda-geral-detalhamento" className={labelCls}>Detalhamento</label>
+                <textarea id="agenda-geral-detalhamento" value={form.detalhamento} onChange={e => setField("detalhamento", e.target.value)} className={textareaCls} />
               </div>
             </div>
             <div className={modalFooterCls}>
@@ -434,7 +452,7 @@ const AgendaGeralPage: React.FC = () => {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

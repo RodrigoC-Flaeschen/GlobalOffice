@@ -21,6 +21,15 @@ import {
   thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
 } from "../../styles/form";
 import { Plus, Pencil, Trash2, Loader2, Search, X, ImageIcon, Minus } from "lucide-react";
+import { Janela } from "../../components/ui/Janela";
+import { ListaVazia } from "../../components/ui/ListaVazia";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { useErrosCampos } from "../../hooks/useErrosCampos";
+import { MensagemCampo } from "../../components/ui/MensagemCampo";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 
 interface ConfigFolha {
   id: number;
@@ -164,7 +173,7 @@ function PagePreview({ form, onCabecalhoChange, onRodapeChange, onMarcaChange }:
             )}
 
             {/* Texto de exemplo do corpo */}
-            <p className="text-gray-300 text-[10px] leading-5 select-none">
+            <p className="text-gray-300 text-2xs leading-5 select-none">
               Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
               Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
               Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.
@@ -173,7 +182,7 @@ function PagePreview({ form, onCabecalhoChange, onRodapeChange, onMarcaChange }:
             {/* Marca d'água — zona editável de texto (com pointer-events) */}
             {form.marcaDagua !== null && form.marcaDagua !== undefined && (
               <div className="mt-4">
-                <span className="text-[10px] text-gray-400 block mb-1">Texto da marca d'água:</span>
+                <span className="text-2xs text-gray-400 block mb-1">Texto da marca d'água:</span>
                 <div
                   ref={marcaRef}
                   contentEditable
@@ -208,7 +217,7 @@ function PagePreview({ form, onCabecalhoChange, onRodapeChange, onMarcaChange }:
           </div>
         </div>
       </div>
-      <p className="text-[11px] text-gray-400 mt-2 text-center">
+      <p className="text-theme-xs text-gray-400 mt-2 text-center">
         Clique no cabeçalho, rodapé ou texto da marca d'água para editar diretamente
       </p>
     </div>
@@ -218,23 +227,27 @@ function PagePreview({ form, onCabecalhoChange, onRodapeChange, onMarcaChange }:
 export default function ConfiguracoesFolhaPage() {
   const [items, setItems] = useState<ConfigFolha[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useEstadoNaUrl<string>("busca", "");
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState<ConfigFolha>(emptyForm());
   const imgMarcaRef = useRef<HTMLInputElement>(null);
   const imgCabecalhoRef = useRef<HTMLInputElement>(null);
   const imgRodapeRef = useRef<HTMLInputElement>(null);
   const { toast, showToast } = useToast();
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
   const loadData = useCallback(() => {
     setLoading(true);
+    setErroCarga(false);
     api.get("/v1/administrativo/documentos/folhas")
       .then((r) => setItems(Array.isArray(r.data) ? r.data : (r.data?.data ?? [])))
-      .catch(() => showToast("error", "Erro ao carregar configurações"))
+      .catch(() => setErroCarga(true))
       .finally(() => setLoading(false));
-  }, [showToast]);
+  }, []);
 
   useEffect(() => { loadData(); }, [loadData]);
 
@@ -243,12 +256,13 @@ export default function ConfiguracoesFolhaPage() {
     [items, search]
   );
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const setF = <K extends keyof ConfigFolha>(k: K, v: ConfigFolha[K]) =>
     setForm((p) => ({ ...p, [k]: v }));
 
-  const openNew = () => { setForm(emptyForm()); setModalOpen(true); };
+  const openNew = () => { setForm(emptyForm()); campos.limparTodos(); setModalOpen(true); };
 
   const openEdit = (item: ConfigFolha) => {
     setForm({
@@ -263,13 +277,13 @@ export default function ConfiguracoesFolhaPage() {
       rodapeImg: item.rodapeImg ?? "",
       rodapeImgAltura: item.rodapeImgAltura ?? DEFAULT_SIZES.rodapeImgAltura,
     });
-    setModalOpen(true);
+    campos.limparTodos(); setModalOpen(true);
   };
 
   const closeModal = () => setModalOpen(false);
 
   const handleSave = async () => {
-    if (!form.nome.trim()) { showToast("error", "Nome é obrigatório"); return; }
+    if (!form.nome.trim()) { campos.marcar("nome", "Informe o nome da configuração."); return; }
     const payload = {
       nome: form.nome,
       marcaDagua: form.marcaDagua || null,
@@ -304,13 +318,17 @@ export default function ConfiguracoesFolhaPage() {
     askConfirm({
       message: "Deseja excluir esta configuração de folha?",
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/administrativo/documentos/folhas/${id}`);
-          setItems((prev) => prev.filter((i) => i.id !== id));
-          showToast("success", "Configuração excluída");
-        } catch {
-          showToast("error", "Erro ao excluir");
+          try {
+            await api.delete(`/v1/administrativo/documentos/folhas/${id}`);
+            setItems((prev) => prev.filter((i) => i.id !== id));
+            showToast("success", "Configuração excluída");
+          } catch {
+            showToast("error", "Erro ao excluir");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -348,7 +366,7 @@ export default function ConfiguracoesFolhaPage() {
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
-                <th className={thCls}>Nome</th>
+                <ThOrdenavel ordem={ordem} campo="nome" className={thCls}>Nome</ThOrdenavel>
                 <th className={thCls}>Marca d'água</th>
                 <th className={thCls}>Cabeçalho</th>
                 <th className={thCls}>Rodapé</th>
@@ -358,9 +376,11 @@ export default function ConfiguracoesFolhaPage() {
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
-                <tr><td colSpan={6} className="text-center py-10"><Loader2 size={20} className="animate-spin mx-auto text-gray-400" /></td></tr>
+                <EsqueletoTabela comoLinhas colunas={6} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={6} aoTentarDeNovo={() => loadData()} />
               ) : paginatedItems.length === 0 ? (
-                <tr><td colSpan={6} className="text-center py-10 text-sm text-gray-400">Nenhuma configuração cadastrada</td></tr>
+                <ListaVazia comoLinha colunas={6} titulo="Nenhuma configuração cadastrada" acao={{ rotulo: "Cadastrar configuração", aoClicar: openNew }} filtro={search.trim() ? { termo: search, aoLimpar: () => setSearch("") } : undefined} />
               ) : (
                 paginatedItems.map((item) => (
                   <tr key={item.id} className={trRowCls}>
@@ -407,7 +427,7 @@ export default function ConfiguracoesFolhaPage() {
 
       {/* Modal — layout dois painéis */}
       {modalOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={closeModal} className={modalOverlayCls}>
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl flex flex-col"
             style={{ width: "min(95vw, 1100px)", height: "calc(100vh - 48px)" }}>
 
@@ -424,16 +444,17 @@ export default function ConfiguracoesFolhaPage() {
 
                 {/* Nome */}
                 <div>
-                  <label className={labelCls}>Nome da configuração <span className="text-red-500">*</span></label>
-                  <input className={inputCls} value={form.nome}
+                  <label htmlFor="configuracoes-folha-nome-da-configuracao" className={labelCls}>Nome da configuração <span className="text-red-500">*</span></label>
+                  <input id="configuracoes-folha-nome-da-configuracao" {...campos.props("nome")} className={campos.cls("nome", inputCls)} value={form.nome}
                     onChange={(e) => setF("nome", e.target.value)}
                     placeholder="Ex: Papel Timbrado, CONFIDENCIAL..." />
+                  <MensagemCampo campos={campos} nome="nome" />
                 </div>
 
                 {/* Cabeçalho */}
                 <div className="space-y-2">
-                  <label className={`${labelCls} !text-brand-600`}>Cabeçalho</label>
-                  <textarea className={`${inputCls} resize-none`} rows={2} value={form.cabecalho ?? ""}
+                  <label htmlFor="configuracoes-folha-cabecalho" className={`${labelCls} !text-brand-600`}>Cabeçalho</label>
+                  <textarea id="configuracoes-folha-cabecalho" className={`${inputCls} resize-none`} rows={2} value={form.cabecalho ?? ""}
                     onChange={(e) => setF("cabecalho", e.target.value)}
                     placeholder="Texto do cabeçalho..." />
                   <div className="flex items-center gap-2 flex-wrap">
@@ -465,8 +486,8 @@ export default function ConfiguracoesFolhaPage() {
 
                 {/* Rodapé */}
                 <div className="space-y-2">
-                  <label className={`${labelCls} !text-brand-600`}>Rodapé</label>
-                  <textarea className={`${inputCls} resize-none`} rows={2} value={form.rodape ?? ""}
+                  <label htmlFor="configuracoes-folha-rodape" className={`${labelCls} !text-brand-600`}>Rodapé</label>
+                  <textarea id="configuracoes-folha-rodape" className={`${inputCls} resize-none`} rows={2} value={form.rodape ?? ""}
                     onChange={(e) => setF("rodape", e.target.value)}
                     placeholder="Texto do rodapé..." />
                   <div className="flex items-center gap-2 flex-wrap">
@@ -498,8 +519,8 @@ export default function ConfiguracoesFolhaPage() {
 
                 {/* Marca d'água */}
                 <div className="space-y-2">
-                  <label className={`${labelCls} !text-brand-600`}>Marca d'água</label>
-                  <input className={inputCls} value={form.marcaDagua ?? ""}
+                  <label htmlFor="configuracoes-folha-marca-d-agua" className={`${labelCls} !text-brand-600`}>Marca d'água</label>
+                  <input id="configuracoes-folha-marca-d-agua" className={inputCls} value={form.marcaDagua ?? ""}
                     onChange={(e) => setF("marcaDagua", e.target.value)}
                     placeholder="Ex: CONFIDENCIAL, RASCUNHO..." maxLength={100} />
                   <div className="flex items-center gap-2 flex-wrap">
@@ -548,7 +569,7 @@ export default function ConfiguracoesFolhaPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

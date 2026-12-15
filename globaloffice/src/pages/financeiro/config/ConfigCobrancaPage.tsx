@@ -32,8 +32,8 @@ export default function ConfigCobrancaPage() {
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className={labelCls}>Dias para notificação antes do vencimento</label>
-            <input
+            <label htmlFor="config-cobranca-dias-para-notificacao-antes-do" className={labelCls}>Dias para notificação antes do vencimento</label>
+            <input id="config-cobranca-dias-para-notificacao-antes-do"
               type="number"
               min="0"
               className={inputCls}
@@ -43,8 +43,8 @@ export default function ConfigCobrancaPage() {
             />
           </div>
           <div>
-            <label className={labelCls}>Dias para cobrança após vencimento</label>
-            <input
+            <label htmlFor="config-cobranca-dias-para-cobranca-apos-vencim" className={labelCls}>Dias para cobrança após vencimento</label>
+            <input id="config-cobranca-dias-para-cobranca-apos-vencim"
               type="number"
               min="0"
               className={inputCls}
@@ -54,8 +54,8 @@ export default function ConfigCobrancaPage() {
             />
           </div>
           <div>
-            <label className={labelCls}>Juros ao dia (%)</label>
-            <input
+            <label htmlFor="config-cobranca-juros-ao-dia" className={labelCls}>Juros ao dia (%)</label>
+            <input id="config-cobranca-juros-ao-dia"
               type="number"
               min="0"
               step="0.001"
@@ -66,8 +66,8 @@ export default function ConfigCobrancaPage() {
             />
           </div>
           <div>
-            <label className={labelCls}>Multa (%)</label>
-            <input
+            <label htmlFor="config-cobranca-multa" className={labelCls}>Multa (%)</label>
+            <input id="config-cobranca-multa"
               type="number"
               min="0"
               step="0.01"
@@ -78,8 +78,8 @@ export default function ConfigCobrancaPage() {
             />
           </div>
           <div className="sm:col-span-2">
-            <label className={labelCls}>Texto padrão — E-mail</label>
-            <textarea
+            <label htmlFor="config-cobranca-texto-padrao-e-mail" className={labelCls}>Texto padrão — E-mail</label>
+            <textarea id="config-cobranca-texto-padrao-e-mail"
               className={textareaCls}
               placeholder="Prezado(a) {nome}, informamos que a fatura de valor {valor} vence em {vencimento}..."
               value={form.textoEmail}
@@ -88,8 +88,8 @@ export default function ConfigCobrancaPage() {
             />
           </div>
           <div className="sm:col-span-2">
-            <label className={labelCls}>Texto padrão — WhatsApp</label>
-            <textarea
+            <label htmlFor="config-cobranca-texto-padrao-whatsapp" className={labelCls}>Texto padrão — WhatsApp</label>
+            <textarea id="config-cobranca-texto-padrao-whatsapp"
               className={textareaCls}
               placeholder="Olá {nome}! Sua fatura de R$ {valor} vence em {vencimento}. Acesse o link para pagar: {link}"
               value={form.textoWhatsapp}

@@ -31,6 +31,16 @@ import { Pagination } from "../../../components/common/Pagination";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { DateInput } from "../../../components/ui/DateInput";
 import { Loader2, Search, X, CheckCircle } from "lucide-react";
+import { formatarData as fmtDate, formatarMoeda as fmtMoney } from "../../../utils/formatar";
+import { Janela } from "../../../components/ui/Janela";
+import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
+import { useErrosCampos } from "../../../hooks/useErrosCampos";
+import { MensagemCampo } from "../../../components/ui/MensagemCampo";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
+import { cn } from "../../../utils";
 
 interface Receita {
   id: number;
@@ -45,16 +55,11 @@ interface Receita {
   status: string;
 }
 
-const fmtMoney = (v: number | null | undefined) =>
-  v != null ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "—";
-
-const fmtDate = (d: string | null | undefined) =>
-  d ? new Date(d + "T12:00:00").toLocaleDateString("pt-BR") : "—";
-
 export default function QuitacaoReceitasPage() {
   const [items, setItems] = useState<Receita[]>([]);
   const [loading, setLoading] = useState(false);
-  const [busca, setBusca] = useState("");
+  const [erroCarga, setErroCarga] = useState(false);
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const [quitarItem, setQuitarItem] = useState<Receita | null>(null);
   const [quitarOpen, setQuitarOpen] = useState(false);
   const [quitarForm, setQuitarForm] = useState({
@@ -65,16 +70,19 @@ export default function QuitacaoReceitasPage() {
   const [saving, setSaving] = useState(false);
 
   const { toast, showToast } = useToast();
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
 
   const load = useCallback(() => {
     setLoading(true);
+    setErroCarga(false);
     api
       .get("/v1/financeiro/receitas")
       .then((res) => {
         const all: Receita[] = Array.isArray(res.data) ? res.data : res.data?.data ?? [];
         setItems(all.filter((r) => r.status === "aberto"));
       })
-      .catch(() => showToast("error", "Erro ao carregar receitas"))
+      .catch(() => setErroCarga(true))
       .finally(() => setLoading(false));
   }, []);
 
@@ -92,7 +100,8 @@ export default function QuitacaoReceitasPage() {
     );
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const openQuitar = (item: Receita) => {
     setQuitarItem(item);
@@ -101,19 +110,16 @@ export default function QuitacaoReceitasPage() {
       valorRecebido: item.totalLiquido != null ? String(item.totalLiquido) : "",
       conta: "",
     });
+    campos.limparTodos();
     setQuitarOpen(true);
   };
 
   const handleQuitar = async () => {
     if (!quitarItem) return;
-    if (!quitarForm.dataRecebimento) {
-      showToast("error", "A data de recebimento é obrigatória.");
-      return;
-    }
-    if (!quitarForm.valorRecebido) {
-      showToast("error", "O valor recebido é obrigatório.");
-      return;
-    }
+    if (!campos.validar({
+      dataRecebimento: !quitarForm.dataRecebimento && "Informe a data do recebimento.",
+      valorRecebido: !quitarForm.valorRecebido && "Informe o valor recebido.",
+    })) return;
     setSaving(true);
     try {
       await api.put(`/v1/financeiro/receitas/${quitarItem.id}`, {
@@ -172,21 +178,19 @@ export default function QuitacaoReceitasPage() {
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
-                <th className={thCls}>Data</th>
-                <th className={thCls}>Nº Doc</th>
-                <th className={thCls}>Cliente</th>
-                <th className={thCls}>Total Líquido</th>
+                <ThOrdenavel ordem={ordem} campo="data" className={cn(thCls, "text-right")}>Data</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="numeroDocumento" className={thCls}>Nº Doc</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="cliente" className={thCls}>Cliente</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="totalLiquido" className={cn(thCls, "text-right")}>Total Líquido</ThOrdenavel>
                 <th className={thIdCls}>Id</th>
                 <th className={thAcoesCls}>Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {loading ? (
-                <tr>
-                  <td colSpan={6} className="text-center py-12">
-                    <Loader2 size={24} className="animate-spin text-gray-400 mx-auto" />
-                  </td>
-                </tr>
+                <EsqueletoTabela comoLinhas colunas={6} />
+              ) : erroCarga ? (
+                <ErroCarregamento comoLinha colunas={6} aoTentarDeNovo={() => load()} />
               ) : paginatedItems.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="text-center py-12">
@@ -197,10 +201,10 @@ export default function QuitacaoReceitasPage() {
               ) : (
                 paginatedItems.map((item) => (
                   <tr key={item.id} className={trRowCls}>
-                    <td className={tdCls}>{fmtDate(item.data)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(item.data)}</td>
                     <td className={tdCls}>{item.numeroDocumento || "—"}</td>
                     <td className={tdCls}>{item.cliente || "—"}</td>
-                    <td className={tdCls}>{fmtMoney(item.totalLiquido)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtMoney(item.totalLiquido)}</td>
                     <td className={tdIdCls}>
                       <IdBadge id={item.id} />
                     </td>
@@ -224,7 +228,7 @@ export default function QuitacaoReceitasPage() {
 
       {/* Quitar Modal */}
       {quitarOpen && quitarItem && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={() => setQuitarOpen(false)} className={modalOverlayCls}>
           <div className={`${modalBoxCls} max-w-md`}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Quitar Receita</h2>
@@ -245,33 +249,36 @@ export default function QuitacaoReceitasPage() {
               </p>
 
               <div>
-                <label className={labelCls}>Data Recebimento *</label>
-                <DateInput
+                <label htmlFor="quitacao-receitas-data-recebimento" className={labelCls}>Data Recebimento *</label>
+                <DateInput id="quitacao-receitas-data-recebimento"
                   value={quitarForm.dataRecebimento}
+                  {...campos.props("dataRecebimento")} className={campos.cls("dataRecebimento", inputCls)}
                   onChange={(e) =>
                     setQuitarForm((prev) => ({ ...prev, dataRecebimento: e.target.value }))
                   }
                 />
+                <MensagemCampo campos={campos} nome="dataRecebimento" />
               </div>
 
               <div>
-                <label className={labelCls}>Valor Recebido *</label>
-                <input
+                <label htmlFor="quitacao-receitas-valor-recebido" className={labelCls}>Valor Recebido *</label>
+                <input id="quitacao-receitas-valor-recebido"
                   type="number"
                   step="0.01"
                   min="0"
-                  className={inputCls + " text-right"}
+                  {...campos.props("valorRecebido")} className={campos.cls("valorRecebido", inputCls + " text-right")}
                   value={quitarForm.valorRecebido}
                   onChange={(e) =>
                     setQuitarForm((prev) => ({ ...prev, valorRecebido: e.target.value }))
                   }
                   placeholder="0,00"
                 />
+                <MensagemCampo campos={campos} nome="valorRecebido" />
               </div>
 
               <div>
-                <label className={labelCls}>Conta</label>
-                <input
+                <label htmlFor="quitacao-receitas-conta" className={labelCls}>Conta</label>
+                <input id="quitacao-receitas-conta"
                   className={inputCls}
                   value={quitarForm.conta}
                   onChange={(e) =>
@@ -296,7 +303,7 @@ export default function QuitacaoReceitasPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );

@@ -25,6 +25,12 @@ import { Toast } from "../../../components/common/Toast";
 import { Pagination } from "../../../components/common/Pagination";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { DateInput } from "../../../components/ui/DateInput";
+import { formatarMoeda as fmtCurrency } from "../../../utils/formatar";
+import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
+import { useOrdenacao } from "../../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
+import { cn } from "../../../utils";
 
 interface Boleto {
   id: string;
@@ -41,28 +47,14 @@ type StatusFiltro = "Todos" | "Aberto" | "Pago" | "Cancelado";
 
 const STATUS_OPTIONS: StatusFiltro[] = ["Todos", "Aberto", "Pago", "Cancelado"];
 
-const fmtCurrency = (v: number | null | undefined) =>
-  v != null ? `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "—";
-
-const statusBadge = (status: string) => {
-  const map: Record<string, string> = {
-    Aberto: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300",
-    Pago: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
-    Cancelado: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300",
-  };
-  return (
-    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${map[status] ?? "bg-gray-100 text-gray-700"}`}>
-      {status}
-    </span>
-  );
-};
+const statusBadge = (status: string) => <EtiquetaStatus status={status} />;
 
 export default function ConsultaBoletosPage() {
   const [boletos] = useState<Boleto[]>(MOCK_BOLETOS);
-  const [busca, setBusca] = useState("");
-  const [statusFiltro, setStatusFiltro] = useState<StatusFiltro>("Todos");
-  const [periodoDe, setPeriodoDe] = useState("");
-  const [periodoAte, setPeriodoAte] = useState("");
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
+  const [statusFiltro, setStatusFiltro] = useEstadoNaUrl<StatusFiltro>("status", "Todos");
+  const [periodoDe, setPeriodoDe] = useEstadoNaUrl<string>("periodoDe", "");
+  const [periodoAte, setPeriodoAte] = useEstadoNaUrl<string>("periodoAte", "");
   const { toast, showToast } = useToast();
 
   const filtered = useMemo(() => {
@@ -78,7 +70,8 @@ export default function ConsultaBoletosPage() {
     });
   }, [boletos, busca, statusFiltro, periodoDe, periodoAte]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   return (
     <div className="space-y-4">
@@ -117,12 +110,12 @@ export default function ConsultaBoletosPage() {
           </div>
           <div className="flex items-end gap-3">
             <div>
-              <label className={`${labelCls} block mb-1`}>Vencimento de</label>
-              <DateInput value={periodoDe} onChange={(e) => setPeriodoDe(e.target.value)} />
+              <label htmlFor="consulta-boletos-vencimento-de" className={`${labelCls} block mb-1`}>Vencimento de</label>
+              <DateInput id="consulta-boletos-vencimento-de" value={periodoDe} onChange={(e) => setPeriodoDe(e.target.value)} />
             </div>
             <div>
-              <label className={`${labelCls} block mb-1`}>Até</label>
-              <DateInput value={periodoAte} onChange={(e) => setPeriodoAte(e.target.value)} />
+              <label htmlFor="consulta-boletos-ate" className={`${labelCls} block mb-1`}>Até</label>
+              <DateInput id="consulta-boletos-ate" value={periodoAte} onChange={(e) => setPeriodoAte(e.target.value)} />
             </div>
           </div>
         </div>
@@ -154,11 +147,11 @@ export default function ConsultaBoletosPage() {
           <table className="w-full text-sm">
             <thead className="border-b border-gray-200 dark:border-white/10">
               <tr>
-                <th className={thCls}>Cliente</th>
-                <th className={thCls}>Valor</th>
-                <th className={thCls}>Vencimento</th>
-                <th className={thCls}>Data Pgto</th>
-                <th className={thCls}>Status</th>
+                <ThOrdenavel ordem={ordem} campo="cliente" className={thCls}>Cliente</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="valor" className={cn(thCls, "text-right")}>Valor</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="vencimento" className={cn(thCls, "text-right")}>Vencimento</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="dataPagamento" className={cn(thCls, "text-right")}>Data Pgto</ThOrdenavel>
+                <ThOrdenavel ordem={ordem} campo="status" className={thCls}>Status</ThOrdenavel>
                 <th className={thIdCls}>Id</th>
                 <th className={thAcoesCls}>Ações</th>
               </tr>
@@ -177,9 +170,9 @@ export default function ConsultaBoletosPage() {
                 paginatedItems.map((b) => (
                   <tr key={b.id} className={trRowCls}>
                     <td className={tdCls}>{b.cliente}</td>
-                    <td className={tdCls}>{fmtCurrency(b.valor)}</td>
-                    <td className={tdCls}>{fmtDate(b.vencimento)}</td>
-                    <td className={tdCls}>{fmtDate(b.dataPagamento)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtCurrency(b.valor)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(b.vencimento)}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{fmtDate(b.dataPagamento)}</td>
                     <td className={tdCls}>{statusBadge(b.status)}</td>
                     <td className={tdIdCls}><IdBadge id={b.id} /></td>
                     <td className={tdAcoesCls}>

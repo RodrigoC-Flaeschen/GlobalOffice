@@ -14,6 +14,17 @@ import { Toast } from "../../components/common/Toast";
 import { ConfirmDialog } from "../../components/common/ConfirmDialog";
 import { Pagination } from "../../components/common/Pagination";
 import { IdBadge } from "../../components/common/IdBadge";
+import { formatarNumero as formatCurrency } from "../../utils/formatar";
+import { Janela } from "../../components/ui/Janela";
+import { EsqueletoTabela } from "../../components/ui/Esqueleto";
+import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { ListaVazia } from "../../components/ui/ListaVazia";
+import { useErrosCampos } from "../../hooks/useErrosCampos";
+import { MensagemCampo } from "../../components/ui/MensagemCampo";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
+import { cn } from "../../utils";
 
 interface Taxa {
   id: number;
@@ -31,9 +42,6 @@ interface TabelaItem { id: number; descricao: string; }
 
 const MOEDAS = ["BRL", "USD", "EUR"];
 
-const formatCurrency = (num: number) =>
-  num.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
 const empty = (): Omit<Taxa, "id"> => ({
   codigo: "", descricao: "", planoContas: "", valor: null, moeda: "BRL",
   codigoContabil: "", historicoPadrao: "",
@@ -42,12 +50,15 @@ const empty = (): Omit<Taxa, "id"> => ({
 export default function TaxasPage() {
   const [items, setItems] = useState<Taxa[]>([]);
   const [loading, setLoading] = useState(false);
+  const [erroCarga, setErroCarga] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Taxa | null>(null);
   const [form, setForm] = useState(empty());
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
-  const [busca, setBusca] = useState("");
+  // Erros de preenchimento aparecem junto do campo (borda em destaque e cursor no campo).
+  const campos = useErrosCampos();
+  const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const [planoContasOpts, setPlanoContasOpts] = useState<PlanoContasItem[]>([]);
   const [historicosOpts, setHistoricosOpts] = useState<TabelaItem[]>([]);
   const { toast, showToast } = useToast();
@@ -55,12 +66,14 @@ export default function TaxasPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErroCarga(false);
     try {
       const res = await api.get("/v1/cadastros/taxas");
       const data = res.data?.data?.data ?? res.data?.data ?? res.data ?? [];
       setItems(Array.isArray(data) ? data : []);
     } catch {
       setItems([]);
+      setErroCarga(true);
     } finally {
       setLoading(false);
     }
@@ -91,13 +104,14 @@ export default function TaxasPage() {
     );
   }, [items, busca]);
 
-  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(filtered);
+  const ordem = useOrdenacao(filtered);
+  const { page, setPage, totalPages, paginatedItems, total, pageSize } = usePagination(ordem.itens, undefined, { naUrl: true });
 
   const setF = (field: keyof typeof form) =>
     (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
       setForm(prev => ({ ...prev, [field]: e.target.value }));
 
-  const openNew = () => { setEditing(null); setForm(empty()); setFormError(""); setModalOpen(true); };
+  const openNew = () => { setEditing(null); setForm(empty()); setFormError(""); campos.limparTodos(); setModalOpen(true); };
   const openEdit = (item: Taxa) => {
     setEditing(item);
     setForm({
@@ -109,14 +123,14 @@ export default function TaxasPage() {
       codigoContabil: item.codigoContabil ?? "",
       historicoPadrao: item.historicoPadrao ?? "",
     });
-    setFormError(""); setModalOpen(true);
+    setFormError(""); campos.limparTodos(); setModalOpen(true);
   };
   const closeModal = () => setModalOpen(false);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.descricao.trim()) { setFormError("Descrição é obrigatória."); return; }
-    setSaving(true); setFormError("");
+    if (!form.descricao.trim()) { campos.marcar("descricao", "Descrição é obrigatória."); return; }
+    setSaving(true); setFormError(""); campos.limparTodos();
     try {
       const payload = {
         codigo: form.codigo || null,
@@ -147,13 +161,17 @@ export default function TaxasPage() {
     askConfirm({
       message: `Excluir taxa "${item.descricao}"?`,
       onConfirm: async () => {
-        closeDialog();
+        // A janela só fecha no fim, mostrando o andamento enquanto grava.
         try {
-          await api.delete(`/v1/cadastros/taxas/${item.id}`);
-          showToast("success", "Taxa excluída com sucesso!");
-          load();
-        } catch {
-          showToast("error", "Erro ao excluir. Tente novamente.");
+          try {
+            await api.delete(`/v1/cadastros/taxas/${item.id}`);
+            showToast("success", "Taxa excluída com sucesso!");
+            load();
+          } catch {
+            showToast("error", "Erro ao excluir. Tente novamente.");
+          }
+        } finally {
+          closeDialog();
         }
       },
     });
@@ -180,20 +198,22 @@ export default function TaxasPage() {
 
       <div className={tableCardCls}>
         {loading ? (
-          <div className="flex items-center justify-center py-16"><Loader2 className="animate-spin text-gray-400" size={32} /></div>
+          <EsqueletoTabela colunas={6} />
+        ) : erroCarga ? (
+          <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Tag size={48} className="mb-4" /><p className="text-lg font-medium">Nenhuma taxa cadastrada</p></div>
+          <ListaVazia icone={<Tag size={36} strokeWidth={1.5} />} titulo="Nenhuma taxa cadastrada" acao={{ rotulo: "Cadastrar taxa", aoClicar: openNew }} />
         ) : filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400"><Search size={48} className="mb-4" /><p>Nenhum resultado para "{busca}"</p></div>
+          <ListaVazia icone={<Search size={36} strokeWidth={1.5} />} titulo={`Nenhum resultado para "${busca}"`} descricao="Confira a grafia ou tente outro termo." acao={{ rotulo: "Limpar busca", aoClicar: () => setBusca("") }} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  <th className={thCls}>Código</th>
-                  <th className={thCls}>Descrição</th>
-                  <th className={thCls}>Valor</th>
-                  <th className={thCls}>Moeda</th>
+                  <ThOrdenavel ordem={ordem} campo="codigo" className={thCls}>Código</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="descricao" className={thCls}>Descrição</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="valor" className={cn(thCls, "text-right")}>Valor</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="moeda" className={thCls}>Moeda</ThOrdenavel>
                   <th className={thIdCls}>ID</th>
                   <th className={thAcoesCls}>Ações</th>
                 </tr>
@@ -203,7 +223,7 @@ export default function TaxasPage() {
                   <tr key={item.id} className={trRowCls}>
                     <td className={tdCls}>{item.codigo ?? "—"}</td>
                     <td className={`${tdCls} font-medium text-gray-800 dark:text-white`}>{item.descricao}</td>
-                    <td className={tdCls}>{item.valor != null ? `R$ ${Number(item.valor).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"}</td>
+                    <td className={cn(tdCls, "text-right tabular-nums")}>{item.valor != null ? `R$ ${Number(item.valor).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"}</td>
                     <td className={tdCls}>{item.moeda ?? "—"}</td>
                     <td className={tdIdCls}><IdBadge id={item.id} /></td>
                     <td className={tdAcoesCls}>
@@ -222,7 +242,7 @@ export default function TaxasPage() {
       </div>
 
       {modalOpen && (
-        <div className={modalOverlayCls}>
+        <Janela aoFechar={closeModal} className={modalOverlayCls}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editing ? "Editar Taxa" : "Nova Taxa"}</h2>
@@ -234,16 +254,17 @@ export default function TaxasPage() {
                 {/* Linha 1: Código | Descrição | Plano de Contas */}
                 <div className="flex gap-3">
                   <div className="w-32">
-                    <label className={labelCls}>Código</label>
-                    <input value={form.codigo ?? ""} onChange={setF("codigo")} placeholder="Ex: TX01" className={inputCls} />
+                    <label htmlFor="taxas-codigo" className={labelCls}>Código</label>
+                    <input id="taxas-codigo" value={form.codigo ?? ""} onChange={setF("codigo")} placeholder="Ex: TX01" className={inputCls} />
                   </div>
                   <div className="flex-[1.69]">
-                    <label className={labelCls}>Descrição</label>
-                    <input value={form.descricao} onChange={setF("descricao")} placeholder="Ex: Taxa de Administração" className={inputCls} />
+                    <label htmlFor="taxas-descricao" className={labelCls}>Descrição</label>
+                    <input id="taxas-descricao" value={form.descricao} onChange={setF("descricao")} placeholder="Ex: Taxa de Administração" {...campos.props("descricao")} className={campos.cls("descricao", inputCls)} />
+                    <MensagemCampo campos={campos} nome="descricao" />
                   </div>
                   <div className="flex-1">
-                    <label className={labelCls}>Plano de Contas</label>
-                    <select value={form.planoContas ?? ""} onChange={setF("planoContas")} className={inputCls}>
+                    <label htmlFor="taxas-plano-de-contas" className={labelCls}>Plano de Contas</label>
+                    <select id="taxas-plano-de-contas" value={form.planoContas ?? ""} onChange={setF("planoContas")} className={inputCls}>
                       <option value="">— Selecione —</option>
                       {planoContasOpts.map(p => (
                         <option key={p.id} value={p.descricao}>{p.codigo ? `${p.codigo} — ` : ""}{p.descricao}</option>
@@ -255,10 +276,10 @@ export default function TaxasPage() {
                 {/* Linha 2: Valor | Moeda */}
                 <div className="flex gap-3">
                   <div className="w-48">
-                    <label className={labelCls}>Valor</label>
+                    <label htmlFor="taxas-valor" className={labelCls}>Valor</label>
                     <div className="relative">
                       <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-gray-400 pointer-events-none">R$</span>
-                      <input
+                      <input id="taxas-valor"
                         value={form.valor != null ? String(form.valor) : ""}
                         onChange={e => {
                           const raw = e.target.value.replace(/\D/g, "");
@@ -272,8 +293,8 @@ export default function TaxasPage() {
                     </div>
                   </div>
                   <div className="w-32">
-                    <label className={labelCls}>Moeda</label>
-                    <select value={form.moeda ?? "BRL"} onChange={setF("moeda")} className={inputCls}>
+                    <label htmlFor="taxas-moeda" className={labelCls}>Moeda</label>
+                    <select id="taxas-moeda" value={form.moeda ?? "BRL"} onChange={setF("moeda")} className={inputCls}>
                       {MOEDAS.map(m => <option key={m} value={m}>{m}</option>)}
                     </select>
                   </div>
@@ -285,12 +306,12 @@ export default function TaxasPage() {
                 {/* Linha 3: Código Contábil | Histórico Padrão */}
                 <div className="flex gap-3">
                   <div className="w-48">
-                    <label className={labelCls}>Código Contábil</label>
-                    <input value={form.codigoContabil ?? ""} onChange={setF("codigoContabil")} placeholder="Código contábil" className={inputCls} />
+                    <label htmlFor="taxas-codigo-contabil" className={labelCls}>Código Contábil</label>
+                    <input id="taxas-codigo-contabil" value={form.codigoContabil ?? ""} onChange={setF("codigoContabil")} placeholder="Código contábil" className={inputCls} />
                   </div>
                   <div className="flex-1">
-                    <label className={labelCls}>Histórico Padrão</label>
-                    <select value={form.historicoPadrao ?? ""} onChange={setF("historicoPadrao")} className={inputCls}>
+                    <label htmlFor="taxas-historico-padrao" className={labelCls}>Histórico Padrão</label>
+                    <select id="taxas-historico-padrao" value={form.historicoPadrao ?? ""} onChange={setF("historicoPadrao")} className={inputCls}>
                       <option value="">— Selecione —</option>
                       {historicosOpts.map(h => (
                         <option key={h.id} value={h.descricao}>{h.descricao}</option>
@@ -310,7 +331,7 @@ export default function TaxasPage() {
               </div>
             </form>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );
