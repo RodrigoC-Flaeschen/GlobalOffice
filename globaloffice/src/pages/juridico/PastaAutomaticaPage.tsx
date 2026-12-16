@@ -26,6 +26,7 @@ import { EtiquetaStatus } from "../../components/ui/EtiquetaStatus";
 import { MensagemCampo } from "../../components/ui/MensagemCampo";
 import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
 import { useOrdenacao } from "../../hooks/useOrdenacao";
+import { usePermission } from "../../hooks/usePermission";
 
 interface Regra {
   id: number;
@@ -48,6 +49,7 @@ export default function PastaAutomaticaPage() {
   const [erroCarga, setErroCarga] = useState(false);
   const [janela, setJanela] = useState<{ regra: Regra | null } | null>(null);
   const { toast, showToast } = useToast();
+  const pode = usePermission("pasta-automatica");
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
   const carregar = useCallback(async () => {
@@ -104,7 +106,7 @@ export default function PastaAutomaticaPage() {
               : "Nenhuma regra padrão: a pasta dos novos processos será digitada."}
           </p>
         </div>
-        <Botao icone={<Plus size={16} />} onClick={() => setJanela({ regra: null })}>Novo</Botao>
+        {pode.canCreate && <Botao icone={<Plus size={16} />} onClick={() => setJanela({ regra: null })}>Novo</Botao>}
       </div>
 
       <div className={tableCardCls}>
@@ -113,7 +115,7 @@ export default function PastaAutomaticaPage() {
         ) : erroCarga ? (
           <ErroCarregamento oQue="as regras de pasta" aoTentarDeNovo={carregar} />
         ) : regras.length === 0 ? (
-          <ListaVazia icone={<FolderCog size={36} strokeWidth={1.5} />} titulo="Nenhuma regra cadastrada" descricao="Crie uma regra para a pasta dos processos ser numerada sozinha." acao={{ rotulo: "Cadastrar regra", aoClicar: () => setJanela({ regra: null }) }} />
+          <ListaVazia icone={<FolderCog size={36} strokeWidth={1.5} />} titulo="Nenhuma regra cadastrada" descricao="Crie uma regra para a pasta dos processos ser numerada sozinha." acao={pode.canCreate ? { rotulo: "Cadastrar regra", aoClicar: () => setJanela({ regra: null }) } : undefined} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -140,7 +142,7 @@ export default function PastaAutomaticaPage() {
                     <td className={tdAcoesCls}>
                       <div className="flex items-center justify-center gap-1">
                         <button onClick={() => setJanela({ regra: r })} className={iconBtnCls} title="Editar" aria-label={`Editar regra ${r.id}`}><Pencil size={15} /></button>
-                        <button onClick={() => excluir(r)} className={iconBtnCls} title="Excluir" aria-label={`Excluir regra ${r.id}`}><Trash2 size={15} /></button>
+                        {pode.canDelete && <button onClick={() => excluir(r)} className={iconBtnCls} title="Excluir" aria-label={`Excluir regra ${r.id}`}><Trash2 size={15} /></button>}
                       </div>
                     </td>
                   </tr>
@@ -163,6 +165,7 @@ export default function PastaAutomaticaPage() {
 }
 
 function JanelaRegra({ regra, aoFechar, aoGravar }: { regra: Regra | null; aoFechar: () => void; aoGravar: (msg: string) => void }) {
+  const pode = usePermission("pasta-automatica");
   const [form, setForm] = useState({
     prefixo: regra?.prefixo ?? "",
     contador: String(regra?.contador ?? 0),
@@ -242,7 +245,8 @@ function JanelaRegra({ regra, aoFechar, aoGravar }: { regra: Regra | null; aoFec
           </div>
           <div className={modalFooterCls}>
             <Botao type="button" variante="secundario" onClick={aoFechar}>Cancelar</Botao>
-            <Botao type="submit" carregando={gravando}>Gravar</Botao>
+            {(regra ? pode.canEdit : pode.canCreate) && <Botao type="submit" carregando={gravando}>Gravar</Botao>}
+
           </div>
         </form>
       </div>

@@ -23,6 +23,7 @@ import { CurrentUser } from 'src/modules/auth/decorators/current-user.decorator'
 import { JwtPayload } from 'src/modules/auth/interfaces/jwt-payload.interface';
 import { AnamneseService } from './anamnese.service';
 import { ConsultarIaDto, SalvarAnamneseDto } from './dto/anamnese.dto';
+import { RequirePermission } from 'src/modules/auth/decorators/require-permission.decorator';
 
 @ApiTags('Jurídico - Anamnese')
 @ApiBearerAuth()
@@ -65,12 +66,14 @@ export class AnamneseController {
     return this.service.buscar(id);
   }
 
+  @RequirePermission('anamnese', 'create')
   @Post()
   @ApiOperation({ summary: 'Salvar consulta' })
   salvar(@Body() dto: SalvarAnamneseDto, @CurrentUser() user: JwtPayload) {
     return this.service.salvar(dto, user);
   }
 
+  @RequirePermission('anamnese', 'edit')
   @Put(':id')
   @ApiOperation({ summary: 'Atualizar consulta' })
   atualizar(
@@ -80,6 +83,7 @@ export class AnamneseController {
     return this.service.atualizar(id, dto);
   }
 
+  @RequirePermission('anamnese', 'delete')
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Excluir consulta' })

@@ -14,6 +14,7 @@ import { Botao } from "../../../components/ui/Botao";
 import { MensagemCampo } from "../../../components/ui/MensagemCampo";
 import { useErrosCampos } from "../../../hooks/useErrosCampos";
 import { hojeIso } from "../processos/processos";
+import { usePermission } from "../../../hooks/usePermission";
 
 const CAMPOS = ["dataPublicacao", "dataDivulgacao", "diario", "edicao", "paginaInicial", "paginaFinal", "numeroProcesso", "orgao", "vara", "cidade", "uf", "advogado", "oab", "conteudo"] as const;
 type Form = Record<(typeof CAMPOS)[number], string>;
@@ -24,6 +25,7 @@ interface Props {
 }
 
 export function JanelaNovaPublicacao({ aoFechar, aoGravar }: Props) {
+  const pode = usePermission("diarios-gestor");
   const [form, setForm] = useState<Form>(() => ({ ...(Object.fromEntries(CAMPOS.map((k) => [k, ""])) as Form), dataPublicacao: hojeIso() }));
   const [gravando, setGravando] = useState(false);
   const [erro, setErro] = useState("");
@@ -117,7 +119,7 @@ export function JanelaNovaPublicacao({ aoFechar, aoGravar }: Props) {
           </div>
           <div className={modalFooterCls}>
             <Botao type="button" variante="secundario" onClick={aoFechar}>Cancelar</Botao>
-            <Botao type="submit" carregando={gravando}>Gravar</Botao>
+            {pode.canCreate && <Botao type="submit" carregando={gravando}>Gravar</Botao>}
           </div>
         </form>
       </div>

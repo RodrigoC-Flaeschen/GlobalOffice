@@ -33,6 +33,7 @@ import {
   buscarAdvogadosContrarios, buscarForos, dados, mascaraValor, useCamposProcesso,
   valorParaServidor, valorParaTela, type Processo,
 } from "./processos";
+import { usePermission } from "../../../hooks/usePermission";
 
 type Aba = "cadastro" | "cliente" | "contraria" | "advogados" | "valores";
 const ABAS: { id: Aba; rotulo: string }[] = [
@@ -77,6 +78,7 @@ const paraForm = (p: Processo, advContrario: OpcaoBusca | null): Form => {
 export default function ProcessoFormPage() {
   const { id } = useParams();
   const processoId = id && id !== "novo" ? Number(id) : null;
+  const pode = usePermission("processos-cadastro");
   const navigate = useNavigate();
   const { user } = useAuth();
   const administrador = !!user && (user.isMasterTenant || user.isController || user.userType === "gerente");
@@ -222,7 +224,7 @@ export default function ProcessoFormPage() {
         </div>
         <div className="flex gap-2">
           {administrador && <Botao variante="secundario" icone={<Settings2 size={15} />} onClick={() => setConfigAberta(true)}>Configurar campos</Botao>}
-          {aba === "cadastro" && <Botao carregando={gravando} icone={<Check size={16} />} onClick={confirmar}>Confirmar operação</Botao>}
+          {aba === "cadastro" && (processoId ? pode.canEdit : pode.canCreate) && <Botao carregando={gravando} icone={<Check size={16} />} onClick={confirmar}>Confirmar operação</Botao>}
         </div>
       </div>
 
@@ -409,7 +411,8 @@ export default function ProcessoFormPage() {
                 </div>
               </div>
               <div className="flex justify-end">
-                <Botao carregando={gravando} icone={<Check size={16} />} onClick={salvarValores}>Salvar valores</Botao>
+                {pode.canEdit && <Botao carregando={gravando} icone={<Check size={16} />} onClick={salvarValores}>Salvar valores</Botao>}
+
               </div>
             </>
           )}

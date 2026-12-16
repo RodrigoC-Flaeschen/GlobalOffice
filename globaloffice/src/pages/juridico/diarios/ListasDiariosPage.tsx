@@ -24,6 +24,7 @@ import { ListaVazia } from "../../../components/ui/ListaVazia";
 import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 import { dados } from "../processos/processos";
 import type { ItemLista } from "./diarios";
+import { usePermission } from "../../../hooks/usePermission";
 
 type Tipo = "destaque" | "excecao-orgao" | "excecao-vara";
 const TEXTOS: Record<Tipo, { titulo: string; campo: string; item: string; ajuda: string; vazio: string }> = {
@@ -56,6 +57,7 @@ export default function ListasDiariosPage({ tipo }: { tipo: Tipo }) {
   const [gravando, setGravando] = useState(false);
   const [erro, setErro] = useState("");
   const { toast, showToast } = useToast();
+  const pode = usePermission(["diarios-destaques", "diarios-excecoes-orgaos", "diarios-excecoes-varas"]);
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
   const url = `/v1/juridico/diarios/listas/${tipo}`;
 
@@ -133,7 +135,7 @@ export default function ListasDiariosPage({ tipo }: { tipo: Tipo }) {
               <input id="lista-advogado" maxLength={200} value={advogado} onChange={(e) => setAdvogado(e.target.value)} className={inputCls} />
             </div>
           )}
-          <Botao type="submit" icone={editando ? undefined : <Plus size={16} />} carregando={gravando}>{editando ? "Gravar alteração" : "Incluir"}</Botao>
+          {(editando ? pode.canEdit : pode.canCreate) && <Botao type="submit" icone={editando ? undefined : <Plus size={16} />} carregando={gravando}>{editando ? "Gravar alteração" : "Incluir"}</Botao>}
           {editando && <Botao type="button" variante="secundario" onClick={limparForm}>Cancelar</Botao>}
         </div>
         {erro && <p className={`${formAlertCls} mt-3`} role="alert">{erro}</p>}
@@ -171,8 +173,9 @@ export default function ListasDiariosPage({ tipo }: { tipo: Tipo }) {
                     <td className={tdIdCls}><IdBadge id={i.id} /></td>
                     <td className={tdAcoesCls}>
                       <div className="flex items-center justify-center gap-1">
-                        <button onClick={() => editar(i)} className={iconBtnCls} title="Editar" aria-label={`Editar ${i.texto}`}><Pencil size={15} /></button>
-                        <button onClick={() => excluir(i)} className={iconBtnCls} title="Excluir" aria-label={`Excluir ${i.texto}`}><Trash2 size={15} /></button>
+                        {pode.canEdit && <button onClick={() => editar(i)} className={iconBtnCls} title="Editar" aria-label={`Editar ${i.texto}`}><Pencil size={15} /></button>}
+
+                        {pode.canDelete && <button onClick={() => excluir(i)} className={iconBtnCls} title="Excluir" aria-label={`Excluir ${i.texto}`}><Trash2 size={15} /></button>}
                       </div>
                     </td>
                   </tr>

@@ -11,6 +11,7 @@ import { IdBadge } from "../../../components/common/IdBadge";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
 import { CampoBusca, type OpcaoBusca } from "../../../components/juridico/CampoBusca";
 import { buscarAdvogados, CLASSIFICACOES_ADVOGADO, type AdvogadoNoProcesso, type ClassificacaoAdvogado } from "./processos";
+import { usePermission } from "../../../hooks/usePermission";
 
 interface Props {
   processoId: number;
@@ -26,6 +27,7 @@ export function AbaAdvogados({ processoId, advogados, aoMudar, aoPerguntar, aoFe
   const [editando, setEditando] = useState<number | null>(null);
   const [gravando, setGravando] = useState(false);
   const [erro, setErro] = useState("");
+  const pode = usePermission("processos-cadastro");
 
   const limpar = () => { setAdvogado(null); setClassificacao("titular"); setEditando(null); setErro(""); };
 
@@ -76,9 +78,11 @@ export function AbaAdvogados({ processoId, advogados, aoMudar, aoPerguntar, aoFe
       {erro && <p className={formAlertCls} role="alert">{erro}</p>}
       <div className="flex justify-end gap-2">
         {editando && <Botao variante="secundario" onClick={limpar}>Cancelar edição</Botao>}
-        <Botao carregando={gravando} icone={editando ? <Pencil size={15} /> : <Plus size={16} />} onClick={gravar}>
-          {editando ? "Confirmar edição" : "Incluir novo"}
-        </Botao>
+        {pode.canEdit && (
+          <Botao carregando={gravando} icone={editando ? <Pencil size={15} /> : <Plus size={16} />} onClick={gravar}>
+            {editando ? "Confirmar edição" : "Incluir novo"}
+          </Botao>
+        )}
       </div>
 
       <div className={tableCardCls}>
@@ -101,10 +105,11 @@ export function AbaAdvogados({ processoId, advogados, aoMudar, aoPerguntar, aoFe
                   <td className={tdCls}>{CLASSIFICACOES_ADVOGADO.find((c) => c.valor === v.classificacao)?.rotulo}</td>
                   <td className={tdIdCls}><IdBadge id={v.id} /></td>
                   <td className={tdAcoesCls}>
-                    <div className="flex items-center justify-center gap-1">
+                    {pode.canEdit && <div className="flex items-center justify-center gap-1">
                       <button className={iconBtnCls} title="Editar" aria-label={`Editar ${v.advogado?.nome}`} onClick={() => { setEditando(v.id); setAdvogado(v.advogado ? { id: v.advogado.id, texto: v.advogado.nome } : null); setClassificacao(v.classificacao); }}><Pencil size={15} /></button>
                       <button className={iconBtnCls} title="Tirar do processo" aria-label={`Tirar ${v.advogado?.nome}`} onClick={() => tirar(v)}><Trash2 size={15} /></button>
-                    </div>
+                    </div>}
+
                   </td>
                 </tr>
               ))}

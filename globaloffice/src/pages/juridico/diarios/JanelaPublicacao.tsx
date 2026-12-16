@@ -17,6 +17,7 @@ import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
 import { EscolherProcesso } from "../../../components/juridico/EscolherProcesso";
 import { dados } from "../processos/processos";
 import { PROXIMA, STATUS, partesDestacadas, type DetalhePublicacao, type StatusPublicacao } from "./diarios";
+import { usePermission } from "../../../hooks/usePermission";
 
 interface Props {
   id: number;
@@ -35,6 +36,7 @@ export function JanelaPublicacao({ id, destaques, aoFechar, aoMudar, aoLancarPra
   const [aba, setAba] = useState<"texto" | "ocorrencias">("texto");
   const [escolhendo, setEscolhendo] = useState(false);
   const [ocupado, setOcupado] = useState(false);
+  const pode = usePermission(["diarios-gestor", "diarios-publicacoes"]);
   const [erro, setErro] = useState("");
 
   useEffect(() => {
@@ -143,14 +145,14 @@ export function JanelaPublicacao({ id, destaques, aoFechar, aoMudar, aoLancarPra
         </div>
         {p && (
           <div className={`${modalFooterCls} flex-wrap`}>
-            <Botao type="button" variante="discreto" icone={p.lida ? <EyeOff size={15} /> : <Eye size={15} />} disabled={ocupado} onClick={() => fazer(api.patch(`/v1/juridico/publicacoes/${id}/lida`, { lida: !p.lida }))}>
+            {pode.canEdit && <Botao type="button" variante="discreto" icone={p.lida ? <EyeOff size={15} /> : <Eye size={15} />} disabled={ocupado} onClick={() => fazer(api.patch(`/v1/juridico/publicacoes/${id}/lida`, { lida: !p.lida }))}>
               {p.lida ? "Marcar como não lida" : "Marcar como lida"}
-            </Botao>
+            </Botao>}
             {aoUsarIa && <Botao type="button" variante="secundario" icone={<Sparkles size={15} />} disabled={ocupado} onClick={() => aoUsarIa("analise", p)}>Análise com IA</Botao>}
             {aoUsarIa && aoLancarPrazo && <Botao type="button" variante="secundario" icone={<CalendarClock size={15} />} disabled={ocupado} onClick={() => aoUsarIa("prazos", p)}>Prazos sugeridos pela IA</Botao>}
             {aoLancarPrazo && <Botao type="button" variante="secundario" icone={<AlarmClock size={15} />} disabled={ocupado} onClick={() => aoLancarPrazo(p)}>Lançar prazo</Botao>}
-            {proxima && <Botao type="button" icone={<Check size={15} />} carregando={ocupado} onClick={() => status(proxima)}>{STATUS[proxima].acao}</Botao>}
-            {p.status !== "recente" && <Botao type="button" variante="discreto" disabled={ocupado} onClick={() => status("recente")}>{STATUS.recente.acao}</Botao>}
+            {pode.canEdit && proxima && <Botao type="button" icone={<Check size={15} />} carregando={ocupado} onClick={() => status(proxima)}>{STATUS[proxima].acao}</Botao>}
+            {pode.canEdit && p.status !== "recente" && <Botao type="button" variante="discreto" disabled={ocupado} onClick={() => status("recente")}>{STATUS.recente.acao}</Botao>}
           </div>
         )}
       </div>

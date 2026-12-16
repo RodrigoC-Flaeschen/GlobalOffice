@@ -43,6 +43,7 @@ import {
   StatusContratoDto,
   UpdateContratoHonorariosDto,
 } from './dto/honorarios.dto';
+import { RequirePermission } from 'src/modules/auth/decorators/require-permission.decorator';
 
 @ApiTags('Jurídico - Contratos de honorários')
 @ApiBearerAuth()
@@ -65,6 +66,10 @@ export class HonorariosController {
     return this.service.listarParcelas(q);
   }
 
+  @RequirePermission(
+    ['contratos-honor-parcelas', 'contratos-honor-cadastro'],
+    'edit',
+  )
   @Put('parcelas/:parcelaId')
   @ApiOperation({ summary: 'Mudar o valor e o vencimento da parcela' })
   editarParcela(
@@ -74,12 +79,20 @@ export class HonorariosController {
     return this.service.editarParcela(parcelaId, dto);
   }
 
+  @RequirePermission(
+    ['contratos-honor-parcelas', 'contratos-honor-cadastro'],
+    'edit',
+  )
   @Delete('parcelas/:parcelaId')
   @HttpCode(HttpStatus.NO_CONTENT)
   removerParcela(@Param('parcelaId', ParseIntPipe) parcelaId: number) {
     return this.service.removerParcela(parcelaId);
   }
 
+  @RequirePermission(
+    ['contratos-honor-parcelas', 'contratos-honor-cadastro'],
+    'edit',
+  )
   @Post('parcelas/:parcelaId/pagamento')
   @ApiOperation({ summary: 'Quitar a parcela' })
   pagar(
@@ -89,12 +102,20 @@ export class HonorariosController {
     return this.service.pagar(parcelaId, dto);
   }
 
+  @RequirePermission(
+    ['contratos-honor-parcelas', 'contratos-honor-cadastro'],
+    'edit',
+  )
   @Delete('parcelas/:parcelaId/pagamento')
   @ApiOperation({ summary: 'Estornar o pagamento da parcela' })
   estornar(@Param('parcelaId', ParseIntPipe) parcelaId: number) {
     return this.service.estornar(parcelaId);
   }
 
+  @RequirePermission(
+    ['contratos-honor-parcelas', 'contratos-honor-cadastro'],
+    'edit',
+  )
   @Post('parcelas/:parcelaId/boleto')
   @ApiOperation({ summary: 'Gerar o boleto da parcela (exige o Financeiro)' })
   gerarBoletoDaParcela(
@@ -116,11 +137,13 @@ export class HonorariosController {
     return this.service.buscar(id);
   }
 
+  @RequirePermission('contratos-honor-cadastro', 'create')
   @Post()
   criar(@Body() dto: ContratoHonorariosDto, @CurrentUser() user: JwtPayload) {
     return this.service.criar(dto, user);
   }
 
+  @RequirePermission('contratos-honor-cadastro', 'edit')
   @Put(':id')
   atualizar(
     @Param('id', ParseIntPipe) id: number,
@@ -129,6 +152,7 @@ export class HonorariosController {
     return this.service.atualizar(id, dto);
   }
 
+  @RequirePermission('contratos-honor-cadastro', 'edit')
   @Patch(':id/status')
   @ApiOperation({ summary: 'Ativar, encerrar, suspender ou cancelar' })
   mudarStatus(
@@ -138,18 +162,21 @@ export class HonorariosController {
     return this.service.mudarStatus(id, dto.status);
   }
 
+  @RequirePermission('contratos-honor-cadastro', 'delete')
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   remover(@Param('id', ParseIntPipe) id: number) {
     return this.service.remover(id);
   }
 
+  @RequirePermission('contratos-honor-cadastro', 'edit')
   @Post(':id/parcelas')
   @ApiOperation({ summary: 'Gerar as parcelas que faltam' })
   gerarParcelas(@Param('id', ParseIntPipe) id: number) {
     return this.service.gerarParcelas(id);
   }
 
+  @RequirePermission('contratos-honor-cadastro', 'edit')
   @Post(':id/boletos')
   @ApiOperation({
     summary: 'Gerar boletos das parcelas em aberto (exige o Financeiro)',
@@ -161,6 +188,7 @@ export class HonorariosController {
     return this.service.gerarBoletos(id, user);
   }
 
+  @RequirePermission('contratos-honor-cadastro', 'edit')
   @Post(':id/documento')
   @ApiConsumes('multipart/form-data')
   @ApiOperation({ summary: 'Anexar o documento do contrato' })
@@ -182,6 +210,7 @@ export class HonorariosController {
     sendUploadedFile(res, path, { nome, mime, inline: true });
   }
 
+  @RequirePermission('contratos-honor-cadastro', 'edit')
   @Delete(':id/documento')
   @HttpCode(HttpStatus.NO_CONTENT)
   removerDocumento(@Param('id', ParseIntPipe) id: number) {

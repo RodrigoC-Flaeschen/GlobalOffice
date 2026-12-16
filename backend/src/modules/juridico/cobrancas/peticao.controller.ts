@@ -21,6 +21,7 @@ import {
 } from 'src/modules/auth/decorators/require-module.decorator';
 import { PeticaoService } from './peticao.service';
 import { GerarPeticaoDto, SalvarPeticaoDto } from './dto/peticao.dto';
+import { RequirePermission } from 'src/modules/auth/decorators/require-permission.decorator';
 
 @ApiTags('Jurídico - Cobranças')
 @ApiBearerAuth()
@@ -47,12 +48,14 @@ export class PeticaoController {
     return this.service.gerar(dto);
   }
 
+  @RequirePermission('gerar-peticao', 'create')
   @Post()
   @ApiOperation({ summary: 'Guarda o documento em Documentos Registrados' })
   salvar(@Body() dto: SalvarPeticaoDto) {
     return this.service.salvar(dto);
   }
 
+  @RequirePermission('gerar-peticao', 'edit')
   @Put(':id')
   @ApiOperation({
     summary: 'Atualiza o documento guardado (por exemplo, depois de assinar)',

@@ -26,6 +26,7 @@ import { abrirArquivoDaApi } from "../../../utils/arquivoProtegido";
 import { buscarPessoas, hojeIso, mascaraValor, valorParaServidor, valorParaTela } from "../processos/processos";
 import { dinheiro } from "../financeiro/financeiro";
 import { dadosDoProcesso, type ContratoHonorarios, type OpcoesHonorarios } from "./honorarios";
+import { usePermission } from "../../../hooks/usePermission";
 
 interface Props {
   /** Processo escolhido no filtro da tela: já vem preenchido no contrato novo. */
@@ -47,6 +48,7 @@ const percentualParaServidor = (v: string) => {
 };
 
 export function JanelaContrato({ processoInicial, contrato: c, opcoes, aoFechar, aoGravar }: Props) {
+  const pode = usePermission("contratos-honor-cadastro");
   const [processo, setProcesso] = useState<ProcessoEscolhido | null>(
     c?.processoId ? { id: c.processoId, pasta: c.pasta, numero: c.processoNumero, cliente: c.cliente, adverso: null } : null,
   );
@@ -356,7 +358,7 @@ export function JanelaContrato({ processoInicial, contrato: c, opcoes, aoFechar,
           </div>
           <div className={modalFooterCls}>
             <Botao type="button" variante="secundario" onClick={aoFechar}>Cancelar</Botao>
-            <Botao type="submit" carregando={gravando}>Gravar</Botao>
+            {(c ? pode.canEdit : pode.canCreate) && <Botao type="submit" carregando={gravando}>Gravar</Botao>}
           </div>
         </form>
       </div>

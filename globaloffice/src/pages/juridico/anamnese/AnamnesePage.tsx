@@ -20,6 +20,7 @@ import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 import { useErrosCampos } from "../../../hooks/useErrosCampos";
 import { CampoBusca, type OpcaoBusca } from "../../../components/juridico/CampoBusca";
 import { buscarPessoas, dados } from "../processos/processos";
+import { usePermission } from "../../../hooks/usePermission";
 
 const BASE = "/v1/juridico/anamnese";
 
@@ -151,6 +152,7 @@ export default function AnamnesePage() {
   };
 
   const abrirSalvar = async () => { if (await conferir()) setJanela("salvar"); };
+  const pode = usePermission("anamnese");
   const atual = abas?.find((a) => a.chave === aba);
 
   if (erroCarga) return <ErroCarregamento oQue="a Anamnese Jurídica" aoTentarDeNovo={() => setTentativa((t) => t + 1)} />;
@@ -168,7 +170,7 @@ export default function AnamnesePage() {
         <div className="flex flex-wrap gap-2">
           <Botao variante="discreto" icone={<X size={15} />} onClick={apagar}>Apagar campos</Botao>
           <Botao variante="secundario" icone={<FolderOpen size={15} />} onClick={() => setJanela("recuperar")}>Recuperar consulta</Botao>
-          <Botao variante="secundario" icone={<Save size={15} />} onClick={abrirSalvar}>Salvar consulta</Botao>
+          {(pode.canCreate || pode.canEdit) && <Botao variante="secundario" icone={<Save size={15} />} onClick={abrirSalvar}>Salvar consulta</Botao>}
         </div>
       </div>
 
@@ -263,6 +265,7 @@ function JanelaSalvar({ aberta, corpo, aoFechar, aoSalvar }: {
   aoFechar: () => void;
   aoSalvar: (c: { id: number; referencia: string }) => void;
 }) {
+  const pode = usePermission("anamnese");
   const campos = useErrosCampos();
   const [referencia, setReferencia] = useState(aberta?.referencia ?? "");
   const [gravando, setGravando] = useState(false);
@@ -302,8 +305,8 @@ function JanelaSalvar({ aberta, corpo, aoFechar, aoSalvar }: {
         </div>
         <div className={modalFooterCls}>
           <Botao variante="secundario" onClick={aoFechar}>Cancelar</Botao>
-          {aberta && <Botao variante="secundario" onClick={() => salvar(true)} disabled={gravando}>Salvar como nova</Botao>}
-          <Botao icone={<Save size={15} />} onClick={() => salvar(false)} disabled={gravando}>{aberta ? "Atualizar" : "Salvar"}</Botao>
+          {aberta && pode.canCreate && <Botao variante="secundario" onClick={() => salvar(true)} disabled={gravando}>Salvar como nova</Botao>}
+          {(aberta ? pode.canEdit : pode.canCreate) && <Botao icone={<Save size={15} />} onClick={() => salvar(false)} disabled={gravando}>{aberta ? "Atualizar" : "Salvar"}</Botao>}
         </div>
       </div>
     </Janela>
@@ -311,6 +314,7 @@ function JanelaSalvar({ aberta, corpo, aoFechar, aoSalvar }: {
 }
 
 function JanelaRecuperar({ aoFechar, aoEscolher }: { aoFechar: () => void; aoEscolher: (id: number) => Promise<void> }) {
+  const pode = usePermission("anamnese");
   const [lista, setLista] = useState<ConsultaNaLista[] | null>(null);
   const [excluir, setExcluir] = useState<number | null>(null);
   const [erro, setErro] = useState("");
@@ -371,9 +375,9 @@ function JanelaRecuperar({ aoFechar, aoEscolher }: { aoFechar: () => void; aoEsc
                                 onClick={() => aoEscolher(c.id).catch((e) => setErro(getErrorMessage(e)))}>
                                 <FolderOpen size={15} />
                               </button>
-                              <button type="button" className={iconBtnCls} aria-label={`Excluir ${c.referencia}`} title="Excluir" onClick={() => setExcluir(c.id)}>
+                              {pode.canDelete && <button type="button" className={iconBtnCls} aria-label={`Excluir ${c.referencia}`} title="Excluir" onClick={() => setExcluir(c.id)}>
                                 <Trash2 size={15} />
-                              </button>
+                              </button>}
                             </span>
                           )}
                         </td>

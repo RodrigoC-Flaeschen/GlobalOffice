@@ -21,6 +21,7 @@ import { EscolherProcesso } from "../../../components/juridico/EscolherProcesso"
 import { carregarProcessoEscolhido, nomeProcesso, type ProcessoEscolhido } from "../../../components/juridico/processoEscolhido";
 import { dados, hojeIso, type Usuario } from "../processos/processos";
 import { CORES_PRAZO, type Prazo } from "./prazos";
+import { usePermission } from "../../../hooks/usePermission";
 
 interface Props {
   /** Processo já escolhido na tela (para um prazo novo). */
@@ -38,6 +39,7 @@ interface Props {
 }
 
 export function JanelaPrazo({ processo: processoTela, prazo, usuarios, publicacaoId, detalhamentoInicial, inicial, aoFechar, aoGravar }: Props) {
+  const pode = usePermission("prazos-cadastro");
   const [processo, setProcesso] = useState<ProcessoEscolhido | null>(
     prazo ? { id: prazo.processoId, pasta: prazo.pasta, numero: prazo.numero, cliente: prazo.cliente, adverso: prazo.adverso } : processoTela,
   );
@@ -197,7 +199,7 @@ export function JanelaPrazo({ processo: processoTela, prazo, usuarios, publicaca
           </div>
           <div className={modalFooterCls}>
             <Botao type="button" variante="secundario" onClick={aoFechar}>Cancelar</Botao>
-            <Botao type="submit" carregando={gravando}>Gravar</Botao>
+            {(prazo ? pode.canEdit : pode.canCreate) && <Botao type="submit" carregando={gravando}>Gravar</Botao>}
           </div>
         </form>
       </div>

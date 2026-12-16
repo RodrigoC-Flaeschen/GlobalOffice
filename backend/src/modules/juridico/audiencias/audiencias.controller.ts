@@ -24,6 +24,7 @@ import {
   ListarAudienciasDto,
   UpdateAudienciaDto,
 } from './dto/audiencia.dto';
+import { RequirePermission } from 'src/modules/auth/decorators/require-permission.decorator';
 
 @ApiTags('Jurídico - Audiências')
 @ApiBearerAuth()
@@ -51,6 +52,7 @@ export class AudienciasController {
     return this.service.buscar(id);
   }
 
+  @RequirePermission('audiencias-registro', 'create')
   @Post()
   @ApiOperation({
     summary: 'Registrar audiência (e avisar por e-mail, se pedido)',
@@ -59,6 +61,7 @@ export class AudienciasController {
     return this.service.criar(dto, user);
   }
 
+  @RequirePermission('audiencias-registro', 'edit')
   @Put(':id')
   atualizar(
     @Param('id', ParseIntPipe) id: number,
@@ -68,12 +71,14 @@ export class AudienciasController {
     return this.service.atualizar(id, dto, user);
   }
 
+  @RequirePermission('audiencias-registro', 'delete')
   @Delete(':id')
   @ApiOperation({ summary: 'Excluir audiência (e o prazo que ela lançou)' })
   remover(@Param('id', ParseIntPipe) id: number) {
     return this.service.remover(id);
   }
 
+  @RequirePermission('audiencias-registro', 'edit')
   @Post(':id/aviso')
   @ApiOperation({ summary: 'Enviar a audiência por e-mail' })
   avisar(

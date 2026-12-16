@@ -14,6 +14,7 @@ import { Botao } from "../../../components/ui/Botao";
 import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
 import { dados, hojeIso, mascaraValor, valorParaServidor, valorParaTela } from "../processos/processos";
 import { dinheiro, TOM_PARCELAMENTO, type Acordo, type ParcelaAcordo } from "./financeiro";
+import { usePermission } from "../../../hooks/usePermission";
 
 interface Props {
   acordo: Acordo;
@@ -21,6 +22,7 @@ interface Props {
 }
 
 export function JanelaParcelasAcordo({ acordo, aoFechar }: Props) {
+  const pode = usePermission("acordos-cadastro");
   const [parcelas, setParcelas] = useState<ParcelaAcordo[] | null>(null);
   const [situacao, setSituacao] = useState<Acordo["parcelamento"]>(acordo.parcelamento);
   const [pagando, setPagando] = useState<{ parcela: ParcelaAcordo; data: string; valor: string } | null>(null);
@@ -104,7 +106,8 @@ export function JanelaParcelasAcordo({ acordo, aoFechar }: Props) {
                       <td className={`${tdCls} whitespace-nowrap`}>{p.paga ? fmtDate(p.dataRecebimento) : "—"}</td>
                       <td className={`${tdCls} text-right tabular-nums`}>{p.paga ? dinheiro(p.valorRecebido) : "—"}</td>
                       <td className={`${tdCls} text-right whitespace-nowrap`}>
-                        {p.paga ? (
+                        {!pode.canEdit ? null : p.paga ? (
+
                           <Botao variante="discreto" icone={<Undo2 size={14} />} disabled={ocupado} onClick={() => executar(() => api.delete(`${base}/${p.id}/pagamento`))} aria-label={`Estornar o pagamento da parcela ${p.numero}`}>Estornar</Botao>
                         ) : (
                           <Botao variante="discreto" icone={<Check size={14} />} disabled={ocupado} onClick={() => { setErro(""); setPagando({ parcela: p, data: hojeIso(), valor: valorParaTela(p.valor) }); }} aria-label={`Registrar o pagamento da parcela ${p.numero}`}>Pagar</Botao>

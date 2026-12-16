@@ -38,6 +38,7 @@ import { dados, hojeIso, useUsuarios, type Paginado } from "../processos/process
 import { cn } from "../../../utils";
 import { JanelaPrazo } from "./JanelaPrazo";
 import { hexCorPrazo, situacaoPrazo, type Prazo } from "./prazos";
+import { usePermission } from "../../../hooks/usePermission";
 
 const POR_PAGINA = 25;
 const FILTROS = ["processoId", "de", "ate", "uf", "executorId", "compromissoId", "situacao"] as const;
@@ -57,6 +58,7 @@ export default function PrazosPage({ modo }: { modo: "cadastro" | "consulta" }) 
   const [enviar, setEnviar] = useState<Prazo | null>(null);
   const usuarios = useUsuarios();
   const { toast, showToast } = useToast();
+  const pode = usePermission("prazos-cadastro");
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
   const filtro = (k: string) => params.get(k) ?? "";
@@ -185,7 +187,7 @@ export default function PrazosPage({ modo }: { modo: "cadastro" | "consulta" }) 
         </div>
         <div className="flex gap-2 print:hidden">
           {consulta && <Botao variante="secundario" icone={<Printer size={15} />} onClick={() => window.print()}>Imprimir</Botao>}
-          {!consulta && <Botao icone={<Plus size={16} />} onClick={() => setJanela({ prazo: null })}>Novo</Botao>}
+          {!consulta && pode.canCreate && <Botao icone={<Plus size={16} />} onClick={() => setJanela({ prazo: null })}>Novo</Botao>}
         </div>
       </div>
 
@@ -300,13 +302,13 @@ export default function PrazosPage({ modo }: { modo: "cadastro" | "consulta" }) 
                           <button onClick={() => setJanela({ prazo: p })} className={iconBtnCls} title="Editar prazo" aria-label={`Editar prazo ${nome(p)}`}><Pencil size={15} /></button>
                           {!consulta && (
                             <>
-                              {p.cumpridoEm ? (
+                              {pode.canEdit && (p.cumpridoEm ? (
                                 <button onClick={() => reabrir(p)} className={iconBtnCls} title="Reabrir prazo" aria-label={`Reabrir prazo ${nome(p)}`}><RotateCcw size={15} /></button>
                               ) : (
                                 <button onClick={() => setCumprir(p)} className={iconBtnCls} title="Marcar como cumprido" aria-label={`Cumprir prazo ${nome(p)}`}><CheckCircle2 size={15} /></button>
-                              )}
-                              <button onClick={() => setEnviar(p)} className={iconBtnCls} title="Enviar por e-mail" aria-label={`Enviar prazo ${nome(p)} por e-mail`}><Mail size={15} /></button>
-                              <button onClick={() => excluir(p)} className={iconBtnCls} title="Excluir prazo" aria-label={`Excluir prazo ${nome(p)}`}><Trash2 size={15} /></button>
+                              ))}
+                              {pode.canEdit && <button onClick={() => setEnviar(p)} className={iconBtnCls} title="Enviar por e-mail" aria-label={`Enviar prazo ${nome(p)} por e-mail`}><Mail size={15} /></button>}
+                              {pode.canDelete && <button onClick={() => excluir(p)} className={iconBtnCls} title="Excluir prazo" aria-label={`Excluir prazo ${nome(p)}`}><Trash2 size={15} /></button>}
                             </>
                           )}
                         </div>

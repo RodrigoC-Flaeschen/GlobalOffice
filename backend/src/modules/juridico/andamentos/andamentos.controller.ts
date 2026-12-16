@@ -23,6 +23,7 @@ import {
   ListarAndamentosDto,
   UpdateAndamentoDto,
 } from './dto/andamento.dto';
+import { RequirePermission } from 'src/modules/auth/decorators/require-permission.decorator';
 
 @ApiTags('Jurídico - Andamentos')
 @ApiBearerAuth()
@@ -44,6 +45,7 @@ export class AndamentosController {
     return this.service.buscar(id);
   }
 
+  @RequirePermission('andamentos', 'create')
   @Post()
   @ApiOperation({
     summary: 'Incluir andamento (e avisar por e-mail, se pedido)',
@@ -52,6 +54,7 @@ export class AndamentosController {
     return this.service.criar(dto, user);
   }
 
+  @RequirePermission('andamentos', 'edit')
   @Put(':id')
   atualizar(
     @Param('id', ParseIntPipe) id: number,
@@ -61,11 +64,13 @@ export class AndamentosController {
     return this.service.atualizar(id, dto, user);
   }
 
+  @RequirePermission('andamentos', 'delete')
   @Delete(':id')
   remover(@Param('id', ParseIntPipe) id: number) {
     return this.service.remover(id);
   }
 
+  @RequirePermission('andamentos', 'edit')
   @Post(':id/aviso')
   @ApiOperation({ summary: 'Enviar o andamento por e-mail' })
   avisar(

@@ -17,6 +17,7 @@ import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
 import { CampoBusca, type OpcaoBusca } from "../../../components/juridico/CampoBusca";
 import { SelectTabela } from "../../../components/juridico/SelectTabela";
 import { buscarPessoas, mascaraValor, valorParaServidor, valorParaTela, type Parte, type Polo } from "./processos";
+import { usePermission } from "../../../hooks/usePermission";
 
 interface Props {
   processoId: number;
@@ -44,6 +45,7 @@ export function AbaPartes({ processoId, polo, partes, aoMudar, aoPerguntar, aoFe
   const [editando, setEditando] = useState<number | null>(null);
   const [gravando, setGravando] = useState(false);
   const [erro, setErro] = useState("");
+  const pode = usePermission("processos-cadastro");
   const set = <K extends keyof typeof vazio>(k: K, v: (typeof vazio)[K]) => setForm((f) => ({ ...f, [k]: v }));
 
   const limpar = () => { setForm(vazio); setEditando(null); setErro(""); };
@@ -144,9 +146,11 @@ export function AbaPartes({ processoId, polo, partes, aoMudar, aoPerguntar, aoFe
       {erro && <p className={formAlertCls} role="alert">{erro}</p>}
       <div className="flex justify-end gap-2">
         <Botao variante="secundario" icone={<Eraser size={15} />} onClick={limpar}>Apagar campos</Botao>
-        <Botao carregando={gravando} icone={editando ? <Pencil size={15} /> : <Plus size={16} />} onClick={gravar}>
-          {editando ? "Confirmar edição" : "Incluir novo"}
-        </Botao>
+        {pode.canEdit && (
+          <Botao carregando={gravando} icone={editando ? <Pencil size={15} /> : <Plus size={16} />} onClick={gravar}>
+            {editando ? "Confirmar edição" : "Incluir novo"}
+          </Botao>
+        )}
       </div>
 
       <div className={tableCardCls}>
@@ -178,7 +182,7 @@ export function AbaPartes({ processoId, polo, partes, aoMudar, aoPerguntar, aoFe
                     <td className={`${tdCls} tabular-nums`}>{x.pessoa?.celular || x.pessoa?.telefone || "—"}</td>
                     <td className={tdIdCls}><IdBadge id={x.id} /></td>
                     <td className={tdAcoesCls}>
-                      <div className="flex items-center justify-center gap-1">
+                      {pode.canEdit && <div className="flex items-center justify-center gap-1">
                         {!x.principal && (
                           <button className={iconBtnCls} title="Tornar principal" aria-label={`Tornar ${x.pessoa?.nome} principal`} onClick={async () => {
                             try { await api.put(`/v1/juridico/processos/${processoId}/partes/${x.id}`, { principal: true }); aoMudar("Participante principal alterado."); }
@@ -187,7 +191,8 @@ export function AbaPartes({ processoId, polo, partes, aoMudar, aoPerguntar, aoFe
                         )}
                         <button className={iconBtnCls} title="Editar" aria-label={`Editar ${x.pessoa?.nome}`} onClick={() => editar(x)}><Pencil size={15} /></button>
                         <button className={iconBtnCls} title="Tirar do processo" aria-label={`Tirar ${x.pessoa?.nome}`} onClick={() => tirar(x)}><Trash2 size={15} /></button>
-                      </div>
+                      </div>}
+
                     </td>
                   </tr>
                 ))}

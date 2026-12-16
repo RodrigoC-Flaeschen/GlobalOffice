@@ -17,6 +17,7 @@ import { Botao } from "../../../components/ui/Botao";
 import { MensagemCampo } from "../../../components/ui/MensagemCampo";
 import { useErrosCampos } from "../../../hooks/useErrosCampos";
 import { GRUPOS_FORO, type Foro } from "./foros";
+import { usePermission } from "../../../hooks/usePermission";
 
 type Form = Record<
   "descricao" | "sigla" | "grupo" | "grau" | "orgao" | "comarca" | "numero" | "uf" | "regiao" | "site" | "apiParametro",
@@ -45,6 +46,7 @@ interface Props {
 }
 
 export function JanelaForo({ foro, aoFechar, aoGravar }: Props) {
+  const pode = usePermission("foros-cadastro");
   const [form, setForm] = useState<Form>(() => paraForm(foro));
   const [aba, setAba] = useState<"dados" | "robos">("dados");
   const [gravando, setGravando] = useState(false);
@@ -175,7 +177,7 @@ export function JanelaForo({ foro, aoFechar, aoGravar }: Props) {
           </div>
           <div className={modalFooterCls}>
             <Botao type="button" variante="secundario" onClick={aoFechar}>Cancelar</Botao>
-            <Botao type="submit" carregando={gravando}>Gravar</Botao>
+            {(foro ? pode.canEdit : pode.canCreate) && <Botao type="submit" carregando={gravando}>Gravar</Botao>}
           </div>
         </form>
       </div>

@@ -34,6 +34,7 @@ import { JanelaAcordo } from "../financeiro/JanelaAcordo";
 import { JanelaDevedor } from "./JanelaDevedor";
 import { JanelaAjuizamento } from "./JanelaAjuizamento";
 import { BASE_DEVEDORES, type DetalheDevedor, type Devedor } from "./devedores";
+import { usePermission } from "../../../hooks/usePermission";
 
 const POR_PAGINA = 25;
 const FILTROS = ["credorId", "cpf", "matricula", "uf", "grupoId", "vencimentoAte", "valorAte", "ajuizamento"] as const;
@@ -53,6 +54,8 @@ export default function DevedoresPage() {
   const [acordo, setAcordo] = useState<{ devedor: Devedor; processo: ProcessoEscolhido | null } | null>(null);
   const opcoes = useOpcoesAcordo();
   const { toast, showToast } = useToast();
+  const pode = usePermission("devedores-cadastro");
+  const podeAcordo = usePermission(["acordos-cadastro", "devedores-cadastro"]);
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
   const filtro = (k: string) => params.get(k) ?? "";
@@ -184,7 +187,7 @@ export default function DevedoresPage() {
         </div>
         <div className="flex gap-2 print:hidden">
           <Botao variante="secundario" icone={<Printer size={15} />} onClick={() => window.print()}>Imprimir</Botao>
-          <Botao icone={<Plus size={16} />} onClick={() => abrir(null)}>Novo</Botao>
+          {pode.canCreate && <Botao icone={<Plus size={16} />} onClick={() => abrir(null)}>Novo</Botao>}
         </div>
       </div>
 
@@ -250,7 +253,7 @@ export default function DevedoresPage() {
           temFiltro ? (
             <ListaVazia filtro={{ termo: buscaAplicada || undefined, aoLimpar: limpar }} />
           ) : (
-            <ListaVazia icone={<Users size={36} strokeWidth={1.5} />} titulo="Nenhum devedor cadastrado" acao={{ rotulo: "Cadastrar devedor", aoClicar: () => abrir(null) }} />
+            <ListaVazia icone={<Users size={36} strokeWidth={1.5} />} titulo="Nenhum devedor cadastrado" acao={pode.canCreate ? { rotulo: "Cadastrar devedor", aoClicar: () => abrir(null) } : undefined} />
           )
         ) : (
           <div className="overflow-x-auto" aria-busy={carregando}>
@@ -293,12 +296,13 @@ export default function DevedoresPage() {
                       <div className="flex justify-end gap-1">
                         <button onClick={() => planilha(d)} className={iconBtnCls} title="Planilha de cálculo" aria-label={`Planilha de cálculo de ${d.nome}`}><Calculator size={15} /></button>
                         <button onClick={() => abrir(d)} className={iconBtnCls} title="Editar devedor e dívida" aria-label={`Editar ${d.nome}`}><Pencil size={15} /></button>
-                        {d.processoId
+                        {pode.canEdit && (d.processoId
                           ? <button onClick={() => desfazer(d)} className={iconBtnCls} title="Desfazer ajuizamento" aria-label={`Desfazer ajuizamento de ${d.nome}`}><Unlink size={15} /></button>
-                          : <button onClick={() => setAjuizar(d)} className={iconBtnCls} title="Registrar ajuizamento do processo" aria-label={`Registrar ajuizamento de ${d.nome}`}><Gavel size={15} /></button>}
-                        <button onClick={() => registrarAcordo(d)} className={iconBtnCls} title="Registrar acordo da dívida" aria-label={`Registrar acordo de ${d.nome}`}><Handshake size={15} /></button>
+                          : <button onClick={() => setAjuizar(d)} className={iconBtnCls} title="Registrar ajuizamento do processo" aria-label={`Registrar ajuizamento de ${d.nome}`}><Gavel size={15} /></button>)}
+                        {podeAcordo.canCreate && <button onClick={() => registrarAcordo(d)} className={iconBtnCls} title="Registrar acordo da dívida" aria-label={`Registrar acordo de ${d.nome}`}><Handshake size={15} /></button>}
+
                         <button onClick={() => navigate(`/juridico/cobrancas/peticao?devedor=${d.id}`)} className={iconBtnCls} title="Gerar petição" aria-label={`Gerar petição de ${d.nome}`}><FileText size={15} /></button>
-                        <button onClick={() => excluir(d)} className={iconBtnCls} title="Excluir devedor" aria-label={`Excluir ${d.nome}`}><Trash2 size={15} /></button>
+                        {pode.canDelete && <button onClick={() => excluir(d)} className={iconBtnCls} title="Excluir devedor" aria-label={`Excluir ${d.nome}`}><Trash2 size={15} /></button>}
                       </div>
                     </td>
                   </tr>

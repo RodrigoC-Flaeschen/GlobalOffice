@@ -15,6 +15,7 @@ import { MensagemCampo } from "../../../components/ui/MensagemCampo";
 import { useErrosCampos } from "../../../hooks/useErrosCampos";
 import { SelectTabela } from "../../../components/juridico/SelectTabela";
 import { abrirArquivoDaApi } from "../../../utils/arquivoProtegido";
+import { usePermission } from "../../../hooks/usePermission";
 
 export const BASE_JURISPRUDENCIAS = "/v1/juridico/jurisprudencias";
 
@@ -54,6 +55,7 @@ interface Props {
 }
 
 export function JanelaJurisprudencia({ jurisprudencia: j, somenteLeitura, aoFechar, aoGravar }: Props) {
+  const pode = usePermission("jurisprudencias-registro");
   const campos = useErrosCampos();
   const [form, setForm] = useState({
     ramoDireitoId: j?.ramoDireitoId ?? null,
@@ -213,7 +215,7 @@ export function JanelaJurisprudencia({ jurisprudencia: j, somenteLeitura, aoFech
           </div>
           <div className={modalFooterCls}>
             <Botao type="button" variante="secundario" onClick={aoFechar}>Cancelar</Botao>
-            <Botao type="submit" carregando={gravando}>Gravar</Botao>
+            {(j ? pode.canEdit : pode.canCreate) && <Botao type="submit" carregando={gravando}>Gravar</Botao>}
           </div>
         </form>
       </div>

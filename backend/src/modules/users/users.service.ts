@@ -5,7 +5,7 @@
  */
 import { Injectable, NotFoundException, ConflictException, ForbiddenException } from '@nestjs/common';
 import { InjectRepository, InjectDataSource } from '@nestjs/typeorm';
-import { Repository, DataSource } from 'typeorm';
+import { Repository, DataSource, In } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 import { UserEntity, UserType } from './entities/user.entity';
 import { ProfileEntity } from './entities/profile.entity';
@@ -235,17 +235,19 @@ export class UsersService {
    */
   async checkPermission(
     profileId: number,
-    resource: string,
+    resource: string | string[],
     action: 'view' | 'create' | 'edit' | 'delete',
   ): Promise<boolean> {
-    const perm = await this.permissionRepo.findOne({ where: { profileId, moduleCode: resource } });
-    if (!perm) return false;
+    const recursos = Array.isArray(resource) ? resource : [resource];
+    const perms = await this.permissionRepo.find({
+      where: { profileId, moduleCode: In(recursos) },
+    });
     const fieldMap: Record<string, keyof PermissionEntity> = {
       view: 'canView',
       create: 'canCreate',
       edit: 'canEdit',
       delete: 'canDelete',
     };
-    return (perm[fieldMap[action]] as boolean) === true;
+    return perms.some((perm) => (perm[fieldMap[action]] as boolean) === true);
   }
 }

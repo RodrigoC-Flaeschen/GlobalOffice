@@ -40,6 +40,7 @@ import {
   ListarJurisprudenciasDto,
   UpdateJurisprudenciaDto,
 } from './dto/jurisprudencia.dto';
+import { RequirePermission } from 'src/modules/auth/decorators/require-permission.decorator';
 
 @ApiTags('Jurídico - Jurisprudências')
 @ApiBearerAuth()
@@ -59,11 +60,13 @@ export class JurisprudenciasController {
     return this.service.buscar(id);
   }
 
+  @RequirePermission('jurisprudencias-registro', 'create')
   @Post()
   criar(@Body() dto: JurisprudenciaDto, @CurrentUser() user: JwtPayload) {
     return this.service.criar(dto, user);
   }
 
+  @RequirePermission('jurisprudencias-registro', 'edit')
   @Put(':id')
   atualizar(
     @Param('id', ParseIntPipe) id: number,
@@ -72,12 +75,14 @@ export class JurisprudenciasController {
     return this.service.atualizar(id, dto);
   }
 
+  @RequirePermission('jurisprudencias-registro', 'delete')
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   remover(@Param('id', ParseIntPipe) id: number) {
     return this.service.remover(id);
   }
 
+  @RequirePermission('jurisprudencias-registro', 'edit')
   @Post(':id/acordao')
   @ApiConsumes('multipart/form-data')
   @ApiOperation({ summary: 'Anexar o arquivo do acórdão' })
@@ -98,6 +103,7 @@ export class JurisprudenciasController {
     sendUploadedFile(res, path, { nome, mime, inline: true });
   }
 
+  @RequirePermission('jurisprudencias-registro', 'edit')
   @Delete(':id/acordao')
   @HttpCode(HttpStatus.NO_CONTENT)
   removerAcordao(@Param('id', ParseIntPipe) id: number) {

@@ -18,6 +18,7 @@ import { AVISO_VAZIO, avisoParaServidor, type Aviso, type ResultadoAviso } from 
 import { nomeProcesso, type ProcessoEscolhido } from "../../../components/juridico/processoEscolhido";
 import { hojeIso } from "../processos/processos";
 import { CORES_ANDAMENTO, type Andamento, type CorAndamento } from "./andamentos";
+import { usePermission } from "../../../hooks/usePermission";
 
 interface Props {
   processo: ProcessoEscolhido;
@@ -27,6 +28,7 @@ interface Props {
 }
 
 export function JanelaAndamento({ processo, andamento, aoFechar, aoGravar }: Props) {
+  const pode = usePermission("andamentos");
   const [form, setForm] = useState({
     data: andamento?.data ?? hojeIso(),
     horario: andamento?.horario?.slice(0, 5) ?? "",
@@ -128,7 +130,7 @@ export function JanelaAndamento({ processo, andamento, aoFechar, aoGravar }: Pro
           </div>
           <div className={modalFooterCls}>
             <Botao type="button" variante="secundario" onClick={aoFechar}>Cancelar</Botao>
-            <Botao type="submit" carregando={gravando}>Gravar</Botao>
+            {(andamento ? pode.canEdit : pode.canCreate) && <Botao type="submit" carregando={gravando}>Gravar</Botao>}
           </div>
         </form>
       </div>

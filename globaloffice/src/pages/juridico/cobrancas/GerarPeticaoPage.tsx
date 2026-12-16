@@ -27,6 +27,7 @@ import { buscarPessoas, dados, type Paginado } from "../processos/processos";
 import { dinheiro } from "../financeiro/financeiro";
 import { JanelaAssinatura } from "./JanelaAssinatura";
 import { BASE_DEVEDORES, type DetalheDevedor, type Devedor } from "./devedores";
+import { usePermission } from "../../../hooks/usePermission";
 
 const BASE = "/v1/juridico/cobrancas/peticao";
 
@@ -69,6 +70,7 @@ export default function GerarPeticaoPage() {
   const [alterado, setAlterado] = useState(false);
   const [gerando, setGerando] = useState(false);
   const [salvando, setSalvando] = useState(false);
+  const pode = usePermission("gerar-peticao");
   const [assinar, setAssinar] = useState(false);
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
@@ -277,7 +279,8 @@ export default function GerarPeticaoPage() {
             <div className="flex flex-wrap gap-2">
               <Botao variante="secundario" icone={<PenLine size={15} />} onClick={() => setAssinar(true)}>Assinar documento</Botao>
               <Botao variante="secundario" icone={<Printer size={15} />} onClick={imprimir}>Imprimir</Botao>
-              <Botao icone={<Save size={15} />} carregando={salvando} onClick={salvar}>{docId ? "Salvar alterações" : "Salvar documento"}</Botao>
+              {(docId ? pode.canEdit : pode.canCreate) && <Botao icone={<Save size={15} />} carregando={salvando} onClick={salvar}>{docId ? "Salvar alterações" : "Salvar documento"}</Botao>}
+
             </div>
           </div>
           <div

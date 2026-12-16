@@ -15,6 +15,7 @@ import { Botao } from "../../../components/ui/Botao";
 import { MensagemCampo } from "../../../components/ui/MensagemCampo";
 import { useErrosCampos } from "../../../hooks/useErrosCampos";
 import type { Preposto } from "./audiencias";
+import { usePermission } from "../../../hooks/usePermission";
 
 const CAMPOS = ["nome", "cpf", "rg", "endereco", "numero", "bairro", "cidade", "uf", "cep", "fone", "celular", "email", "dataNascimento", "observacao"] as const;
 type Form = Record<(typeof CAMPOS)[number], string>;
@@ -32,6 +33,7 @@ interface Props {
 }
 
 export function JanelaPreposto({ preposto, aoFechar, aoGravar }: Props) {
+  const pode = usePermission("prepostos");
   const [form, setForm] = useState<Form>(() => paraForm(preposto));
   const [buscandoCep, setBuscandoCep] = useState(false);
   const [gravando, setGravando] = useState(false);
@@ -156,7 +158,7 @@ export function JanelaPreposto({ preposto, aoFechar, aoGravar }: Props) {
           </div>
           <div className={modalFooterCls}>
             <Botao type="button" variante="secundario" onClick={aoFechar}>Cancelar</Botao>
-            <Botao type="submit" carregando={gravando}>Gravar</Botao>
+            {(preposto ? pode.canEdit : pode.canCreate) && <Botao type="submit" carregando={gravando}>Gravar</Botao>}
           </div>
         </form>
       </div>

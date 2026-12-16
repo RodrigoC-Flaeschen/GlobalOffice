@@ -43,6 +43,7 @@ import {
   UpdateAcordoDto,
   UpdateLancamentoDto,
 } from './dto/financeiro-processo.dto';
+import { RequirePermission } from 'src/modules/auth/decorators/require-permission.decorator';
 
 @ApiTags('Jurídico - Financeiro do processo')
 @ApiBearerAuth()
@@ -57,11 +58,13 @@ export class LancamentosController {
     return this.service.listar(q.processoId);
   }
 
+  @RequirePermission('financeiro-juridico', 'create')
   @Post()
   criar(@Body() dto: LancamentoDto, @CurrentUser() user: JwtPayload) {
     return this.service.criar(dto, user);
   }
 
+  @RequirePermission('financeiro-juridico', 'edit')
   @Put(':id')
   atualizar(
     @Param('id', ParseIntPipe) id: number,
@@ -70,6 +73,7 @@ export class LancamentosController {
     return this.service.atualizar(id, dto);
   }
 
+  @RequirePermission('financeiro-juridico', 'delete')
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   remover(@Param('id', ParseIntPipe) id: number) {
@@ -103,6 +107,7 @@ export class AcordosController {
     return this.service.buscar(id);
   }
 
+  @RequirePermission(['acordos-cadastro', 'devedores-cadastro'], 'create')
   @Post()
   @ApiOperation({
     summary: 'Registrar acordo (e gerar as parcelas no Financeiro)',
@@ -111,6 +116,7 @@ export class AcordosController {
     return this.service.criar(dto, user);
   }
 
+  @RequirePermission('acordos-cadastro', 'edit')
   @Put(':id')
   atualizar(
     @Param('id', ParseIntPipe) id: number,
@@ -120,6 +126,7 @@ export class AcordosController {
     return this.service.atualizar(id, dto, user);
   }
 
+  @RequirePermission('acordos-cadastro', 'delete')
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
@@ -134,6 +141,7 @@ export class AcordosController {
     return this.service.parcelas(id);
   }
 
+  @RequirePermission('acordos-cadastro', 'edit')
   @Post(':id/parcelas/:parcelaId/pagamento')
   @ApiOperation({ summary: 'Registrar o pagamento de uma parcela' })
   pagar(
@@ -144,6 +152,7 @@ export class AcordosController {
     return this.service.pagar(id, parcelaId, dto);
   }
 
+  @RequirePermission('acordos-cadastro', 'edit')
   @Delete(':id/parcelas/:parcelaId/pagamento')
   @ApiOperation({ summary: 'Estornar o pagamento de uma parcela' })
   estornar(
@@ -158,6 +167,7 @@ export class AcordosController {
     return this.service.listarAndamentos(id);
   }
 
+  @RequirePermission('acordos-cadastro', 'edit')
   @Post(':id/andamentos')
   criarAndamento(
     @Param('id', ParseIntPipe) id: number,
@@ -167,6 +177,7 @@ export class AcordosController {
     return this.service.criarAndamento(id, dto, user);
   }
 
+  @RequirePermission('acordos-cadastro', 'edit')
   @Delete(':id/andamentos/:andamentoId')
   @HttpCode(HttpStatus.NO_CONTENT)
   removerAndamento(
@@ -176,6 +187,7 @@ export class AcordosController {
     return this.service.removerAndamento(id, andamentoId);
   }
 
+  @RequirePermission('acordos-cadastro', 'edit')
   @Post(':id/sentenca')
   @ApiConsumes('multipart/form-data')
   @ApiOperation({ summary: 'Anexar a sentença de homologação' })
@@ -197,6 +209,7 @@ export class AcordosController {
     sendUploadedFile(res, path, { nome, mime, inline: true });
   }
 
+  @RequirePermission('acordos-cadastro', 'edit')
   @Delete(':id/sentenca')
   @HttpCode(HttpStatus.NO_CONTENT)
   removerSentenca(@Param('id', ParseIntPipe) id: number) {

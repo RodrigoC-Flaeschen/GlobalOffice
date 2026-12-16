@@ -23,6 +23,7 @@ import { carregarProcessoEscolhido, nomeProcesso, type ProcessoEscolhido } from 
 import { abrirArquivoDaApi } from "../../../utils/arquivoProtegido";
 import { buscarPessoas, hojeIso, mascaraValor, valorParaServidor, valorParaTela } from "../processos/processos";
 import { dinheiro, type Acordo, type OpcoesAcordo } from "./financeiro";
+import { usePermission } from "../../../hooks/usePermission";
 
 interface Props {
   processo: ProcessoEscolhido | null;
@@ -46,6 +47,8 @@ const somarMeses = (iso: string, n: number) => {
 };
 
 export function JanelaAcordo({ processo: processoTela, acordo: a, opcoes, devedorInicial, aoFechar, aoGravar }: Props) {
+  const pode = usePermission("acordos-cadastro");
+  const podeIncluir = usePermission(["acordos-cadastro", "devedores-cadastro"]).canCreate;
   const [processo, setProcesso] = useState<ProcessoEscolhido | null>(
     a ? (a.processoId ? { id: a.processoId, pasta: a.pasta, numero: a.numero, cliente: a.cliente, adverso: null } : null) : processoTela,
   );
@@ -341,7 +344,8 @@ export function JanelaAcordo({ processo: processoTela, acordo: a, opcoes, devedo
           </div>
           <div className={modalFooterCls}>
             <Botao type="button" variante="secundario" onClick={aoFechar}>Cancelar</Botao>
-            <Botao type="submit" carregando={gravando}>Gravar</Botao>
+            {(a ? pode.canEdit : podeIncluir) && <Botao type="submit" carregando={gravando}>Gravar</Botao>}
+
           </div>
         </form>
       </div>

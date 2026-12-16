@@ -35,6 +35,7 @@ import {
   UpdateParteDto,
   UpdateProcessoDto,
 } from './dto/processo.dto';
+import { RequirePermission } from 'src/modules/auth/decorators/require-permission.decorator';
 
 class EncerramentoDto {
   @ApiProperty() @IsBoolean() encerrado: boolean;
@@ -68,6 +69,7 @@ export class ProcessosController {
     return this.service.configCampos();
   }
 
+  @RequirePermission('processos-cadastro', 'edit')
   @Put('config-campos')
   @ApiOperation({ summary: 'Salvar rótulos e visibilidade (só administrador)' })
   salvarConfigCampos(
@@ -83,12 +85,14 @@ export class ProcessosController {
     return this.service.buscar(id);
   }
 
+  @RequirePermission('processos-cadastro', 'create')
   @Post()
   @ApiOperation({ summary: 'Cadastrar processo' })
   criar(@Body() dto: ProcessoDto) {
     return this.service.criar(dto);
   }
 
+  @RequirePermission('processos-cadastro', 'edit')
   @Put(':id')
   @ApiOperation({ summary: 'Alterar processo (dados ou valores)' })
   atualizar(
@@ -98,12 +102,14 @@ export class ProcessosController {
     return this.service.atualizar(id, dto);
   }
 
+  @RequirePermission('processos-cadastro', 'delete')
   @Delete(':id')
   @ApiOperation({ summary: 'Excluir processo (exclusão lógica)' })
   remover(@Param('id', ParseIntPipe) id: number) {
     return this.service.remover(id);
   }
 
+  @RequirePermission('processos-cadastro', 'edit')
   @Patch(':id/encerramento')
   @ApiOperation({ summary: 'Encerrar (desativar) ou reabrir o processo' })
   encerrar(
@@ -113,18 +119,21 @@ export class ProcessosController {
     return this.service.encerrar(id, dto.encerrado, dto.data);
   }
 
+  @RequirePermission('processos-cadastro', 'edit')
   @Patch(':id/captura')
   @ApiOperation({ summary: 'Marcar ou desmarcar a atualização pelo robô' })
   captura(@Param('id', ParseIntPipe) id: number, @Body() dto: CapturaDto) {
     return this.service.marcarCaptura(id, dto.capturaRobo);
   }
 
+  @RequirePermission('processos-cadastro', 'edit')
   @Post(':id/partes')
   @ApiOperation({ summary: 'Incluir cliente ou parte contrária' })
   adicionarParte(@Param('id', ParseIntPipe) id: number, @Body() dto: ParteDto) {
     return this.service.adicionarParte(id, dto);
   }
 
+  @RequirePermission('processos-cadastro', 'edit')
   @Put(':id/partes/:parteId')
   @ApiOperation({ summary: 'Alterar participante' })
   atualizarParte(
@@ -135,6 +144,7 @@ export class ProcessosController {
     return this.service.atualizarParte(id, parteId, dto);
   }
 
+  @RequirePermission('processos-cadastro', 'edit')
   @Delete(':id/partes/:parteId')
   @ApiOperation({ summary: 'Tirar participante do processo' })
   removerParte(
@@ -144,6 +154,7 @@ export class ProcessosController {
     return this.service.removerParte(id, parteId);
   }
 
+  @RequirePermission('processos-cadastro', 'edit')
   @Post(':id/advogados')
   @ApiOperation({ summary: 'Incluir advogado no processo' })
   adicionarAdvogado(
@@ -153,6 +164,7 @@ export class ProcessosController {
     return this.service.adicionarAdvogado(id, dto);
   }
 
+  @RequirePermission('processos-cadastro', 'edit')
   @Put(':id/advogados/:vinculoId')
   @ApiOperation({ summary: 'Alterar a classificação do advogado no processo' })
   atualizarAdvogado(
@@ -163,6 +175,7 @@ export class ProcessosController {
     return this.service.atualizarAdvogado(id, vinculoId, dto);
   }
 
+  @RequirePermission('processos-cadastro', 'edit')
   @Delete(':id/advogados/:vinculoId')
   @ApiOperation({ summary: 'Tirar advogado do processo' })
   removerAdvogado(

@@ -11,6 +11,7 @@ import { Toast } from "../../../components/common/Toast";
 import { Botao } from "../../../components/ui/Botao";
 import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 import { dados } from "../processos/processos";
+import { usePermission } from "../../../hooks/usePermission";
 
 interface Config {
   cadastrarProcessos: boolean;
@@ -34,6 +35,7 @@ export default function ConfigDiariosPage() {
   const [gravando, setGravando] = useState(false);
   const [erro, setErro] = useState("");
   const { toast, showToast } = useToast();
+  const pode = usePermission("diarios-config");
 
   const carregar = () => {
     setErroCarga(false);
@@ -103,7 +105,8 @@ export default function ConfigDiariosPage() {
           </div>
           {erro && <p className={`${formAlertCls} mt-3`} role="alert">{erro}</p>}
           <div className="flex justify-end py-3">
-            <Botao type="submit" icone={<Save size={15} />} carregando={gravando}>Gravar</Botao>
+            {pode.canEdit && <Botao type="submit" icone={<Save size={15} />} carregando={gravando}>Gravar</Botao>}
+
           </div>
         </form>
       )}

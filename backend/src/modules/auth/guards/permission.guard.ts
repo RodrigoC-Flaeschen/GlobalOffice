@@ -18,7 +18,7 @@ export class PermissionGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const required = this.reflector.getAllAndOverride<{ resource: string; action: string }>(
+    const required = this.reflector.getAllAndOverride<{ resource: string | string[]; action: string }>(
       REQUIRE_PERMISSION_KEY,
       [context.getHandler(), context.getClass()],
     );

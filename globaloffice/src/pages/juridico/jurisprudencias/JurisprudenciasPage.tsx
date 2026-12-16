@@ -30,6 +30,7 @@ import { SelectTabela } from "../../../components/juridico/SelectTabela";
 import { abrirArquivoDaApi } from "../../../utils/arquivoProtegido";
 import { dados, type Paginado } from "../processos/processos";
 import { BASE_JURISPRUDENCIAS as BASE, JanelaJurisprudencia, LISTAS, type Jurisprudencia } from "./JanelaJurisprudencia";
+import { usePermission } from "../../../hooks/usePermission";
 
 const POR_PAGINA = 25;
 const DATAS = [["julgamentoDe", "Julgamento de"], ["julgamentoAte", "até"], ["publicacaoDe", "Publicação de"], ["publicacaoAte", "até"]] as const;
@@ -46,6 +47,7 @@ export default function JurisprudenciasPage({ modo }: { modo: "registro" | "pesq
   const [erroCarga, setErroCarga] = useState(false);
   const [janela, setJanela] = useState<{ jurisprudencia: Jurisprudencia | null } | null>(null);
   const { toast, showToast } = useToast();
+  const pode = usePermission("jurisprudencias-registro");
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
   const filtro = (k: string) => params.get(k) ?? "";
@@ -146,7 +148,7 @@ export default function JurisprudenciasPage({ modo }: { modo: "registro" | "pesq
           <h1 className="text-xl font-bold text-gray-800 dark:text-white">{pesquisa ? "Pesquisa Jurisprudências" : "Registro de Jurisprudências"}</h1>
           {lista && <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{lista.pagination.total} {lista.pagination.total === 1 ? "jurisprudência" : "jurisprudências"}</p>}
         </div>
-        {!pesquisa && <Botao icone={<Plus size={15} />} onClick={() => setJanela({ jurisprudencia: null })}>Novo</Botao>}
+        {!pesquisa && pode.canCreate && <Botao icone={<Plus size={15} />} onClick={() => setJanela({ jurisprudencia: null })}>Novo</Botao>}
       </div>
 
       {pesquisa && (
@@ -228,7 +230,7 @@ export default function JurisprudenciasPage({ modo }: { modo: "registro" | "pesq
                           ) : (
                             <>
                               {btn("Alterar", <Pencil size={15} />, () => setJanela({ jurisprudencia: j }))}
-                              {btn("Excluir", <Trash2 size={15} />, () => excluir(j))}
+                              {pode.canDelete && btn("Excluir", <Trash2 size={15} />, () => excluir(j))}
                             </>
                           )}
                           {j.acordaoNome && btn("Abrir o acórdão", <FileText size={15} />, () =>

@@ -35,6 +35,7 @@ import { useProcessoDaUrl } from "../../../components/juridico/processoEscolhido
 import { buscarAdvogados, buscarAdvogadosContrarios, buscarPessoas, dados, type Paginado } from "../processos/processos";
 import { JanelaPublicacao } from "../diarios/JanelaPublicacao";
 import { DESTINOS, type Destino, type PreParticipante, type Situacao } from "./participantes";
+import { usePermission } from "../../../hooks/usePermission";
 
 const POR_PAGINA = 25;
 const SITUACOES: [Situacao | "todos", string][] = [["pendente", "Pendentes"], ["cadastrado", "Cadastrados"], ["descartado", "Descartados"], ["todos", "Todos"]];
@@ -130,6 +131,7 @@ export default function PreParticipantesPage() {
   const [cadastrar, setCadastrar] = useState<PreParticipante | null>(null);
   const [ver, setVer] = useState<number | null>(null);
   const { toast, showToast } = useToast();
+  const pode = usePermission("pre-participantes");
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
   const filtro = (k: string) => params.get(k) ?? "";
@@ -289,7 +291,8 @@ export default function PreParticipantesPage() {
                     <td className={tdAcoesCls}>
                       <div className="flex items-center justify-center gap-1">
                         {p.publicacaoId && <button onClick={() => setVer(p.publicacaoId)} className={iconBtnCls} title="Ver a publicação" aria-label={`Ver a publicação de ${p.nome}`}><Eye size={15} /></button>}
-                        {p.situacao === "pendente" && (
+                        {p.situacao === "pendente" && pode.canEdit && (
+
                           <>
                             <button onClick={() => setCadastrar(p)} className={iconBtnCls} title="Cadastrar ou vincular" aria-label={`Cadastrar ${p.nome}`}><UserPlus size={15} /></button>
                             <button onClick={() => descartar(p)} className={iconBtnCls} title="Descartar" aria-label={`Descartar ${p.nome}`}><Ban size={15} /></button>

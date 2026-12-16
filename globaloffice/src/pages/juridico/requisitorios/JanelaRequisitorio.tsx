@@ -21,6 +21,7 @@ import { abrirArquivoDaApi } from "../../../utils/arquivoProtegido";
 import { buscarPessoas, hojeIso, mascaraValor, useUsuarios, valorParaServidor, valorParaTela } from "../processos/processos";
 import { dinheiro } from "../financeiro/financeiro";
 import { SITUACOES, TIPOS, type DetalheRequisitorio, type SituacaoRequisitorio, type TipoRequisitorio } from "./requisitorios";
+import { usePermission } from "../../../hooks/usePermission";
 
 const BASE = "/v1/juridico/requisitorios";
 
@@ -37,6 +38,7 @@ interface Props {
 }
 
 export function JanelaRequisitorio({ requisitorio: r, processoInicial, aoFechar, aoGravar }: Props) {
+  const pode = usePermission("rpv-precatorios");
   const usuarios = useUsuarios();
   const campos = useErrosCampos();
   const [processo, setProcesso] = useState<ProcessoEscolhido | null>(null);
@@ -256,7 +258,7 @@ export function JanelaRequisitorio({ requisitorio: r, processoInicial, aoFechar,
           </div>
           <div className={modalFooterCls}>
             <Botao type="button" variante="secundario" onClick={aoFechar}>Fechar</Botao>
-            <Botao type="submit" carregando={gravando}>Gravar</Botao>
+            {(r ? pode.canEdit : pode.canCreate) && <Botao type="submit" carregando={gravando}>Gravar</Botao>}
           </div>
         </form>
       </div>

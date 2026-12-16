@@ -27,6 +27,7 @@ import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 import type { Ordenacao } from "../../../hooks/useOrdenacao";
 import { JanelaForo } from "./JanelaForo";
 import { GRUPOS_FORO, rotuloGrau, rotuloGrupo, type Foro, type ListaForos } from "./foros";
+import { usePermission } from "../../../hooks/usePermission";
 
 const POR_PAGINA = 25;
 
@@ -46,6 +47,7 @@ export default function ForosPage({ modo }: { modo: "cadastro" | "consulta" }) {
   const [erroCarga, setErroCarga] = useState(false);
   const [janela, setJanela] = useState<{ foro: Foro | null } | null>(null);
   const { toast, showToast } = useToast();
+  const pode = usePermission("foros-cadastro");
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
   // A busca vai ao servidor só quando a pessoa para de digitar.
@@ -146,7 +148,7 @@ export default function ForosPage({ modo }: { modo: "cadastro" | "consulta" }) {
         </div>
         <div className="flex gap-2 print:hidden">
           {consulta && <Botao variante="secundario" icone={<Printer size={15} />} onClick={() => window.print()}>Imprimir</Botao>}
-          <Botao icone={<Plus size={16} />} onClick={() => setJanela({ foro: null })}>Novo</Botao>
+          {pode.canCreate && <Botao icone={<Plus size={16} />} onClick={() => setJanela({ foro: null })}>Novo</Botao>}
         </div>
       </div>
 
@@ -194,7 +196,7 @@ export default function ForosPage({ modo }: { modo: "cadastro" | "consulta" }) {
           temFiltro ? (
             <ListaVazia filtro={{ termo: buscaAplicada || undefined, aoLimpar: limparFiltros }} />
           ) : (
-            <ListaVazia icone={<Landmark size={36} strokeWidth={1.5} />} titulo="Nenhum foro cadastrado" acao={{ rotulo: "Cadastrar foro", aoClicar: () => setJanela({ foro: null }) }} />
+            <ListaVazia icone={<Landmark size={36} strokeWidth={1.5} />} titulo="Nenhum foro cadastrado" acao={pode.canCreate ? { rotulo: "Cadastrar foro", aoClicar: () => setJanela({ foro: null }) } : undefined} />
           )
         ) : (
           <div className="overflow-x-auto" aria-busy={carregando}>
@@ -228,7 +230,7 @@ export default function ForosPage({ modo }: { modo: "cadastro" | "consulta" }) {
                     <td className={`${tdAcoesCls} print:hidden`}>
                       <div className="flex items-center justify-center gap-1">
                         <button onClick={() => setJanela({ foro: f })} className={iconBtnCls} title="Editar" aria-label={`Editar ${f.descricao}`}><Pencil size={15} /></button>
-                        <button onClick={() => excluir(f)} className={iconBtnCls} title="Excluir" aria-label={`Excluir ${f.descricao}`}><Trash2 size={15} /></button>
+                        {pode.canDelete && <button onClick={() => excluir(f)} className={iconBtnCls} title="Excluir" aria-label={`Excluir ${f.descricao}`}><Trash2 size={15} /></button>}
                       </div>
                     </td>
                   </tr>

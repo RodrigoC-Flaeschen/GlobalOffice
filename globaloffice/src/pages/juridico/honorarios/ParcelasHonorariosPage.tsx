@@ -39,6 +39,7 @@ import {
   STATUS_CONTRATO, TIPOS_PARCELA, processoDaLinha, statusContrato, useOpcoesHonorarios,
   type ContratoHonorarios, type ParcelaHonorarios, type TipoParcela,
 } from "./honorarios";
+import { usePermission } from "../../../hooks/usePermission";
 
 const POR_PAGINA = 25;
 const BASE = "/v1/juridico/honorarios";
@@ -63,6 +64,7 @@ export default function ParcelasHonorariosPage({ modo }: { modo: "consulta" | "p
   const [ocupado, setOcupado] = useState<number | null>(null);
   const opcoes = useOpcoesHonorarios();
   const { toast, showToast } = useToast();
+  const pode = usePermission(["contratos-honor-parcelas", "contratos-honor-cadastro"]);
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
   const filtro = (k: string) => params.get(k) ?? "";
@@ -296,7 +298,8 @@ export default function ParcelasHonorariosPage({ modo }: { modo: "consulta" | "p
                         <div className="flex items-center justify-center gap-0.5">
                           {consulta ? (
                             btn("Ver contrato", <Eye size={15} />, () => verContrato(p))
-                          ) : (
+                          ) : pode.canEdit && (
+
                             <>
                               {btn("Editar parcela", <Pencil size={15} />, () => setEdicao({ parcela: p, modo: "editar", data: p.vencimento, valor: valorParaTela(p.valor) }), p.paga)}
                               {btn("Excluir parcela", <Trash2 size={15} />, () => excluir(p), p.paga)}

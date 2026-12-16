@@ -42,6 +42,7 @@ import { JanelaPrazosIa } from "../ia/JanelaPrazosIa";
 import { useIas, type PrazoSugerido } from "../ia/ia";
 import { JanelaNovaPublicacao } from "./JanelaNovaPublicacao";
 import { FILAS, PROXIMA, STATUS, useDestaques, type Publicacao, type StatusPublicacao } from "./diarios";
+import { usePermission } from "../../../hooks/usePermission";
 
 const POR_PAGINA = 25;
 const FILTROS = ["processoId", "clienteId", "de", "ate", "diario", "orgao", "vara", "advogado", "destaque"] as const;
@@ -79,6 +80,8 @@ export default function GestorPublicacoesPage({ modo }: { modo: "gestor" | "cons
   const usuarios = useUsuarios();
   const destaques = useDestaques();
   const { toast, showToast } = useToast();
+  const pode = usePermission(["diarios-gestor", "diarios-publicacoes"]);
+  const podePrazo = usePermission("prazos-cadastro").canCreate;
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
   const filtro = (k: string) => params.get(k) ?? "";
@@ -243,7 +246,8 @@ export default function GestorPublicacoesPage({ modo }: { modo: "gestor" | "cons
     <div className="space-y-4">
       {toast && <Toast type={toast.type} msg={toast.msg} />}
       <ConfirmDialog open={dialog.open} title={dialog.title} message={dialog.message} confirmLabel={dialog.confirmLabel} variant={dialog.variant} onConfirm={dialog.onConfirm} onCancel={closeDialog} />
-      {ver !== null && <JanelaPublicacao id={ver} destaques={destaques} aoFechar={() => setVer(null)} aoMudar={carregar} aoLancarPrazo={lancarPrazo}
+      {ver !== null && <JanelaPublicacao id={ver} destaques={destaques} aoFechar={() => setVer(null)} aoMudar={carregar} aoLancarPrazo={podePrazo ? lancarPrazo : undefined}
+
         aoUsarIa={ias && !consulta ? abrirIa : undefined} />}
       {ia && ias && ia.tipo === "analise" && (
         <JanelaIa
@@ -303,7 +307,7 @@ export default function GestorPublicacoesPage({ modo }: { modo: "gestor" | "cons
         <div className="flex gap-2 print:hidden">
           {consulta && <Botao variante="secundario" icone={<BarChart3 size={15} />} disabled={!podeCarregar} onClick={verTotais}>{totais ? "Esconder totalização" : "Totalização diária"}</Botao>}
           {consulta && <Botao variante="secundario" icone={<Printer size={15} />} onClick={() => window.print()}>Imprimir</Botao>}
-          {!consulta && <Botao icone={<Plus size={16} />} onClick={() => setIncluir(true)}>Incluir</Botao>}
+          {!consulta && pode.canCreate && <Botao icone={<Plus size={16} />} onClick={() => setIncluir(true)}>Incluir</Botao>}
         </div>
       </div>
 
@@ -367,7 +371,7 @@ export default function GestorPublicacoesPage({ modo }: { modo: "gestor" | "cons
           {busca && <button aria-label="Limpar" onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X size={13} /></button>}
         </div>
         {temFiltro && <Botao variante="discreto" icone={<X size={15} />} onClick={limpar}>Apagar filtro</Botao>}
-        {!consulta && marcadas.length > 0 && (
+        {!consulta && pode.canEdit && marcadas.length > 0 && (
           <div className="flex items-center gap-2">
             <label htmlFor="publicacoes-bloco" className="text-sm text-gray-600 dark:text-gray-300 whitespace-nowrap">{marcadas.length} {marcadas.length === 1 ? "marcada" : "marcadas"}: marcar como</label>
             <select id="publicacoes-bloco" value={emBloco} onChange={(e) => setEmBloco(e.target.value as StatusPublicacao)} className={`${selectCls} w-auto`}>
@@ -474,12 +478,13 @@ export default function GestorPublicacoesPage({ modo }: { modo: "gestor" | "cons
                       <td className={`${tdAcoesCls} print:hidden`}>
                         <div className="grid grid-cols-3 gap-0.5 w-max mx-auto">
                           <button onClick={() => setVer(p.id)} className={iconBtnCls} title="Ver publicação" aria-label={`Ver publicação ${p.id}`}><Eye size={15} /></button>
-                          {!consulta && proxima && <button onClick={() => mudarStatus(p, proxima)} className={iconBtnCls} title={STATUS[proxima].acao} aria-label={`${STATUS[proxima].acao}: publicação ${p.id}`}><Check size={15} /></button>}
-                          <button onClick={() => setEncaminhar(p)} className={iconBtnCls} title="Encaminhar por e-mail" aria-label={`Encaminhar publicação ${p.id}`}><Mail size={15} /></button>
+                          {!consulta && proxima && pode.canEdit && <button onClick={() => mudarStatus(p, proxima)} className={iconBtnCls} title={STATUS[proxima].acao} aria-label={`${STATUS[proxima].acao}: publicação ${p.id}`}><Check size={15} /></button>}
+                          {pode.canEdit && <button onClick={() => setEncaminhar(p)} className={iconBtnCls} title="Encaminhar por e-mail" aria-label={`Encaminhar publicação ${p.id}`}><Mail size={15} /></button>}
                           {!consulta && ias && <button onClick={() => abrirIa("analise", p)} className={iconBtnCls} title="Análise com inteligência artificial" aria-label={`Análise com IA da publicação ${p.id}`}><Sparkles size={15} /></button>}
-                          {!consulta && <button onClick={() => lancarPrazo(p)} className={iconBtnCls} title="Lançar prazo" aria-label={`Lançar prazo da publicação ${p.id}`}><AlarmClock size={15} /></button>}
+                          {!consulta && podePrazo && <button onClick={() => lancarPrazo(p)}
+ className={iconBtnCls} title="Lançar prazo" aria-label={`Lançar prazo da publicação ${p.id}`}><AlarmClock size={15} /></button>}
                           {p.processoId && <Link to={`/juridico/prazos/cadastro?processoId=${p.processoId}`} className={iconBtnCls} title="Prazos do processo" aria-label={`Prazos do processo da publicação ${p.id}`}><ListChecks size={15} /></Link>}
-                          {!consulta && p.origem === "manual" && <button onClick={() => excluir(p)} className={iconBtnCls} title="Excluir publicação" aria-label={`Excluir publicação ${p.id}`}><Trash2 size={15} /></button>}
+                          {!consulta && p.origem === "manual" && pode.canDelete && <button onClick={() => excluir(p)} className={iconBtnCls} title="Excluir publicação" aria-label={`Excluir publicação ${p.id}`}><Trash2 size={15} /></button>}
                         </div>
                       </td>
                     </tr>

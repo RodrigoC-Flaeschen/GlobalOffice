@@ -31,6 +31,7 @@ import {
   ListarDevedoresDto,
   UpdateDevedorDto,
 } from './dto/devedores.dto';
+import { RequirePermission } from 'src/modules/auth/decorators/require-permission.decorator';
 
 @ApiTags('Jurídico - Cobranças')
 @ApiBearerAuth()
@@ -52,12 +53,14 @@ export class DevedoresController {
     return this.service.buscar(id);
   }
 
+  @RequirePermission('devedores-cadastro', 'create')
   @Post()
   @ApiOperation({ summary: 'Incluir devedor' })
   criar(@Body() dto: DevedorDto, @CurrentUser() user: JwtPayload) {
     return this.service.criar(dto, user);
   }
 
+  @RequirePermission('devedores-cadastro', 'edit')
   @Put(':id')
   @ApiOperation({ summary: 'Alterar devedor' })
   atualizar(
@@ -67,6 +70,7 @@ export class DevedoresController {
     return this.service.atualizar(id, dto);
   }
 
+  @RequirePermission('devedores-cadastro', 'delete')
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Excluir devedor' })
@@ -74,12 +78,14 @@ export class DevedoresController {
     return this.service.remover(id);
   }
 
+  @RequirePermission('devedores-cadastro', 'edit')
   @Post(':id/dividas')
   @ApiOperation({ summary: 'Incluir parcela da dívida' })
   incluirDivida(@Param('id', ParseIntPipe) id: number, @Body() dto: DividaDto) {
     return this.service.incluirDivida(id, dto);
   }
 
+  @RequirePermission('devedores-cadastro', 'edit')
   @Put(':id/dividas/:dividaId')
   @ApiOperation({ summary: 'Alterar parcela da dívida' })
   atualizarDivida(
@@ -90,6 +96,7 @@ export class DevedoresController {
     return this.service.atualizarDivida(id, dividaId, dto);
   }
 
+  @RequirePermission('devedores-cadastro', 'edit')
   @Delete(':id/dividas/:dividaId')
   @ApiOperation({ summary: 'Excluir parcela da dívida' })
   removerDivida(
@@ -99,6 +106,7 @@ export class DevedoresController {
     return this.service.removerDivida(id, dividaId);
   }
 
+  @RequirePermission('devedores-cadastro', 'edit')
   @Post(':id/ajuizamento')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -108,6 +116,7 @@ export class DevedoresController {
     return this.service.ajuizar(id, dto);
   }
 
+  @RequirePermission('devedores-cadastro', 'edit')
   @Delete(':id/ajuizamento')
   @ApiOperation({ summary: 'Desfazer o vínculo com o processo' })
   desfazerAjuizamento(@Param('id', ParseIntPipe) id: number) {
