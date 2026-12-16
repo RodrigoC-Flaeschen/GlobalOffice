@@ -219,6 +219,8 @@ const StatusServicoNfsePage = lazy(() => import("./pages/financeiro/nfse/StatusS
 
 // Fallback
 import NotFound from "./pages/OtherPage/NotFound";
+const ForosPage = lazy(() => import("./pages/juridico/foros/ForosPage"));
+const PastaAutomaticaPage = lazy(() => import("./pages/juridico/PastaAutomaticaPage"));
 const EmDesenvolvimentoPage = lazy(() => import("./pages/EmDesenvolvimentoPage"));
 
 export default function App() {
@@ -456,6 +458,10 @@ export default function App() {
             <Route path="/financeiro/nfse/status" element={<StatusServicoNfsePage />} />
 
             {/* Rota catch-all dentro do layout — telas ainda não desenvolvidas */}
+            {/* Jurídico */}
+            <Route path="/juridico/foros/cadastro" element={<ForosPage modo="cadastro" />} />
+            <Route path="/juridico/foros/consulta" element={<ForosPage modo="consulta" />} />
+            <Route path="/juridico/pasta-automatica" element={<PastaAutomaticaPage />} />
             <Route path="*" element={<EmDesenvolvimentoPage />} />
           </Route>
 

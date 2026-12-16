@@ -15,6 +15,7 @@ import { PessoasModule } from './modules/pessoas/pessoas.module';
 import { TabelasModule } from './modules/tabelas/tabelas.module';
 import { SmtpModule } from './modules/smtp/smtp.module';
 import { EscritoriosModule } from './modules/escritorios/escritorios.module';
+import { JuridicoModule } from './modules/juridico/juridico.module';
 import { EstruturaOrgModule } from './modules/estrutura-org/estrutura-org.module';
 import { EmpresasModule } from './modules/empresas/empresas.module';
 import { WhatsappConfigModule } from './modules/whatsapp-config/whatsapp-config.module';
@@ -69,6 +70,7 @@ import { GestaoCobrancaModule } from './modules/gestao-cobranca/gestao-cobranca.
     TabelasModule,
     SmtpModule,
     EscritoriosModule,
+    JuridicoModule,
     EstruturaOrgModule,
     EmpresasModule,
     WhatsappConfigModule,
