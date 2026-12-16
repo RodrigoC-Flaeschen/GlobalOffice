@@ -87,6 +87,8 @@ import { CalculosController } from './calculos/calculos.controller';
 import { AnamneseEntity } from './anamnese/anamnese.entity';
 import { AnamneseService } from './anamnese/anamnese.service';
 import { AnamneseController } from './anamnese/anamnese.controller';
+import { IaJuridicaService } from './ia/ia-juridica.service';
+import { IaJuridicaController } from './ia/ia-juridica.controller';
 import { IaConfigModule } from '../ia-config/ia-config.module';
 import { IndicesCorrecaoModule } from '../indices-correcao/indices-correcao.module';
 import { AuthModule } from '../auth/auth.module';
@@ -158,6 +160,7 @@ import { FinanceiroModule } from '../financeiro/financeiro.module';
     GraficosController,
     CalculosController,
     AnamneseController,
+    IaJuridicaController,
   ],
   providers: [
     ForosService,
@@ -180,6 +183,7 @@ import { FinanceiroModule } from '../financeiro/financeiro.module';
     GraficosService,
     CalculosService,
     AnamneseService,
+    IaJuridicaService,
   ],
   exports: [
     ForosService,

@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { AlarmClock, Bot, CalendarClock, BotOff, Gavel, ListChecks, Lock, LockOpen, Pencil, Plus, Printer, Search, Trash2, X } from "lucide-react";
+import { AlarmClock, Bot, CalendarClock, BotOff, Gavel, ListChecks, Lock, LockOpen, Pencil, Plus, Printer, Search, Sparkles, Trash2, X } from "lucide-react";
 import {
   labelCls, selectCls, inputCls, iconBtnCls, searchInputCls,
   thCls, tdCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls, trRowCls, tableCardCls, UF_ESTADOS,
@@ -30,6 +30,8 @@ import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
 import { NumeroProcesso } from "../../../components/juridico/NumeroProcesso";
 import { CampoBusca, type OpcaoBusca } from "../../../components/juridico/CampoBusca";
 import { SelectTabela } from "../../../components/juridico/SelectTabela";
+import { JanelaIa } from "../ia/JanelaIa";
+import { useIas } from "../ia/ia";
 import { buscarAdvogados, buscarForos, buscarPessoas, dados, type LinhaProcesso, type Paginado } from "./processos";
 
 const POR_PAGINA = 25;
@@ -53,6 +55,9 @@ export default function ProcessosPage({ modo }: { modo: "cadastro" | "consulta" 
   const [erroCarga, setErroCarga] = useState(false);
   // Nomes escolhidos nos campos de procura (o endereço guarda só o id).
   const [escolhidos, setEscolhidos] = useState<Record<string, OpcaoBusca | null>>({});
+  /** Processo aberto na janela "Situação do processo pela IA". */
+  const [situacao, setSituacao] = useState<LinhaProcesso | null>(null);
+  const ias = useIas();
   const { toast, showToast } = useToast();
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
@@ -183,6 +188,16 @@ export default function ProcessosPage({ modo }: { modo: "cadastro" | "consulta" 
     <div className="space-y-4">
       {toast && <Toast type={toast.type} msg={toast.msg} />}
       <ConfirmDialog open={dialog.open} title={dialog.title} message={dialog.message} confirmLabel={dialog.confirmLabel} variant={dialog.variant} onConfirm={dialog.onConfirm} onCancel={closeDialog} />
+      {situacao && ias && (
+        <JanelaIa
+          titulo="Situação do processo pela IA"
+          descricao={[nome(situacao), situacao.cliente && `${situacao.cliente}${situacao.adverso ? ` x ${situacao.adverso}` : ""}`].filter(Boolean).join(" · ")}
+          ias={ias}
+          enviar={async (provedor) =>
+            dados<{ resposta: string }>(await api.post(`/v1/juridico/ia/processos/${situacao.id}/consultar`, { provedor })).resposta}
+          aoFechar={() => setSituacao(null)}
+        />
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -293,6 +308,7 @@ export default function ProcessosPage({ modo }: { modo: "cadastro" | "consulta" 
                           <button onClick={() => navigate(`/juridico/andamentos?processoId=${p.id}`)} className={iconBtnCls} title="Andamentos" aria-label={`Andamentos do processo ${nome(p)}`}><ListChecks size={15} /></button>
                           <button onClick={() => navigate(`/juridico/prazos/cadastro?processoId=${p.id}`)} className={iconBtnCls} title="Prazos do processo" aria-label={`Prazos do processo ${nome(p)}`}><AlarmClock size={15} /></button>
                           <button onClick={() => navigate(`/juridico/audiencias/registro?processoId=${p.id}&situacao=todas`)} className={iconBtnCls} title="Audiências do processo" aria-label={`Audiências do processo ${nome(p)}`}><CalendarClock size={15} /></button>
+                          {ias && <button onClick={() => setSituacao(p)} className={iconBtnCls} title="Situação do processo pela IA" aria-label={`Situação do processo ${nome(p)} pela IA`}><Sparkles size={15} /></button>}
                           {!consulta && (
                             <>
                               <button onClick={() => captura(p)} className={iconBtnCls} title={p.capturaRobo ? "Desmarcar atualização pelo robô" : "Marcar atualização pelo robô"} aria-label={`${p.capturaRobo ? "Desmarcar" : "Marcar"} robô no processo ${nome(p)}`}>

@@ -31,18 +31,20 @@ interface Props {
   publicacaoId?: number;
   /** Texto inicial do detalhamento (prazo novo). */
   detalhamentoInicial?: string;
+  /** Datas iniciais de um prazo novo (ex.: prazo sugerido pela IA). Sem dias, o prazo fatal não é recalculado. */
+  inicial?: { dataInicial: string; dias: number | null; prazoFatal: string };
   aoFechar: () => void;
   aoGravar: (mensagem: string, aviso?: ResultadoAviso) => void;
 }
 
-export function JanelaPrazo({ processo: processoTela, prazo, usuarios, publicacaoId, detalhamentoInicial, aoFechar, aoGravar }: Props) {
+export function JanelaPrazo({ processo: processoTela, prazo, usuarios, publicacaoId, detalhamentoInicial, inicial, aoFechar, aoGravar }: Props) {
   const [processo, setProcesso] = useState<ProcessoEscolhido | null>(
     prazo ? { id: prazo.processoId, pasta: prazo.pasta, numero: prazo.numero, cliente: prazo.cliente, adverso: prazo.adverso } : processoTela,
   );
   const [form, setForm] = useState({
-    dataInicial: prazo?.dataInicial ?? (prazo ? "" : hojeIso()),
-    dias: prazo?.dias !== null && prazo?.dias !== undefined ? String(prazo.dias) : "",
-    prazoFatal: prazo?.prazoFatal ?? "",
+    dataInicial: prazo?.dataInicial ?? (prazo ? "" : inicial?.dataInicial ?? hojeIso()),
+    dias: prazo?.dias !== null && prazo?.dias !== undefined ? String(prazo.dias) : inicial?.dias ? String(inicial.dias) : "",
+    prazoFatal: prazo?.prazoFatal ?? inicial?.prazoFatal ?? "",
     horarioFatal: prazo?.horarioFatal ?? "",
     prazoDesejado: prazo?.prazoDesejado ?? "",
     horarioDesejado: prazo?.horarioDesejado ?? "",
