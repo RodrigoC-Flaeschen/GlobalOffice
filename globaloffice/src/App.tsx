@@ -223,6 +223,8 @@ const ForosPage = lazy(() => import("./pages/juridico/foros/ForosPage"));
 const PastaAutomaticaPage = lazy(() => import("./pages/juridico/PastaAutomaticaPage"));
 const ProcessosPage = lazy(() => import("./pages/juridico/processos/ProcessosPage"));
 const ProcessoFormPage = lazy(() => import("./pages/juridico/processos/ProcessoFormPage"));
+const AndamentosPage = lazy(() => import("./pages/juridico/andamentos/AndamentosPage"));
+const PrazosPage = lazy(() => import("./pages/juridico/prazos/PrazosPage"));
 const EmDesenvolvimentoPage = lazy(() => import("./pages/EmDesenvolvimentoPage"));
 
 export default function App() {
@@ -467,6 +469,9 @@ export default function App() {
             <Route path="/juridico/processos/cadastro" element={<ProcessosPage modo="cadastro" />} />
             <Route path="/juridico/processos/consulta" element={<ProcessosPage modo="consulta" />} />
             <Route path="/juridico/processos/cadastro/:id" element={<ProcessoFormPage />} />
+            <Route path="/juridico/andamentos" element={<AndamentosPage />} />
+            <Route path="/juridico/prazos/cadastro" element={<PrazosPage modo="cadastro" />} />
+            <Route path="/juridico/prazos/consulta" element={<PrazosPage modo="consulta" />} />
             <Route path="*" element={<EmDesenvolvimentoPage />} />
           </Route>
 

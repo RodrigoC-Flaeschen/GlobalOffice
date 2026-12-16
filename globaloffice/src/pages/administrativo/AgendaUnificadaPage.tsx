@@ -6,6 +6,7 @@ import listPlugin from "@fullcalendar/list";
 import interactionPlugin from "@fullcalendar/interaction";
 import ptBr from "@fullcalendar/core/locales/pt-br";
 import { Calendar, CalendarPlus, Columns3, Loader2, Plus, X, Eraser, Scale, AlarmClock, ClipboardList, ExternalLink, Search, Pencil, Trash2, Check } from "lucide-react";
+import { Link, useNavigate } from "react-router";
 import { IdBadge } from "../../components/common/IdBadge";
 import { ConfirmDialog } from "../../components/common/ConfirmDialog";
 import { useConfirmDialog } from "../../hooks/useConfirmDialog";
@@ -50,6 +51,8 @@ interface AtividadeUnificada {
   concluida: boolean;
   rawId: number;
   detalhamento?: string;
+  /** Tela que abre o registro (ex.: prazos do processo). */
+  link?: string;
 }
 
 // ─── Colors per type ─────────────────────────────────────────────────────────
@@ -749,6 +752,7 @@ const DetalheGenericoModal: React.FC<{
           )}
         </div>
         <div className={modalFooterCls}>
+          {a.link && <Link to={a.link} className={btnSecondaryCls}>Abrir no Jurídico</Link>}
           <button onClick={onClose} className={btnSecondaryCls}>Fechar</button>
         </div>
       </div>
@@ -851,6 +855,7 @@ const AgendaUnificadaPage: React.FC = () => {
   const { user } = useAuthContext();
   const { toast, showToast } = useToast();
   const hasJuridico = user?.modules?.includes("juridico");
+  const navigate = useNavigate();
   const hasAdministrativo = user?.modules?.includes("administrativo");
 
   const [viewMode, setViewMode] = useState<ViewMode>("calendario");
@@ -954,10 +959,15 @@ const AgendaUnificadaPage: React.FC = () => {
     setLoading(true);
     setErroCarga(false);
     try {
-      const [atendRes, geralRes, tarefasRes] = await Promise.all([
+      // Prazos do Jurídico: de 6 meses atrás a 1 ano à frente.
+      const dia = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+      const [atendRes, geralRes, tarefasRes, prazosRes] = await Promise.all([
         api.get("/v1/administrativo/agendas-atendimento"),
         api.get("/v1/administrativo/agenda-geral"),
         api.get("/v1/administrativo/tarefas"),
+        hasJuridico
+          ? api.get("/v1/juridico/prazos/agenda", { params: { de: dia(-180), ate: dia(365) } }).catch(() => ({ data: [] }))
+          : Promise.resolve({ data: [] }),
       ]);
 
       const normalize = (r: { data: unknown }) =>
@@ -979,7 +989,28 @@ const AgendaUnificadaPage: React.FC = () => {
         statusKanban?: string;
       }[];
 
+      const prazos = normalize(prazosRes) as {
+        id: number; processoId: number; pasta: string | null; numero: string | null;
+        cliente: string | null; adverso: string | null; compromisso: string | null; executor: string | null;
+        prazoFatal: string; horarioFatal: string | null; cumpridoEm: string | null; atrasado: boolean;
+        detalhamento: string | null;
+      }[];
+
       const unified: AtividadeUnificada[] = [
+        ...prazos.map(z => ({
+          id: `prazo-${z.id}`,
+          tipo: "prazo" as TipoAtividade,
+          titulo: `${z.compromisso || "Prazo"} — ${z.pasta || z.numero || `processo ${z.processoId}`}`,
+          clienteNome: z.cliente ?? undefined,
+          executor: z.executor ?? undefined,
+          data: z.prazoFatal,
+          horaInicio: z.horarioFatal ?? undefined,
+          situacao: z.cumpridoEm ? "Cumprido" : z.atrasado ? "Em atraso" : "Em aberto",
+          concluida: Boolean(z.cumpridoEm),
+          rawId: z.id,
+          detalhamento: [z.adverso ? `Parte contrária: ${z.adverso}` : null, z.detalhamento].filter(Boolean).join("\n") || undefined,
+          link: `/juridico/prazos/cadastro?processoId=${z.processoId}`,
+        })),
         ...atendimentos.map(a => ({
           id: `atendimento-${a.id}`,
           tipo: "atendimento" as TipoAtividade,
@@ -1030,7 +1061,7 @@ const AgendaUnificadaPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [hasJuridico]);
 
   useEffect(() => { loadData(); }, [loadData]);
 
@@ -1587,7 +1618,7 @@ const AgendaUnificadaPage: React.FC = () => {
                 <Scale size={16} /> Audiência
               </button>
               <button
-                onClick={() => showToast("error", "Módulo Prazos em desenvolvimento")}
+                onClick={() => navigate("/juridico/prazos/cadastro")}
                 className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-white text-sm font-medium transition"
                 style={{ backgroundColor: cor.error500 }}
                 onMouseEnter={e => (e.currentTarget.style.backgroundColor = cor.error600)}
