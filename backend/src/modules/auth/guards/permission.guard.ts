@@ -10,6 +10,13 @@ import { REQUIRE_PERMISSION_KEY } from '../decorators/require-permission.decorat
 import { UsersService } from '../../users/users.service';
 import { hasFullAccess } from '../full-access';
 
+const VERBO: Record<string, string> = {
+  view: 'ver',
+  create: 'incluir',
+  edit: 'alterar',
+  delete: 'excluir',
+};
+
 @Injectable()
 export class PermissionGuard implements CanActivate {
   constructor(
@@ -42,7 +49,9 @@ export class PermissionGuard implements CanActivate {
     );
 
     if (!hasPermission) {
-      throw new ForbiddenException(`Permissão negada: ${required.action} em ${required.resource}`);
+      throw new ForbiddenException(
+        `Seu perfil de acesso não permite ${VERBO[required.action] ?? required.action} nesta tela. Peça ao administrador para liberar em Perfis.`,
+      );
     }
 
     return true;
