@@ -15,6 +15,7 @@ import { stripProtectedFields } from 'src/common/tenant';
 import { assertAdministrador } from 'src/modules/auth/full-access';
 import { JwtPayload } from 'src/modules/auth/interfaces/jwt-payload.interface';
 import { consultar } from '../consultar';
+import { HonorariosService } from '../honorarios/honorarios.service';
 import { PastasAutomaticasService } from '../pastas-automaticas/pastas-automaticas.service';
 import { ProcessoEntity } from './processo.entity';
 import { ProcessoParteEntity, Polo } from './processo-parte.entity';
@@ -75,6 +76,7 @@ export class ProcessosService {
     @InjectRepository(ConfigCampoProcessoEntity)
     private readonly config: Repository<ConfigCampoProcessoEntity>,
     private readonly pastas: PastasAutomaticasService,
+    private readonly honorarios: HonorariosService,
   ) {}
 
   // ─── Lista ──────────────────────────────────────────────────────────────────
@@ -297,6 +299,9 @@ export class ProcessosService {
     } catch (err) {
       traduzirRepetido(err);
     }
+    // Com o valor da liquidação, nasce a parcela de êxito dos contratos de honorários.
+    if (Number(processo.valorLiquidacao) > 0)
+      await this.honorarios.gerarExitoDoProcesso(id);
     return this.buscar(id);
   }
 

@@ -32,12 +32,13 @@ import {
   vazioParaNull,
 } from '../../dto-comum';
 
-const filtroData = (descricao: string) => (alvo: object, chave: string) => {
-  ApiPropertyOptional({ description: descricao })(alvo, chave);
-  IsOptional()(alvo, chave);
-  IsDateString({ strict: true })(alvo, chave);
-};
-const filtroId = () => (alvo: object, chave: string) => {
+export const filtroData =
+  (descricao: string) => (alvo: object, chave: string) => {
+    ApiPropertyOptional({ description: descricao })(alvo, chave);
+    IsOptional()(alvo, chave);
+    IsDateString({ strict: true })(alvo, chave);
+  };
+export const filtroId = () => (alvo: object, chave: string) => {
   ApiPropertyOptional()(alvo, chave);
   IsOptional()(alvo, chave);
   Type(() => Number)(alvo, chave);

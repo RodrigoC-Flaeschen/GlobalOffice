@@ -22,6 +22,7 @@ import { CreateJuridicoAudiencias1737000000148 } from '../src/database/migration
 import { CreateJuridicoPublicacoes1737000000149 } from '../src/database/migrations/1737000000149-CreateJuridicoPublicacoes';
 import { CreateJuridicoPreParticipantesTarefas1737000000150 } from '../src/database/migrations/1737000000150-CreateJuridicoPreParticipantesTarefas';
 import { CreateJuridicoFinanceiroAcordos1737000000151 } from '../src/database/migrations/1737000000151-CreateJuridicoFinanceiroAcordos';
+import { CreateJuridicoContratosHonorarios1737000000152 } from '../src/database/migrations/1737000000152-CreateJuridicoContratosHonorarios';
 import { apagarBancosDosClientes, criarBancosDosClientes } from './bancos-e2e';
 
 const DB = process.env.E2E_POSTGRES_DB;
@@ -379,6 +380,7 @@ d('Jurídico: foros e pasta automática (e2e)', () => {
     const runner = { query: (sql: string) => banco.query(sql) } as never;
     // Desfaz da mais nova para a mais antiga (processos apontam para foros).
     const migrations = [
+      new CreateJuridicoContratosHonorarios1737000000152(),
       new CreateJuridicoFinanceiroAcordos1737000000151(),
       new CreateJuridicoPreParticipantesTarefas1737000000150(),
       new CreateJuridicoPublicacoes1737000000149(),
@@ -400,6 +402,7 @@ d('Jurídico: foros e pasta automática (e2e)', () => {
     expect(await existe('jur_tarefas_vinculadas')).toBe(false);
     expect(await existe('jur_acordos')).toBe(false);
     expect(await existe('jur_lancamentos')).toBe(false);
+    expect(await existe('jur_contratos_honorarios')).toBe(false);
     for (const m of [...migrations].reverse()) await m.up(runner);
     expect(await existe('jur_foros')).toBe(true);
     expect(await existe('jur_processos')).toBe(true);
@@ -409,5 +412,6 @@ d('Jurídico: foros e pasta automática (e2e)', () => {
     expect(await existe('jur_pre_participantes')).toBe(true);
     expect(await existe('jur_tarefas_vinculadas')).toBe(true);
     expect(await existe('jur_acordos_andamentos')).toBe(true);
+    expect(await existe('jur_honorarios_parcelas')).toBe(true);
   });
 });

@@ -235,6 +235,8 @@ const PreParticipantesPage = lazy(() => import("./pages/juridico/participantes/P
 const TarefasVinculadasPage = lazy(() => import("./pages/juridico/participantes/TarefasVinculadasPage"));
 const FinanceiroJuridicoPage = lazy(() => import("./pages/juridico/financeiro/FinanceiroJuridicoPage"));
 const AcordosPage = lazy(() => import("./pages/juridico/financeiro/AcordosPage"));
+const ContratosHonorariosPage = lazy(() => import("./pages/juridico/honorarios/ContratosHonorariosPage"));
+const ParcelasHonorariosPage = lazy(() => import("./pages/juridico/honorarios/ParcelasHonorariosPage"));
 const EmDesenvolvimentoPage = lazy(() => import("./pages/EmDesenvolvimentoPage"));
 
 export default function App() {
@@ -498,6 +500,9 @@ export default function App() {
             <Route path="/juridico/financeiro" element={<FinanceiroJuridicoPage />} />
             <Route path="/juridico/acordos/cadastro" element={<AcordosPage key="cadastro" modo="cadastro" />} />
             <Route path="/juridico/acordos/consulta" element={<AcordosPage key="consulta" modo="consulta" />} />
+            <Route path="/juridico/contratos-honorarios/cadastro" element={<ContratosHonorariosPage />} />
+            <Route path="/juridico/contratos-honorarios/consulta" element={<ParcelasHonorariosPage key="consulta" modo="consulta" />} />
+            <Route path="/juridico/contratos-honorarios/parcelas" element={<ParcelasHonorariosPage key="parcelas" modo="parcelas" />} />
             <Route path="*" element={<EmDesenvolvimentoPage />} />
           </Route>
 
