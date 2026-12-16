@@ -828,9 +828,10 @@ export class AdministrativoService {
       const salva = await this.tarefasRepo.save(
         this.tarefasRepo.create({ ...t, statusKanban: 'novas' }),
       );
-      // Uma falha no e-mail não desfaz a tarefa nem impede as próximas.
+      // O aviso por e-mail vai em segundo plano: um servidor de e-mail lento
+      // ou fora do ar não atrasa nem desfaz a gravação das tarefas.
       if (salva.executor)
-        await this.sendEmailNotificacaoTarefa(salva, user).catch(() => null);
+        void this.sendEmailNotificacaoTarefa(salva, user).catch(() => null);
     }
     return tarefas.length;
   }
