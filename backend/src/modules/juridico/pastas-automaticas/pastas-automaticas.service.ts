@@ -77,13 +77,14 @@ export class PastasAutomaticasService {
    */
   async reservarProxima(manager?: EntityManager): Promise<string | null> {
     type Linha = { prefixo: string; contador: number; tamanho: number };
-    const res = (await (manager ?? this.repo.manager).query(
+    const res: unknown = await (manager ?? this.repo.manager).query(
       `UPDATE jur_pastas_automaticas SET contador = contador + 1, updated_at = now()
         WHERE padrao AND deleted_at IS NULL
         RETURNING prefixo, contador, tamanho`,
-    )) as Linha[] | [Linha[], number];
+    );
     // No PostgreSQL o TypeORM devolve [linhas, quantidade] para UPDATE.
-    const regra = (Array.isArray(res[0]) ? res[0][0] : res[0]) as
+    const lista = res as Linha[] | [Linha[], number];
+    const regra = (Array.isArray(lista[0]) ? lista[0][0] : lista[0]) as
       | Linha
       | undefined;
     return regra

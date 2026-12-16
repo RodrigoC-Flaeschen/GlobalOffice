@@ -52,7 +52,12 @@ export class ForoEntity extends SuperWithSoftDeleteEntity {
    * Parâmetro que os robôs de captura (APIs de outra equipe) usam para achar o
    * processo neste foro. Vazio = o robô não consegue buscar processos daqui.
    */
-  @Column({ name: 'api_parametro', type: 'varchar', length: 100, nullable: true })
+  @Column({
+    name: 'api_parametro',
+    type: 'varchar',
+    length: 100,
+    nullable: true,
+  })
   apiParametro: string | null;
 
   @Column({ name: 'atualiza_robo', type: 'boolean', default: true })

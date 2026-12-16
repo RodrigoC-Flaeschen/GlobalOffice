@@ -2,20 +2,30 @@ import { PastasAutomaticasService } from './pastas-automaticas.service';
 import { PastaAutomaticaEntity } from './pasta-automatica.entity';
 
 /** Repositório falso: guarda as chamadas e devolve o que cada teste pedir. */
-function montar(opcoes: { padrao?: Partial<PastaAutomaticaEntity> | null; retornoUpdate?: unknown } = {}) {
+function montar(
+  opcoes: {
+    padrao?: Partial<PastaAutomaticaEntity> | null;
+    retornoUpdate?: unknown;
+  } = {},
+) {
   const update = jest.fn();
-  const save = jest.fn(async (x) => ({ id: 1, ...x }));
+  const save = jest.fn((x: object) => Promise.resolve({ id: 1, ...x }));
   const repoTx = { update, save, create: (x: unknown) => x };
   const manager = {
-    transaction: jest.fn(async (fn: (m: unknown) => unknown) =>
-      fn({ getRepository: () => repoTx }),
+    transaction: jest.fn((fn: (m: unknown) => unknown) =>
+      Promise.resolve(fn({ getRepository: () => repoTx })),
     ),
-    query: jest.fn(async () => opcoes.retornoUpdate),
+    query: jest.fn(() => Promise.resolve(opcoes.retornoUpdate)),
   };
   const repo = {
     manager,
-    findOne: jest.fn(async ({ where }: { where: { padrao?: boolean; id?: number } }) =>
-      where.padrao ? (opcoes.padrao ?? null) : { id: where.id, padrao: false },
+    findOne: jest.fn(
+      ({ where }: { where: { padrao?: boolean; id?: number } }) =>
+        Promise.resolve(
+          where.padrao
+            ? (opcoes.padrao ?? null)
+            : { id: where.id, padrao: false },
+        ),
     ),
   };
   return {
@@ -27,7 +37,9 @@ function montar(opcoes: { padrao?: Partial<PastaAutomaticaEntity> | null; retorn
 
 describe('PastasAutomaticasService', () => {
   it('prévia mostra a próxima pasta sem gastar o número', async () => {
-    const { service } = montar({ padrao: { prefixo: 'PJ-', contador: 3141, tamanho: 6 } });
+    const { service } = montar({
+      padrao: { prefixo: 'PJ-', contador: 3141, tamanho: 6 },
+    });
     await expect(service.previa()).resolves.toEqual({ pasta: 'PJ-003142' });
   });
 

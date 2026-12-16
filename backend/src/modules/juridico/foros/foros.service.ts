@@ -23,6 +23,10 @@ export class ForosService {
     if (filtro.grupo) qb.andWhere('f.grupo = :grupo', { grupo: filtro.grupo });
     if (filtro.situacao === 'sem-api')
       qb.andWhere("COALESCE(TRIM(f.apiParametro), '') = ''");
+    if (filtro.situacao === 'sem-uso')
+      qb.andWhere(
+        'NOT EXISTS (SELECT 1 FROM jur_processos p WHERE p.foro_id = f.id AND p.deleted_at IS NULL)',
+      );
     const busca = filtro.busca?.trim();
     if (busca) {
       qb.andWhere(

@@ -16,13 +16,15 @@ import { configureApp } from '../src/app.setup';
 import { PastasAutomaticasService } from '../src/modules/juridico/pastas-automaticas/pastas-automaticas.service';
 import { TenantContext } from '../src/common/tenant';
 import { CreateJuridicoBase1737000000145 } from '../src/database/migrations/1737000000145-CreateJuridicoBase';
+import { CreateJuridicoProcessos1737000000146 } from '../src/database/migrations/1737000000146-CreateJuridicoProcessos';
 import { apagarBancosDosClientes, criarBancosDosClientes } from './bancos-e2e';
 
 const DB = process.env.E2E_POSTGRES_DB;
 const d = DB ? describe : describe.skip;
 
 const SENHA = 'Senha-E2E-123';
-const randomDoc = () => Array.from({ length: 14 }, () => randomInt(10)).join('');
+const randomDoc = () =>
+  Array.from({ length: 14 }, () => randomInt(10)).join('');
 
 d('Jurídico: foros e pasta automática (e2e)', () => {
   let app: INestApplication;
@@ -77,7 +79,9 @@ d('Jurídico: foros e pasta automática (e2e)', () => {
       );
     }
 
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
     app = moduleRef.createNestApplication();
     configureApp(app);
     await app.init();
@@ -124,7 +128,11 @@ d('Jurídico: foros e pasta automática (e2e)', () => {
   it('outro cliente com Jurídico não vê nem mexe nos foros e regras do primeiro', async () => {
     const descricao = `Foro só do A ${randomDoc()}`;
     const foro = corpo(
-      await api().post('/api/v1/juridico/foros').set(comJur()).send({ descricao }).expect(201),
+      await api()
+        .post('/api/v1/juridico/foros')
+        .set(comJur())
+        .send({ descricao })
+        .expect(201),
     );
     const regra = corpo(
       await api()
@@ -135,21 +143,38 @@ d('Jurídico: foros e pasta automática (e2e)', () => {
     );
     const outro = { Authorization: `Bearer ${tokens.jur2}` };
     const lista = corpo(
-      await api().get('/api/v1/juridico/foros').query({ busca: descricao }).set(outro).expect(200),
+      await api()
+        .get('/api/v1/juridico/foros')
+        .query({ busca: descricao })
+        .set(outro)
+        .expect(200),
     );
     expect(lista.pagination.total).toBe(0);
     // O banco do outro cliente está vazio: o mesmo id não existe lá.
     await api().get(`/api/v1/juridico/foros/${foro.id}`).set(outro).expect(404);
-    await api().put(`/api/v1/juridico/foros/${foro.id}`).set(outro).send({ descricao: 'Hack' }).expect(404);
-    await api().delete(`/api/v1/juridico/foros/${foro.id}`).set(outro).expect(404);
+    await api()
+      .put(`/api/v1/juridico/foros/${foro.id}`)
+      .set(outro)
+      .send({ descricao: 'Hack' })
+      .expect(404);
+    await api()
+      .delete(`/api/v1/juridico/foros/${foro.id}`)
+      .set(outro)
+      .expect(404);
     await api()
       .put(`/api/v1/juridico/pastas-automaticas/${regra.id}`)
       .set(outro)
       .send({ prefixo: 'Hack' })
       .expect(404);
-    await api().delete(`/api/v1/juridico/pastas-automaticas/${regra.id}`).set(outro).expect(404);
+    await api()
+      .delete(`/api/v1/juridico/pastas-automaticas/${regra.id}`)
+      .set(outro)
+      .expect(404);
 
-    const noA = await bancos[jur].query(`SELECT descricao FROM jur_foros WHERE id = $1`, [foro.id]);
+    const noA = await bancos[jur].query(
+      `SELECT descricao FROM jur_foros WHERE id = $1`,
+      [foro.id],
+    );
     expect(noA.rows[0].descricao).toBe(descricao);
   });
 
@@ -159,7 +184,13 @@ d('Jurídico: foros e pasta automática (e2e)', () => {
       await api()
         .post('/api/v1/juridico/foros')
         .set(comJur())
-        .send({ descricao, grupo: 'comum', grau: 1, uf: 'SP', comarca: 'Campinas' })
+        .send({
+          descricao,
+          grupo: 'comum',
+          grau: 1,
+          uf: 'SP',
+          comarca: 'Campinas',
+        })
         .expect(201),
     );
     expect(criado.id).toEqual(expect.any(Number));
@@ -177,7 +208,11 @@ d('Jurídico: foros e pasta automática (e2e)', () => {
   });
 
   it('recusa campos inválidos e campos protegidos', async () => {
-    await api().post('/api/v1/juridico/foros').set(comJur()).send({ descricao: '' }).expect(400);
+    await api()
+      .post('/api/v1/juridico/foros')
+      .set(comJur())
+      .send({ descricao: '' })
+      .expect(400);
     await api()
       .post('/api/v1/juridico/foros')
       .set(comJur())
@@ -188,17 +223,33 @@ d('Jurídico: foros e pasta automática (e2e)', () => {
       .set(comJur())
       .send({ descricao: 'Foro X', tenantId: fin })
       .expect(400);
-    await api().post('/api/v1/juridico/foros').set(comJur()).send({ descricao: 'Foro X', uf: 'São Paulo' }).expect(400);
+    await api()
+      .post('/api/v1/juridico/foros')
+      .set(comJur())
+      .send({ descricao: 'Foro X', uf: 'São Paulo' })
+      .expect(400);
     await api().get('/api/v1/juridico/foros/999999').set(comJur()).expect(404);
-    await api().get('/api/v1/juridico/foros').query({ limit: 101 }).set(comJur()).expect(400);
-    await api().get('/api/v1/juridico/foros').query({ page: 0 }).set(comJur()).expect(400);
+    await api()
+      .get('/api/v1/juridico/foros')
+      .query({ limit: 101 })
+      .set(comJur())
+      .expect(400);
+    await api()
+      .get('/api/v1/juridico/foros')
+      .query({ page: 0 })
+      .set(comJur())
+      .expect(400);
   });
 
   it('o próprio banco impede duas regras padrão de pasta', async () => {
     const banco = bancos[jur2];
-    await banco.query(`INSERT INTO jur_pastas_automaticas (prefixo, padrao) VALUES ('P1', true)`);
+    await banco.query(
+      `INSERT INTO jur_pastas_automaticas (prefixo, padrao) VALUES ('P1', true)`,
+    );
     await expect(
-      banco.query(`INSERT INTO jur_pastas_automaticas (prefixo, padrao) VALUES ('P2', true)`),
+      banco.query(
+        `INSERT INTO jur_pastas_automaticas (prefixo, padrao) VALUES ('P2', true)`,
+      ),
     ).rejects.toThrow(/uq_jur_pastas_automaticas_padrao/);
     await banco.query(`DELETE FROM jur_pastas_automaticas`);
   });
@@ -206,8 +257,16 @@ d('Jurídico: foros e pasta automática (e2e)', () => {
   it('consulta filtra por UF, busca e foros sem parâmetro dos robôs', async () => {
     const marca = randomDoc();
     const criar = (dados: Record<string, unknown>) =>
-      api().post('/api/v1/juridico/foros').set(comJur()).send(dados).expect(201);
-    await criar({ descricao: `Vara ${marca} RJ`, uf: 'RJ', apiParametro: 'TJRJ' });
+      api()
+        .post('/api/v1/juridico/foros')
+        .set(comJur())
+        .send(dados)
+        .expect(201);
+    await criar({
+      descricao: `Vara ${marca} RJ`,
+      uf: 'RJ',
+      apiParametro: 'TJRJ',
+    });
     await criar({ descricao: `Vara ${marca} MG`, uf: 'MG' });
 
     const listar = async (query: Record<string, string>) =>
@@ -220,26 +279,43 @@ d('Jurídico: foros e pasta automática (e2e)', () => {
       ) as { data: { descricao: string }[]; pagination: { total: number } };
 
     expect((await listar({})).pagination.total).toBe(2);
-    expect((await listar({ uf: 'RJ' })).data.map((f) => f.descricao)).toEqual([`Vara ${marca} RJ`]);
-    expect((await listar({ situacao: 'sem-api' })).data.map((f) => f.descricao)).toEqual([
-      `Vara ${marca} MG`,
-    ]);
-    // Ordenação feita no servidor, pela coluna escolhida na tela.
-    expect((await listar({ ordem: 'uf', direcao: 'desc' })).data.map((f) => f.descricao)).toEqual([
+    expect((await listar({ uf: 'RJ' })).data.map((f) => f.descricao)).toEqual([
       `Vara ${marca} RJ`,
-      `Vara ${marca} MG`,
     ]);
-    await api().get('/api/v1/juridico/foros').query({ ordem: 'senha' }).set(comJur()).expect(400);
+    expect(
+      (await listar({ situacao: 'sem-api' })).data.map((f) => f.descricao),
+    ).toEqual([`Vara ${marca} MG`]);
+    // Ordenação feita no servidor, pela coluna escolhida na tela.
+    expect(
+      (await listar({ ordem: 'uf', direcao: 'desc' })).data.map(
+        (f) => f.descricao,
+      ),
+    ).toEqual([`Vara ${marca} RJ`, `Vara ${marca} MG`]);
+    await api()
+      .get('/api/v1/juridico/foros')
+      .query({ ordem: 'senha' })
+      .set(comJur())
+      .expect(400);
   });
 
   it('excluir esconde o foro da lista, mas o registro continua no banco', async () => {
     const descricao = `Foro excluído ${randomDoc()}`;
     const { id } = corpo(
-      await api().post('/api/v1/juridico/foros').set(comJur()).send({ descricao }).expect(201),
+      await api()
+        .post('/api/v1/juridico/foros')
+        .set(comJur())
+        .send({ descricao })
+        .expect(201),
     );
-    await api().delete(`/api/v1/juridico/foros/${id}`).set(comJur()).expect(200);
+    await api()
+      .delete(`/api/v1/juridico/foros/${id}`)
+      .set(comJur())
+      .expect(200);
     await api().get(`/api/v1/juridico/foros/${id}`).set(comJur()).expect(404);
-    const r = await bancos[jur].query(`SELECT deleted_at FROM jur_foros WHERE id = $1`, [id]);
+    const r = await bancos[jur].query(
+      `SELECT deleted_at FROM jur_foros WHERE id = $1`,
+      [id],
+    );
     expect(r.rows[0].deleted_at).not.toBeNull();
   });
 
@@ -259,7 +335,10 @@ d('Jurídico: foros e pasta automática (e2e)', () => {
         .expect(201),
     );
     const lista = corpo(
-      await api().get('/api/v1/juridico/pastas-automaticas').set(comJur()).expect(200),
+      await api()
+        .get('/api/v1/juridico/pastas-automaticas')
+        .set(comJur())
+        .expect(200),
     ) as { id: number; padrao: boolean }[];
     expect(lista.filter((r) => r.padrao).map((r) => r.id)).toEqual([b.id]);
 
@@ -269,7 +348,10 @@ d('Jurídico: foros e pasta automática (e2e)', () => {
       .send({ padrao: true })
       .expect(200);
     const previa = corpo(
-      await api().get('/api/v1/juridico/pastas-automaticas/previa').set(comJur()).expect(200),
+      await api()
+        .get('/api/v1/juridico/pastas-automaticas/previa')
+        .set(comJur())
+        .expect(200),
     );
     expect(previa.pasta).toBe('PJ-00042');
 
@@ -280,19 +362,29 @@ d('Jurídico: foros e pasta automática (e2e)', () => {
     );
     expect(new Set(reservadas).size).toBe(10);
     expect([...reservadas].sort()).toEqual(
-      Array.from({ length: 10 }, (_, i) => `PJ-${String(42 + i).padStart(5, '0')}`),
+      Array.from(
+        { length: 10 },
+        (_, i) => `PJ-${String(42 + i).padStart(5, '0')}`,
+      ),
     );
   });
 
-  it('a migration desfaz (down) e refaz (up) sem erro', async () => {
+  it('as migrations do Jurídico desfazem (down) e refazem (up) sem erro', async () => {
     const banco = bancos[jur2];
     const runner = { query: (sql: string) => banco.query(sql) } as never;
-    const migration = new CreateJuridicoBase1737000000145();
-    const existe = async () =>
-      (await banco.query(`SELECT to_regclass('jur_foros') IS NOT NULL AS ok`)).rows[0].ok;
-    await migration.down(runner);
-    expect(await existe()).toBe(false);
-    await migration.up(runner);
-    expect(await existe()).toBe(true);
+    // Desfaz da mais nova para a mais antiga (processos apontam para foros).
+    const migrations = [
+      new CreateJuridicoProcessos1737000000146(),
+      new CreateJuridicoBase1737000000145(),
+    ];
+    const existe = async (tabela: string) =>
+      (await banco.query(`SELECT to_regclass($1) IS NOT NULL AS ok`, [tabela]))
+        .rows[0].ok;
+    for (const m of migrations) await m.down(runner);
+    expect(await existe('jur_foros')).toBe(false);
+    expect(await existe('jur_processos')).toBe(false);
+    for (const m of [...migrations].reverse()) await m.up(runner);
+    expect(await existe('jur_foros')).toBe(true);
+    expect(await existe('jur_processos')).toBe(true);
   });
 });
