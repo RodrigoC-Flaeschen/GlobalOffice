@@ -111,8 +111,9 @@ d('Jurídico: financeiro do processo e acordos (e2e)', () => {
         );
       return id;
     };
-    // O cliente principal tem só o Jurídico: o acordo gera as parcelas mesmo assim.
-    jur = await novoCliente('E2E Acordos', docJur, ['juridico']);
+    // O cliente principal tem Jurídico e Financeiro (gera boletos). O "outro" tem só o
+    // Jurídico: o acordo registra as parcelas, mas não gera boletos.
+    jur = await novoCliente('E2E Acordos', docJur, ['juridico', 'financeiro']);
     fin = await novoCliente('E2E Acordos Fin', docFin, ['financeiro']);
     outro = await novoCliente('E2E Acordos B', docOutro, ['juridico']);
     bancos = await criarBancosDosClientes(DB!, [jur, fin, outro]);
@@ -525,6 +526,40 @@ d('Jurídico: financeiro do processo e acordos (e2e)', () => {
       .expect(404);
     await o('get', `lancamentos?processoId=${ids.processo}`).expect(404);
     expect((await get<Acordo>(`acordos/${ids.acordo}`)).id).toBe(ids.acordo);
+  });
+
+  it('cliente só com Jurídico registra as parcelas, sem gerar boletos', async () => {
+    const b = bancos[outro];
+    const id = async (sql: string) => (await b.query(sql)).rows[0].id as number;
+    const processo = await id(
+      `INSERT INTO jur_processos (pasta) VALUES ('B-1') RETURNING id`,
+    );
+    const boleto = await id(
+      `INSERT INTO tabelas_itens (tipo, descricao) VALUES ('opcoes-pagamento', 'Boleto bancário') RETURNING id`,
+    );
+    const acordo = corpo<Acordo>(
+      await api()
+        .post(url('acordos'))
+        .set(como('outro'))
+        .send({
+          processoId: processo,
+          dataRegistro: '2026-12-16',
+          formaPagamentoId: boleto,
+          parcelamentos: [
+            { qtd: 2, valor: 100, primeiroVencimento: '2030-01-10' },
+          ],
+        })
+        .expect(201),
+    );
+    expect(acordo.parcelas.map((p) => p.valor)).toEqual([100, 100]);
+    const conta = async (t: string) =>
+      (
+        await b.query(
+          `SELECT count(*)::int AS n FROM ${t} WHERE deleted_at IS NULL`,
+        )
+      ).rows[0].n as number;
+    expect(await conta('fin_receitas')).toBe(1);
+    expect(await conta('fin_boletos')).toBe(0);
   });
 
   it('excluir o acordo apaga a receita e os boletos gerados', async () => {

@@ -115,8 +115,9 @@ export class AcordosController {
   atualizar(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateAcordoDto,
+    @CurrentUser() user: JwtPayload,
   ) {
-    return this.service.atualizar(id, dto);
+    return this.service.atualizar(id, dto, user);
   }
 
   @Delete(':id')

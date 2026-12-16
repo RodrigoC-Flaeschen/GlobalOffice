@@ -2,8 +2,10 @@
  * AcordosService — acordos judiciais do processo: registro, homologação (com a
  * sentença anexada), andamentos e as condições de pagamento.
  *
- * As parcelas ficam no Financeiro: o acordo gera uma receita com as parcelas (e os
- * boletos, se a forma de pagamento for boleto) pelo FinanceiroService. Mudou a
+ * As parcelas ficam no Financeiro: o acordo gera uma receita com as parcelas pelo
+ * FinanceiroService, mesmo para cliente sem o módulo Financeiro (só para registro).
+ * Os boletos só são gerados se a forma de pagamento for boleto e o cliente tiver o
+ * Financeiro contratado. Mudou a
  * entrada ou o parcelamento, a receita é refeita; com alguma parcela paga, não muda.
  * Cada cliente tem o próprio banco: as consultas não filtram por cliente.
  */
@@ -17,6 +19,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { existsSync, unlinkSync } from 'fs';
 import { Repository } from 'typeorm';
 import { stripProtectedFields } from 'src/common/tenant';
+import { tenantIdOf } from 'src/common/tenant/tenant-scope';
+import { TenantModulesService } from 'src/modules/tenant-modules/tenant-modules.service';
 import { resolveUploadedPath } from 'src/common/upload/uploads';
 import { JwtPayload } from 'src/modules/auth/interfaces/jwt-payload.interface';
 import { FinanceiroService } from 'src/modules/financeiro/financeiro.service';
@@ -105,6 +109,7 @@ export class AcordosService {
     private readonly andamentosRepo: Repository<AndamentoAcordoEntity>,
     private readonly processos: ProcessosService,
     private readonly financeiro: FinanceiroService,
+    private readonly modulos: TenantModulesService,
   ) {}
 
   // ─── Listas da janela ───────────────────────────────────────────────────────
@@ -272,26 +277,20 @@ export class AcordosService {
         createdBy: user.sub,
       }),
     );
-    await this.gerarFinanceiro(acordo, processo);
+    await this.gerarFinanceiro(acordo, processo, user);
     return this.buscar(acordo.id);
   }
 
-  async atualizar(id: number, dto: UpdateAcordoDto) {
+  async atualizar(id: number, dto: UpdateAcordoDto, user: JwtPayload) {
     const atual = await this.carregar(id);
     const completo = { ...atual, ...stripProtectedFields(dto) } as Campos;
     await this.conferir(completo);
     const novo = { ...atual, ...this.colunas(completo) };
     // Confere as parcelas antes de gravar: com parcela paga, nada muda.
-    await this.gerarFinanceiro(
-      novo,
-      await this.processos.resumo(atual.processoId),
-      true,
-    );
+    const processo = await this.processos.resumo(atual.processoId);
+    await this.gerarFinanceiro(novo, processo, user, true);
     await this.repo.update({ id }, this.colunas(completo));
-    await this.gerarFinanceiro(
-      await this.carregar(id),
-      await this.processos.resumo(atual.processoId),
-    );
+    await this.gerarFinanceiro(await this.carregar(id), processo, user);
     return this.buscar(id);
   }
 
@@ -405,6 +404,7 @@ export class AcordosService {
   private async gerarFinanceiro(
     acordo: AcordoEntity,
     processo: { pasta: string | null; numero: string | null },
+    user: JwtPayload,
     soConferir = false,
   ): Promise<void> {
     const plano = parcelasDoAcordo(acordo);
@@ -451,7 +451,7 @@ export class AcordosService {
         qtd: 1,
         valorUnitario: total,
       });
-      if (await this.pagaComBoleto(acordo.formaPagamentoId)) {
+      if (await this.geraBoletos(acordo.formaPagamentoId, user)) {
         const [devedor] = acordo.devedorId
           ? await consultar<{ nome: string }>(
               this.repo.manager,
@@ -481,8 +481,17 @@ export class AcordosService {
     );
   }
 
-  private async pagaComBoleto(formaId: number | null): Promise<boolean> {
+  /** Boletos só com forma de pagamento boleto e o Financeiro contratado. */
+  private async geraBoletos(
+    formaId: number | null,
+    user: JwtPayload,
+  ): Promise<boolean> {
     if (!formaId) return false;
+    if (
+      !user.isMasterTenant &&
+      !(await this.modulos.tenantHasModule(tenantIdOf(user), 'financeiro'))
+    )
+      return false;
     const [f] = await consultar<{ descricao: string }>(
       this.repo.manager,
       'SELECT descricao FROM tabelas_itens WHERE id = $1',

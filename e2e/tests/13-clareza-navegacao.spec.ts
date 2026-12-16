@@ -35,7 +35,7 @@ test.describe('Clareza e navegação', () => {
 
   test('tela do menu ainda sem desenvolvimento mostra o nome dela', async ({ page }) => {
     // Os itens do Jurídico estão no menu, mas as telas ainda não existem.
-    await page.goto('/juridico/acordos/consulta');
+    await page.goto('/juridico/jurisprudencias/pesquisa');
     await expect(page.getByText('Esta tela está em desenvolvimento')).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Página não encontrada');
   });
