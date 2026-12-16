@@ -473,6 +473,12 @@ d('Jurídico: audiências e prepostos (e2e)', () => {
       .delete(`/api/v1/juridico/prepostos/${ids.preposto}`)
       .set(outroCli)
       .expect(404);
+    // Nem manda o aviso por e-mail de uma audiência deste cliente.
+    await api()
+      .post(`/api/v1/juridico/audiencias/${ids.audiencia}/aviso`)
+      .set(outroCli)
+      .send({ advogados: true })
+      .expect(404);
     // O mesmo CPF pode existir no outro cliente: cada banco tem o seu cadastro.
     await api()
       .post('/api/v1/juridico/prepostos')
