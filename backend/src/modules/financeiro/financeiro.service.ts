@@ -676,6 +676,53 @@ export class FinanceiroService {
     return this.findParcelasReceita(receitaId);
   }
 
+  /**
+   * Acrescenta parcelas a uma receita, numeradas depois das que já existem. Usado
+   * pelos contratos de honorários do Jurídico, que geram parcelas aos poucos
+   * (recorrentes, êxito).
+   */
+  async addParcelasReceita(
+    receitaId: number,
+    parcelas: Array<{ valor: number; vencimento: string; documento?: string }>,
+  ) {
+    await this.assertReceitaDoTenant(receitaId);
+    const linhas: unknown = await this.receitasParcelasRepo.manager.query(
+      'SELECT COALESCE(max(numero_parcela), 0)::int AS ultimo FROM fin_receitas_parcelas WHERE receita_id = $1',
+      [receitaId],
+    );
+    const ultimo = (linhas as { ultimo: number }[])[0].ultimo;
+    const salvas = await this.receitasParcelasRepo.save(
+      parcelas.map((p, i) =>
+        this.receitasParcelasRepo.create({
+          receitaId,
+          numeroParcela: Number(ultimo) + i + 1,
+          valor: p.valor,
+          vencimento: p.vencimento,
+          documento: p.documento ?? null,
+          status: 'aberto',
+        }),
+      ),
+    );
+    await this.syncStatusReceita(receitaId);
+    return salvas;
+  }
+
+  /** Exclui (soft delete) uma parcela em aberto da receita. */
+  async removeParcelaReceita(parcelaId: number) {
+    const parcela = await this.receitasParcelasRepo.findOne({
+      where: {
+        id: parcelaId,
+        deletedAt: IsNull(),
+      } as FindOptionsWhere<ReceitaParcelaEntity>,
+    });
+    if (!parcela) throw new NotFoundException('Parcela não encontrada');
+    if (parcela.status === 'quitado') {
+      throw new BadRequestException('Estorne a parcela antes de excluir.');
+    }
+    await this.receitasParcelasRepo.softDelete({ id: parcelaId });
+    await this.syncStatusReceita(parcela.receitaId);
+  }
+
   async updateParcelaReceita(parcelaId: number, body: Record<string, unknown>) {
     const parcela = await this.receitasParcelasRepo.findOne({
       where: { id: parcelaId, deletedAt: IsNull() } as FindOptionsWhere<ReceitaParcelaEntity>,
