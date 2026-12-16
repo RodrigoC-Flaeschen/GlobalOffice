@@ -81,6 +81,12 @@ describe('Cobertura de proteção por módulo', () => {
       'administrativo',
     ],
     ['financeiro/financeiro.controller', 'FinanceiroController', 'financeiro'],
+    ['juridico/foros/foros.controller', 'ForosController', 'juridico'],
+    [
+      'juridico/pastas-automaticas/pastas-automaticas.controller',
+      'PastasAutomaticasController',
+      'juridico',
+    ],
   ])('%s exige o módulo %s', (path, name, code) => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const ctrl = require(join(SRC, 'modules', path))[name];
