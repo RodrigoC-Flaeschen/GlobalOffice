@@ -177,6 +177,7 @@ export default function ForosPage({ modo }: { modo: "cadastro" | "consulta" }) {
               <select id="foros-relatorio" value={situacao} onChange={(e) => setSituacao(e.target.value)} className={selectCls}>
                 <option value="todos">Todos os foros</option>
                 <option value="sem-api">Sem parâmetro para os robôs</option>
+                <option value="sem-uso">Sem uso no cadastro de processos</option>
               </select>
             </div>
             {temFiltro && <Botao variante="discreto" icone={<X size={15} />} onClick={limparFiltros}>Apagar filtro</Botao>}

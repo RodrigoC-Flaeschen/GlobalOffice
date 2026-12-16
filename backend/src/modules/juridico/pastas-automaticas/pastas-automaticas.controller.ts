@@ -33,7 +33,9 @@ export class PastasAutomaticasController {
   }
 
   @Get('previa')
-  @ApiOperation({ summary: 'Próxima pasta da regra padrão (sem gastar o número)' })
+  @ApiOperation({
+    summary: 'Próxima pasta da regra padrão (sem gastar o número)',
+  })
   previa() {
     return this.service.previa();
   }

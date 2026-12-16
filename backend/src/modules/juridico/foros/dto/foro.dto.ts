@@ -20,7 +20,7 @@ import type { GrupoForo } from '../foro.entity';
 
 /** Texto vazio vira null (campo apagado na tela). */
 const vazioParaNull = () =>
-  Transform(({ value }) =>
+  Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' && value.trim() === '' ? null : value,
   );
 const opcional = () => ValidateIf((_o, v) => v !== null && v !== undefined);
@@ -32,7 +32,11 @@ export class CreateForoDto {
   @MaxLength(200)
   descricao: string;
 
-  @ApiPropertyOptional() @vazioParaNull() @opcional() @IsString() @MaxLength(20)
+  @ApiPropertyOptional()
+  @vazioParaNull()
+  @opcional()
+  @IsString()
+  @MaxLength(20)
   sigla?: string | null;
 
   @ApiPropertyOptional({ enum: GRUPOS_FORO })
@@ -48,13 +52,25 @@ export class CreateForoDto {
   @Max(3)
   grau?: number | null;
 
-  @ApiPropertyOptional() @vazioParaNull() @opcional() @IsString() @MaxLength(100)
+  @ApiPropertyOptional()
+  @vazioParaNull()
+  @opcional()
+  @IsString()
+  @MaxLength(100)
   orgao?: string | null;
 
-  @ApiPropertyOptional() @vazioParaNull() @opcional() @IsString() @MaxLength(100)
+  @ApiPropertyOptional()
+  @vazioParaNull()
+  @opcional()
+  @IsString()
+  @MaxLength(100)
   comarca?: string | null;
 
-  @ApiPropertyOptional() @vazioParaNull() @opcional() @IsString() @MaxLength(10)
+  @ApiPropertyOptional()
+  @vazioParaNull()
+  @opcional()
+  @IsString()
+  @MaxLength(10)
   numero?: string | null;
 
   @ApiPropertyOptional({ example: 'SP' })
@@ -65,26 +81,38 @@ export class CreateForoDto {
   @Matches(/^[A-Z]{2}$/, { message: 'UF inválida.' })
   uf?: string | null;
 
-  @ApiPropertyOptional() @vazioParaNull() @opcional() @IsString() @MaxLength(100)
+  @ApiPropertyOptional()
+  @vazioParaNull()
+  @opcional()
+  @IsString()
+  @MaxLength(100)
   regiao?: string | null;
 
-  @ApiPropertyOptional() @vazioParaNull() @opcional() @IsString() @MaxLength(1000)
+  @ApiPropertyOptional()
+  @vazioParaNull()
+  @opcional()
+  @IsString()
+  @MaxLength(1000)
   site?: string | null;
 
-  @ApiPropertyOptional({ description: 'Parâmetro usado pelos robôs de captura' })
+  @ApiPropertyOptional({
+    description: 'Parâmetro usado pelos robôs de captura',
+  })
   @vazioParaNull()
   @opcional()
   @IsString()
   @MaxLength(100)
   apiParametro?: string | null;
 
-  @ApiPropertyOptional() @IsOptional() @IsBoolean()
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
   atualizaRobo?: boolean;
 }
 
 export class UpdateForoDto extends PartialType(CreateForoDto) {}
 
-export const SITUACOES_FORO = ['todos', 'sem-api'] as const;
+export const SITUACOES_FORO = ['todos', 'sem-api', 'sem-uso'] as const;
 
 /** Colunas da lista que podem ordenar (o nome é o do campo no registro). */
 export const ORDENS_FORO = [
@@ -106,15 +134,20 @@ export class ListarForosDto extends PaginationDto {
   @MaxLength(100)
   busca?: string;
 
-  @ApiPropertyOptional() @IsOptional() @Matches(/^[A-Z]{2}$/)
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Matches(/^[A-Z]{2}$/)
   uf?: string;
 
-  @ApiPropertyOptional({ enum: GRUPOS_FORO }) @IsOptional() @IsIn(GRUPOS_FORO)
+  @ApiPropertyOptional({ enum: GRUPOS_FORO })
+  @IsOptional()
+  @IsIn(GRUPOS_FORO)
   grupo?: GrupoForo;
 
   @ApiPropertyOptional({
     enum: SITUACOES_FORO,
-    description: 'sem-api = foros sem o parâmetro dos robôs de captura',
+    description:
+      'sem-api = sem o parâmetro dos robôs; sem-uso = nenhum processo ativo usa o foro',
   })
   @IsOptional()
   @IsIn(SITUACOES_FORO)

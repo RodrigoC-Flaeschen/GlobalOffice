@@ -24,7 +24,11 @@ export class CreatePastaAutomaticaDto {
   @Max(2_000_000_000)
   contador?: number;
 
-  @ApiPropertyOptional({ minimum: 1, maximum: 12, description: 'Dígitos do número' })
+  @ApiPropertyOptional({
+    minimum: 1,
+    maximum: 12,
+    description: 'Dígitos do número',
+  })
   @IsOptional()
   @IsInt()
   @Min(1, { message: 'O tamanho vai de 1 a 12 dígitos.' })
