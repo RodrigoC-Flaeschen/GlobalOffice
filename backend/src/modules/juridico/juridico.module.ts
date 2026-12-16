@@ -81,6 +81,10 @@ import { JurisprudenciasService } from './jurisprudencias/jurisprudencias.servic
 import { JurisprudenciasController } from './jurisprudencias/jurisprudencias.controller';
 import { GraficosService } from './graficos/graficos.service';
 import { GraficosController } from './graficos/graficos.controller';
+import { CalculoEntity } from './calculos/calculo.entity';
+import { CalculosService } from './calculos/calculos.service';
+import { CalculosController } from './calculos/calculos.controller';
+import { IndicesCorrecaoModule } from '../indices-correcao/indices-correcao.module';
 import { AuthModule } from '../auth/auth.module';
 import { TenantModulesModule } from '../tenant-modules/tenant-modules.module';
 import { AdministrativoModule } from '../administrativo/administrativo.module';
@@ -117,6 +121,7 @@ import { FinanceiroModule } from '../financeiro/financeiro.module';
       RequisitorioEntity,
       EventoRequisitorioEntity,
       JurisprudenciaEntity,
+      CalculoEntity,
     ]),
     AuthModule,
     TenantModulesModule,
@@ -124,6 +129,7 @@ import { FinanceiroModule } from '../financeiro/financeiro.module';
     PessoasModule,
     CadastrosModule,
     FinanceiroModule,
+    IndicesCorrecaoModule,
   ],
   controllers: [
     ForosController,
@@ -144,6 +150,7 @@ import { FinanceiroModule } from '../financeiro/financeiro.module';
     RequisitoriosController,
     JurisprudenciasController,
     GraficosController,
+    CalculosController,
   ],
   providers: [
     ForosService,
@@ -164,6 +171,7 @@ import { FinanceiroModule } from '../financeiro/financeiro.module';
     RequisitoriosService,
     JurisprudenciasService,
     GraficosService,
+    CalculosService,
   ],
   exports: [
     ForosService,
