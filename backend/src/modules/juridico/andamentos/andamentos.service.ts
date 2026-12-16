@@ -17,6 +17,7 @@ import {
   ListarAndamentosDto,
   UpdateAndamentoDto,
 } from './dto/andamento.dto';
+import { TarefasVinculadasService } from '../participantes/tarefas-vinculadas.service';
 
 const like = (s: string) => `%${s.replace(/[\\%_]/g, '\\$&')}%`;
 const dataBr = (iso: string | null) =>
@@ -29,6 +30,7 @@ export class AndamentosService {
     private readonly repo: Repository<AndamentoEntity>,
     private readonly processos: ProcessosService,
     private readonly avisos: AvisosJuridicoService,
+    private readonly tarefas: TarefasVinculadasService,
   ) {}
 
   async listar(f: ListarAndamentosDto) {
@@ -82,7 +84,20 @@ export class AndamentosService {
     const aviso = avisar
       ? await this.avisar(salvo.id, avisar, user)
       : undefined;
-    return { ...(await this.buscar(salvo.id)), aviso };
+    // Tarefas vinculadas (menu Processual): o texto do andamento pode disparar fluxos.
+    const disparados = await this.tarefas.disparar(
+      'processo',
+      [dados.andamento, dados.detalhamento, dados.despacho]
+        .filter(Boolean)
+        .join('\n'),
+      {
+        processoId: dto.processoId,
+        descricao: `andamento de ${dto.data.split('-').reverse().join('/')}`,
+      },
+      user,
+    );
+    const tarefas = disparados.reduce((n, d) => n + d.tarefas, 0);
+    return { ...(await this.buscar(salvo.id)), aviso, tarefas };
   }
 
   async atualizar(id: number, dto: UpdateAndamentoDto, user: JwtPayload) {

@@ -30,6 +30,7 @@ import { BancoHorasEntity } from './entities/banco-horas.entity';
 import { CronometrosEntity } from './entities/cronometros.entity';
 import { TarefasEntity } from './entities/tarefas.entity';
 import { FluxosTarefasEntity } from './entities/fluxos-tarefas.entity';
+import { tarefasDoFluxo, type ContextoFluxo } from './fluxo-tarefas';
 import { DocumentosDigitalizadosEntity } from './entities/documentos-digitalizados.entity';
 import { DocumentosTemplatesEntity } from './entities/documentos-templates.entity';
 import { DocumentosRegistradosEntity } from './entities/documentos-registrados.entity';
@@ -806,6 +807,33 @@ export class AdministrativoService {
   async removeFluxoTarefa(id: number): Promise<void> {
     const record = await this.findOneFluxoTarefa(id);
     await this.fluxosTarefasRepo.delete({ id: record.id });
+  }
+
+  /**
+   * Cria as tarefas de um fluxo (usado pelas tarefas vinculadas do Jurídico). Cada tarefa
+   * com executor avisa por e-mail, como na inclusão pela tela (se o e-mail sair). Devolve
+   * quantas criou.
+   */
+  async gerarTarefasDoFluxo(
+    fluxoId: number,
+    contexto: ContextoFluxo,
+    user: JwtPayload,
+  ): Promise<number> {
+    const fluxo = await this.fluxosTarefasRepo.findOne({
+      where: { id: fluxoId },
+    });
+    if (!fluxo) return 0;
+    const tarefas = tarefasDoFluxo(fluxo, contexto);
+    for (const t of tarefas) {
+      const salva = await this.tarefasRepo.save(
+        this.tarefasRepo.create({ ...t, statusKanban: 'novas' }),
+      );
+      // O aviso por e-mail vai em segundo plano: um servidor de e-mail lento
+      // ou fora do ar não atrasa nem desfaz a gravação das tarefas.
+      if (salva.executor)
+        void this.sendEmailNotificacaoTarefa(salva, user).catch(() => null);
+    }
+    return tarefas.length;
   }
 
   // ─── Documentos Digitalizados ──────────────────────────────────────────────

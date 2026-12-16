@@ -231,6 +231,8 @@ const GestorPublicacoesPage = lazy(() => import("./pages/juridico/diarios/Gestor
 const ListasDiariosPage = lazy(() => import("./pages/juridico/diarios/ListasDiariosPage"));
 const CredenciadosPage = lazy(() => import("./pages/juridico/diarios/CredenciadosPage"));
 const ConfigDiariosPage = lazy(() => import("./pages/juridico/diarios/ConfigDiariosPage"));
+const PreParticipantesPage = lazy(() => import("./pages/juridico/participantes/PreParticipantesPage"));
+const TarefasVinculadasPage = lazy(() => import("./pages/juridico/participantes/TarefasVinculadasPage"));
 const EmDesenvolvimentoPage = lazy(() => import("./pages/EmDesenvolvimentoPage"));
 
 export default function App() {
@@ -488,6 +490,9 @@ export default function App() {
             <Route path="/juridico/diarios/excecoes-varas" element={<ListasDiariosPage key="excecao-vara" tipo="excecao-vara" />} />
             <Route path="/juridico/diarios/nomes" element={<CredenciadosPage />} />
             <Route path="/juridico/diarios/config" element={<ConfigDiariosPage />} />
+            <Route path="/juridico/diarios/tarefas" element={<TarefasVinculadasPage key="publicacao" origem="publicacao" />} />
+            <Route path="/juridico/tarefas-processo" element={<TarefasVinculadasPage key="processo" origem="processo" />} />
+            <Route path="/juridico/pre-participantes" element={<PreParticipantesPage />} />
             <Route path="*" element={<EmDesenvolvimentoPage />} />
           </Route>
 

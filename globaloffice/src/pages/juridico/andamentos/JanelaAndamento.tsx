@@ -66,8 +66,10 @@ export function JanelaAndamento({ processo, andamento, aoFechar, aoGravar }: Pro
       const r = andamento
         ? await api.put(`/v1/juridico/andamentos/${andamento.id}`, corpo)
         : await api.post("/v1/juridico/andamentos", { ...corpo, processoId: processo.id });
-      const salvo = (r.data?.data ?? r.data) as { aviso?: ResultadoAviso };
-      aoGravar(andamento ? "Andamento alterado." : "Andamento incluído.", salvo.aviso);
+      const salvo = (r.data?.data ?? r.data) as { aviso?: ResultadoAviso; tarefas?: number };
+      // Tarefas vinculadas: o texto do andamento pode ter criado tarefas no Administrativo.
+      const tarefas = salvo.tarefas ? ` ${salvo.tarefas} ${salvo.tarefas === 1 ? "tarefa criada" : "tarefas criadas"}.` : "";
+      aoGravar((andamento ? "Andamento alterado." : "Andamento incluído.") + tarefas, salvo.aviso);
     } catch (err) {
       setErro(getErrorMessage(err));
     } finally {

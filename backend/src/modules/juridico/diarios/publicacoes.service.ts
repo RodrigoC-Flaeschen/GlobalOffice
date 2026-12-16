@@ -20,6 +20,7 @@ import { JwtPayload } from 'src/modules/auth/interfaces/jwt-payload.interface';
 import { AvisosJuridicoService, montarEmail } from '../avisos.service';
 import { consultar } from '../consultar';
 import { ProcessosService } from '../processos/processos.service';
+import { TarefasVinculadasService } from '../participantes/tarefas-vinculadas.service';
 import {
   OcorrenciaPublicacaoEntity,
   PublicacaoEntity,
@@ -82,6 +83,7 @@ export class PublicacoesService {
     private readonly ocorrencias: Repository<OcorrenciaPublicacaoEntity>,
     private readonly processos: ProcessosService,
     private readonly avisos: AvisosJuridicoService,
+    private readonly tarefas: TarefasVinculadasService,
   ) {}
 
   // ─── Listas ─────────────────────────────────────────────────────────────────
@@ -363,6 +365,23 @@ export class PublicacoesService {
       } as Partial<PublicacaoEntity>),
     );
     await this.registrar(salva.id, 'Incluída manualmente', user);
+    // Tarefas vinculadas (menu Diários): o texto da publicação pode disparar fluxos.
+    const disparados = await this.tarefas.disparar(
+      'publicacao',
+      dto.conteudo,
+      {
+        processoId,
+        descricao: `publicação de ${dataBr(dto.dataPublicacao)}`,
+      },
+      user,
+    );
+    for (const d of disparados)
+      await this.registrar(
+        salva.id,
+        'Tarefas criadas pelo fluxo',
+        user,
+        `${d.fluxo ?? 'Fluxo'}: ${d.tarefas} ${d.tarefas === 1 ? 'tarefa' : 'tarefas'}`,
+      );
     return this.buscar(salva.id);
   }
 

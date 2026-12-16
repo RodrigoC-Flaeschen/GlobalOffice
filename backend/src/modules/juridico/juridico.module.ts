@@ -42,7 +42,22 @@ import { PublicacoesController } from './diarios/publicacoes.controller';
 import { DiariosService } from './diarios/diarios.service';
 import { DiariosController } from './diarios/diarios.controller';
 import { AvisosJuridicoService } from './avisos.service';
+import {
+  PreParticipanteEntity,
+  TarefaVinculadaEntity,
+} from './participantes/participantes.entity';
+import { PreParticipantesService } from './participantes/pre-participantes.service';
+import { TarefasVinculadasService } from './participantes/tarefas-vinculadas.service';
+import {
+  PreParticipantesController,
+  TarefasProcessoController,
+  TarefasPublicacaoController,
+} from './participantes/participantes.controller';
 import { AuthModule } from '../auth/auth.module';
+import { TenantModulesModule } from '../tenant-modules/tenant-modules.module';
+import { AdministrativoModule } from '../administrativo/administrativo.module';
+import { PessoasModule } from '../pessoas/pessoas.module';
+import { CadastrosModule } from '../cadastros/cadastros.module';
 
 @Module({
   imports: [
@@ -63,8 +78,14 @@ import { AuthModule } from '../auth/auth.module';
       ListaDiariosEntity,
       CredenciadoEntity,
       ConfigDiariosEntity,
+      PreParticipanteEntity,
+      TarefaVinculadaEntity,
     ]),
     AuthModule,
+    TenantModulesModule,
+    AdministrativoModule,
+    PessoasModule,
+    CadastrosModule,
   ],
   controllers: [
     ForosController,
@@ -76,6 +97,9 @@ import { AuthModule } from '../auth/auth.module';
     AudienciasController,
     PublicacoesController,
     DiariosController,
+    PreParticipantesController,
+    TarefasProcessoController,
+    TarefasPublicacaoController,
   ],
   providers: [
     ForosService,
@@ -88,6 +112,8 @@ import { AuthModule } from '../auth/auth.module';
     AudienciasService,
     PublicacoesService,
     DiariosService,
+    PreParticipantesService,
+    TarefasVinculadasService,
   ],
   exports: [
     ForosService,
