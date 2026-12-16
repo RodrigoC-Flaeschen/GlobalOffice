@@ -24,8 +24,8 @@ interface Props {
   aoFechar: () => void;
   /** Algo mudou (etapa, lida, processo): a lista precisa recarregar. */
   aoMudar: () => void;
-  /** Abre a janela de prazo para esta publicação. */
-  aoLancarPrazo: (p: DetalhePublicacao) => void;
+  /** Abre a janela de prazo para esta publicação (sem ela, o botão não aparece). */
+  aoLancarPrazo?: (p: DetalhePublicacao) => void;
 }
 
 export function JanelaPublicacao({ id, destaques, aoFechar, aoMudar, aoLancarPrazo }: Props) {
@@ -144,7 +144,7 @@ export function JanelaPublicacao({ id, destaques, aoFechar, aoMudar, aoLancarPra
             <Botao type="button" variante="discreto" icone={p.lida ? <EyeOff size={15} /> : <Eye size={15} />} disabled={ocupado} onClick={() => fazer(api.patch(`/v1/juridico/publicacoes/${id}/lida`, { lida: !p.lida }))}>
               {p.lida ? "Marcar como não lida" : "Marcar como lida"}
             </Botao>
-            <Botao type="button" variante="secundario" icone={<AlarmClock size={15} />} disabled={ocupado} onClick={() => aoLancarPrazo(p)}>Lançar prazo</Botao>
+            {aoLancarPrazo && <Botao type="button" variante="secundario" icone={<AlarmClock size={15} />} disabled={ocupado} onClick={() => aoLancarPrazo(p)}>Lançar prazo</Botao>}
             {proxima && <Botao type="button" icone={<Check size={15} />} carregando={ocupado} onClick={() => status(proxima)}>{STATUS[proxima].acao}</Botao>}
             {p.status !== "recente" && <Botao type="button" variante="discreto" disabled={ocupado} onClick={() => status("recente")}>{STATUS.recente.acao}</Botao>}
           </div>

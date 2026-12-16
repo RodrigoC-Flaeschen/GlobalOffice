@@ -400,6 +400,7 @@ d('Jurídico: publicações dos Diários (e2e)', () => {
     expect(c.nome).toBe('Dra. Ana E2E');
     expect(c.email).toBe('ana@escritorio-e2e.com');
     expect(c.chavesEnvio).toEqual(['Ana E2E']);
+    ids.credenciado = c.id;
     await post('diarios/credenciados', { advogadoId: ids.advogado }, 409);
     await post('diarios/credenciados', { advogadoId: 999999 }, 400);
 
@@ -466,5 +467,29 @@ d('Jurídico: publicações dos Diários (e2e)', () => {
         .expect(200),
     );
     expect(listas).toHaveLength(0);
+    // Nomes credenciados e configuração dos robôs também são de cada cliente.
+    const credenciados = corpo<unknown[]>(
+      await api()
+        .get('/api/v1/juridico/diarios/credenciados')
+        .set(outroCli)
+        .expect(200),
+    );
+    expect(credenciados).toHaveLength(0);
+    await api()
+      .put(`/api/v1/juridico/diarios/credenciados/${ids.credenciado}`)
+      .set(outroCli)
+      .send({ titular: false })
+      .expect(404);
+    await api()
+      .delete(`/api/v1/juridico/diarios/credenciados/${ids.credenciado}`)
+      .set(outroCli)
+      .expect(404);
+    const config = corpo<{ cadastrarProcessos: boolean; iaPrazos: boolean }>(
+      await api()
+        .get('/api/v1/juridico/diarios/config')
+        .set(outroCli)
+        .expect(200),
+    );
+    expect(config).toMatchObject({ cadastrarProcessos: true, iaPrazos: false });
   });
 });
