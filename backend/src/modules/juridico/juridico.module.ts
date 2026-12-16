@@ -53,11 +53,23 @@ import {
   TarefasProcessoController,
   TarefasPublicacaoController,
 } from './participantes/participantes.controller';
+import {
+  AcordoEntity,
+  AndamentoAcordoEntity,
+  LancamentoEntity,
+} from './financeiro/financeiro-processo.entity';
+import { LancamentosService } from './financeiro/lancamentos.service';
+import { AcordosService } from './financeiro/acordos.service';
+import {
+  AcordosController,
+  LancamentosController,
+} from './financeiro/financeiro-processo.controller';
 import { AuthModule } from '../auth/auth.module';
 import { TenantModulesModule } from '../tenant-modules/tenant-modules.module';
 import { AdministrativoModule } from '../administrativo/administrativo.module';
 import { PessoasModule } from '../pessoas/pessoas.module';
 import { CadastrosModule } from '../cadastros/cadastros.module';
+import { FinanceiroModule } from '../financeiro/financeiro.module';
 
 @Module({
   imports: [
@@ -80,12 +92,16 @@ import { CadastrosModule } from '../cadastros/cadastros.module';
       ConfigDiariosEntity,
       PreParticipanteEntity,
       TarefaVinculadaEntity,
+      LancamentoEntity,
+      AcordoEntity,
+      AndamentoAcordoEntity,
     ]),
     AuthModule,
     TenantModulesModule,
     AdministrativoModule,
     PessoasModule,
     CadastrosModule,
+    FinanceiroModule,
   ],
   controllers: [
     ForosController,
@@ -100,6 +116,8 @@ import { CadastrosModule } from '../cadastros/cadastros.module';
     PreParticipantesController,
     TarefasProcessoController,
     TarefasPublicacaoController,
+    LancamentosController,
+    AcordosController,
   ],
   providers: [
     ForosService,
@@ -114,6 +132,8 @@ import { CadastrosModule } from '../cadastros/cadastros.module';
     DiariosService,
     PreParticipantesService,
     TarefasVinculadasService,
+    LancamentosService,
+    AcordosService,
   ],
   exports: [
     ForosService,
