@@ -2,6 +2,7 @@ import { Body, Controller, Get, Param, ParseIntPipe, Post, Put, Query } from '@n
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { GestaoCobrancaService } from './gestao-cobranca.service';
 import { RequireModule } from '../auth/decorators/require-module.decorator';
+import { RequirePermission } from 'src/modules/auth/decorators/require-permission.decorator';
 
 @ApiTags('Gestão de Cobrança')
 @ApiBearerAuth()
@@ -30,12 +31,14 @@ export class CobrancasController {
     });
   }
 
+  @RequirePermission('cobranca-registros', 'create')
   @Post()
   @ApiOperation({ summary: 'Criar uma cobrança (novo caso) para uma unidade' })
   create(@Body() body: Record<string, unknown>) {
     return this.service.createCobranca(body);
   }
 
+  @RequirePermission('cobranca-registros', 'edit')
   @Put(':id')
   @ApiOperation({ summary: 'Atualizar cobrança (editar, encerrar, mudar status)' })
   update(

@@ -29,6 +29,7 @@ import { AdministrativoService } from './administrativo.service';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
 import { RequireModule } from '../auth/decorators/require-module.decorator';
+import { RequirePermission } from 'src/modules/auth/decorators/require-permission.decorator';
 
 
 @ApiTags('Administrativo')
@@ -52,12 +53,20 @@ export class AdministrativoController {
     return this.service.findOneAgendaAtendimento(id);
   }
 
+  @RequirePermission(
+    ['agenda-atendimento', 'agenda', 'registro-atendimento'],
+    'create',
+  )
   @Post('agendas-atendimento')
   @ApiOperation({ summary: 'Criar agenda de atendimento' })
   createAgendaAtendimento(@Body() body: any) {
     return this.service.createAgendaAtendimento(body);
   }
 
+  @RequirePermission(
+    ['agenda-atendimento', 'agenda', 'registro-atendimento'],
+    'edit',
+  )
   @Put('agendas-atendimento/:id')
   @ApiOperation({ summary: 'Atualizar agenda de atendimento' })
   updateAgendaAtendimento(
@@ -67,6 +76,10 @@ export class AdministrativoController {
     return this.service.updateAgendaAtendimento(id, body);
   }
 
+  @RequirePermission(
+    ['agenda-atendimento', 'agenda', 'registro-atendimento'],
+    'delete',
+  )
   @Delete('agendas-atendimento/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover agenda de atendimento' })
@@ -74,6 +87,10 @@ export class AdministrativoController {
     return this.service.removeAgendaAtendimento(id);
   }
 
+  @RequirePermission(
+    ['agenda-atendimento', 'agenda', 'registro-atendimento'],
+    'edit',
+  )
   @Post('agendas-atendimento/:id/whatsapp')
   @ApiOperation({ summary: 'Enviar confirmação de atendimento ao cliente via WhatsApp' })
   sendWhatsappAgendaAtendimento(
@@ -83,6 +100,10 @@ export class AdministrativoController {
     return this.service.sendWhatsappAgendaAtendimento(id, user);
   }
 
+  @RequirePermission(
+    ['agenda-atendimento', 'agenda', 'registro-atendimento'],
+    'edit',
+  )
   @Post('agendas-atendimento/:id/email')
   @ApiOperation({ summary: 'Enviar e-mail de confirmação de atendimento ao cliente' })
   sendEmailAgendaAtendimento(
@@ -107,12 +128,14 @@ export class AdministrativoController {
     return this.service.findOneAgendaGeral(id);
   }
 
+  @RequirePermission('agenda', 'create')
   @Post('agenda-geral')
   @ApiOperation({ summary: 'Criar item na agenda geral' })
   createAgendaGeral(@Body() body: any) {
     return this.service.createAgendaGeral(body);
   }
 
+  @RequirePermission('agenda', 'edit')
   @Put('agenda-geral/:id')
   @ApiOperation({ summary: 'Atualizar item da agenda geral' })
   updateAgendaGeral(
@@ -122,6 +145,7 @@ export class AdministrativoController {
     return this.service.updateAgendaGeral(id, body);
   }
 
+  @RequirePermission('agenda', 'delete')
   @Delete('agenda-geral/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover item da agenda geral' })
@@ -143,12 +167,14 @@ export class AdministrativoController {
     return this.service.findOneEvento(id, user);
   }
 
+  @RequirePermission('registro-eventos', 'create')
   @Post('eventos')
   @ApiOperation({ summary: 'Criar evento' })
   createEvento(@CurrentUser() user: JwtPayload, @Body() body: any) {
     return this.service.createEvento(body, user);
   }
 
+  @RequirePermission('registro-eventos', 'edit')
   @Put('eventos/:id')
   @ApiOperation({ summary: 'Atualizar evento' })
   updateEvento(
@@ -159,6 +185,7 @@ export class AdministrativoController {
     return this.service.updateEvento(id, body, user);
   }
 
+  @RequirePermission('registro-eventos', 'delete')
   @Delete('eventos/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover evento' })
@@ -180,12 +207,14 @@ export class AdministrativoController {
     return this.service.findOneAtendimento(id);
   }
 
+  @RequirePermission('registro-atendimento', 'create')
   @Post('atendimentos')
   @ApiOperation({ summary: 'Criar atendimento' })
   createAtendimento(@CurrentUser() user: JwtPayload, @Body() body: any) {
     return this.service.createAtendimento(body, user);
   }
 
+  @RequirePermission('registro-atendimento', 'edit')
   @Put('atendimentos/:id')
   @ApiOperation({ summary: 'Atualizar atendimento' })
   updateAtendimento(
@@ -196,6 +225,7 @@ export class AdministrativoController {
     return this.service.updateAtendimento(id, body, user);
   }
 
+  @RequirePermission('registro-atendimento', 'delete')
   @Delete('atendimentos/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover atendimento' })
@@ -217,12 +247,14 @@ export class AdministrativoController {
     return this.service.findOneBancoHoras(id);
   }
 
+  @RequirePermission(['lancamento-atividades', 'cronometros'], 'create')
   @Post('banco-horas')
   @ApiOperation({ summary: 'Criar lançamento de banco de horas' })
   createBancoHoras(@Body() body: any) {
     return this.service.createBancoHoras(body);
   }
 
+  @RequirePermission(['lancamento-atividades', 'cronometros'], 'edit')
   @Put('banco-horas/:id')
   @ApiOperation({ summary: 'Atualizar lançamento de banco de horas' })
   updateBancoHoras(
@@ -232,6 +264,7 @@ export class AdministrativoController {
     return this.service.updateBancoHoras(id, body);
   }
 
+  @RequirePermission(['lancamento-atividades', 'cronometros'], 'delete')
   @Delete('banco-horas/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover lançamento de banco de horas' })
@@ -253,12 +286,14 @@ export class AdministrativoController {
     return this.service.findOneCronometro(id);
   }
 
+  @RequirePermission('cronometros', 'create')
   @Post('cronometros')
   @ApiOperation({ summary: 'Criar cronômetro' })
   createCronometro(@Body() body: any) {
     return this.service.createCronometro(body);
   }
 
+  @RequirePermission('cronometros', 'edit')
   @Put('cronometros/:id')
   @ApiOperation({ summary: 'Atualizar cronômetro' })
   updateCronometro(
@@ -268,6 +303,7 @@ export class AdministrativoController {
     return this.service.updateCronometro(id, body);
   }
 
+  @RequirePermission('cronometros', 'delete')
   @Delete('cronometros/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover cronômetro' })
@@ -289,12 +325,32 @@ export class AdministrativoController {
     return this.service.findOneTarefa(id);
   }
 
+  @RequirePermission(
+    [
+      'registro-tarefas',
+      'tarefas-consulta',
+      'quadro-atividades',
+      'kanban',
+      'agenda',
+    ],
+    'create',
+  )
   @Post('tarefas')
   @ApiOperation({ summary: 'Criar tarefa' })
   createTarefa(@CurrentUser() user: JwtPayload, @Body() body: any) {
     return this.service.createTarefa(body, user);
   }
 
+  @RequirePermission(
+    [
+      'registro-tarefas',
+      'tarefas-consulta',
+      'quadro-atividades',
+      'kanban',
+      'agenda',
+    ],
+    'edit',
+  )
   @Put('tarefas/:id')
   @ApiOperation({ summary: 'Atualizar tarefa' })
   updateTarefa(
@@ -304,6 +360,16 @@ export class AdministrativoController {
     return this.service.updateTarefa(id, body);
   }
 
+  @RequirePermission(
+    [
+      'registro-tarefas',
+      'tarefas-consulta',
+      'quadro-atividades',
+      'kanban',
+      'agenda',
+    ],
+    'delete',
+  )
   @Delete('tarefas/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover tarefa' })
@@ -319,6 +385,16 @@ export class AdministrativoController {
     return this.service.findOcorrenciasByTarefa(id);
   }
 
+  @RequirePermission(
+    [
+      'registro-tarefas',
+      'tarefas-consulta',
+      'quadro-atividades',
+      'kanban',
+      'agenda',
+    ],
+    'edit',
+  )
   @Post('tarefas/:id/ocorrencias')
   @ApiOperation({ summary: 'Criar ocorrência para uma tarefa' })
   createOcorrencia(
@@ -328,6 +404,16 @@ export class AdministrativoController {
     return this.service.createOcorrenciaTarefa(id, body);
   }
 
+  @RequirePermission(
+    [
+      'registro-tarefas',
+      'tarefas-consulta',
+      'quadro-atividades',
+      'kanban',
+      'agenda',
+    ],
+    'edit',
+  )
   @Put('tarefas-ocorrencias/:id')
   @ApiOperation({ summary: 'Atualizar ocorrência' })
   updateOcorrencia(
@@ -337,6 +423,16 @@ export class AdministrativoController {
     return this.service.updateOcorrenciaTarefa(id, body);
   }
 
+  @RequirePermission(
+    [
+      'registro-tarefas',
+      'tarefas-consulta',
+      'quadro-atividades',
+      'kanban',
+      'agenda',
+    ],
+    'delete',
+  )
   @Delete('tarefas-ocorrencias/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover ocorrência' })
@@ -352,6 +448,16 @@ export class AdministrativoController {
     return this.service.findDocumentosByTarefa(id);
   }
 
+  @RequirePermission(
+    [
+      'registro-tarefas',
+      'tarefas-consulta',
+      'quadro-atividades',
+      'kanban',
+      'agenda',
+    ],
+    'edit',
+  )
   @Post('tarefas/:id/documentos')
   @ApiOperation({ summary: 'Criar documento para uma tarefa (multipart)' })
   @ApiConsumes('multipart/form-data')
@@ -366,6 +472,17 @@ export class AdministrativoController {
     return this.service.createDocumentoTarefa(id, body, file);
   }
 
+  @RequirePermission(
+    [
+      'registro-tarefas',
+      'tarefas-consulta',
+      'quadro-atividades',
+      'kanban',
+      'agenda',
+      'docs-digitalizados',
+    ],
+    'edit',
+  )
   @Put('tarefas-documentos/:id')
   @ApiOperation({ summary: 'Atualizar documento de tarefa (multipart)' })
   @ApiConsumes('multipart/form-data')
@@ -390,6 +507,17 @@ export class AdministrativoController {
     sendUploadedFile(res, resolveUploadedPath('tarefas', doc.arquivoPath), { nome: doc.arquivoNome, inline: true });
   }
 
+  @RequirePermission(
+    [
+      'registro-tarefas',
+      'tarefas-consulta',
+      'quadro-atividades',
+      'kanban',
+      'agenda',
+      'docs-digitalizados',
+    ],
+    'delete',
+  )
   @Delete('tarefas-documentos/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover documento de tarefa' })
@@ -411,12 +539,14 @@ export class AdministrativoController {
     return this.service.findOneFluxoTarefa(id);
   }
 
+  @RequirePermission('fluxo-tarefas', 'create')
   @Post('fluxos-tarefas')
   @ApiOperation({ summary: 'Criar fluxo de tarefa' })
   createFluxoTarefa(@Body() body: any) {
     return this.service.createFluxoTarefa(body);
   }
 
+  @RequirePermission('fluxo-tarefas', 'edit')
   @Put('fluxos-tarefas/:id')
   @ApiOperation({ summary: 'Atualizar fluxo de tarefa' })
   updateFluxoTarefa(
@@ -426,6 +556,7 @@ export class AdministrativoController {
     return this.service.updateFluxoTarefa(id, body);
   }
 
+  @RequirePermission('fluxo-tarefas', 'delete')
   @Delete('fluxos-tarefas/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover fluxo de tarefa' })
@@ -455,12 +586,14 @@ export class AdministrativoController {
     return this.service.findOneDocDigitalizado(id);
   }
 
+  @RequirePermission('docs-digitalizados', 'create')
   @Post('documentos/digitalizados')
   @ApiOperation({ summary: 'Criar documento digitalizado' })
   createDocDigitalizado(@Body() body: any) {
     return this.service.createDocDigitalizado(body);
   }
 
+  @RequirePermission('docs-digitalizados', 'edit')
   @Put('documentos/digitalizados/:id')
   @ApiOperation({ summary: 'Atualizar documento digitalizado' })
   updateDocDigitalizado(
@@ -470,6 +603,7 @@ export class AdministrativoController {
     return this.service.updateDocDigitalizado(id, body);
   }
 
+  @RequirePermission('docs-digitalizados', 'delete')
   @Delete('documentos/digitalizados/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover documento digitalizado' })
@@ -491,12 +625,14 @@ export class AdministrativoController {
     return this.service.findOneDocTemplate(id);
   }
 
+  @RequirePermission('editor-docs', 'create')
   @Post('documentos/templates')
   @ApiOperation({ summary: 'Criar template de documento' })
   createDocTemplate(@Body() body: any) {
     return this.service.createDocTemplate(body);
   }
 
+  @RequirePermission('editor-docs', 'edit')
   @Put('documentos/templates/:id')
   @ApiOperation({ summary: 'Atualizar template de documento' })
   updateDocTemplate(
@@ -506,6 +642,7 @@ export class AdministrativoController {
     return this.service.updateDocTemplate(id, body);
   }
 
+  @RequirePermission('editor-docs', 'delete')
   @Delete('documentos/templates/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover template de documento' })
@@ -527,12 +664,20 @@ export class AdministrativoController {
     return this.service.findOneDocRegistrado(id);
   }
 
+  @RequirePermission(
+    ['docs-registrados', 'geracao-impressao', 'docs-digitalizados'],
+    'create',
+  )
   @Post('documentos/registrados')
   @ApiOperation({ summary: 'Criar documento registrado' })
   createDocRegistrado(@Body() body: any) {
     return this.service.createDocRegistrado(body);
   }
 
+  @RequirePermission(
+    ['docs-registrados', 'geracao-impressao', 'docs-digitalizados'],
+    'edit',
+  )
   @Put('documentos/registrados/:id')
   @ApiOperation({ summary: 'Atualizar documento registrado' })
   updateDocRegistrado(
@@ -542,6 +687,10 @@ export class AdministrativoController {
     return this.service.updateDocRegistrado(id, body);
   }
 
+  @RequirePermission(
+    ['docs-registrados', 'geracao-impressao', 'docs-digitalizados'],
+    'delete',
+  )
   @Delete('documentos/registrados/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover documento registrado' })
@@ -563,12 +712,14 @@ export class AdministrativoController {
     return this.service.findOneConfFolha(id);
   }
 
+  @RequirePermission('conf-folha', 'create')
   @Post('documentos/folhas')
   @ApiOperation({ summary: 'Criar configuração de folha' })
   createConfFolha(@Body() body: any) {
     return this.service.createConfFolha(body);
   }
 
+  @RequirePermission('conf-folha', 'edit')
   @Put('documentos/folhas/:id')
   @ApiOperation({ summary: 'Atualizar configuração de folha' })
   updateConfFolha(
@@ -578,6 +729,7 @@ export class AdministrativoController {
     return this.service.updateConfFolha(id, body);
   }
 
+  @RequirePermission('conf-folha', 'delete')
   @Delete('documentos/folhas/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover configuração de folha' })
@@ -587,6 +739,7 @@ export class AdministrativoController {
 
   // ─── Upload de Arquivo ─────────────────────────────────────────────────────
 
+  @RequirePermission(['docs-digitalizados', 'docs-registrados'], 'create')
   @Post('documentos/upload')
   @ApiOperation({ summary: 'Upload de arquivo para documentos digitalizados' })
   @ApiConsumes('multipart/form-data')

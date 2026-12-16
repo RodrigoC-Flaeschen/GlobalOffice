@@ -1,16 +1,17 @@
 /*
- * Permissões de perfil no Jurídico: toda rota que grava (POST, PUT, PATCH, DELETE) exige
- * a ação no perfil do usuário (@RequirePermission), com a chave de uma tela do menu.
- * Ficam de fora só as rotas que não gravam nada (perguntas à IA, cálculo sem salvar e
- * preenchimento do modelo de petição). Se nascer uma rota nova sem a permissão, ou com
- * uma chave que não existe no menu, este teste falha.
+ * Permissões de perfil no Jurídico, no Financeiro e no Administrativo: toda rota que grava
+ * (POST, PUT, PATCH, DELETE) exige a ação no perfil do usuário (@RequirePermission), com a
+ * chave de uma tela do menu. Ficam de fora só as rotas que não gravam nada (perguntas à IA,
+ * cálculo sem salvar, preenchimento do modelo de petição e prévia da importação do Excel).
+ * Se nascer uma rota nova sem a permissão, ou com uma chave que não existe no menu, este
+ * teste falha.
  */
 import 'reflect-metadata';
 import { readFileSync, readdirSync, statSync } from 'fs';
 import { join } from 'path';
 import { RequestMethod } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
-import { REQUIRE_PERMISSION_KEY } from '../auth/decorators/require-permission.decorator';
+import { REQUIRE_PERMISSION_KEY } from './decorators/require-permission.decorator';
 
 const SEM_GRAVACAO = new Set([
   'AnamneseController.consultar',
@@ -19,7 +20,17 @@ const SEM_GRAVACAO = new Set([
   'IaJuridicaController.analisarPublicacao',
   'IaJuridicaController.sugerirPrazos',
   'IaJuridicaController.situacaoProcesso',
+  'ImportacaoExcelController.preview',
+  'ImportacaoExcelController.sugestoesUnidade',
+  'ImportacaoExcelController.previewUnidades',
 ]);
+const MODULOS = [
+  'juridico',
+  'financeiro',
+  'administrativo',
+  'estoque',
+  'gestao-cobranca',
+];
 const GRAVA = [
   RequestMethod.POST,
   RequestMethod.PUT,
@@ -44,12 +55,14 @@ const chavesDoMenu = new Set(
   ].map((m) => m[1]),
 );
 
-describe('Permissões de perfil no Jurídico', () => {
+describe('Permissões de perfil nos módulos', () => {
   const rotas: {
     nome: string;
     exigida?: { resource: string | string[]; action: string };
   }[] = [];
-  for (const arquivo of controllers(__dirname)) {
+  for (const arquivo of MODULOS.flatMap((m) =>
+    controllers(join(__dirname, '..', m)),
+  )) {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const mod = require(arquivo) as Record<string, unknown>;
     for (const exportado of Object.values(mod)) {
@@ -80,7 +93,7 @@ describe('Permissões de perfil no Jurídico', () => {
   }
 
   it('encontra as rotas que gravam', () => {
-    expect(rotas.length).toBeGreaterThan(100);
+    expect(rotas.length).toBeGreaterThan(240);
   });
 
   it('toda rota que grava exige a ação no perfil', () => {

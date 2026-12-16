@@ -1,9 +1,9 @@
 import { test, expect } from '@playwright/test';
-import { auth, marcarNaoSouRobo, RECAPTCHA_TOKEN_TESTE, tokenDaApi } from './helpers';
+import { auth, loginPelaTela, marcarNaoSouRobo, RECAPTCHA_TOKEN_TESTE, tokenDaApi } from './helpers';
 import { CLIENTES, SENHA } from './dados-teste';
 
 /**
- * Jurídico › permissões do perfil de acesso.
+ * Permissões do perfil de acesso (Jurídico e Financeiro).
  * O gerente da Advocacia Demo cria um perfil que só consulta processos e que pode
  * incluir foros (sem alterar nem excluir) e um usuário com esse perfil. Pela tela, o
  * usuário não vê Novo em Processos, vê Novo em Foros, não vê Excluir e a janela do foro
@@ -13,7 +13,7 @@ const marca = `PP${Date.now().toString(36)}`;
 const LOGIN = 'consulta-juridico';
 const PERFIL = 'Jurídico só consulta (teste)';
 
-test.describe('Jurídico: permissões do perfil', () => {
+test.describe('Permissões do perfil', () => {
   test('esconde incluir, alterar e excluir conforme o perfil', async ({ page, request }) => {
     const gerente = { headers: auth(await tokenDaApi(request, 'juridico')) };
     const corpo = async (r: Awaited<ReturnType<typeof request.get>>) => {
@@ -79,5 +79,20 @@ test.describe('Jurídico: permissões do perfil', () => {
     await expect(page.getByRole('dialog').getByRole('button', { name: 'Gravar' })).toBeVisible();
 
     expect((await request.delete(`/api/v1/juridico/foros/${foro.id}`, gerente)).ok()).toBeTruthy();
+  });
+
+  test('Financeiro: o operador de demonstração inclui receitas, mas não altera nem exclui', async ({ page, request }) => {
+    // Perfil "Operador Financeiro (demo)": Lançamento de receitas com Visualizar e Incluir.
+    const operador = { headers: auth(await tokenDaApi(request, 'operador')) };
+    expect((await request.post('/api/v1/financeiro/config/modelos-notas', { ...operador, data: { nome: 'x' } })).status()).toBe(403);
+
+    await loginPelaTela(page, 'operador');
+    await expect(page).toHaveURL(/\/dashboard/);
+    await page.goto('/financeiro/receitas/lancamento');
+    await expect(page.getByRole('button', { name: 'Nova NFe' })).toBeVisible();
+    await expect(page.locator('tbody tr').first()).toBeVisible();
+    await expect(page.locator('tbody button[title="Excluir"]')).toHaveCount(0);
+    await expect(page.locator('tbody button[title="Quitar"]')).toHaveCount(0);
+    await page.screenshot({ path: 'test-results/permissoes-receitas.png' });
   });
 });

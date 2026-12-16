@@ -32,6 +32,7 @@ import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 
 import { DateInput } from "../../components/ui/DateInput";
+import { usePermission } from "../../hooks/usePermission";
 interface AgendaGeral {
   id: number;
   data: string;
@@ -65,6 +66,7 @@ const CORES = ["Azul", "Verde", "Vermelho", "Amarelo", "Roxo", "Laranja"];
 const FONTES_OPCOES = ["Agenda atendimento", "compromissos", "tarefas"];
 
 const AgendaGeralPage: React.FC = () => {
+  const pode = usePermission("agenda");
   const [items, setItems] = useState<AgendaGeral[]>([]);
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
@@ -240,22 +242,22 @@ const AgendaGeralPage: React.FC = () => {
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{total} registro{total !== 1 ? "s" : ""} encontrado{total !== 1 ? "s" : ""}</p>
         </div>
         <div className="flex gap-2">
-          <button
+          {pode.canDelete && <button
             onClick={handleDeleteSelected}
             disabled={selectedIds.size === 0}
             className="flex items-center gap-2 px-4 py-2 border border-red-200 dark:border-red-700 text-red-600 dark:text-red-400 rounded-xl hover:bg-red-50 dark:hover:bg-red-900/20 disabled:opacity-40 disabled:cursor-not-allowed transition text-sm font-medium"
           >
             <Trash2 size={16} /> Excluir marcados
-          </button>
+          </button>}
           <button onClick={() => setShowFilters(v => !v)} className={btnSecondaryCls}>
             <Filter size={16} /> Filtrar
           </button>
           <button onClick={clearFilters} className={btnSecondaryCls}>
             <Eraser size={16} /> Apagar Filtros
           </button>
-          <button onClick={openNew} className={btnPrimaryCls}>
+          {pode.canCreate && <button onClick={openNew} className={btnPrimaryCls}>
             <Plus size={16} /> Novo
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -363,7 +365,7 @@ const AgendaGeralPage: React.FC = () => {
                 <td className={tdAcoesCls}>
                   <div className="flex gap-1">
                     <button onClick={() => openEdit(item)} className={iconBtnCls} title="Editar"><Pencil size={14} /></button>
-                    <button onClick={() => handleDelete(item.id)} className={iconBtnCls} title="Excluir"><Trash2 size={14} /></button>
+                    {pode.canDelete && <button onClick={() => handleDelete(item.id)} className={iconBtnCls} title="Excluir"><Trash2 size={14} /></button>}
                   </div>
                 </td>
               </tr>
@@ -446,10 +448,10 @@ const AgendaGeralPage: React.FC = () => {
             </div>
             <div className={modalFooterCls}>
               <button onClick={() => setModalOpen(false)} className={btnSecondaryCls}>Cancelar</button>
-              <button onClick={handleSave} disabled={saving} className={btnPrimaryCls}>
+              {(editing ? pode.canEdit : pode.canCreate) && <button onClick={handleSave} disabled={saving} className={btnPrimaryCls}>
                 {saving && <Loader2 size={14} className="animate-spin" />}
                 Gravar
-              </button>
+              </button>}
             </div>
           </div>
         </Janela>

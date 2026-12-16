@@ -32,6 +32,7 @@ import { useOrdenacao } from "../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 import { cn } from "../../utils";
+import { usePermission } from "../../hooks/usePermission";
 
 interface ProcessoRow {
   id: number;
@@ -80,6 +81,7 @@ interface Pessoa {
 }
 
 export default function RegistroAtendimentoPage() {
+  const pode = usePermission("registro-atendimento");
   const { user } = useAuth();
   const isMaster = !!user?.isMasterTenant;
   const hasJuridico = isMaster || (user?.modules ?? []).includes("juridico");
@@ -935,7 +937,7 @@ export default function RegistroAtendimentoPage() {
                 <button className={btnSecondaryCls} title="Adicionar à agenda de atendimento" onClick={handleOpenAgendaModal}>
                   <CalendarPlus size={15} /> + Agenda de Atendimento
                 </button>
-                <button
+                {(editingAtendId ? pode.canEdit : pode.canCreate) && <button
                   className={btnPrimaryCls}
                   onClick={handleGravarAtendimento}
                   disabled={gravandoAtendimento || (!!editingAtendId && !editingCanSave)}
@@ -943,7 +945,7 @@ export default function RegistroAtendimentoPage() {
                 >
                   {gravandoAtendimento ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
                   {editingAtendId ? "Gravar Alterações" : "+ Gravar Atendimento"}
-                </button>
+                </button>}
               </div>
 
               {/* Info do cliente selecionado */}
@@ -1071,9 +1073,9 @@ export default function RegistroAtendimentoPage() {
                                 <button className={iconBtnCls} title="Visualizar / Editar atendimento" onClick={() => handleEditarAtendimento(a)}>
                                   <Pencil size={14} />
                                 </button>
-                                <button className={iconBtnCls} title="Excluir atendimento" onClick={() => handleTentarExcluirAtendimento(a)}>
+                                {pode.canDelete && <button className={iconBtnCls} title="Excluir atendimento" onClick={() => handleTentarExcluirAtendimento(a)}>
                                   <Trash2 size={14} />
-                                </button>
+                                </button>}
                               </div>
                             </td>
                           </tr>
@@ -1197,7 +1199,7 @@ export default function RegistroAtendimentoPage() {
                           <td className={tdCls + " w-16 text-center"}>
                             <div className="flex justify-center gap-1">
                               <button className={iconBtnCls} title="Visualizar"><Eye size={14} /></button>
-                              <button className={iconBtnCls} title="Excluir"><Trash2 size={14} /></button>
+                              {pode.canDelete && <button className={iconBtnCls} title="Excluir"><Trash2 size={14} /></button>}
                             </div>
                           </td>
                         </tr>
@@ -1294,7 +1296,7 @@ export default function RegistroAtendimentoPage() {
                           <td className={tdCls + " w-16 text-center"}>
                             <div className="flex justify-center gap-1">
                               <button className={iconBtnCls} title="Visualizar"><Eye size={14} /></button>
-                              <button className={iconBtnCls} title="Excluir"><Trash2 size={14} /></button>
+                              {pode.canDelete && <button className={iconBtnCls} title="Excluir"><Trash2 size={14} /></button>}
                             </div>
                           </td>
                         </tr>
@@ -1532,7 +1534,7 @@ export default function RegistroAtendimentoPage() {
                 <button className={btnSecondaryCls} onClick={limparCamposAtendFinan} title="Limpar campos">
                   <Eraser size={15} /> Limpar Campos
                 </button>
-                <button
+                {(editingAtendFinanId ? pode.canEdit : pode.canCreate) && <button
                   className={btnPrimaryCls}
                   onClick={handleGravarAtendFinanceiro}
                   disabled={gravandoAtendFinan || (!!editingAtendFinanId && !editingCanSaveFinan)}
@@ -1540,7 +1542,7 @@ export default function RegistroAtendimentoPage() {
                 >
                   {gravandoAtendFinan ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
                   {editingAtendFinanId ? "Gravar Alterações" : "+ Gravar Atendimento"}
-                </button>
+                </button>}
               </div>
 
               {/* Info do cliente selecionado */}
@@ -1668,9 +1670,9 @@ export default function RegistroAtendimentoPage() {
                                 <button className={iconBtnCls} title="Visualizar / Editar atendimento" onClick={() => handleEditarAtendFinanceiro(a)}>
                                   <Pencil size={14} />
                                 </button>
-                                <button className={iconBtnCls} title="Excluir atendimento" onClick={() => handleTentarExcluirAtendFinanceiro(a)}>
+                                {pode.canDelete && <button className={iconBtnCls} title="Excluir atendimento" onClick={() => handleTentarExcluirAtendFinanceiro(a)}>
                                   <Trash2 size={14} />
-                                </button>
+                                </button>}
                               </div>
                             </td>
                           </tr>

@@ -52,6 +52,7 @@ import { useOrdenacao } from "../../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
 import { cn } from "../../../utils";
+import { usePermission } from "../../../hooks/usePermission";
 
 interface Rascunho {
   id: number;
@@ -136,6 +137,7 @@ const empty = () => ({
 });
 
 export default function LancamentoRascunhosPage() {
+  const pode = usePermission("rascunho-lancamento");
   const [items, setItems] = useState<Rascunho[]>([]);
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
@@ -602,9 +604,9 @@ export default function LancamentoRascunhosPage() {
             {total} registro{total !== 1 ? "s" : ""} encontrado{total !== 1 ? "s" : ""}
           </p>
         </div>
-        <button className={btnPrimaryCls} onClick={openNew}>
+        {pode.canCreate && <button className={btnPrimaryCls} onClick={openNew}>
           <Plus size={16} /> Novo
-        </button>
+        </button>}
       </div>
 
       {/* Search bar */}
@@ -674,9 +676,9 @@ export default function LancamentoRascunhosPage() {
                         <button className={iconBtnCls} title="Editar" onClick={() => openEdit(r)}>
                           <Pencil size={15} />
                         </button>
-                        <button className={iconBtnDangerCls} title="Excluir" onClick={() => handleDelete(r)}>
+                        {pode.canDelete && <button className={iconBtnDangerCls} title="Excluir" onClick={() => handleDelete(r)}>
                           <Trash2 size={15} />
-                        </button>
+                        </button>}
                       </div>
                     </td>
                   </tr>
@@ -905,10 +907,10 @@ export default function LancamentoRascunhosPage() {
                     {editandoItemId != null && (
                       <button className={btnSecondaryCls} onClick={cancelarEdicaoItem}>Cancelar edição</button>
                     )}
-                    <button className={btnPrimaryCls} onClick={handleGravarItem} disabled={gravandoItem}>
+                    {pode.canEdit && <button className={btnPrimaryCls} onClick={handleGravarItem} disabled={gravandoItem}>
                       {gravandoItem && <Loader2 size={14} className="animate-spin" />}
                       <Plus size={14} /> {editandoItemId != null ? "Salvar item" : "Adicionar item"}
-                    </button>
+                    </button>}
                   </div>
                 </div>
 
@@ -947,9 +949,9 @@ export default function LancamentoRascunhosPage() {
                                   <button className={iconBtnCls} title="Editar" onClick={() => abrirEditarItem(it)}>
                                     <Pencil size={14} />
                                   </button>
-                                  <button className={iconBtnDangerCls} title="Excluir" onClick={() => handleRemoverItem(it)}>
+                                  {pode.canEdit && <button className={iconBtnDangerCls} title="Excluir" onClick={() => handleRemoverItem(it)}>
                                     <Trash2 size={14} />
-                                  </button>
+                                  </button>}
                                 </div>
                               </td>
                             </tr>
@@ -978,10 +980,10 @@ export default function LancamentoRascunhosPage() {
                     <input id="lancamento-rascunhos-valor-total" type="text" readOnly className={inputCls} value={fmtMoney(editing ? editing.valorTotal : valorTotalItens)} />
                   </div>
                   <div className="flex justify-end">
-                    <button className={btnPrimaryCls} onClick={handleGerarParcelas} disabled={gravandoParcelas}>
+                    {pode.canEdit && <button className={btnPrimaryCls} onClick={handleGerarParcelas} disabled={gravandoParcelas}>
                       {gravandoParcelas && <Loader2 size={14} className="animate-spin" />}
                       <Plus size={14} /> Gerar parcelas
-                    </button>
+                    </button>}
                   </div>
                 </div>
 
@@ -1002,7 +1004,7 @@ export default function LancamentoRascunhosPage() {
                         onChange={(e) => setEditandoParcela((p) => p && { ...p, valor: Number(e.target.value) })}
                       />
                     </div>
-                    <button className={btnPrimaryCls} disabled={gravacaoParcela.ocupado} onClick={handleSalvarEdicaoParcela}>Salvar parcela</button>
+                    {pode.canEdit && <button className={btnPrimaryCls} disabled={gravacaoParcela.ocupado} onClick={handleSalvarEdicaoParcela}>Salvar parcela</button>}
                     <button className={btnSecondaryCls} onClick={() => setEditandoParcela(null)}>Cancelar</button>
                   </div>
                 )}
@@ -1034,9 +1036,9 @@ export default function LancamentoRascunhosPage() {
                                   <button className={iconBtnCls} title="Editar" onClick={() => abrirEditarParcela(p)}>
                                     <Pencil size={14} />
                                   </button>
-                                  <button className={iconBtnDangerCls} title="Excluir" onClick={() => handleRemoverParcela(p)}>
+                                  {pode.canEdit && <button className={iconBtnDangerCls} title="Excluir" onClick={() => handleRemoverParcela(p)}>
                                     <Trash2 size={14} />
-                                  </button>
+                                  </button>}
                                 </div>
                               </td>
                             </tr>
@@ -1050,10 +1052,10 @@ export default function LancamentoRascunhosPage() {
             )}
 
             <div className={modalFooterCls}>
-              <button className={btnPrimaryCls} onClick={handleSave} disabled={saving}>
+              {(editing ? pode.canEdit : pode.canCreate) && <button className={btnPrimaryCls} onClick={handleSave} disabled={saving}>
                 {saving && <Loader2 size={14} className="animate-spin" />}
                 Registrar rascunho
-              </button>
+              </button>}
               <button className={btnSecondaryCls} onClick={() => setModalOpen(false)} disabled={saving}>
                 Cancelar
               </button>

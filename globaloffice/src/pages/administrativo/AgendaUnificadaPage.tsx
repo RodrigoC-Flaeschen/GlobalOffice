@@ -29,6 +29,7 @@ import { Janela } from "../../components/ui/Janela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { cor } from "../../styles/cores";
 import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
+import { usePermission } from "../../hooks/usePermission";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -852,6 +853,7 @@ const CompromissoModal: React.FC<{
 // ─── Main component ───────────────────────────────────────────────────────────
 
 const AgendaUnificadaPage: React.FC = () => {
+  const pode = usePermission("agenda");
   const { user } = useAuthContext();
   const { toast, showToast } = useToast();
   const hasJuridico = user?.modules?.includes("juridico");
@@ -2031,10 +2033,10 @@ const AgendaUnificadaPage: React.FC = () => {
                             <td className={tdIdCls}><IdBadge id={idx + 1} /></td>
                             <td className={tdAcoesCls}>
                               <button type="button" className={iconBtnCls} title="Editar" onClick={() => { setTarefaOcorrenciaEditingId(o.id); setTarefaOcorrenciaForm({ dataOcorrencia: o.dataOcorrencia ?? '', executor: o.executor ?? '', detalhamento: o.detalhamento ?? '' }); }}><Pencil size={14} /></button>
-                              <button type="button" className={iconBtnCls} title="Excluir" onClick={async () => {
+                              {pode.canEdit && <button type="button" className={iconBtnCls} title="Excluir" onClick={async () => {
                                 if (editingTarefaId !== null) { try { await api.delete(`/v1/administrativo/tarefas-ocorrencias/${o.id}`); } catch { showToast("error", "Erro ao excluir"); return; } }
                                 setTarefaOcorrencias(prev => prev.filter(x => x.id !== o.id));
-                              }}><Trash2 size={14} /></button>
+                              }}><Trash2 size={14} /></button>}
                             </td>
                           </tr>
                         ))}
@@ -2143,10 +2145,10 @@ const AgendaUnificadaPage: React.FC = () => {
                             <td className={tdIdCls}><IdBadge id={idx + 1} /></td>
                             <td className={tdAcoesCls}>
                               <button type="button" className={iconBtnCls} title="Editar" onClick={() => { setTarefaDocumentoEditingId(d.id); setTarefaDocumentoForm({ dataRegistro: d.dataRegistro ?? '', tipoDocumento: d.tipoDocumento ?? '', descricaoDocumento: d.descricaoDocumento ?? '', arquivo: d.arquivo, arquivoNome: d.arquivoNome ?? '' }); }}><Pencil size={14} /></button>
-                              <button type="button" className={iconBtnCls} title="Excluir" onClick={async () => {
+                              {pode.canEdit && <button type="button" className={iconBtnCls} title="Excluir" onClick={async () => {
                                 if (editingTarefaId !== null) { try { await api.delete(`/v1/administrativo/tarefas-documentos/${d.id}`); } catch { showToast("error", "Erro ao excluir"); return; } }
                                 setTarefaDocumentos(prev => prev.filter(x => x.id !== d.id));
-                              }}><Trash2 size={14} /></button>
+                              }}><Trash2 size={14} /></button>}
                             </td>
                           </tr>
                         ))}
@@ -2164,9 +2166,9 @@ const AgendaUnificadaPage: React.FC = () => {
             {tarefaModalTab === 'registro' && (
               <div className={modalFooterCls}>
                 <button onClick={() => { setNovaTarefaOpen(false); setEditingTarefaId(null); resetTarefaModal(); }} className={btnSecondaryCls}>Cancelar</button>
-                <button onClick={handleSaveTarefa} disabled={novaTarefaSaving} className={btnPrimaryCls}>
+                {(editingTarefaId ? pode.canEdit : pode.canCreate) && <button onClick={handleSaveTarefa} disabled={novaTarefaSaving} className={btnPrimaryCls}>
                   {novaTarefaSaving && <Loader2 size={14} className="animate-spin" />} Gravar
-                </button>
+                </button>}
               </div>
             )}
           </div>

@@ -16,6 +16,7 @@ import { X, Loader2, Printer, Save, Eraser } from "lucide-react";
 import { htmlSeguro } from "../../utils/htmlSeguro";
 import { montarFolha, type FolhaConfig } from "../../utils/folhaImpressao";
 import { Janela } from "../../components/ui/Janela";
+import { usePermission } from "../../hooks/usePermission";
 
 interface Template {
   id: number;
@@ -112,6 +113,7 @@ const SimpleField: React.FC<SimpleFieldProps> = ({ label, value, onChange, place
 );
 
 export default function GeracaoImpressaoPage() {
+  const pode = usePermission("geracao-impressao");
   const [templates, setTemplates] = useState<Template[]>([]);
   const [folhas, setFolhas] = useState<(FolhaConfig & { id: number })[]>([]);
   const [loading, setLoading] = useState(false);
@@ -358,10 +360,10 @@ export default function GeracaoImpressaoPage() {
               <button onClick={() => setPreview((p) => ({ ...p, open: false }))} className={btnSecondaryCls}>
                 Fechar
               </button>
-              <button onClick={handleSalvar} disabled={salvando} className={btnSecondaryCls}>
+              {pode.canCreate && <button onClick={handleSalvar} disabled={salvando} className={btnSecondaryCls}>
                 {salvando ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
                 {salvando ? "Gravando..." : "Gravar"}
-              </button>
+              </button>}
               <button onClick={handleImprimir} className={btnPrimaryCls}>
                 <Printer size={15} /> Imprimir
               </button>

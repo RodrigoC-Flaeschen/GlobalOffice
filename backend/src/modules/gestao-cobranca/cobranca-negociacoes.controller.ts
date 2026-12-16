@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, Param, ParseIntPipe, Post } from '@nestj
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { GestaoCobrancaService } from './gestao-cobranca.service';
 import { RequireModule } from '../auth/decorators/require-module.decorator';
+import { RequirePermission } from 'src/modules/auth/decorators/require-permission.decorator';
 
 @ApiTags('Gestão de Cobrança')
 @ApiBearerAuth()
@@ -16,6 +17,7 @@ export class CobrancaNegociacoesController {
     return this.service.findParcelasDaCobranca(cobrancaId);
   }
 
+  @RequirePermission('cobranca-registros', 'create')
   @Post()
   @ApiOperation({ summary: 'Negociar parcelamento: consolida débitos selecionados em parcelas' })
   create(
@@ -24,6 +26,7 @@ export class CobrancaNegociacoesController {
     return this.service.createNegociacao(body);
   }
 
+  @RequirePermission('cobranca-registros', 'delete')
   @Delete(':id')
   @ApiOperation({ summary: 'Desfazer uma negociação (restaura os débitos originais e remove as parcelas)' })
   remove(@Param('id', ParseIntPipe) id: number) {

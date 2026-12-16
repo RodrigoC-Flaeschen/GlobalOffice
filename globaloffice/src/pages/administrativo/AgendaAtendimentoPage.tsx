@@ -37,6 +37,7 @@ import { useOrdenacao } from "../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 import { cn } from "../../utils";
+import { usePermission } from "../../hooks/usePermission";
 
 interface AgendaAtendimento {
   id: number;
@@ -86,6 +87,7 @@ const emptyForm: Omit<AgendaAtendimento, "id"> = {
 };
 
 const AgendaAtendimentoPage: React.FC = () => {
+  const pode = usePermission("agenda-atendimento");
   const [items, setItems] = useState<AgendaAtendimento[]>([]);
   const [compromissosGeral, setCompromissosGeral] = useState<AgendaGeralItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -684,13 +686,13 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
           <button onClick={handleImprimir} className={btnSecondaryCls}>
             <Printer size={16} /> Imprimir
           </button>
-          <button onClick={handleConfirmarMassa} disabled={confirmandoMassa} className={btnSecondaryCls}>
+          {pode.canEdit && <button onClick={handleConfirmarMassa} disabled={confirmandoMassa} className={btnSecondaryCls}>
             {confirmandoMassa ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
             Confirmar em massa{selectedIds.size > 0 ? ` (${selectedIds.size})` : ""}
-          </button>
-          <button onClick={openNew} className={btnPrimaryCls}>
+          </button>}
+          {pode.canCreate && <button onClick={openNew} className={btnPrimaryCls}>
             <Plus size={16} /> Novo
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -828,11 +830,11 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
                 <td className={tdAcoesCls}>
                   <div className="flex gap-1 items-center">
                     <button onClick={() => openEdit(item)} className={iconBtnCls} title="Editar"><Pencil size={14} /></button>
-                    <button onClick={() => handleDelete(item.id)} className={iconBtnCls} title="Excluir"><Trash2 size={14} /></button>
+                    {pode.canDelete && <button onClick={() => handleDelete(item.id)} className={iconBtnCls} title="Excluir"><Trash2 size={14} /></button>}
                     {!item.confirmado && (
-                      <button onClick={() => handleConfirmar(item.id)} className={iconBtnCls} title="Confirmar"><Check size={14} /></button>
+                      pode.canEdit && <button onClick={() => handleConfirmar(item.id)} className={iconBtnCls} title="Confirmar"><Check size={14} /></button>
                     )}
-                    <button
+                    {pode.canEdit && <button
                       onClick={() => askConfirm({
                         title: "Confirmar envio de e-mail",
                         message: `Deseja notificar o cliente "${item.clienteNome}" sobre este atendimento por e-mail?`,
@@ -845,15 +847,15 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
                       title="Enviar e-mail ao cliente"
                     >
                       {enviandoEmailId === item.id ? <Loader2 size={14} className="animate-spin" /> : <Mail size={14} />}
-                    </button>
-                    <button
+                    </button>}
+                    {pode.canEdit && <button
                       onClick={() => handleWhatsAppMensagem(item)}
                       disabled={loadingWaMsgId === item.id}
                       className={iconBtnCls}
                       title="Enviar atendimento via WhatsApp"
                     >
                       {loadingWaMsgId === item.id ? <Loader2 size={14} className="animate-spin" /> : <MessageCircle size={14} />}
-                    </button>
+                    </button>}
                     <button
                       onClick={() => handleWhatsAppAbrir(item)}
                       disabled={loadingWaAbrirId === item.id}
@@ -1125,10 +1127,10 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
             </div>
             <div className={modalFooterCls}>
               <button onClick={() => setModalOpen(false)} className={btnSecondaryCls}>Cancelar</button>
-              <button onClick={handleSave} disabled={saving} className={btnPrimaryCls}>
+              {(editing ? pode.canEdit : pode.canCreate) && <button onClick={handleSave} disabled={saving} className={btnPrimaryCls}>
                 {saving && <Loader2 size={14} className="animate-spin" />}
                 Gravar
-              </button>
+              </button>}
             </div>
           </div>
         </Janela>

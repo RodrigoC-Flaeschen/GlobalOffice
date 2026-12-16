@@ -30,6 +30,7 @@ import { ListaVazia } from "../../../components/ui/ListaVazia";
 import { useOrdenacao } from "../../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
+import { usePermission } from "../../../hooks/usePermission";
 
 interface TextoNotificacao {
   id: number;
@@ -84,6 +85,7 @@ const CAMPOS_COBRANCA_OPCOES = [
 ];
 
 export default function TextosNotificacaoPage() {
+  const pode = usePermission("cobranca-textos");
   const { toast, showToast } = useToast();
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
@@ -256,9 +258,9 @@ export default function TextosNotificacaoPage() {
             <button className={btnSecondaryCls} onClick={apagarCampos}>
               <Eraser size={15} /> Apagar Campos
             </button>
-            <button className={btnPrimaryCls} onClick={() => salvar(editingId ? "atualizar" : "incluir")} disabled={saving}>
+            {(editingId ? pode.canEdit : pode.canCreate) && <button className={btnPrimaryCls} onClick={() => salvar(editingId ? "atualizar" : "incluir")} disabled={saving}>
               {editingId ? <><Pencil size={15} /> Salvar Alteração</> : <><Plus size={16} /> Novo</>}
-            </button>
+            </button>}
           </div>
         </div>
 
@@ -410,9 +412,9 @@ export default function TextosNotificacaoPage() {
                         <button className={iconBtnCls} title="Editar" onClick={() => editarTexto(t)}>
                           <Pencil className="w-4 h-4" />
                         </button>
-                        <button className={iconBtnCls} title="Excluir" onClick={() => excluirTexto(t)}>
+                        {pode.canDelete && <button className={iconBtnCls} title="Excluir" onClick={() => excluirTexto(t)}>
                           <Trash2 className="w-4 h-4" />
-                        </button>
+                        </button>}
                       </div>
                     </td>
                   </tr>

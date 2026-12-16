@@ -31,6 +31,7 @@ import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 import { useOrdenacao } from "../../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { usePermission } from "../../../hooks/usePermission";
 
 interface ModeloNota {
   id: number;
@@ -48,6 +49,7 @@ const emptyForm = () => ({
 });
 
 export default function ModelosNotasPage() {
+  const pode = usePermission("modelos-notas");
   const [items, setItems] = useState<ModeloNota[]>([]);
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
@@ -166,10 +168,10 @@ export default function ModelosNotasPage() {
 
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-bold text-gray-800 dark:text-white">Modelos de Notas</h1>
-        <button className={btnPrimaryCls} onClick={openNew}>
+        {pode.canCreate && <button className={btnPrimaryCls} onClick={openNew}>
           <Plus size={16} />
           Novo Modelo
-        </button>
+        </button>}
       </div>
 
       <div className={tableCardCls}>
@@ -241,13 +243,13 @@ export default function ModelosNotasPage() {
                         >
                           <Star className={`w-4 h-4 ${m.padrao ? "fill-yellow-400 text-yellow-400" : ""}`} />
                         </button>
-                        <button
+                        {pode.canDelete && <button
                           className={iconBtnDangerCls}
                           title="Excluir"
                           onClick={() => handleDelete(m)}
                         >
                           <Trash2 className="w-4 h-4" />
-                        </button>
+                        </button>}
                       </div>
                     </td>
                   </tr>
@@ -320,10 +322,10 @@ export default function ModelosNotasPage() {
               <button className={btnSecondaryCls} onClick={() => setModalOpen(false)} disabled={saving}>
                 Cancelar
               </button>
-              <button className={btnPrimaryCls} onClick={handleSave} disabled={saving}>
+              {(editing ? pode.canEdit : pode.canCreate) && <button className={btnPrimaryCls} onClick={handleSave} disabled={saving}>
                 {saving && <Loader2 size={14} className="animate-spin" />}
                 Gravar
-              </button>
+              </button>}
             </div>
           </div>
         </Janela>

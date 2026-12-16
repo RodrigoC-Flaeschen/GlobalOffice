@@ -45,6 +45,7 @@ import { useOrdenacao } from "../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 import { cn } from "../../utils";
+import { usePermission } from "../../hooks/usePermission";
 
 interface Cronometro {
   id: number;
@@ -88,6 +89,7 @@ const STATUS_CLS: Record<string, string> = {
 };
 
 export default function CronometrosPage() {
+  const pode = usePermission("cronometros");
   const { user } = useAuthContext();
   const hasJuridico = user?.isMasterTenant || (user?.modules ?? []).includes("juridico");
 
@@ -473,9 +475,9 @@ export default function CronometrosPage() {
                         <button className={iconBtnCls} title="Editar" onClick={() => openEdit(c)}>
                           <Pencil size={15} />
                         </button>
-                        <button className={iconBtnCls} title="Excluir" onClick={() => handleDelete(c)}>
+                        {pode.canDelete && <button className={iconBtnCls} title="Excluir" onClick={() => handleDelete(c)}>
                           <Trash2 size={15} />
-                        </button>
+                        </button>}
                       </div>
                     </td>
                   </tr>
@@ -659,10 +661,10 @@ export default function CronometrosPage() {
               <button className={btnSecondaryCls} onClick={() => { setShowModal(false); setEditingId(null); setForm(emptyForm()); setValorDisplay(""); }}>
                 Cancelar
               </button>
-              <button className={btnPrimaryCls} onClick={handleSave} disabled={saving}>
+              {(editingId ? pode.canEdit : pode.canCreate) && <button className={btnPrimaryCls} onClick={handleSave} disabled={saving}>
                 {saving ? <Loader2 size={15} className="animate-spin" /> : editingId ? <Pencil size={15} /> : <Play size={15} />}
                 {editingId ? "Gravar alterações" : "Iniciar cronômetro"}
-              </button>
+              </button>}
             </div>
           </div>
         </Janela>

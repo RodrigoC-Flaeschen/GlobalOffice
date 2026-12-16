@@ -28,6 +28,7 @@ import type { Response } from 'express';
 import { FinanceiroService } from './financeiro.service';
 import { decodeOfxBuffer } from './ofx-parser.util';
 import { RequireModule } from '../auth/decorators/require-module.decorator';
+import { RequirePermission } from 'src/modules/auth/decorators/require-permission.decorator';
 
 @ApiTags('Financeiro')
 @ApiBearerAuth()
@@ -44,12 +45,14 @@ export class FinanceiroController {
     return this.service.findAllModelosNotas();
   }
 
+  @RequirePermission('modelos-notas', 'create')
   @Post('config/modelos-notas')
   @ApiOperation({ summary: 'Criar modelo de nota' })
   createModeloNota(@Body() body: any) {
     return this.service.createModeloNota(body);
   }
 
+  @RequirePermission('modelos-notas', 'edit')
   @Put('config/modelos-notas/:id')
   @ApiOperation({ summary: 'Atualizar modelo de nota' })
   updateModeloNota(
@@ -59,6 +62,7 @@ export class FinanceiroController {
     return this.service.updateModeloNota(id, body);
   }
 
+  @RequirePermission('modelos-notas', 'edit')
   @Put('config/modelos-notas/:id/padrao')
   @ApiOperation({ summary: 'Definir modelo de nota como padrão' })
   setPadraoModeloNota(
@@ -67,6 +71,7 @@ export class FinanceiroController {
     return this.service.setPadraoModeloNota(id);
   }
 
+  @RequirePermission('modelos-notas', 'delete')
   @Delete('config/modelos-notas/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover modelo de nota' })
@@ -86,6 +91,7 @@ export class FinanceiroController {
     return this.service.findAllReceitas(query);
   }
 
+  @RequirePermission('receitas-lancamento', 'create')
   @Post('receitas')
   @ApiOperation({ summary: 'Criar receita' })
   createReceita(@Body() body: any) {
@@ -109,6 +115,7 @@ export class FinanceiroController {
     return this.service.findOneReceita(id);
   }
 
+  @RequirePermission('receitas-lancamento', 'edit')
   @Put('receitas/:id')
   @ApiOperation({ summary: 'Atualizar receita' })
   updateReceita(
@@ -118,6 +125,7 @@ export class FinanceiroController {
     return this.service.updateReceita(id, body);
   }
 
+  @RequirePermission('receitas-lancamento', 'delete')
   @Delete('receitas/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover receita (soft delete; apenas status=aberto)' })
@@ -127,6 +135,7 @@ export class FinanceiroController {
     return this.service.removeReceita(id);
   }
 
+  @RequirePermission('receitas-lancamento', 'edit')
   @Put('receitas/:id/quitar')
   @ApiOperation({ summary: 'Quitar a receita (quita todas as parcelas em aberto)' })
   quitarReceita(
@@ -135,6 +144,7 @@ export class FinanceiroController {
     return this.service.quitarReceita(id);
   }
 
+  @RequirePermission('receitas-lancamento', 'edit')
   @Put('receitas/:id/estornar')
   @ApiOperation({ summary: 'Estornar a quitação da receita, voltando as parcelas para aberto' })
   estornarReceita(
@@ -151,6 +161,7 @@ export class FinanceiroController {
     return this.service.findParcelasReceita(id);
   }
 
+  @RequirePermission('receitas-lancamento', 'edit')
   @Put('parcelas-receita/:id/quitar')
   @ApiOperation({ summary: 'Quitar parcela de receita' })
   quitarParcelaReceita(
@@ -160,6 +171,7 @@ export class FinanceiroController {
     return this.service.quitarParcelaReceita(id, body);
   }
 
+  @RequirePermission('receitas-lancamento', 'edit')
   @Put('parcelas-receita/:id/estornar')
   @ApiOperation({ summary: 'Estornar parcela de receita' })
   estornarParcelaReceita(
@@ -168,6 +180,7 @@ export class FinanceiroController {
     return this.service.estornarParcelaReceita(id);
   }
 
+  @RequirePermission('receitas-lancamento', 'edit')
   @Put('parcelas-receita/:id')
   @ApiOperation({ summary: 'Editar vencimento/valor de uma parcela de receita' })
   updateParcelaReceita(
@@ -177,6 +190,7 @@ export class FinanceiroController {
     return this.service.updateParcelaReceita(id, body);
   }
 
+  @RequirePermission('receitas-lancamento', 'edit')
   @Post('receitas/:id/parcelas/gerar')
   @ApiOperation({ summary: 'Gerar parcelas de uma receita a partir de uma forma de pagamento' })
   gerarParcelasReceita(
@@ -196,6 +210,7 @@ export class FinanceiroController {
     return this.service.findItensReceita(id);
   }
 
+  @RequirePermission('receitas-lancamento', 'edit')
   @Post('receitas/:id/itens')
   @ApiOperation({ summary: 'Gravar item de venda de uma receita' })
   createItemReceita(
@@ -205,6 +220,7 @@ export class FinanceiroController {
     return this.service.createItemReceita(id, body);
   }
 
+  @RequirePermission('receitas-lancamento', 'edit')
   @Put('receitas/itens/:itemId')
   @ApiOperation({ summary: 'Atualizar item de venda de uma receita' })
   updateItemReceita(
@@ -214,6 +230,7 @@ export class FinanceiroController {
     return this.service.updateItemReceita(itemId, body);
   }
 
+  @RequirePermission('receitas-lancamento', 'edit')
   @Delete('receitas/itens/:itemId')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover item de venda de uma receita' })
@@ -225,6 +242,7 @@ export class FinanceiroController {
 
   // ─── Anexo de documento da Receita ──────────────────────────────────────────
 
+  @RequirePermission('receitas-lancamento', 'edit')
   @Post('receitas/:id/anexo')
   @ApiConsumes('multipart/form-data')
   @ApiOperation({ summary: 'Anexar documento a uma receita' })
@@ -247,6 +265,7 @@ export class FinanceiroController {
     sendUploadedFile(res, resolveUploadedPath('receitas', path), { nome, mime, inline: true });
   }
 
+  @RequirePermission('receitas-lancamento', 'edit')
   @Delete('receitas/:id/anexo')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover documento anexado a uma receita' })
@@ -266,6 +285,7 @@ export class FinanceiroController {
     return this.service.findAllDespesas(query);
   }
 
+  @RequirePermission('despesas-lancamento', 'create')
   @Post('despesas')
   @ApiOperation({ summary: 'Criar despesa' })
   createDespesa(@Body() body: any) {
@@ -289,6 +309,7 @@ export class FinanceiroController {
     return this.service.findOneDespesa(id);
   }
 
+  @RequirePermission('despesas-lancamento', 'edit')
   @Put('despesas/:id')
   @ApiOperation({ summary: 'Atualizar despesa' })
   updateDespesa(
@@ -298,6 +319,7 @@ export class FinanceiroController {
     return this.service.updateDespesa(id, body);
   }
 
+  @RequirePermission('despesas-lancamento', 'delete')
   @Delete('despesas/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover despesa (soft delete; apenas status=aberto)' })
@@ -307,6 +329,7 @@ export class FinanceiroController {
     return this.service.removeDespesa(id);
   }
 
+  @RequirePermission('despesas-lancamento', 'edit')
   @Put('despesas/:id/quitar')
   @ApiOperation({ summary: 'Quitar a despesa (quita todas as parcelas em aberto)' })
   quitarDespesa(
@@ -315,6 +338,7 @@ export class FinanceiroController {
     return this.service.quitarDespesa(id);
   }
 
+  @RequirePermission('despesas-lancamento', 'edit')
   @Put('despesas/:id/estornar')
   @ApiOperation({ summary: 'Estornar a quitação da despesa, voltando as parcelas para aberto' })
   estornarDespesa(
@@ -331,6 +355,7 @@ export class FinanceiroController {
     return this.service.findParcelasDespesa(id);
   }
 
+  @RequirePermission('despesas-lancamento', 'edit')
   @Put('parcelas-despesa/:id/quitar')
   @ApiOperation({ summary: 'Quitar parcela de despesa' })
   quitarParcelaDespesa(
@@ -340,6 +365,7 @@ export class FinanceiroController {
     return this.service.quitarParcelaDespesa(id, body);
   }
 
+  @RequirePermission('despesas-lancamento', 'edit')
   @Put('parcelas-despesa/:id/estornar')
   @ApiOperation({ summary: 'Estornar parcela de despesa' })
   estornarParcelaDespesa(
@@ -348,6 +374,7 @@ export class FinanceiroController {
     return this.service.estornarParcelaDespesa(id);
   }
 
+  @RequirePermission('despesas-lancamento', 'edit')
   @Put('parcelas-despesa/:id')
   @ApiOperation({ summary: 'Editar vencimento/valor de uma parcela de despesa' })
   updateParcelaDespesa(
@@ -357,6 +384,7 @@ export class FinanceiroController {
     return this.service.updateParcelaDespesa(id, body);
   }
 
+  @RequirePermission('despesas-lancamento', 'edit')
   @Post('despesas/:id/parcelas/gerar')
   @ApiOperation({ summary: 'Gerar parcelas de uma despesa a partir de uma forma de pagamento' })
   gerarParcelasDespesa(
@@ -376,6 +404,7 @@ export class FinanceiroController {
     return this.service.findItensDespesa(id);
   }
 
+  @RequirePermission('despesas-lancamento', 'edit')
   @Post('despesas/:id/itens')
   @ApiOperation({ summary: 'Gravar item de compra de uma despesa' })
   createItemDespesa(
@@ -385,6 +414,7 @@ export class FinanceiroController {
     return this.service.createItemDespesa(id, body);
   }
 
+  @RequirePermission('despesas-lancamento', 'edit')
   @Put('despesas/itens/:itemId')
   @ApiOperation({ summary: 'Atualizar item de compra de uma despesa' })
   updateItemDespesa(
@@ -394,6 +424,7 @@ export class FinanceiroController {
     return this.service.updateItemDespesa(itemId, body);
   }
 
+  @RequirePermission('despesas-lancamento', 'edit')
   @Delete('despesas/itens/:itemId')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover item de compra de uma despesa' })
@@ -405,6 +436,7 @@ export class FinanceiroController {
 
   // ─── Anexo de documento da Despesa ──────────────────────────────────────────
 
+  @RequirePermission('despesas-lancamento', 'edit')
   @Post('despesas/:id/anexo')
   @ApiConsumes('multipart/form-data')
   @ApiOperation({ summary: 'Anexar documento a uma despesa' })
@@ -427,6 +459,7 @@ export class FinanceiroController {
     sendUploadedFile(res, resolveUploadedPath('despesas', path), { nome, mime, inline: true });
   }
 
+  @RequirePermission('despesas-lancamento', 'edit')
   @Delete('despesas/:id/anexo')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover documento anexado a uma despesa' })
@@ -446,6 +479,7 @@ export class FinanceiroController {
     return this.service.findAllRascunhos(query);
   }
 
+  @RequirePermission('rascunho-lancamento', 'create')
   @Post('rascunhos')
   @ApiOperation({ summary: 'Criar rascunho' })
   createRascunho(@Body() body: any) {
@@ -460,6 +494,7 @@ export class FinanceiroController {
     return this.service.findOneRascunho(id);
   }
 
+  @RequirePermission('rascunho-lancamento', 'edit')
   @Put('rascunhos/:id')
   @ApiOperation({ summary: 'Atualizar rascunho' })
   updateRascunho(
@@ -469,6 +504,7 @@ export class FinanceiroController {
     return this.service.updateRascunho(id, body);
   }
 
+  @RequirePermission('rascunho-lancamento', 'delete')
   @Delete('rascunhos/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover rascunho (soft delete)' })
@@ -488,6 +524,7 @@ export class FinanceiroController {
     return this.service.findItensRascunho(id);
   }
 
+  @RequirePermission('rascunho-lancamento', 'edit')
   @Post('rascunhos/:id/itens')
   @ApiOperation({ summary: 'Adicionar item a um rascunho' })
   createItemRascunho(
@@ -497,6 +534,7 @@ export class FinanceiroController {
     return this.service.createItemRascunho(id, body);
   }
 
+  @RequirePermission('rascunho-lancamento', 'edit')
   @Put('rascunhos/itens/:itemId')
   @ApiOperation({ summary: 'Atualizar item de um rascunho' })
   updateItemRascunho(
@@ -506,6 +544,7 @@ export class FinanceiroController {
     return this.service.updateItemRascunho(itemId, body);
   }
 
+  @RequirePermission('rascunho-lancamento', 'edit')
   @Delete('rascunhos/itens/:itemId')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover item de um rascunho' })
@@ -525,6 +564,7 @@ export class FinanceiroController {
     return this.service.findParcelasRascunho(id);
   }
 
+  @RequirePermission('rascunho-lancamento', 'edit')
   @Post('rascunhos/:id/parcelas/gerar')
   @ApiOperation({ summary: 'Gerar parcelas de um rascunho' })
   gerarParcelasRascunho(
@@ -534,6 +574,7 @@ export class FinanceiroController {
     return this.service.gerarParcelasRascunho(id, body);
   }
 
+  @RequirePermission('rascunho-lancamento', 'edit')
   @Put('parcelas-rascunho/:id')
   @ApiOperation({ summary: 'Editar vencimento/valor de uma parcela de rascunho' })
   updateParcelaRascunho(
@@ -543,6 +584,7 @@ export class FinanceiroController {
     return this.service.updateParcelaRascunho(id, body);
   }
 
+  @RequirePermission('rascunho-lancamento', 'delete')
   @Delete('parcelas-rascunho/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover parcela de rascunho' })
@@ -562,6 +604,7 @@ export class FinanceiroController {
     return this.service.findAllContratos(query);
   }
 
+  @RequirePermission('contratos-cadastro', 'create')
   @Post('contratos')
   @ApiOperation({ summary: 'Criar contrato' })
   createContrato(@Body() body: any) {
@@ -576,6 +619,7 @@ export class FinanceiroController {
     return this.service.findOneContrato(id);
   }
 
+  @RequirePermission('contratos-cadastro', 'edit')
   @Put('contratos/:id')
   @ApiOperation({ summary: 'Atualizar contrato' })
   updateContrato(
@@ -585,6 +629,7 @@ export class FinanceiroController {
     return this.service.updateContrato(id, body);
   }
 
+  @RequirePermission('contratos-cadastro', 'delete')
   @Delete('contratos/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover contrato (soft delete)' })
@@ -604,6 +649,7 @@ export class FinanceiroController {
     return this.service.findAllTitulos(query);
   }
 
+  @RequirePermission('titulos-cobranca', 'create')
   @Post('titulos/gerar')
   @ApiOperation({ summary: 'Gerar faturas (títulos de cobrança) a partir dos contratos ativos que casam com os filtros' })
   gerarFaturas(@Body() body: Record<string, unknown>) {
@@ -616,6 +662,7 @@ export class FinanceiroController {
     return this.service.getConfigProposta();
   }
 
+  @RequirePermission('propostas', 'edit')
   @Put('config/propostas')
   @ApiOperation({ summary: 'Salvar configuração de numeração de propostas do tenant' })
   saveConfigProposta(@Body() body: Record<string, unknown>) {
@@ -630,6 +677,7 @@ export class FinanceiroController {
     return this.service.findAllPropostas(query);
   }
 
+  @RequirePermission('propostas', 'create')
   @Post('propostas')
   @ApiOperation({ summary: 'Criar proposta' })
   createProposta(@Body() body: Record<string, unknown>) {
@@ -644,6 +692,7 @@ export class FinanceiroController {
     return this.service.findOnePropostaComItens(id);
   }
 
+  @RequirePermission('propostas', 'edit')
   @Put('propostas/:id')
   @ApiOperation({ summary: 'Atualizar proposta' })
   updateProposta(
@@ -653,6 +702,7 @@ export class FinanceiroController {
     return this.service.updateProposta(id, body);
   }
 
+  @RequirePermission('propostas', 'edit')
   @Put('propostas/:id/status')
   @ApiOperation({ summary: 'Alterar situação da proposta (aprovada/rejeitada/etc)' })
   updatePropostaStatus(
@@ -662,6 +712,7 @@ export class FinanceiroController {
     return this.service.updatePropostaStatus(id, body);
   }
 
+  @RequirePermission('propostas', 'delete')
   @Delete('propostas/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover proposta (soft delete)' })
@@ -679,12 +730,14 @@ export class FinanceiroController {
     return this.service.findAllConfigBoletos();
   }
 
+  @RequirePermission('config-boletos', 'create')
   @Post('config/boletos')
   @ApiOperation({ summary: 'Criar configuração de boleto' })
   createConfigBoleto(@Body() body: any) {
     return this.service.createConfigBoleto(body);
   }
 
+  @RequirePermission('config-boletos', 'edit')
   @Put('config/boletos/:id')
   @ApiOperation({ summary: 'Atualizar configuração de boleto' })
   updateConfigBoleto(
@@ -694,6 +747,7 @@ export class FinanceiroController {
     return this.service.updateConfigBoleto(id, body);
   }
 
+  @RequirePermission('config-boletos', 'delete')
   @Delete('config/boletos/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover configuração de boleto (soft delete)' })
@@ -711,12 +765,14 @@ export class FinanceiroController {
     return this.service.findAllBoletos();
   }
 
+  @RequirePermission('boletos-cadastro', 'create')
   @Post('boletos')
   @ApiOperation({ summary: 'Criar boleto' })
   createBoleto(@Body() body: any) {
     return this.service.createBoleto(body);
   }
 
+  @RequirePermission('boletos-cadastro', 'edit')
   @Put('boletos/:id')
   @ApiOperation({ summary: 'Atualizar boleto' })
   updateBoleto(
@@ -726,6 +782,7 @@ export class FinanceiroController {
     return this.service.updateBoleto(id, body);
   }
 
+  @RequirePermission('boletos-cadastro', 'delete')
   @Delete('boletos/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover boleto (soft delete)' })
@@ -743,12 +800,14 @@ export class FinanceiroController {
     return this.service.findAllConfigComissoes();
   }
 
+  @RequirePermission('config-comissoes', 'create')
   @Post('config/comissoes')
   @ApiOperation({ summary: 'Criar configuração de comissão' })
   createConfigComissao(@Body() body: any) {
     return this.service.createConfigComissao(body);
   }
 
+  @RequirePermission('config-comissoes', 'edit')
   @Put('config/comissoes/:id')
   @ApiOperation({ summary: 'Atualizar configuração de comissão' })
   updateConfigComissao(
@@ -758,6 +817,7 @@ export class FinanceiroController {
     return this.service.updateConfigComissao(id, body);
   }
 
+  @RequirePermission('config-comissoes', 'delete')
   @Delete('config/comissoes/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remover configuração de comissão (soft delete)' })
@@ -769,6 +829,7 @@ export class FinanceiroController {
 
   // ─── Conciliação Bancária ───────────────────────────────────────────────────
 
+  @RequirePermission('conciliacao', 'edit')
   @Post('conciliacao/importar-ofx')
   @ApiConsumes('multipart/form-data')
   @ApiOperation({ summary: 'Importar extrato bancário a partir de um arquivo OFX' })
@@ -799,6 +860,7 @@ export class FinanceiroController {
     return this.service.findLancamentosConciliacao(contaId);
   }
 
+  @RequirePermission('conciliacao', 'edit')
   @Post('conciliacao/conciliar')
   @ApiOperation({ summary: 'Conciliar extrato importado com os lançamentos do sistema de uma conta' })
   conciliarExtrato(
@@ -808,6 +870,7 @@ export class FinanceiroController {
     return this.service.conciliarExtrato(Number(contaId));
   }
 
+  @RequirePermission('conciliacao', 'edit')
   @Post('conciliacao/extrato/:id/registrar')
   @ApiOperation({ summary: 'Registrar no sistema um lançamento do extrato que não foi encontrado' })
   registrarLancamentoDeExtrato(
@@ -818,6 +881,7 @@ export class FinanceiroController {
     return this.service.registrarLancamentoDeExtrato(id, Number(contaId));
   }
 
+  @RequirePermission('conciliacao', 'edit')
   @Delete('conciliacao/extrato')
   @ApiOperation({ summary: 'Apagar todos os lançamentos do extrato bancário importado' })
   limparExtratoBancario() {
@@ -835,6 +899,7 @@ export class FinanceiroController {
     return this.service.findMovimentacaoConta(contaId, periodoDe, periodoAte, tipo);
   }
 
+  @RequirePermission('contas-movimentacao', 'create')
   @Post('contas/movimentacao')
   @ApiOperation({ summary: 'Registrar manualmente uma nova movimentação (crédito ou débito) em uma conta' })
   createMovimentacaoConta(@Body() body: Record<string, unknown>) {

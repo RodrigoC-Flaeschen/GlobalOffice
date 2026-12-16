@@ -18,6 +18,7 @@ import { lerPlanilhaInadimplencia, lerPlanilhaUnidades } from './planilha-isolad
 import { UnidadeImportada } from './importacao-unidades.util';
 import { GestaoCobrancaService } from './gestao-cobranca.service';
 import { RequireModule } from '../auth/decorators/require-module.decorator';
+import { RequirePermission } from 'src/modules/auth/decorators/require-permission.decorator';
 
 @ApiTags('Gestão de Cobrança')
 @ApiBearerAuth()
@@ -38,6 +39,7 @@ export class ImportacaoExcelController {
     return lerPlanilhaInadimplencia(file.buffer);
   }
 
+  @RequirePermission('cobranca-importacao', 'create')
   @Post('importar')
   @ApiOperation({
     summary:
@@ -78,6 +80,7 @@ export class ImportacaoExcelController {
     return lerPlanilhaUnidades(file.buffer);
   }
 
+  @RequirePermission('cobranca-importacao', 'create')
   @Post('unidades/importar')
   @ApiOperation({
     summary:

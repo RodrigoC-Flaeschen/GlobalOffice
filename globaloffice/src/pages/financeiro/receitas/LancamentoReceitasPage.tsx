@@ -68,6 +68,7 @@ import { useOrdenacao } from "../../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
 import { cn } from "../../../utils";
+import { usePermission } from "../../../hooks/usePermission";
 
 interface Receita {
   id: number;
@@ -210,6 +211,7 @@ const emptyEditarParcelaForm = () => ({
 });
 
 export default function LancamentoReceitasPage() {
+  const pode = usePermission("receitas-lancamento");
   const [items, setItems] = useState<Receita[]>([]);
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
@@ -1140,17 +1142,17 @@ export default function LancamentoReceitasPage() {
           <button className={btnSecondaryCls} onClick={handleApagarFiltro}>
             <Eraser size={15} /> Apagar Filtros
           </button>
-          <button onClick={() => openNew("nfe")} className={btnPrimaryCls}>
+          {pode.canCreate && <button onClick={() => openNew("nfe")} className={btnPrimaryCls}>
             <Plus size={16} />
             Nova NFe
-          </button>
-          <button
+          </button>}
+          {pode.canCreate && <button
             onClick={() => openNew("nfse")}
             className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-400 text-white rounded-xl text-sm font-medium transition"
           >
             <Plus size={16} />
             Nova NFSe
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -1348,7 +1350,7 @@ export default function LancamentoReceitasPage() {
                               <Eye size={15} />
                             </button>
                             {item.status === "quitado" ? (
-                              <button
+                              pode.canEdit && <button
                                 onClick={() => handleEstornarReceita(item)}
                                 className={iconBtnCls}
                                 title="Estornar"
@@ -1356,7 +1358,7 @@ export default function LancamentoReceitasPage() {
                                 <RotateCcw size={15} />
                               </button>
                             ) : (
-                              <button
+                              pode.canEdit && <button
                                 onClick={() => handleQuitarReceita(item)}
                                 className={`${iconBtnCls} !p-1`}
                                 title="Quitar"
@@ -1371,25 +1373,25 @@ export default function LancamentoReceitasPage() {
                             >
                               <Pencil size={15} />
                             </button>
-                            <button
+                            {pode.canDelete && <button
                               onClick={() => handleDelete(item)}
                               className={iconBtnDangerCls}
                               title="Excluir"
                             >
                               <Trash2 size={15} />
-                            </button>
-                            <button onClick={handleAcaoFiscalPendente} className={iconBtnCls} title="Transmitir">
+                            </button>}
+                            {pode.canEdit && <button onClick={handleAcaoFiscalPendente} className={iconBtnCls} title="Transmitir">
                               <Send size={15} />
-                            </button>
-                            <button onClick={handleAcaoFiscalPendente} className={iconBtnCls} title="Gerar só XML">
+                            </button>}
+                            {pode.canEdit && <button onClick={handleAcaoFiscalPendente} className={iconBtnCls} title="Gerar só XML">
                               <FileCode2 size={15} />
-                            </button>
+                            </button>}
                             <button onClick={handleAcaoFiscalPendente} className={iconBtnCls} title="Visualizar DANFE/Recibo">
                               <FileText size={15} />
                             </button>
-                            <button onClick={handleAcaoFiscalPendente} className={iconBtnCls} title="Enviar Nota por email">
+                            {pode.canEdit && <button onClick={handleAcaoFiscalPendente} className={iconBtnCls} title="Enviar Nota por email">
                               <Mail size={15} />
-                            </button>
+                            </button>}
                             <button onClick={handleAcaoFiscalPendente} className={iconBtnCls} title="Carta Correção">
                               <FileEdit size={15} />
                             </button>
@@ -1682,11 +1684,11 @@ export default function LancamentoReceitasPage() {
                             Cancelar
                           </button>
                         )}
-                        <button onClick={handleGravarItem} className={btnPrimaryCls} disabled={gravandoItem}>
+                        {pode.canEdit && <button onClick={handleGravarItem} className={btnPrimaryCls} disabled={gravandoItem}>
                           {gravandoItem && <Loader2 size={14} className="animate-spin" />}
                           <Plus size={14} />
                           {editandoItemId != null ? "Salvar item" : "Gravar item"}
-                        </button>
+                        </button>}
                       </div>
                     </div>
 
@@ -1813,9 +1815,9 @@ export default function LancamentoReceitasPage() {
                                         <button className={iconBtnCls} title="Editar" onClick={() => abrirEditarItem(it)}>
                                           <Pencil size={14} />
                                         </button>
-                                        <button className={iconBtnDangerCls} title="Remover" onClick={() => handleRemoverItem(it)}>
+                                        {pode.canEdit && <button className={iconBtnDangerCls} title="Remover" onClick={() => handleRemoverItem(it)}>
                                           <Trash2 size={14} />
-                                        </button>
+                                        </button>}
                                       </div>
                                     </td>
                                   </tr>
@@ -1855,11 +1857,11 @@ export default function LancamentoReceitasPage() {
                         <input id="lancamento-receitas-valor-total-2" type="text" readOnly className={inputCls + " text-right bg-gray-50 dark:bg-gray-700"} value={fmtMoney(editing ? editing.totalLiquido : valorTotalCalculado)} />
                       </div>
                       <div className="flex justify-end">
-                        <button onClick={handleGravarParcelas} className={btnPrimaryCls} disabled={gravandoParcelas}>
+                        {pode.canEdit && <button onClick={handleGravarParcelas} className={btnPrimaryCls} disabled={gravandoParcelas}>
                           {gravandoParcelas && <Loader2 size={14} className="animate-spin" />}
                           <Plus size={14} />
                           Gravar parcelas
-                        </button>
+                        </button>}
                       </div>
                     </div>
 
@@ -1938,14 +1940,14 @@ export default function LancamentoReceitasPage() {
                           <input id="lancamento-receitas-valor-da-parcela" type="text" readOnly className={inputCls + " text-right bg-gray-50 dark:bg-gray-700"} value={editarParcelaForm.parcelaId ? fmtMoney(editing ? editing.totalLiquido : valorTotalCalculado) : ""} />
                         </div>
                         <div className="flex gap-2">
-                          <button
+                          {pode.canEdit && <button
                             className="p-1.5 text-white bg-amber-500 hover:bg-amber-600 disabled:bg-amber-300 rounded-lg transition"
                             title="Confirmar edição"
                             disabled={!editarParcelaForm.parcelaId || salvandoEdicaoParcela}
                             onClick={handleConfirmarEdicaoParcela}
                           >
                             {salvandoEdicaoParcela ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
-                          </button>
+                          </button>}
                           <button
                             className="p-1.5 text-white bg-gray-400 hover:bg-gray-500 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition"
                             title="Cancelar edição"
@@ -1999,12 +2001,12 @@ export default function LancamentoReceitasPage() {
                                               <button className={iconBtnCls} title="Editar parcela" onClick={() => abrirEditarParcela(p)}>
                                                 <Pencil size={14} />
                                               </button>
-                                              <button className={iconBtnCls} title="Quitar parcela" onClick={() => abrirQuitar(p)}>
+                                              {pode.canEdit && <button className={iconBtnCls} title="Quitar parcela" onClick={() => abrirQuitar(p)}>
                                                 <CheckCircle2 size={14} />
-                                              </button>
+                                              </button>}
                                             </>
                                           ) : (
-                                            <button className={iconBtnCls} title="Estornar quitação" onClick={() => handleEstornar(p)}>
+                                            pode.canEdit && <button className={iconBtnCls} title="Estornar quitação" onClick={() => handleEstornar(p)}>
                                               <RotateCcw size={14} />
                                             </button>
                                           )}
@@ -2067,10 +2069,10 @@ export default function LancamentoReceitasPage() {
               <button onClick={fecharModal} className={btnSecondaryCls}>
                 Fechar
               </button>
-              <button onClick={handleSalvarCabecalho} className={btnPrimaryCls} disabled={savingHeader}>
+              {(editing ? pode.canEdit : pode.canCreate) && <button onClick={handleSalvarCabecalho} className={btnPrimaryCls} disabled={savingHeader}>
                 {savingHeader && <Loader2 size={14} className="animate-spin" />}
                 {editing ? "Gravar alterações" : "Gravar"}
-              </button>
+              </button>}
             </div>
           </div>
         </Janela>

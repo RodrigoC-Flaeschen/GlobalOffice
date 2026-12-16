@@ -43,6 +43,7 @@ import { useOrdenacao } from "../../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
 import { cn } from "../../../utils";
+import { usePermission } from "../../../hooks/usePermission";
 
 interface Despesa {
   id: number;
@@ -64,6 +65,7 @@ const emptyQuitarForm = () => ({
 });
 
 export default function QuitacaoDespesasPage() {
+  const pode = usePermission("despesas-lancamento");
   const [items, setItems] = useState<Despesa[]>([]);
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
@@ -217,13 +219,13 @@ export default function QuitacaoDespesasPage() {
                         </td>
                         <td className={tdAcoesCls}>
                           <div className="flex items-center justify-center gap-1">
-                            <button
+                            {pode.canEdit && <button
                               onClick={() => openQuitar(item)}
                               className="p-1.5 text-gray-400 hover:text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20 rounded-lg transition"
                               title="Quitar despesa"
                             >
                               <CheckCircle size={15} />
-                            </button>
+                            </button>}
                           </div>
                         </td>
                       </tr>
@@ -328,7 +330,7 @@ export default function QuitacaoDespesasPage() {
               >
                 Cancelar
               </button>
-              <button
+              {pode.canEdit && <button
                 onClick={handleQuitar}
                 disabled={saving}
                 className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 disabled:bg-green-400 text-white rounded-xl text-sm font-medium transition"
@@ -336,7 +338,7 @@ export default function QuitacaoDespesasPage() {
                 {saving && <Loader2 size={14} className="animate-spin" />}
                 <CheckCircle size={14} />
                 Confirmar Quitação
-              </button>
+              </button>}
             </div>
           </div>
         </Janela>

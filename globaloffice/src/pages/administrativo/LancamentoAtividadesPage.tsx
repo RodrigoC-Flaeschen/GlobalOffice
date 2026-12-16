@@ -50,6 +50,7 @@ import { useOrdenacao } from "../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 import { cn } from "../../utils";
+import { usePermission } from "../../hooks/usePermission";
 
 interface LancamentoBH {
   id: number;
@@ -100,6 +101,7 @@ const emptyForm = (): Partial<LancamentoBH> => ({
 });
 
 export default function LancamentoAtividadesPage() {
+  const pode = usePermission("lancamento-atividades");
   const { user } = useAuthContext();
   const hasJuridico = user?.isMasterTenant || (user?.modules ?? []).includes("juridico");
   const defaultPeriodo = getLast5Days();
@@ -304,9 +306,9 @@ export default function LancamentoAtividadesPage() {
             >
               <Timer size={15} /> Cronômetro
             </button>
-            <button className={btnPrimaryCls} onClick={openNew}>
+            {pode.canCreate && <button className={btnPrimaryCls} onClick={openNew}>
               <Plus size={16} /> Novo
-            </button>
+            </button>}
           </div>
         </div>
       </div>
@@ -366,9 +368,9 @@ export default function LancamentoAtividadesPage() {
                         <button className={iconBtnCls} title="Editar" onClick={() => openEdit(b)}>
                           <Pencil size={15} />
                         </button>
-                        <button className={iconBtnCls} title="Excluir" onClick={() => handleDelete(b.id)}>
+                        {pode.canDelete && <button className={iconBtnCls} title="Excluir" onClick={() => handleDelete(b.id)}>
                           <Trash2 size={15} />
-                        </button>
+                        </button>}
                       </div>
                     </td>
                   </tr>
@@ -653,10 +655,10 @@ export default function LancamentoAtividadesPage() {
               <button className={btnSecondaryCls} onClick={() => setShowModal(false)}>
                 Cancelar
               </button>
-              <button className={btnPrimaryCls} onClick={handleSave} disabled={saving}>
+              {(editingId ? pode.canEdit : pode.canCreate) && <button className={btnPrimaryCls} onClick={handleSave} disabled={saving}>
                 {saving ? <Loader2 size={15} className="animate-spin" /> : null}
                 Gravar
-              </button>
+              </button>}
             </div>
           </div>
         </Janela>

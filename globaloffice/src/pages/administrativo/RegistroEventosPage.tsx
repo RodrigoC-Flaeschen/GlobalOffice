@@ -30,6 +30,7 @@ import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 import { useOrdenacao } from "../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
+import { usePermission } from "../../hooks/usePermission";
 
 interface Evento {
   id: number;
@@ -42,6 +43,7 @@ interface Evento {
 const emptyForm = { dia: "", evento: "" };
 
 const RegistroEventosPage: React.FC = () => {
+  const pode = usePermission("registro-eventos");
   const { user } = useAuthContext();
   const [items, setItems] = useState<Evento[]>([]);
   const [loading, setLoading] = useState(false);
@@ -136,9 +138,9 @@ const RegistroEventosPage: React.FC = () => {
           <h1 className="text-xl font-semibold text-gray-800 dark:text-white">Registro de Eventos</h1>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{total} registro{total !== 1 ? "s" : ""} encontrado{total !== 1 ? "s" : ""}</p>
         </div>
-        <button onClick={openNew} className={btnPrimaryCls}>
+        {pode.canCreate && <button onClick={openNew} className={btnPrimaryCls}>
           <Plus size={16} /> Novo
-        </button>
+        </button>}
       </div>
 
       {/* Busca rápida */}
@@ -191,9 +193,9 @@ const RegistroEventosPage: React.FC = () => {
                         <button onClick={() => openEdit(item)} className={iconBtnCls} title="Editar">
                           <Pencil size={14} />
                         </button>
-                        <button onClick={() => handleDelete(item.id)} className={iconBtnCls} title="Excluir">
+                        {pode.canDelete && <button onClick={() => handleDelete(item.id)} className={iconBtnCls} title="Excluir">
                           <Trash2 size={14} />
-                        </button>
+                        </button>}
                         <button
                           onClick={() => showToast("success", `Evento ${item.id} selecionado`)}
                           className={iconBtnCls}
@@ -260,10 +262,10 @@ const RegistroEventosPage: React.FC = () => {
               <button onClick={() => setModalOpen(false)} className={btnSecondaryCls}>
                 Cancelar
               </button>
-              <button onClick={handleSave} disabled={saving} className={btnPrimaryCls}>
+              {(editing ? pode.canEdit : pode.canCreate) && <button onClick={handleSave} disabled={saving} className={btnPrimaryCls}>
                 {saving && <Loader2 size={14} className="animate-spin" />}
                 Gravar
-              </button>
+              </button>}
             </div>
           </div>
         </Janela>

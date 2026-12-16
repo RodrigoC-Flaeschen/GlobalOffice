@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, Param, ParseIntPipe, Post, Put } from '@
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { EstoqueService } from './estoque.service';
 import { RequireModule } from '../auth/decorators/require-module.decorator';
+import { RequirePermission } from 'src/modules/auth/decorators/require-permission.decorator';
 
 @ApiTags('Estoque')
 @ApiBearerAuth()
@@ -22,12 +23,14 @@ export class EstoqueController {
     return this.service.findOneMovimentacao(id);
   }
 
+  @RequirePermission('estoque-movimentacao', 'create')
   @Post()
   @ApiOperation({ summary: 'Criar movimentação de estoque' })
   create(@Body() body: Record<string, unknown>) {
     return this.service.createMovimentacao(body);
   }
 
+  @RequirePermission('estoque-movimentacao', 'edit')
   @Put(':id')
   @ApiOperation({ summary: 'Atualizar movimentação de estoque' })
   update(
@@ -37,6 +40,7 @@ export class EstoqueController {
     return this.service.updateMovimentacao(id, body);
   }
 
+  @RequirePermission('estoque-movimentacao', 'delete')
   @Delete(':id')
   @ApiOperation({ summary: 'Remover movimentação de estoque (soft delete)' })
   remove(@Param('id', ParseIntPipe) id: number) {

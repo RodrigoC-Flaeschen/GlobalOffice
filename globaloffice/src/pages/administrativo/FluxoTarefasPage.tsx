@@ -30,6 +30,7 @@ import { MensagemCampo } from "../../components/ui/MensagemCampo";
 import { useOrdenacao } from "../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
+import { usePermission } from "../../hooks/usePermission";
 
 interface TarefaVinculada {
   localId: number;
@@ -58,6 +59,7 @@ const emptyTarefaForm = {
 };
 
 export default function FluxoTarefasPage() {
+  const pode = usePermission("fluxo-tarefas");
   const [items, setItems] = useState<FluxoTarefa[]>([]);
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
@@ -242,7 +244,7 @@ export default function FluxoTarefasPage() {
           <h1 className="text-xl font-semibold text-gray-800 dark:text-white">Fluxo de Tarefas</h1>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{total} registro{total !== 1 ? "s" : ""} encontrado{total !== 1 ? "s" : ""}</p>
         </div>
-        <button onClick={openNew} className={btnPrimaryCls}><Plus size={16} /> Novo</button>
+        {pode.canCreate && <button onClick={openNew} className={btnPrimaryCls}><Plus size={16} /> Novo</button>}
       </div>
 
       {/* Search */}
@@ -294,7 +296,7 @@ export default function FluxoTarefasPage() {
                     <td className={tdAcoesCls}>
                       <div className="flex items-center gap-1">
                         <button className={iconBtnCls} title="Editar" onClick={() => openEdit(item)}><Pencil size={14} /></button>
-                        <button className={iconBtnCls} title="Excluir" onClick={() => handleDelete(item.id)}><Trash2 size={14} /></button>
+                        {pode.canDelete && <button className={iconBtnCls} title="Excluir" onClick={() => handleDelete(item.id)}><Trash2 size={14} /></button>}
                       </div>
                     </td>
                   </tr>
@@ -493,9 +495,9 @@ export default function FluxoTarefasPage() {
 
             <div className={modalFooterCls}>
               <button onClick={closeModal} className={btnSecondaryCls}>Cancelar</button>
-              <button onClick={handleSave} disabled={saving} className={btnPrimaryCls}>
+              {(editing ? pode.canEdit : pode.canCreate) && <button onClick={handleSave} disabled={saving} className={btnPrimaryCls}>
                 {saving && <Loader2 size={14} className="animate-spin" />} Gravar
-              </button>
+              </button>}
             </div>
           </div>
         </Janela>

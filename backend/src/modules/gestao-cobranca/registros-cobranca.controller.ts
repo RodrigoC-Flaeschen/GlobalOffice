@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, Param, ParseIntPipe, Post, Put, Query } 
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { GestaoCobrancaService } from './gestao-cobranca.service';
 import { RequireModule } from '../auth/decorators/require-module.decorator';
+import { RequirePermission } from 'src/modules/auth/decorators/require-permission.decorator';
 
 @ApiTags('Gestão de Cobrança')
 @ApiBearerAuth()
@@ -34,24 +35,28 @@ export class RegistrosCobrancaController {
     return this.service.findItensDaCobranca(cobrancaId);
   }
 
+  @RequirePermission('cobranca-registros', 'create')
   @Post()
   @ApiOperation({ summary: 'Criar um registro de cobrança (débito) para uma unidade' })
   create(@Body() body: Record<string, unknown>) {
     return this.service.createRegistroCobranca(body);
   }
 
+  @RequirePermission('cobranca-registros', 'delete')
   @Post('excluir-lote')
   @ApiOperation({ summary: 'Remover vários itens (débitos) de uma vez' })
   removeLote(@Body() body: { ids?: number[] }) {
     return this.service.removeRegistrosCobranca(body.ids ?? []);
   }
 
+  @RequirePermission('cobranca-registros', 'edit')
   @Put(':id')
   @ApiOperation({ summary: 'Atualizar um registro de cobrança (débito)' })
   update(@Param('id', ParseIntPipe) id: number, @Body() body: Record<string, unknown>) {
     return this.service.updateRegistroCobranca(id, body);
   }
 
+  @RequirePermission('cobranca-registros', 'delete')
   @Delete(':id')
   @ApiOperation({ summary: 'Remover um item (débito) de uma cobrança' })
   remove(@Param('id', ParseIntPipe) id: number) {

@@ -35,6 +35,7 @@ import { useOrdenacao } from "../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 import { cn } from "../../utils";
+import { usePermission } from "../../hooks/usePermission";
 
 const API_BASE = (import.meta.env.VITE_API_URL ?? "http://localhost:3000/api").replace(/\/api$/, "");
 
@@ -104,6 +105,7 @@ const ORIGEM_LABELS: Record<string, string> = {
 };
 
 export default function DocumentosDigitalizadosPage() {
+  const pode = usePermission("docs-digitalizados");
   const [items, setItems] = useState<DocumentoUnificado[]>([]);
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
@@ -297,9 +299,9 @@ export default function DocumentosDigitalizadosPage() {
           <button className={btnSecondaryCls} onClick={limparFiltros}>
             <Eraser size={15} /> Apagar Filtros
           </button>
-          <button onClick={() => { campos.limparTodos(); setModalOpen(true); }} className={btnPrimaryCls}>
+          {pode.canCreate && <button onClick={() => { campos.limparTodos(); setModalOpen(true); }} className={btnPrimaryCls}>
             <Plus size={16} /> Novo
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -431,9 +433,9 @@ export default function DocumentosDigitalizadosPage() {
                           ) : (
                             <span className="p-1.5 text-gray-300 cursor-not-allowed"><Download size={14} /></span>
                           )}
-                          <button className={iconBtnCls} title="Excluir" onClick={() => handleDelete(item)}>
+                          {pode.canDelete && <button className={iconBtnCls} title="Excluir" onClick={() => handleDelete(item)}>
                             <Trash2 size={14} />
-                          </button>
+                          </button>}
                         </div>
                       </td>
                     </tr>
@@ -544,9 +546,9 @@ export default function DocumentosDigitalizadosPage() {
 
             <div className={modalFooterCls}>
               <button onClick={closeModal} className={btnSecondaryCls}>Cancelar</button>
-              <button onClick={handleSave} disabled={saving || !docForm.pessoaId || !docForm.nome.trim()} className={btnPrimaryCls}>
+              {pode.canCreate && <button onClick={handleSave} disabled={saving || !docForm.pessoaId || !docForm.nome.trim()} className={btnPrimaryCls}>
                 {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Gravar
-              </button>
+              </button>}
             </div>
           </div>
         </Janela>

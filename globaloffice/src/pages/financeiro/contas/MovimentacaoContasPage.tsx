@@ -32,6 +32,7 @@ import { ListaVazia } from "../../../components/ui/ListaVazia";
 import { cor } from "../../../styles/cores";
 import { useOrdenacao } from "../../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { usePermission } from "../../../hooks/usePermission";
 
 interface ContaFinanceira {
   id: number;
@@ -77,6 +78,7 @@ interface NovoForm {
 const NOVO_FORM_VAZIO: NovoForm = { tipo: "credito", contaId: "", contaOrigemId: "", data: "", valor: "", detalhamento: "" };
 
 export default function MovimentacaoContasPage() {
+  const pode = usePermission("contas-movimentacao");
   const [contas, setContas] = useState<ContaFinanceira[]>([]);
   const [contaId, setContaId] = useState("");
   const [periodoDe, setPeriodoDe] = useState("");
@@ -278,9 +280,9 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
           <button className={btnSecondaryCls} onClick={handleImprimir}>
             <Printer size={15} /> Imprimir
           </button>
-          <button className={btnPrimaryCls} onClick={abrirNovoModal}>
+          {pode.canCreate && <button className={btnPrimaryCls} onClick={abrirNovoModal}>
             <Plus size={16} /> Novo
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -537,10 +539,10 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
               <button onClick={() => setNovoModalOpen(false)} className={btnSecondaryCls}>
                 Cancelar
               </button>
-              <button className={btnPrimaryCls} onClick={handleSalvarNovo} disabled={salvandoNovo}>
+              {pode.canCreate && <button className={btnPrimaryCls} onClick={handleSalvarNovo} disabled={salvandoNovo}>
                 {salvandoNovo ? <Loader2 size={15} className="animate-spin" /> : null}
                 Salvar
-              </button>
+              </button>}
             </div>
           </div>
         </Janela>
