@@ -18,7 +18,7 @@ x-db-env: &db-env
 
 services:
   db:
-    image: postgres:16-alpine
+    image: public.ecr.aws/docker/library/postgres:16-alpine
     environment:
       POSTGRES_DB: globaloffice
       POSTGRES_USER: globaloffice_owner
