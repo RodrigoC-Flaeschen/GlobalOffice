@@ -144,6 +144,11 @@ describe('Cobertura de proteção por módulo', () => {
       'HonorariosController',
       'juridico',
     ],
+    [
+      'juridico/requisitorios/requisitorios.controller',
+      'RequisitoriosController',
+      'juridico',
+    ],
   ])('%s exige o módulo %s', (path, name, code) => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const ctrl = require(join(SRC, 'modules', path))[name];

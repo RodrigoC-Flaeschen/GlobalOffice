@@ -241,6 +241,11 @@ const MODULE_MENU: Record<string, ModuleDef> = {
           { key: 'pasta-automatica', label: 'Pasta Automática', path: '/juridico/pasta-automatica' },
           { key: 'pre-participantes', label: 'Pré-participantes', path: '/juridico/pre-participantes' },
           { key: 'tarefas-processo', label: 'Tarefas Vinc. ao Processo', path: '/juridico/tarefas-processo' },
+          {
+            key: 'rpv-precatorios',
+            label: 'RPV / Precatórios',
+            path: '/juridico/rpv-precatorios',
+          },
         ],
       },
     ],

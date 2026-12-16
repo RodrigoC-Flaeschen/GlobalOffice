@@ -70,6 +70,12 @@ import {
 } from './honorarios/honorarios.entity';
 import { HonorariosService } from './honorarios/honorarios.service';
 import { HonorariosController } from './honorarios/honorarios.controller';
+import {
+  EventoRequisitorioEntity,
+  RequisitorioEntity,
+} from './requisitorios/requisitorio.entity';
+import { RequisitoriosService } from './requisitorios/requisitorios.service';
+import { RequisitoriosController } from './requisitorios/requisitorios.controller';
 import { AuthModule } from '../auth/auth.module';
 import { TenantModulesModule } from '../tenant-modules/tenant-modules.module';
 import { AdministrativoModule } from '../administrativo/administrativo.module';
@@ -103,6 +109,8 @@ import { FinanceiroModule } from '../financeiro/financeiro.module';
       AndamentoAcordoEntity,
       ContratoHonorariosEntity,
       ParcelaHonorariosEntity,
+      RequisitorioEntity,
+      EventoRequisitorioEntity,
     ]),
     AuthModule,
     TenantModulesModule,
@@ -127,6 +135,7 @@ import { FinanceiroModule } from '../financeiro/financeiro.module';
     LancamentosController,
     AcordosController,
     HonorariosController,
+    RequisitoriosController,
   ],
   providers: [
     ForosService,
@@ -144,6 +153,7 @@ import { FinanceiroModule } from '../financeiro/financeiro.module';
     LancamentosService,
     AcordosService,
     HonorariosService,
+    RequisitoriosService,
   ],
   exports: [
     ForosService,
