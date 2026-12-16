@@ -79,6 +79,8 @@ import { RequisitoriosController } from './requisitorios/requisitorios.controlle
 import { JurisprudenciaEntity } from './jurisprudencias/jurisprudencia.entity';
 import { JurisprudenciasService } from './jurisprudencias/jurisprudencias.service';
 import { JurisprudenciasController } from './jurisprudencias/jurisprudencias.controller';
+import { GraficosService } from './graficos/graficos.service';
+import { GraficosController } from './graficos/graficos.controller';
 import { AuthModule } from '../auth/auth.module';
 import { TenantModulesModule } from '../tenant-modules/tenant-modules.module';
 import { AdministrativoModule } from '../administrativo/administrativo.module';
@@ -141,6 +143,7 @@ import { FinanceiroModule } from '../financeiro/financeiro.module';
     HonorariosController,
     RequisitoriosController,
     JurisprudenciasController,
+    GraficosController,
   ],
   providers: [
     ForosService,
@@ -160,6 +163,7 @@ import { FinanceiroModule } from '../financeiro/financeiro.module';
     HonorariosService,
     RequisitoriosService,
     JurisprudenciasService,
+    GraficosService,
   ],
   exports: [
     ForosService,
