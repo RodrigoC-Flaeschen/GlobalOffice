@@ -180,9 +180,17 @@ d('Jurídico: Cobranças/Execuções (e2e)', () => {
     }
   });
 
+  const temNoMenu = async (quem: string) =>
+    JSON.stringify(
+      (await api().get('/api/v1/me/menu').set(como(quem)).expect(200)).body,
+    ).includes('/juridico/cobrancas/devedores');
+
   it('sem o Jurídico ou sem o recurso Cobranças recebe 403', async () => {
     for (const quem of ['fin', 'sem'])
       await api().get(BASE).set(como(quem)).expect(403);
+    // O menu segue o mesmo recurso: quem não tem não vê o Cadastro de devedores.
+    expect(await temNoMenu('sem')).toBe(false);
+    expect(await temNoMenu('jur')).toBe(true);
   });
 
   it('a Qualidata liga o recurso no contrato do cliente e ele passa a ter acesso', async () => {
@@ -226,6 +234,7 @@ d('Jurídico: Cobranças/Execuções (e2e)', () => {
       { feature_key: 'diarios', is_active: false },
     ]);
     await api().get(BASE).set(como('sem')).expect(200);
+    expect(await temNoMenu('sem')).toBe(true);
   });
 
   let devedor: number;
@@ -352,6 +361,40 @@ d('Jurídico: Cobranças/Execuções (e2e)', () => {
       .set(como('outro'))
       .send({ vencimento: '2025-04-10', valor: 10 })
       .expect(404);
+    const [divida] = corpo<Devedor>(
+      await api().get(`${BASE}/${devedor}`).set(como('jur')).expect(200),
+    ).dividas;
+    await api()
+      .put(`${BASE}/${devedor}/dividas/${divida.id}`)
+      .set(como('outro'))
+      .send({ vencimento: '2025-04-10', valor: 10 })
+      .expect(404);
+    await api()
+      .delete(`${BASE}/${devedor}/dividas/${divida.id}`)
+      .set(como('outro'))
+      .expect(404);
+    await api()
+      .get(`${BASE}/${devedor}/planilha`)
+      .set(como('outro'))
+      .expect(404);
+    await api()
+      .post(`${BASE}/${devedor}/ajuizamento`)
+      .set(como('outro'))
+      .send({ numero: '0000001-00.2026.8.26.0100' })
+      .expect(404);
+    // tenantId no corpo é recusado: o cliente vem sempre do token.
+    const pessoaOutro = corpo<{ id: number }>(
+      await api()
+        .post('/api/v1/pessoas')
+        .set(como('outro'))
+        .send({ tipo: 'pf', nome: 'Devedor do Outro' })
+        .expect(201),
+    );
+    await api()
+      .post(BASE)
+      .set(como('outro'))
+      .send({ pessoaId: pessoaOutro.id, tenantId: ids.jur })
+      .expect(400);
     expect(
       corpo<{ data: unknown[] }>(
         await api().get(BASE).set(como('outro')).expect(200),
