@@ -60,7 +60,7 @@ export function JanelaAndamento({ processo, andamento, aoFechar, aoGravar }: Pro
       detalhamento: form.detalhamento.trim() || null,
       despacho: form.despacho.trim() || null,
       cor: form.cor,
-      avisar: avisoParaServidor(aviso, false),
+      avisar: avisoParaServidor(aviso),
     };
     try {
       const r = andamento

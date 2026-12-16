@@ -172,7 +172,7 @@ export default function PrazosPage({ modo }: { modo: "cadastro" | "consulta" }) 
         <JanelaAviso
           titulo={`Enviar prazo de ${fmtDate(enviar.prazoFatal)} por e-mail`}
           url={`/v1/juridico/prazos/${enviar.id}/aviso`}
-          comExecutor
+          extras={["executor"]}
           aoFechar={() => setEnviar(null)}
           aoEnviar={(r) => { setEnviar(null); const m = mensagemAviso(r); if (m) showToast(m.tipo, m.texto); }}
         />

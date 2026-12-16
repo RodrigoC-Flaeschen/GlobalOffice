@@ -95,7 +95,7 @@ export function JanelaPrazo({ processo: processoTela, prazo, usuarios, aoFechar,
       compromissoId: form.compromissoId,
       cor: form.cor || null,
       detalhamento: form.detalhamento.trim() || null,
-      avisar: avisoParaServidor(aviso, true),
+      avisar: avisoParaServidor(aviso, ["executor"]),
     };
     try {
       const r = prazo
@@ -129,7 +129,7 @@ export function JanelaPrazo({ processo: processoTela, prazo, usuarios, aoFechar,
                 <MensagemCampo campos={campos} nome="processo" />
               </div>
             )}
-            <CamposAviso id="prazo-aviso" aviso={aviso} aoMudar={setAviso} comExecutor />
+            <CamposAviso id="prazo-aviso" aviso={aviso} aoMudar={setAviso} extras={["executor"]} />
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div>
                 <label htmlFor="prazo-data-inicial" className={labelCls}>Data inicial</label>
