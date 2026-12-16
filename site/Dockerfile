@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1.7
 # ─────────────────────────────────────────────────────────────────────────────
 # Dockerfile multi-stage para Next.js 15 em produção
 # Baseado no exemplo oficial: github.com/vercel/next.js/tree/canary/examples/with-docker
@@ -23,7 +22,7 @@ ARG NODE_VERSION=22-alpine
 # ─────────────────────────────────────────────────────────────────────────────
 # Stage 1 — deps: instala node_modules (sem devDeps quando possível)
 # ─────────────────────────────────────────────────────────────────────────────
-FROM node:${NODE_VERSION} AS deps
+FROM public.ecr.aws/docker/library/node:${NODE_VERSION} AS deps
 
 # libc6-compat: necessário para alguns binários Node em Alpine (sharp, swc)
 RUN apk add --no-cache libc6-compat
@@ -45,7 +44,7 @@ RUN --mount=type=cache,target=/root/.npm \
 # ─────────────────────────────────────────────────────────────────────────────
 # Stage 2 — builder: gera o build de produção (.next/standalone)
 # ─────────────────────────────────────────────────────────────────────────────
-FROM node:${NODE_VERSION} AS builder
+FROM public.ecr.aws/docker/library/node:${NODE_VERSION} AS builder
 
 WORKDIR /app
 
@@ -78,7 +77,7 @@ RUN if   [ -f package-lock.json ]; then npm run build; \
 # ─────────────────────────────────────────────────────────────────────────────
 # Stage 3 — runner: imagem final mínima para produção
 # ─────────────────────────────────────────────────────────────────────────────
-FROM node:${NODE_VERSION} AS runner
+FROM public.ecr.aws/docker/library/node:${NODE_VERSION} AS runner
 
 WORKDIR /app
 

@@ -940,3 +940,21 @@ pre[class*="language-"] {
 pre[class*="language-"].line-numbers {
   padding-left: 2.8em !important;
 }
+
+/* Impressão só do resultado de uma janela (ex.: Atualização monetária): a janela põe
+   uma cópia do conteúdo fora do #root e marca o body com "imprimindo". */
+[data-impressao-calculo] {
+  display: none;
+}
+@media print {
+  body.imprimindo > #root {
+    display: none !important;
+  }
+  body.imprimindo [data-impressao-calculo] {
+    display: block;
+  }
+  body.imprimindo [data-impressao-calculo] * {
+    color: #000 !important;
+    background: transparent !important;
+  }
+}

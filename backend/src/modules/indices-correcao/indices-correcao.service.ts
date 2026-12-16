@@ -58,6 +58,32 @@ export class IndicesCorrecaoService {
     return linhas.map((l) => l.indice);
   }
 
+  /** Fator de cada mês do índice ("AAAA-MM" → fator), de `de` até `ate` (meses). Usado nos cálculos. */
+  async fatoresMensais(indice: string, de: string, ate: string): Promise<Map<string, number>> {
+    const linhas = await TenantContext.runCentral(() =>
+      this.repo
+        .createQueryBuilder('i')
+        .select("to_char(i.mes, 'YYYY-MM')", 'mes')
+        .addSelect('i.fator', 'fator')
+        .where('i.indice = :indice', { indice: indice.toUpperCase() })
+        .andWhere('i.mes >= :de AND i.mes <= :ate', { de: `${de.slice(0, 7)}-01`, ate: `${ate.slice(0, 7)}-01` })
+        .getRawMany<{ mes: string; fator: number }>(),
+    );
+    return new Map(linhas.map((l) => [l.mes, Number(l.fator)]));
+  }
+
+  /** Último mês publicado do índice ("AAAA-MM"), ou null. */
+  async ultimoMes(indice: string): Promise<string | null> {
+    const r = await TenantContext.runCentral(() =>
+      this.repo
+        .createQueryBuilder('i')
+        .select("to_char(max(i.mes), 'YYYY-MM')", 'mes')
+        .where('i.indice = :indice', { indice: indice.toUpperCase() })
+        .getRawOne<{ mes: string | null }>(),
+    );
+    return r?.mes ?? null;
+  }
+
   async findAll(indice: string, periodo?: string, variacao?: string): Promise<IndiceCorrecaoEntity[]> {
     return TenantContext.runCentral(() => this.findAllCentral(indice, periodo, variacao));
   }

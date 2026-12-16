@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { AlarmClock, Check, Eye, EyeOff, Link2, Unlink, X } from "lucide-react";
+import { AlarmClock, CalendarClock, Check, Eye, EyeOff, Link2, Sparkles, Unlink, X } from "lucide-react";
 import {
   iconBtnCls, modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
   tabBarCls, tabCls, tabActiveCls, formAlertCls, fmtDate,
@@ -26,9 +26,11 @@ interface Props {
   aoMudar: () => void;
   /** Abre a janela de prazo para esta publicação (sem ela, o botão não aparece). */
   aoLancarPrazo?: (p: DetalhePublicacao) => void;
+  /** Abre a análise com IA ou os prazos sugeridos pela IA (sem ela, os botões não aparecem). */
+  aoUsarIa?: (tipo: "analise" | "prazos", p: DetalhePublicacao) => void;
 }
 
-export function JanelaPublicacao({ id, destaques, aoFechar, aoMudar, aoLancarPrazo }: Props) {
+export function JanelaPublicacao({ id, destaques, aoFechar, aoMudar, aoLancarPrazo, aoUsarIa }: Props) {
   const [p, setP] = useState<DetalhePublicacao | null>(null);
   const [aba, setAba] = useState<"texto" | "ocorrencias">("texto");
   const [escolhendo, setEscolhendo] = useState(false);
@@ -144,6 +146,8 @@ export function JanelaPublicacao({ id, destaques, aoFechar, aoMudar, aoLancarPra
             <Botao type="button" variante="discreto" icone={p.lida ? <EyeOff size={15} /> : <Eye size={15} />} disabled={ocupado} onClick={() => fazer(api.patch(`/v1/juridico/publicacoes/${id}/lida`, { lida: !p.lida }))}>
               {p.lida ? "Marcar como não lida" : "Marcar como lida"}
             </Botao>
+            {aoUsarIa && <Botao type="button" variante="secundario" icone={<Sparkles size={15} />} disabled={ocupado} onClick={() => aoUsarIa("analise", p)}>Análise com IA</Botao>}
+            {aoUsarIa && aoLancarPrazo && <Botao type="button" variante="secundario" icone={<CalendarClock size={15} />} disabled={ocupado} onClick={() => aoUsarIa("prazos", p)}>Prazos sugeridos pela IA</Botao>}
             {aoLancarPrazo && <Botao type="button" variante="secundario" icone={<AlarmClock size={15} />} disabled={ocupado} onClick={() => aoLancarPrazo(p)}>Lançar prazo</Botao>}
             {proxima && <Botao type="button" icone={<Check size={15} />} carregando={ocupado} onClick={() => status(proxima)}>{STATUS[proxima].acao}</Botao>}
             {p.status !== "recente" && <Botao type="button" variante="discreto" disabled={ocupado} onClick={() => status("recente")}>{STATUS.recente.acao}</Botao>}

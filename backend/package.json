@@ -24,9 +24,10 @@
     "migration:generate": "npm run typeorm -- migration:generate -d src/data-source.ts",
     "migration:create": "npm run typeorm -- migration:create",
     "migration:show": "npm run typeorm -- migration:show -d src/data-source.ts",
-    "test:e2e:tenancy": "jest --config ./test/jest-e2e.json --runInBand test/tenant-isolation.e2e-spec.ts test/seguranca-acesso.e2e-spec.ts test/juridico-base.e2e-spec.ts test/juridico-processos.e2e-spec.ts test/juridico-andamentos-prazos.e2e-spec.ts test/juridico-audiencias.e2e-spec.ts test/juridico-diarios.e2e-spec.ts test/juridico-participantes.e2e-spec.ts test/juridico-financeiro.e2e-spec.ts test/juridico-honorarios.e2e-spec.ts test/juridico-requisitorios.e2e-spec.ts test/juridico-jurisprudencias.e2e-spec.ts"
+    "test:e2e:tenancy": "jest --config ./test/jest-e2e.json --runInBand test/tenant-isolation.e2e-spec.ts test/seguranca-acesso.e2e-spec.ts test/juridico-base.e2e-spec.ts test/juridico-processos.e2e-spec.ts test/juridico-andamentos-prazos.e2e-spec.ts test/juridico-audiencias.e2e-spec.ts test/juridico-diarios.e2e-spec.ts test/juridico-participantes.e2e-spec.ts test/juridico-financeiro.e2e-spec.ts test/juridico-honorarios.e2e-spec.ts test/juridico-requisitorios.e2e-spec.ts test/juridico-jurisprudencias.e2e-spec.ts test/juridico-graficos.e2e-spec.ts test/juridico-calculos.e2e-spec.ts test/juridico-anamnese.e2e-spec.ts test/juridico-ia.e2e-spec.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
     "@nestjs/common": "^11.2.12",
     "@nestjs/config": "^4.0.2",
     "@nestjs/core": "^11.2.12",

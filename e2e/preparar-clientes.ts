@@ -138,10 +138,13 @@ export default async function prepararClientes(config: FullConfig) {
       const cliente = await criarCliente(api, master, c);
       // O gerente precisa ter a senha de teste antes de o cliente ser suspenso.
       if (cliente.status !== 'ativo') continue;
-      // Diários (publicações) é um recurso do Jurídico liberado por cliente.
+      // Diários (publicações) e Anamnese IA são recursos do Jurídico liberados por cliente.
       if (c.modulos.includes('juridico')) {
         await chamar(api, 'put', `/api/v1/tenants/${cliente.id}/features`, master, {
-          features: [{ moduleCode: 'juridico', featureKey: 'diarios', isActive: true }],
+          features: [
+            { moduleCode: 'juridico', featureKey: 'diarios', isActive: true },
+            { moduleCode: 'juridico', featureKey: 'anamnese_ia', isActive: true },
+          ],
         });
       }
       const gerente = await entrarComoGerente(api, c.cnpj);

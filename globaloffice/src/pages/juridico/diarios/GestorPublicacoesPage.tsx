@@ -8,7 +8,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { AlarmClock, BarChart3, Check, Eye, ListChecks, Mail, Newspaper, Plus, Printer, Search, Trash2, X } from "lucide-react";
+import { AlarmClock, BarChart3, Check, Eye, ListChecks, Mail, Newspaper, Plus, Printer, Search, Sparkles, Trash2, X } from "lucide-react";
 import {
   labelCls, selectCls, inputCls, iconBtnCls, searchInputCls, checkboxCls,
   thCls, tdCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls, trRowCls, tableCardCls, fmtDate,
@@ -37,6 +37,9 @@ import { buscarPessoas, dados, useUsuarios, type Paginado } from "../processos/p
 import { JanelaPrazo } from "../prazos/JanelaPrazo";
 import { JanelaPublicacao } from "./JanelaPublicacao";
 import { JanelaEncaminhar } from "./JanelaEncaminhar";
+import { JanelaIa } from "../ia/JanelaIa";
+import { JanelaPrazosIa } from "../ia/JanelaPrazosIa";
+import { useIas, type PrazoSugerido } from "../ia/ia";
 import { JanelaNovaPublicacao } from "./JanelaNovaPublicacao";
 import { FILAS, PROXIMA, STATUS, useDestaques, type Publicacao, type StatusPublicacao } from "./diarios";
 
@@ -63,7 +66,15 @@ export default function GestorPublicacoesPage({ modo }: { modo: "gestor" | "cons
   const [emBloco, setEmBloco] = useState<StatusPublicacao>("analisada");
   const [ver, setVer] = useState<number | null>(null);
   const [encaminhar, setEncaminhar] = useState<Publicacao | null>(null);
-  const [prazo, setPrazo] = useState<{ publicacaoId: number; processo: ProcessoEscolhido | null; texto: string } | null>(null);
+  const [prazo, setPrazo] = useState<{
+    publicacaoId: number;
+    processo: ProcessoEscolhido | null;
+    texto: string;
+    inicial?: { dataInicial: string; dias: number | null; prazoFatal: string };
+  } | null>(null);
+  /** Publicação aberta na janela de IA: análise livre ou prazos sugeridos. */
+  const [ia, setIa] = useState<{ tipo: "analise" | "prazos"; publicacao: Publicacao } | null>(null);
+  const ias = useIas();
   const [incluir, setIncluir] = useState(false);
   const usuarios = useUsuarios();
   const destaques = useDestaques();
@@ -197,14 +208,24 @@ export default function GestorPublicacoesPage({ modo }: { modo: "gestor" | "cons
       }
     },
   });
-  const lancarPrazo = (p: Publicacao) => {
+  const descricaoPublicacao = (p: Publicacao) => `Publicação de ${fmtDate(p.dataPublicacao)}${p.diario ? ` (${p.diario})` : ""}`;
+  const lancarPrazo = (p: Publicacao, sugestao?: { prazo: PrazoSugerido; dataInicial: string }) => {
     setVer(null);
+    setIa(null);
     setPrazo({
       publicacaoId: p.id,
       processo: p.processoId ? { id: p.processoId, pasta: p.pasta, numero: p.numero, cliente: p.cliente, adverso: p.adverso } : null,
-      texto: `Publicação de ${fmtDate(p.dataPublicacao)}${p.diario ? ` (${p.diario})` : ""}`,
+      texto: sugestao
+        ? [`${sugestao.prazo.descricao} (sugerido pela IA)`, sugestao.prazo.fundamento, descricaoPublicacao(p)].filter(Boolean).join(" - ")
+        : descricaoPublicacao(p),
+      inicial: sugestao && {
+        dataInicial: sugestao.dataInicial,
+        dias: sugestao.prazo.contagem === "uteis" ? sugestao.prazo.dias : null,
+        prazoFatal: sugestao.prazo.prazoFatal,
+      },
     });
   };
+  const abrirIa = (tipo: "analise" | "prazos", p: Publicacao) => { setVer(null); setIa({ tipo, publicacao: p }); };
 
   const todasMarcadas = publicacoes.length > 0 && publicacoes.every((p) => marcadas.includes(p.id));
   const sugestoes = (id: string, valores: string[]) => (
@@ -222,7 +243,28 @@ export default function GestorPublicacoesPage({ modo }: { modo: "gestor" | "cons
     <div className="space-y-4">
       {toast && <Toast type={toast.type} msg={toast.msg} />}
       <ConfirmDialog open={dialog.open} title={dialog.title} message={dialog.message} confirmLabel={dialog.confirmLabel} variant={dialog.variant} onConfirm={dialog.onConfirm} onCancel={closeDialog} />
-      {ver !== null && <JanelaPublicacao id={ver} destaques={destaques} aoFechar={() => setVer(null)} aoMudar={carregar} aoLancarPrazo={lancarPrazo} />}
+      {ver !== null && <JanelaPublicacao id={ver} destaques={destaques} aoFechar={() => setVer(null)} aoMudar={carregar} aoLancarPrazo={lancarPrazo}
+        aoUsarIa={ias && !consulta ? abrirIa : undefined} />}
+      {ia && ias && ia.tipo === "analise" && (
+        <JanelaIa
+          titulo="Análise com inteligência artificial"
+          descricao={descricaoPublicacao(ia.publicacao)}
+          ias={ias}
+          perguntaInicial="Resuma esta publicação e diga o que o advogado precisa fazer."
+          enviar={async (provedor, pergunta) =>
+            dados<{ resposta: string }>(await api.post(`/v1/juridico/ia/publicacoes/${ia.publicacao.id}/consultar`, { provedor, pergunta })).resposta}
+          aoFechar={() => setIa(null)}
+        />
+      )}
+      {ia && ias && ia.tipo === "prazos" && (
+        <JanelaPrazosIa
+          publicacaoId={ia.publicacao.id}
+          descricao={descricaoPublicacao(ia.publicacao)}
+          ias={ias}
+          aoLancar={(z, dataInicial) => lancarPrazo(ia.publicacao, { prazo: z, dataInicial })}
+          aoFechar={() => setIa(null)}
+        />
+      )}
       {encaminhar && (
         <JanelaEncaminhar
           id={encaminhar.id}
@@ -240,6 +282,7 @@ export default function GestorPublicacoesPage({ modo }: { modo: "gestor" | "cons
           usuarios={usuarios}
           publicacaoId={prazo.publicacaoId}
           detalhamentoInicial={prazo.texto}
+          inicial={prazo.inicial}
           aoFechar={() => setPrazo(null)}
           aoGravar={(msg, aviso) => {
             setPrazo(null);
@@ -433,6 +476,7 @@ export default function GestorPublicacoesPage({ modo }: { modo: "gestor" | "cons
                           <button onClick={() => setVer(p.id)} className={iconBtnCls} title="Ver publicação" aria-label={`Ver publicação ${p.id}`}><Eye size={15} /></button>
                           {!consulta && proxima && <button onClick={() => mudarStatus(p, proxima)} className={iconBtnCls} title={STATUS[proxima].acao} aria-label={`${STATUS[proxima].acao}: publicação ${p.id}`}><Check size={15} /></button>}
                           <button onClick={() => setEncaminhar(p)} className={iconBtnCls} title="Encaminhar por e-mail" aria-label={`Encaminhar publicação ${p.id}`}><Mail size={15} /></button>
+                          {!consulta && ias && <button onClick={() => abrirIa("analise", p)} className={iconBtnCls} title="Análise com inteligência artificial" aria-label={`Análise com IA da publicação ${p.id}`}><Sparkles size={15} /></button>}
                           {!consulta && <button onClick={() => lancarPrazo(p)} className={iconBtnCls} title="Lançar prazo" aria-label={`Lançar prazo da publicação ${p.id}`}><AlarmClock size={15} /></button>}
                           {p.processoId && <Link to={`/juridico/prazos/cadastro?processoId=${p.processoId}`} className={iconBtnCls} title="Prazos do processo" aria-label={`Prazos do processo da publicação ${p.id}`}><ListChecks size={15} /></Link>}
                           {!consulta && p.origem === "manual" && <button onClick={() => excluir(p)} className={iconBtnCls} title="Excluir publicação" aria-label={`Excluir publicação ${p.id}`}><Trash2 size={15} /></button>}

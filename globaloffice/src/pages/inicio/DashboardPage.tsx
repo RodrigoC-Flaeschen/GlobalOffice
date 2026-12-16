@@ -8,6 +8,7 @@ import { Link } from "react-router";
 import { useAuth } from "../../hooks/useAuth";
 import { useMenu } from "../../hooks/useMenu";
 import { api } from "../../services/api";
+import { PainelJuridico, type TotaisJuridico } from "./PainelJuridico";
 import {
   Users,
   Scale,
@@ -245,8 +246,16 @@ const ClientDashboard: React.FC = () => {
 
   const atalhos = user?.atalhos ?? [];
 
+  // Com o Jurídico contratado, os processos ativos e o painel de totalizações.
+  const temJuridico = !!menu?.items.some((i) => i.moduleCode === "juridico" || i.key === "juridico");
+  const [totaisJuridico, setTotaisJuridico] = useState<TotaisJuridico | null>(null);
+  useEffect(() => {
+    if (!temJuridico) return;
+    api.get("/v1/juridico/graficos/totais").then((r) => setTotaisJuridico((r.data?.data ?? r.data) as TotaisJuridico)).catch(() => {});
+  }, [temJuridico]);
+
   const cards: StatCard[] = [
-    { label: "Processos Ativos", value: "—", icon: <Scale size={24} />, color: "bg-blue-500" },
+    { label: "Processos Ativos", value: totaisJuridico ? totaisJuridico.ativos.toLocaleString("pt-BR") : "—", icon: <Scale size={24} />, color: "bg-blue-500" },
     { label: "Prazos Hoje", value: "—", icon: <Clock size={24} />, color: "bg-red-500" },
     { label: "Documentos", value: "—", icon: <FileText size={24} />, color: "bg-purple-500" },
     { label: "Pendências", value: "—", icon: <AlertCircle size={24} />, color: "bg-orange-500" },
@@ -271,6 +280,8 @@ const ClientDashboard: React.FC = () => {
           </div>
         ))}
       </div>
+
+      {temJuridico && <PainelJuridico totais={totaisJuridico} />}
 
       {/* Acesso Rápido */}
       <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-100 dark:border-gray-700">
