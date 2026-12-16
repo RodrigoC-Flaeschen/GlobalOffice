@@ -86,6 +86,19 @@ export class UpdateForoDto extends PartialType(CreateForoDto) {}
 
 export const SITUACOES_FORO = ['todos', 'sem-api'] as const;
 
+/** Colunas da lista que podem ordenar (o nome é o do campo no registro). */
+export const ORDENS_FORO = [
+  'descricao',
+  'grau',
+  'sigla',
+  'comarca',
+  'numero',
+  'uf',
+  'regiao',
+  'grupo',
+  'id',
+] as const;
+
 export class ListarForosDto extends PaginationDto {
   @ApiPropertyOptional({ description: 'Procura na descrição, sigla e comarca' })
   @IsOptional()
@@ -106,4 +119,14 @@ export class ListarForosDto extends PaginationDto {
   @IsOptional()
   @IsIn(SITUACOES_FORO)
   situacao?: (typeof SITUACOES_FORO)[number];
+
+  @ApiPropertyOptional({ enum: ORDENS_FORO, default: 'descricao' })
+  @IsOptional()
+  @IsIn(ORDENS_FORO)
+  ordem?: (typeof ORDENS_FORO)[number];
+
+  @ApiPropertyOptional({ enum: ['asc', 'desc'], default: 'asc' })
+  @IsOptional()
+  @IsIn(['asc', 'desc'])
+  direcao?: 'asc' | 'desc';
 }

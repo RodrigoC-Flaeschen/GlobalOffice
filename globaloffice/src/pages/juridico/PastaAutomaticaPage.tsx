@@ -24,6 +24,8 @@ import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { EtiquetaStatus } from "../../components/ui/EtiquetaStatus";
 import { MensagemCampo } from "../../components/ui/MensagemCampo";
+import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
+import { useOrdenacao } from "../../hooks/useOrdenacao";
 
 interface Regra {
   id: number;
@@ -86,6 +88,7 @@ export default function PastaAutomaticaPage() {
     });
 
   const padrao = regras.find((r) => r.padrao);
+  const ordem = useOrdenacao(regras);
 
   return (
     <div className="space-y-4">
@@ -116,17 +119,17 @@ export default function PastaAutomaticaPage() {
             <table className="w-full text-sm">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  <th className={thCls}>Prefixo</th>
-                  <th className={`${thCls} text-right`}>Contador</th>
-                  <th className={`${thCls} text-right`}>Tamanho</th>
-                  <th className={thCls}>Detalhamento</th>
-                  <th className={thCls}>Padrão</th>
-                  <th className={thIdCls}>Id</th>
+                  <ThOrdenavel ordem={ordem} campo="prefixo" className={thCls}>Prefixo</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="contador" className={`${thCls} text-right`}>Contador</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="tamanho" className={`${thCls} text-right`}>Tamanho</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="detalhamento" className={thCls}>Detalhamento</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="padrao" className={thCls}>Padrão</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="id" className={thIdCls}>Id</ThOrdenavel>
                   <th className={thAcoesCls}>Ações</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-                {regras.map((r) => (
+                {ordem.itens.map((r) => (
                   <tr key={r.id} className={trRowCls}>
                     <td className={tdCls}>{r.prefixo || "—"}</td>
                     <td className={`${tdCls} text-right tabular-nums`}>{r.contador}</td>
@@ -199,7 +202,7 @@ function JanelaRegra({ regra, aoFechar, aoGravar }: { regra: Regra | null; aoFec
 
   return (
     <Janela aoFechar={aoFechar} className={modalOverlayCls}>
-      <div className={`${modalBoxCls} max-w-lg`}>
+      <div className={`${modalBoxCls} max-w-lg my-auto`}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>{regra ? "Alterar regra de pasta" : "Nova regra de pasta"}</h2>
           <button type="button" aria-label="Fechar" onClick={aoFechar} className={iconBtnCls}><X size={18} /></button>

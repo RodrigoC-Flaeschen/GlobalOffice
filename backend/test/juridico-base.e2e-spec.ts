@@ -15,6 +15,7 @@ import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
 import { PastasAutomaticasService } from '../src/modules/juridico/pastas-automaticas/pastas-automaticas.service';
 import { TenantContext } from '../src/common/tenant';
+import { CreateJuridicoBase1737000000145 } from '../src/database/migrations/1737000000145-CreateJuridicoBase';
 import { apagarBancosDosClientes, criarBancosDosClientes } from './bancos-e2e';
 
 const DB = process.env.E2E_POSTGRES_DB;
@@ -29,7 +30,9 @@ d('Jurídico: foros e pasta automática (e2e)', () => {
   let bancos: Record<string, Client> = {};
   const docJur = randomDoc();
   const docFin = randomDoc();
+  const docJur2 = randomDoc();
   let jur: string;
+  let jur2: string;
   let fin: string;
   const tokens: Record<string, string> = {};
 
@@ -63,9 +66,10 @@ d('Jurídico: foros e pasta automática (e2e)', () => {
     };
     jur = await novoCliente('E2E Jurídico', docJur, 'juridico');
     fin = await novoCliente('E2E Só Financeiro', docFin, 'financeiro');
-    bancos = await criarBancosDosClientes(DB!, [jur, fin]);
+    jur2 = await novoCliente('E2E Outro Jurídico', docJur2, 'juridico');
+    bancos = await criarBancosDosClientes(DB!, [jur, fin, jur2]);
     const hash = await bcrypt.hash(SENHA, 10);
-    for (const id of [jur, fin]) {
+    for (const id of [jur, fin, jur2]) {
       await bancos[id].query(
         `INSERT INTO users (nome, login, senha_hash, tipo, is_active, is_controller)
          VALUES ('Gerente', 'gerente', $1, 'gerente', true, true)`,
@@ -87,20 +91,66 @@ d('Jurídico: foros e pasta automática (e2e)', () => {
       ).accessToken as string;
     tokens.jur = await login(docJur);
     tokens.fin = await login(docFin);
+    tokens.jur2 = await login(docJur2);
   }, 300_000);
 
   afterAll(async () => {
     if (app) await app.close();
     if (central) {
-      await apagarBancosDosClientes(central, bancos, [jur, fin]);
+      await apagarBancosDosClientes(central, bancos, [jur, fin, jur2]);
       await central.end();
     }
   });
 
-  it('cliente sem o Jurídico contratado recebe 403', async () => {
-    for (const rota of ['/api/v1/juridico/foros', '/api/v1/juridico/pastas-automaticas']) {
-      await api().get(rota).set('Authorization', `Bearer ${tokens.fin}`).expect(403);
-    }
+  it('cliente sem o Jurídico contratado recebe 403 em todas as rotas', async () => {
+    const semJur = { Authorization: `Bearer ${tokens.fin}` };
+    const foro = { descricao: 'Foro X' };
+    const pasta = { prefixo: 'X' };
+    const chamadas = [
+      () => api().get('/api/v1/juridico/foros'),
+      () => api().get('/api/v1/juridico/foros/1'),
+      () => api().post('/api/v1/juridico/foros').send(foro),
+      () => api().put('/api/v1/juridico/foros/1').send(foro),
+      () => api().delete('/api/v1/juridico/foros/1'),
+      () => api().get('/api/v1/juridico/pastas-automaticas'),
+      () => api().get('/api/v1/juridico/pastas-automaticas/previa'),
+      () => api().post('/api/v1/juridico/pastas-automaticas').send(pasta),
+      () => api().put('/api/v1/juridico/pastas-automaticas/1').send(pasta),
+      () => api().delete('/api/v1/juridico/pastas-automaticas/1'),
+    ];
+    for (const chamar of chamadas) await chamar().set(semJur).expect(403);
+  });
+
+  it('outro cliente com Jurídico não vê nem mexe nos foros e regras do primeiro', async () => {
+    const descricao = `Foro só do A ${randomDoc()}`;
+    const foro = corpo(
+      await api().post('/api/v1/juridico/foros').set(comJur()).send({ descricao }).expect(201),
+    );
+    const regra = corpo(
+      await api()
+        .post('/api/v1/juridico/pastas-automaticas')
+        .set(comJur())
+        .send({ prefixo: 'A-' })
+        .expect(201),
+    );
+    const outro = { Authorization: `Bearer ${tokens.jur2}` };
+    const lista = corpo(
+      await api().get('/api/v1/juridico/foros').query({ busca: descricao }).set(outro).expect(200),
+    );
+    expect(lista.pagination.total).toBe(0);
+    // O banco do outro cliente está vazio: o mesmo id não existe lá.
+    await api().get(`/api/v1/juridico/foros/${foro.id}`).set(outro).expect(404);
+    await api().put(`/api/v1/juridico/foros/${foro.id}`).set(outro).send({ descricao: 'Hack' }).expect(404);
+    await api().delete(`/api/v1/juridico/foros/${foro.id}`).set(outro).expect(404);
+    await api()
+      .put(`/api/v1/juridico/pastas-automaticas/${regra.id}`)
+      .set(outro)
+      .send({ prefixo: 'Hack' })
+      .expect(404);
+    await api().delete(`/api/v1/juridico/pastas-automaticas/${regra.id}`).set(outro).expect(404);
+
+    const noA = await bancos[jur].query(`SELECT descricao FROM jur_foros WHERE id = $1`, [foro.id]);
+    expect(noA.rows[0].descricao).toBe(descricao);
   });
 
   it('foro gravado vai para o banco do cliente, não para o central', async () => {
@@ -138,6 +188,19 @@ d('Jurídico: foros e pasta automática (e2e)', () => {
       .set(comJur())
       .send({ descricao: 'Foro X', tenantId: fin })
       .expect(400);
+    await api().post('/api/v1/juridico/foros').set(comJur()).send({ descricao: 'Foro X', uf: 'São Paulo' }).expect(400);
+    await api().get('/api/v1/juridico/foros/999999').set(comJur()).expect(404);
+    await api().get('/api/v1/juridico/foros').query({ limit: 101 }).set(comJur()).expect(400);
+    await api().get('/api/v1/juridico/foros').query({ page: 0 }).set(comJur()).expect(400);
+  });
+
+  it('o próprio banco impede duas regras padrão de pasta', async () => {
+    const banco = bancos[jur2];
+    await banco.query(`INSERT INTO jur_pastas_automaticas (prefixo, padrao) VALUES ('P1', true)`);
+    await expect(
+      banco.query(`INSERT INTO jur_pastas_automaticas (prefixo, padrao) VALUES ('P2', true)`),
+    ).rejects.toThrow(/uq_jur_pastas_automaticas_padrao/);
+    await banco.query(`DELETE FROM jur_pastas_automaticas`);
   });
 
   it('consulta filtra por UF, busca e foros sem parâmetro dos robôs', async () => {
@@ -161,6 +224,12 @@ d('Jurídico: foros e pasta automática (e2e)', () => {
     expect((await listar({ situacao: 'sem-api' })).data.map((f) => f.descricao)).toEqual([
       `Vara ${marca} MG`,
     ]);
+    // Ordenação feita no servidor, pela coluna escolhida na tela.
+    expect((await listar({ ordem: 'uf', direcao: 'desc' })).data.map((f) => f.descricao)).toEqual([
+      `Vara ${marca} RJ`,
+      `Vara ${marca} MG`,
+    ]);
+    await api().get('/api/v1/juridico/foros').query({ ordem: 'senha' }).set(comJur()).expect(400);
   });
 
   it('excluir esconde o foro da lista, mas o registro continua no banco', async () => {
@@ -213,5 +282,17 @@ d('Jurídico: foros e pasta automática (e2e)', () => {
     expect([...reservadas].sort()).toEqual(
       Array.from({ length: 10 }, (_, i) => `PJ-${String(42 + i).padStart(5, '0')}`),
     );
+  });
+
+  it('a migration desfaz (down) e refaz (up) sem erro', async () => {
+    const banco = bancos[jur2];
+    const runner = { query: (sql: string) => banco.query(sql) } as never;
+    const migration = new CreateJuridicoBase1737000000145();
+    const existe = async () =>
+      (await banco.query(`SELECT to_regclass('jur_foros') IS NOT NULL AS ok`)).rows[0].ok;
+    await migration.down(runner);
+    expect(await existe()).toBe(false);
+    await migration.up(runner);
+    expect(await existe()).toBe(true);
   });
 });

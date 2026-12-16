@@ -1,5 +1,6 @@
 /*
  * Janela de inclusão/alteração de foro, usada no Cadastro e na Consulta de foros.
+ * Fica no meio da tela (my-auto); se for mais alta que a tela, rola a partir do topo.
  * A aba "Integração com robôs" guarda o parâmetro que as APIs de captura usam para
  * achar o processo neste foro.
  */
@@ -80,7 +81,7 @@ export function JanelaForo({ foro, aoFechar, aoGravar }: Props) {
 
   return (
     <Janela aoFechar={aoFechar} className={modalOverlayCls}>
-      <div className={modalBoxCls}>
+      <div className={`${modalBoxCls} my-auto`}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>{foro ? "Alterar foro" : "Novo foro"}</h2>
           <button type="button" aria-label="Fechar" onClick={aoFechar} className={iconBtnCls}><X size={18} /></button>

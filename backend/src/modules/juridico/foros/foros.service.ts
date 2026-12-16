@@ -35,9 +35,12 @@ export class ForosService {
         { busca: `%${busca.replace(/[\\%_]/g, '\\$&')}%` },
       );
     }
+    // A coluna vem de uma lista fechada (ORDENS_FORO), validada no DTO.
+    const direcao = filtro.direcao === 'desc' ? 'DESC' : 'ASC';
+    const ordem = filtro.ordem ?? 'descricao';
+    if (ordem !== 'id') qb.orderBy(`f.${ordem}`, direcao, 'NULLS LAST');
     const [data, total] = await qb
-      .orderBy('f.descricao', 'ASC')
-      .addOrderBy('f.id', 'ASC')
+      .addOrderBy('f.id', ordem === 'id' ? direcao : 'ASC')
       .skip((page - 1) * limit)
       .take(limit)
       .getManyAndCount();

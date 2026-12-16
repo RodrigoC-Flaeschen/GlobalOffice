@@ -58,6 +58,13 @@ test.describe('Jurídico: foros e pasta automática', () => {
     await expect(linha).toHaveCount(0);
 
     await page.getByLabel('Relatório').selectOption('todos');
+
+    // Ordenar pela coluna: o título mostra o sentido e a ordem vai para o endereço.
+    await page.getByRole('button', { name: 'UF' }).click();
+    await expect(page).toHaveURL(/ordem=uf/);
+    await expect(page.locator('th', { hasText: 'UF' })).toHaveAttribute('aria-sort', 'ascending');
+    await page.getByRole('button', { name: 'UF' }).click();
+    await expect(page.locator('th', { hasText: 'UF' })).toHaveAttribute('aria-sort', 'descending');
     await linha.getByRole('button', { name: `Excluir ${nome}` }).click();
     await page.getByRole('button', { name: 'Excluir', exact: true }).click();
     await expect(page.getByText('Foro excluído.')).toBeVisible();

@@ -23,6 +23,8 @@ import { Botao } from "../../../components/ui/Botao";
 import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
+import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import type { Ordenacao } from "../../../hooks/useOrdenacao";
 import { JanelaForo } from "./JanelaForo";
 import { GRUPOS_FORO, rotuloGrau, rotuloGrupo, type Foro, type ListaForos } from "./foros";
 
@@ -35,6 +37,8 @@ export default function ForosPage({ modo }: { modo: "cadastro" | "consulta" }) {
   const [grupo, setGrupo] = useEstadoNaUrl<string>("grupo", "");
   const [situacao, setSituacao] = useEstadoNaUrl<string>("relatorio", "todos");
   const [pagina, setPagina] = useEstadoNaUrl<number>("pagina", 1);
+  const [coluna] = useEstadoNaUrl<string>("ordem", "");
+  const [direcao, setDirecao] = useEstadoNaUrl<string>("direcao", "asc");
   const [buscaAplicada, setBuscaAplicada] = useState(busca);
   const [, setSearchParams] = useSearchParams();
   const [lista, setLista] = useState<ListaForos | null>(null);
@@ -59,6 +63,7 @@ export default function ForosPage({ modo }: { modo: "cadastro" | "consulta" }) {
       if (uf) params.uf = uf;
       if (grupo) params.grupo = grupo;
       if (situacao !== "todos") params.situacao = situacao;
+      if (coluna) { params.ordem = coluna; params.direcao = direcao; }
       const res = await api.get("/v1/juridico/foros", { params });
       setLista(res.data?.data ?? res.data);
     } catch {
@@ -66,11 +71,11 @@ export default function ForosPage({ modo }: { modo: "cadastro" | "consulta" }) {
     } finally {
       setCarregando(false);
     }
-  }, [pagina, buscaAplicada, uf, grupo, situacao]);
+  }, [pagina, buscaAplicada, uf, grupo, situacao, coluna, direcao]);
 
   // Filtro novo volta para a primeira página. Fica num efeito porque duas mudanças no
   // endereço feitas juntas (filtro e página) se sobrepõem.
-  const filtros = `${buscaAplicada}|${uf}|${grupo}|${situacao}`;
+  const filtros = `${buscaAplicada}|${uf}|${grupo}|${situacao}|${coluna}|${direcao}`;
   const filtrosAntes = useRef(filtros);
   useEffect(() => {
     if (filtrosAntes.current === filtros) return;
@@ -81,7 +86,13 @@ export default function ForosPage({ modo }: { modo: "cadastro" | "consulta" }) {
   useEffect(() => { carregar(); }, [carregar]);
 
   const temFiltro = Boolean(buscaAplicada || uf || grupo || situacao !== "todos");
-  const limparFiltros = () => setSearchParams({}, { replace: true });
+  const limparFiltros = () =>
+    setSearchParams((p) => {
+      // Mantém a ordenação escolhida; limpa só os filtros.
+      const n = new URLSearchParams();
+      for (const k of ["ordem", "direcao"]) { const v = p.get(k); if (v) n.set(k, v); }
+      return n;
+    }, { replace: true });
 
   const excluir = (f: Foro) =>
     askConfirm({
@@ -103,6 +114,20 @@ export default function ForosPage({ modo }: { modo: "cadastro" | "consulta" }) {
     });
 
   const foros = lista?.data ?? [];
+
+  // Ordenação feita no servidor (vale para todas as páginas, não só a que está na tela).
+  // Clique no título: 1º crescente, 2º decrescente, 3º volta à ordem por descrição.
+  // Coluna e sentido mudam juntos num só passo, para um não apagar o outro no endereço.
+  const ordem: Ordenacao<Foro> = {
+    itens: foros,
+    coluna: coluna || null,
+    direcao: direcao === "desc" ? "desc" : "asc",
+    alternar: (c) => {
+      if (coluna !== c) { setSearchParams((p) => { const n = new URLSearchParams(p); n.set("ordem", c); n.delete("direcao"); n.delete("pagina"); return n; }, { replace: true }); return; }
+      if (direcao === "asc") setDirecao("desc");
+      else setSearchParams((p) => { const n = new URLSearchParams(p); n.delete("ordem"); n.delete("direcao"); n.delete("pagina"); return n; }, { replace: true });
+    },
+  };
   const colunas = consulta ? 10 : 6;
 
   return (
@@ -175,15 +200,15 @@ export default function ForosPage({ modo }: { modo: "cadastro" | "consulta" }) {
             <table className="w-full text-sm">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  <th className={thCls}>Descrição</th>
-                  {consulta && <th className={thCls}>Grau</th>}
-                  <th className={thCls}>Sigla</th>
-                  {consulta && <th className={thCls}>Comarca</th>}
-                  {consulta && <th className={`${thCls} text-right`}>Vara</th>}
-                  <th className={thCls}>UF</th>
-                  <th className={thCls}>Região</th>
-                  {consulta && <th className={thCls}>Grupo</th>}
-                  <th className={thIdCls}>Id</th>
+                  <ThOrdenavel ordem={ordem} campo="descricao" className={thCls}>Descrição</ThOrdenavel>
+                  {consulta && <ThOrdenavel ordem={ordem} campo="grau" className={thCls}>Grau</ThOrdenavel>}
+                  <ThOrdenavel ordem={ordem} campo="sigla" className={thCls}>Sigla</ThOrdenavel>
+                  {consulta && <ThOrdenavel ordem={ordem} campo="comarca" className={thCls}>Comarca</ThOrdenavel>}
+                  {consulta && <ThOrdenavel ordem={ordem} campo="numero" className={`${thCls} text-right`}>Vara</ThOrdenavel>}
+                  <ThOrdenavel ordem={ordem} campo="uf" className={thCls}>UF</ThOrdenavel>
+                  <ThOrdenavel ordem={ordem} campo="regiao" className={thCls}>Região</ThOrdenavel>
+                  {consulta && <ThOrdenavel ordem={ordem} campo="grupo" className={thCls}>Grupo</ThOrdenavel>}
+                  <ThOrdenavel ordem={ordem} campo="id" className={thIdCls}>Id</ThOrdenavel>
                   <th className={`${thAcoesCls} print:hidden`}>Ações</th>
                 </tr>
               </thead>
