@@ -16,6 +16,10 @@ function montar(respostas: Record<string, { email: string | null }[]>) {
       return Promise.resolve(respostas.advogados ?? []);
     if (sql.includes('gestor_id'))
       return Promise.resolve(respostas.gestor ?? []);
+    if (sql.includes('FROM advogados'))
+      return Promise.resolve(respostas.designado ?? []);
+    if (sql.includes('pessoas'))
+      return Promise.resolve(respostas.cliente ?? []);
     return Promise.resolve(respostas.executor ?? []);
   });
   const repo = { manager: { query } } as unknown as Repository<ProcessoEntity>;
@@ -46,6 +50,22 @@ describe('avisos por e-mail do Jurídico', () => {
       'joao@escritorio.com',
       'cliente@empresa.com.br',
     ]);
+  });
+
+  it('audiência: avisa o advogado designado e o cliente do processo', async () => {
+    const { service, query } = montar({
+      designado: [{ email: 'designado@escritorio.com' }],
+      cliente: [{ email: 'cliente@empresa.com.br' }],
+    });
+    const para = await service.destinatarios(1, {
+      advogadoId: 7,
+      cliente: true,
+    });
+    expect(para).toEqual([
+      'designado@escritorio.com',
+      'cliente@empresa.com.br',
+    ]);
+    expect(query).toHaveBeenCalledTimes(2);
   });
 
   it('só consulta quem foi marcado', async () => {

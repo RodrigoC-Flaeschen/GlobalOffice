@@ -21,6 +21,15 @@ import { AndamentosController } from './andamentos/andamentos.controller';
 import { PrazoEntity } from './prazos/prazo.entity';
 import { PrazosService } from './prazos/prazos.service';
 import { PrazosController } from './prazos/prazos.controller';
+import { PrepostoEntity } from './prepostos/preposto.entity';
+import { PrepostosService } from './prepostos/prepostos.service';
+import { PrepostosController } from './prepostos/prepostos.controller';
+import {
+  AudienciaEntity,
+  TestemunhaEntity,
+} from './audiencias/audiencia.entity';
+import { AudienciasService } from './audiencias/audiencias.service';
+import { AudienciasController } from './audiencias/audiencias.controller';
 import { AvisosJuridicoService } from './avisos.service';
 import { AuthModule } from '../auth/auth.module';
 
@@ -35,6 +44,9 @@ import { AuthModule } from '../auth/auth.module';
       ConfigCampoProcessoEntity,
       AndamentoEntity,
       PrazoEntity,
+      PrepostoEntity,
+      AudienciaEntity,
+      TestemunhaEntity,
     ]),
     AuthModule,
   ],
@@ -44,6 +56,8 @@ import { AuthModule } from '../auth/auth.module';
     ProcessosController,
     AndamentosController,
     PrazosController,
+    PrepostosController,
+    AudienciasController,
   ],
   providers: [
     ForosService,
@@ -52,6 +66,8 @@ import { AuthModule } from '../auth/auth.module';
     AvisosJuridicoService,
     AndamentosService,
     PrazosService,
+    PrepostosService,
+    AudienciasService,
   ],
   exports: [
     ForosService,

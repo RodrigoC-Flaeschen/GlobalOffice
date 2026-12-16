@@ -1,7 +1,8 @@
 /*
  * AvisosJuridicoService — avisa por e-mail os envolvidos no processo quando um andamento
- * ou prazo é gravado: advogados do processo, gestor do processo, executor do prazo e um
- * e-mail a mais digitado na tela. Usa o SMTP do cliente (ou o da Qualidata).
+ * prazo ou audiência é gravado: advogados do processo, gestor do processo, executor do
+ * prazo, advogado designado para a audiência, cliente principal do processo e um e-mail
+ * a mais digitado na tela. Usa o SMTP do cliente (ou o da Qualidata).
  *
  * O aviso nunca impede a gravação: se o envio falhar, a tela recebe o motivo.
  */
@@ -18,6 +19,10 @@ export interface QuemAvisar {
   gestor?: boolean;
   /** Usuário executor do prazo. */
   executorId?: string | null;
+  /** Advogado designado (audiência). */
+  advogadoId?: number | null;
+  /** Cliente principal do processo. */
+  cliente?: boolean;
   /** E-mail a mais, digitado na tela. */
   email?: string | null;
 }
@@ -108,6 +113,24 @@ export class AvisosJuridicoService {
         m,
         `SELECT email FROM users WHERE id = $1 AND deleted_at IS NULL`,
         [quem.executorId],
+      );
+      lista.push(...r.map((x) => x.email));
+    }
+    if (quem.advogadoId) {
+      const r = await consultar<{ email: string | null }>(
+        m,
+        `SELECT COALESCE(NULLIF(email_notif, ''), NULLIF(pess_email, ''), NULLIF(comm_email, '')) AS email
+           FROM advogados WHERE id = $1`,
+        [quem.advogadoId],
+      );
+      lista.push(...r.map((x) => x.email));
+    }
+    if (quem.cliente) {
+      const r = await consultar<{ email: string | null }>(
+        m,
+        `SELECT pe.email FROM jur_processo_partes x JOIN pessoas pe ON pe.id = x.pessoa_id
+          WHERE x.processo_id = $1 AND x.polo = 'cliente' AND x.principal`,
+        [processoId],
       );
       lista.push(...r.map((x) => x.email));
     }
