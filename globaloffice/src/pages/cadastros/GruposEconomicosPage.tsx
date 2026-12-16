@@ -21,6 +21,7 @@ import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 import { useOrdenacao } from "../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
+import { usePermission } from "../../hooks/usePermission";
 
 interface GrupoEconomico {
   id: number | string;
@@ -42,6 +43,7 @@ interface Integrante {
 }
 
 const GruposEconomicosPage: React.FC = () => {
+  const pode = usePermission("grupos-economicos");
   const inputRef = useRef<HTMLInputElement>(null);
   const [items, setItems] = useState<GrupoEconomico[]>([]);
   const [loading, setLoading] = useState(false);
@@ -207,7 +209,7 @@ const GruposEconomicosPage: React.FC = () => {
       </div>
 
       {/* Formulário inline */}
-      <form onSubmit={handleSave}>
+      {(pode.canCreate || isEditing) && <form onSubmit={handleSave}>
         {isEditing && (
           <p className="text-xs text-brand-600 dark:text-brand-400 mb-1.5 font-medium">
             Editando: <span className="font-semibold">#{editingItem.id}</span>
@@ -244,7 +246,7 @@ const GruposEconomicosPage: React.FC = () => {
             </button>
           )}
         </div>
-      </form>
+      </form>}
 
       {/* Busca */}
       <div className="relative">
@@ -259,7 +261,7 @@ const GruposEconomicosPage: React.FC = () => {
         ) : erroCarga ? (
           <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
-          <ListaVazia icone={<List size={36} strokeWidth={1.5} />} titulo="Nenhum grupo econômico cadastrado" acao={{ rotulo: "Cadastrar grupo econômico", aoClicar: () => inputRef.current?.focus() }} />
+          <ListaVazia icone={<List size={36} strokeWidth={1.5} />} titulo="Nenhum grupo econômico cadastrado" acao={pode.canCreate ? { rotulo: "Cadastrar grupo econômico", aoClicar: () => inputRef.current?.focus() } : undefined} />
         ) : filtered.length === 0 ? (
           <ListaVazia icone={<Search size={36} strokeWidth={1.5} />} titulo={`Nenhum resultado para "${busca}"`} descricao="Confira a grafia ou tente outro termo." acao={{ rotulo: "Limpar busca", aoClicar: () => setBusca("") }} />
         ) : (
@@ -291,16 +293,16 @@ const GruposEconomicosPage: React.FC = () => {
                           >
                             <Users2 size={15} />
                           </button>
-                          <button
+                          {pode.canEdit && <button
                             onClick={() => selected ? cancelEdit() : startEdit(item)}
                             className={iconBtnCls}
                             title={selected ? "Cancelar edição" : "Editar"}
                           >
                             {selected ? <X size={15} /> : <Pencil size={15} />}
-                          </button>
-                          <button onClick={() => handleDelete(item)} className={iconBtnCls} title="Excluir">
+                          </button>}
+                          {pode.canDelete && <button onClick={() => handleDelete(item)} className={iconBtnCls} title="Excluir">
                             <Trash2 size={15} />
-                          </button>
+                          </button>}
                         </div>
                       </td>
                     </tr>
@@ -372,16 +374,16 @@ const GruposEconomicosPage: React.FC = () => {
                         <td className={tdIdCls}><IdBadge id={i.id} /></td>
                         <td className={tdAcoesCls}>
                           <div className="flex items-center justify-center gap-1">
-                            <button
+                            {pode.canEdit && <button
                               onClick={() => { setEditingIntegrante(i); setEmpresaId(String(i.empresaId)); }}
                               className={iconBtnCls}
                               title="Editar"
                             >
                               <Pencil size={15} />
-                            </button>
-                            <button onClick={() => handleRemoveIntegrante(i.id)} className={iconBtnCls} title="Remover">
+                            </button>}
+                            {pode.canDelete && <button onClick={() => handleRemoveIntegrante(i.id)} className={iconBtnCls} title="Remover">
                               <Trash2 size={15} />
-                            </button>
+                            </button>}
                           </div>
                         </td>
                       </tr>
@@ -393,7 +395,7 @@ const GruposEconomicosPage: React.FC = () => {
 
             <div className={modalFooterCls}>
               <button type="button" onClick={() => setIntegrantesModal(null)} className={btnSecondaryCls}>Fechar</button>
-              <button
+              {(editingIntegrante ? pode.canEdit : pode.canCreate) && <button
                 type="button"
                 onClick={handleGravar}
                 disabled={!empresaId || savingIntegrante}
@@ -401,7 +403,7 @@ const GruposEconomicosPage: React.FC = () => {
               >
                 {savingIntegrante ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
                 Gravar
-              </button>
+              </button>}
             </div>
           </div>
         </Janela>

@@ -7,7 +7,10 @@ import { ExecutionContext, ForbiddenException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { In } from 'typeorm';
 import { PermissionGuard } from './permission.guard';
-import { RequirePermission } from '../decorators/require-permission.decorator';
+import {
+  RequirePermission,
+  TELA_DA_TABELA,
+} from '../decorators/require-permission.decorator';
 import { UsersService } from '../../users/users.service';
 
 class FakeController {
@@ -16,6 +19,9 @@ class FakeController {
 
   @RequirePermission(['acordos-cadastro', 'devedores-cadastro'], 'create')
   registrarAcordo() {}
+
+  @RequirePermission(TELA_DA_TABELA, 'create')
+  incluirNaTabela() {}
 
   livre() {}
 }
@@ -51,11 +57,15 @@ function servico(matriz: Linha[]) {
   return { svc, find };
 }
 
-function ctx(handler: keyof FakeController, user: unknown): ExecutionContext {
+function ctx(
+  handler: keyof FakeController,
+  user: unknown,
+  params: Record<string, string> = {},
+): ExecutionContext {
   return {
     getHandler: () => FakeController.prototype[handler],
     getClass: () => FakeController,
-    switchToHttp: () => ({ getRequest: () => ({ user }) }),
+    switchToHttp: () => ({ getRequest: () => ({ user, params }) }),
   } as unknown as ExecutionContext;
 }
 
@@ -82,6 +92,7 @@ describe('PermissionGuard', () => {
       canCreate: true,
     },
     { profileId: 3, moduleCode: 'acordos-cadastro', canView: true },
+    { profileId: 3, moduleCode: 'areas', canView: true, canCreate: true },
   ];
   const guard = new PermissionGuard(new Reflector(), servico(matriz).svc);
 
@@ -131,6 +142,21 @@ describe('PermissionGuard', () => {
     await expect(
       guard.canActivate(ctx('registrarAcordo', operador(1))),
     ).rejects.toThrow(ForbiddenException); // sem linha na matriz
+  });
+
+  it('tabela auxiliar: a tela vem do tipo na URL', async () => {
+    await expect(
+      guard.canActivate(ctx('incluirNaTabela', operador(3), { tipo: 'areas' })),
+    ).resolves.toBe(true);
+    await expect(
+      guard.canActivate(ctx('incluirNaTabela', operador(3), { tipo: 'cfop' })),
+    ).rejects.toThrow(ForbiddenException);
+    // Tabela sem tela no menu (uso interno) não depende do perfil.
+    await expect(
+      guard.canActivate(
+        ctx('incluirNaTabela', operador(3), { tipo: 'nao-existe' }),
+      ),
+    ).resolves.toBe(true);
   });
 });
 

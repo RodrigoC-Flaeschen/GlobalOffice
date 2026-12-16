@@ -1,5 +1,5 @@
 /*
- * Permissões de perfil no Jurídico, no Financeiro e no Administrativo: toda rota que grava
+ * Permissões de perfil no Jurídico, no Financeiro, no Administrativo, em Cadastros e em Tabelas: toda rota que grava
  * (POST, PUT, PATCH, DELETE) exige a ação no perfil do usuário (@RequirePermission), com a
  * chave de uma tela do menu. Ficam de fora só as rotas que não gravam nada (perguntas à IA,
  * cálculo sem salvar, preenchimento do modelo de petição e prévia da importação do Excel).
@@ -11,7 +11,11 @@ import { readFileSync, readdirSync, statSync } from 'fs';
 import { join } from 'path';
 import { RequestMethod } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
-import { REQUIRE_PERMISSION_KEY } from './decorators/require-permission.decorator';
+import {
+  REQUIRE_PERMISSION_KEY,
+  TELA_DA_TABELA,
+} from './decorators/require-permission.decorator';
+import { telasDaTabela } from '../menu/menu.service';
 
 const SEM_GRAVACAO = new Set([
   'AnamneseController.consultar',
@@ -23,6 +27,12 @@ const SEM_GRAVACAO = new Set([
   'ImportacaoExcelController.preview',
   'ImportacaoExcelController.sugestoesUnidade',
   'ImportacaoExcelController.previewUnidades',
+  // Só o administrador do cliente (assertAdministrador) ou só a Qualidata (@RequireMaster).
+  'TabelasController.save2FA',
+  'PessoasController.saveContrato',
+  'PessoasController.createModuloExclusivo',
+  'PessoasController.deleteModuloExclusivo',
+  'PessoasController.sendBoasVindas',
 ]);
 const MODULOS = [
   'juridico',
@@ -30,6 +40,12 @@ const MODULOS = [
   'administrativo',
   'estoque',
   'gestao-cobranca',
+  'cadastros',
+  'tabelas',
+  'pessoas',
+  'empresas',
+  'escritorios',
+  'estrutura-org',
 ];
 const GRAVA = [
   RequestMethod.POST,
@@ -107,7 +123,7 @@ describe('Permissões de perfil nos módulos', () => {
     const invalidas = rotas.flatMap((r) =>
       [r.exigida?.resource ?? []]
         .flat()
-        .filter((k) => !chavesDoMenu.has(k))
+        .filter((k) => k !== TELA_DA_TABELA && !chavesDoMenu.has(k))
         .map((k) => `${r.nome}: ${k}`),
     );
     expect(invalidas).toEqual([]);
@@ -116,5 +132,21 @@ describe('Permissões de perfil nos módulos', () => {
   it('as rotas sem gravação continuam livres', () => {
     for (const nome of SEM_GRAVACAO)
       expect(rotas.find((r) => r.nome === nome)?.exigida).toBeUndefined();
+  });
+
+  it('cada tabela auxiliar encontra a tela do menu pelo endereço', () => {
+    expect(telasDaTabela('areas')).toEqual(['areas']);
+    expect(telasDaTabela('classificacoes-clientes')).toEqual([
+      'class-clientes',
+    ]);
+    expect(telasDaTabela('especialidades-advogados')).toEqual([
+      'especialidades-adv',
+    ]);
+    expect(telasDaTabela('grupos-economicos')).toEqual(['grupos-economicos']);
+    expect(telasDaTabela('tabela-honorarios').sort()).toEqual([
+      'tab-honorarios',
+      'tabela-honorarios',
+    ]);
+    expect(telasDaTabela('nao-existe')).toEqual([]);
   });
 });

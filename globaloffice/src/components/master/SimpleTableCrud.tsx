@@ -23,6 +23,7 @@ import { ErroCarregamento } from "../ui/ErroCarregamento";
 import { useOrdenacao } from "../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
+import { usePermissionDaRota } from "../../hooks/usePermission";
 
 interface SimpleItem {
   id: number | string;
@@ -38,6 +39,7 @@ interface Props {
 
 export const SimpleTableCrud: React.FC<Props> = ({ title, apiPath, itemLabel, feminine = false }) => {
   const inputRef = useRef<HTMLInputElement>(null);
+  const pode = usePermissionDaRota();
   const [items, setItems] = useState<SimpleItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
@@ -161,7 +163,8 @@ export const SimpleTableCrud: React.FC<Props> = ({ title, apiPath, itemLabel, fe
         </p>
       </div>
 
-      {/* Formulário inline */}
+      {/* Formulário inline: aparece para incluir ou enquanto altera um item */}
+      {(pode.canCreate || isEditing) && (
       <form onSubmit={handleSave} className="mb-5">
         {isEditing && (
           <p className="text-xs text-brand-600 dark:text-brand-400 mb-1.5 font-medium">
@@ -208,6 +211,7 @@ export const SimpleTableCrud: React.FC<Props> = ({ title, apiPath, itemLabel, fe
           )}
         </div>
       </form>
+      )}
 
       {/* Busca */}
       <div className="mb-4 relative">
@@ -236,8 +240,8 @@ export const SimpleTableCrud: React.FC<Props> = ({ title, apiPath, itemLabel, fe
           <ListaVazia
             icone={<List size={36} strokeWidth={1.5} />}
             titulo={`${feminine ? "Nenhuma" : "Nenhum"} ${itemLabel.toLowerCase()} ${feminine ? "cadastrada" : "cadastrado"}`}
-            descricao={`Use o campo acima para adicionar ${feminine ? "a primeira" : "o primeiro"} ${itemLabel.toLowerCase()}.`}
-            acao={{ rotulo: `Cadastrar ${itemLabel.toLowerCase()}`, aoClicar: () => inputRef.current?.focus() }}
+            descricao={pode.canCreate ? `Use o campo acima para adicionar ${feminine ? "a primeira" : "o primeiro"} ${itemLabel.toLowerCase()}.` : undefined}
+            acao={pode.canCreate ? { rotulo: `Cadastrar ${itemLabel.toLowerCase()}`, aoClicar: () => inputRef.current?.focus() } : undefined}
           />
         ) : itemsFiltrados.length === 0 ? (
           <ListaVazia
@@ -282,6 +286,7 @@ export const SimpleTableCrud: React.FC<Props> = ({ title, apiPath, itemLabel, fe
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex items-center justify-end gap-2">
+                          {pode.canEdit && (
                           <button
                             onClick={() => selected ? cancelEdit() : startEdit(item)}
                             className={`p-1.5 rounded-lg transition ${selected
@@ -292,6 +297,8 @@ export const SimpleTableCrud: React.FC<Props> = ({ title, apiPath, itemLabel, fe
                           >
                             {selected ? <X size={15} /> : <Pencil size={15} />}
                           </button>
+                          )}
+                          {pode.canDelete && (
                           <button
                             onClick={() => handleDelete(item)}
                             className="p-1.5 text-gray-400 hover:text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-900/20 rounded-lg transition"
@@ -299,6 +306,7 @@ export const SimpleTableCrud: React.FC<Props> = ({ title, apiPath, itemLabel, fe
                           >
                             <Trash2 size={15} />
                           </button>
+                          )}
                         </div>
                       </td>
                     </tr>

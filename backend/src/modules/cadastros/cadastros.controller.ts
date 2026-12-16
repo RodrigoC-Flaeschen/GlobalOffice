@@ -28,6 +28,7 @@ import {
   MenuItemKeys,
   RequireModule,
 } from '../auth/decorators/require-module.decorator';
+import { RequirePermission } from 'src/modules/auth/decorators/require-permission.decorator';
 
 @ApiTags('Cadastros')
 @ApiBearerAuth()
@@ -54,6 +55,7 @@ export class CadastrosController {
     return this.service.findOneAdvogado(id);
   }
 
+  @RequirePermission('advogados', 'create')
   @Post('advogados')
   @MenuItemKeys('advogados')
   @RequireModule('juridico')
@@ -62,6 +64,7 @@ export class CadastrosController {
     return this.service.createAdvogado(body);
   }
 
+  @RequirePermission('advogados', 'edit')
   @Put('advogados/:id')
   @MenuItemKeys('advogados')
   @RequireModule('juridico')
@@ -73,6 +76,7 @@ export class CadastrosController {
     return this.service.updateAdvogado(id, body);
   }
 
+  @RequirePermission('advogados', 'delete')
   @Delete('advogados/:id')
   @MenuItemKeys('advogados')
   @RequireModule('juridico')
@@ -100,6 +104,7 @@ export class CadastrosController {
     return this.service.findOneAdvContrario(id);
   }
 
+  @RequirePermission('advogado-contrario', 'create')
   @Post('advogados-contrarios')
   @MenuItemKeys('advogado-contrario')
   @RequireModule('juridico')
@@ -108,6 +113,7 @@ export class CadastrosController {
     return this.service.createAdvContrario(body);
   }
 
+  @RequirePermission('advogado-contrario', 'edit')
   @Put('advogados-contrarios/:id')
   @MenuItemKeys('advogado-contrario')
   @RequireModule('juridico')
@@ -119,6 +125,7 @@ export class CadastrosController {
     return this.service.updateAdvContrario(id, body);
   }
 
+  @RequirePermission('advogado-contrario', 'delete')
   @Delete('advogados-contrarios/:id')
   @MenuItemKeys('advogado-contrario')
   @RequireModule('juridico')
@@ -146,6 +153,7 @@ export class CadastrosController {
     return this.service.findOneImposto(id);
   }
 
+  @RequirePermission('impostos', 'create')
   @Post('impostos')
   @MenuItemKeys('impostos')
   @RequireModule('financeiro')
@@ -154,6 +162,7 @@ export class CadastrosController {
     return this.service.createImposto(body);
   }
 
+  @RequirePermission('impostos', 'edit')
   @Put('impostos/:id')
   @MenuItemKeys('impostos')
   @RequireModule('financeiro')
@@ -165,6 +174,7 @@ export class CadastrosController {
     return this.service.updateImposto(id, body);
   }
 
+  @RequirePermission('impostos', 'delete')
   @Delete('impostos/:id')
   @MenuItemKeys('impostos')
   @RequireModule('financeiro')
@@ -190,6 +200,7 @@ export class CadastrosController {
     return this.service.findOneProduto(id);
   }
 
+  @RequirePermission('produtos', 'create')
   @Post('produtos')
   @MenuItemKeys('produtos')
   @ApiOperation({ summary: 'Criar produto' })
@@ -197,6 +208,7 @@ export class CadastrosController {
     return this.service.createProduto(body);
   }
 
+  @RequirePermission('produtos', 'edit')
   @Put('produtos/:id')
   @MenuItemKeys('produtos')
   @ApiOperation({ summary: 'Atualizar produto' })
@@ -207,6 +219,7 @@ export class CadastrosController {
     return this.service.updateProduto(id, body);
   }
 
+  @RequirePermission('produtos', 'delete')
   @Delete('produtos/:id')
   @MenuItemKeys('produtos')
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -215,6 +228,7 @@ export class CadastrosController {
     return this.service.removeProduto(id);
   }
 
+  @RequirePermission('produtos', 'edit')
   @Patch('produtos/:id/photo')
   @MenuItemKeys('produtos')
   @ApiOperation({ summary: 'Upload de foto do produto' })
@@ -243,6 +257,7 @@ export class CadastrosController {
     return this.service.findOneServico(id);
   }
 
+  @RequirePermission('servicos', 'create')
   @Post('servicos')
   @MenuItemKeys('servicos')
   @ApiOperation({ summary: 'Criar serviço' })
@@ -250,6 +265,7 @@ export class CadastrosController {
     return this.service.createServico(body);
   }
 
+  @RequirePermission('servicos', 'edit')
   @Put('servicos/:id')
   @MenuItemKeys('servicos')
   @ApiOperation({ summary: 'Atualizar serviço' })
@@ -260,6 +276,7 @@ export class CadastrosController {
     return this.service.updateServico(id, body);
   }
 
+  @RequirePermission('servicos', 'delete')
   @Delete('servicos/:id')
   @MenuItemKeys('servicos')
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -284,6 +301,7 @@ export class CadastrosController {
     return this.service.findOneTaxa(id);
   }
 
+  @RequirePermission('taxas', 'create')
   @Post('taxas')
   @MenuItemKeys('taxas')
   @ApiOperation({ summary: 'Criar taxa' })
@@ -291,6 +309,7 @@ export class CadastrosController {
     return this.service.createTaxa(body);
   }
 
+  @RequirePermission('taxas', 'edit')
   @Put('taxas/:id')
   @MenuItemKeys('taxas')
   @ApiOperation({ summary: 'Atualizar taxa' })
@@ -301,6 +320,7 @@ export class CadastrosController {
     return this.service.updateTaxa(id, body);
   }
 
+  @RequirePermission('taxas', 'delete')
   @Delete('taxas/:id')
   @MenuItemKeys('taxas')
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -327,6 +347,7 @@ export class CadastrosController {
     return this.service.findOneConta(id);
   }
 
+  @RequirePermission('contas-financeiras', 'create')
   @Post('contas-financeiras')
   @MenuItemKeys('contas-financeiras')
   @RequireModule('financeiro')
@@ -335,6 +356,7 @@ export class CadastrosController {
     return this.service.createConta(body);
   }
 
+  @RequirePermission('contas-financeiras', 'edit')
   @Put('contas-financeiras/:id')
   @MenuItemKeys('contas-financeiras')
   @RequireModule('financeiro')
@@ -346,6 +368,7 @@ export class CadastrosController {
     return this.service.updateConta(id, body);
   }
 
+  @RequirePermission('contas-financeiras', 'delete')
   @Delete('contas-financeiras/:id')
   @MenuItemKeys('contas-financeiras')
   @RequireModule('financeiro')
@@ -373,6 +396,7 @@ export class CadastrosController {
     return this.service.findOneFormaPgto(id);
   }
 
+  @RequirePermission('formas-pagamento', 'create')
   @Post('formas-pagamento')
   @MenuItemKeys('formas-pagamento')
   @RequireModule('financeiro')
@@ -381,6 +405,7 @@ export class CadastrosController {
     return this.service.createFormaPgto(body);
   }
 
+  @RequirePermission('formas-pagamento', 'edit')
   @Put('formas-pagamento/:id')
   @MenuItemKeys('formas-pagamento')
   @RequireModule('financeiro')
@@ -392,6 +417,7 @@ export class CadastrosController {
     return this.service.updateFormaPgto(id, body);
   }
 
+  @RequirePermission('formas-pagamento', 'delete')
   @Delete('formas-pagamento/:id')
   @MenuItemKeys('formas-pagamento')
   @RequireModule('financeiro')
@@ -419,6 +445,7 @@ export class CadastrosController {
     return this.service.findOnePlanoConta(id);
   }
 
+  @RequirePermission('plano-contas', 'create')
   @Post('plano-contas')
   @MenuItemKeys('plano-contas')
   @RequireModule('financeiro')
@@ -427,6 +454,7 @@ export class CadastrosController {
     return this.service.createPlanoConta(body);
   }
 
+  @RequirePermission('plano-contas', 'edit')
   @Put('plano-contas/:id')
   @MenuItemKeys('plano-contas')
   @RequireModule('financeiro')
@@ -438,6 +466,7 @@ export class CadastrosController {
     return this.service.updatePlanoConta(id, body);
   }
 
+  @RequirePermission('plano-contas', 'delete')
   @Delete('plano-contas/:id')
   @MenuItemKeys('plano-contas')
   @RequireModule('financeiro')
@@ -456,6 +485,7 @@ export class CadastrosController {
     return this.service.findGrupoIntegrantes(grupoId);
   }
 
+  @RequirePermission('grupos-economicos', 'create')
   @Post('grupo-economico-integrantes')
   @MenuItemKeys('grupos-economicos')
   @ApiOperation({ summary: 'Adicionar integrante ao grupo econômico' })
@@ -463,6 +493,7 @@ export class CadastrosController {
     return this.service.createGrupoIntegrante(body);
   }
 
+  @RequirePermission('grupos-economicos', 'delete')
   @Delete('grupo-economico-integrantes/:id')
   @MenuItemKeys('grupos-economicos')
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -480,6 +511,7 @@ export class CadastrosController {
     return this.service.findAllEstruturaDre();
   }
 
+  @RequirePermission('estrutura-dre', 'create')
   @Post('estrutura-dre')
   @MenuItemKeys('estrutura-dre')
   @RequireModule('financeiro')
@@ -487,6 +519,7 @@ export class CadastrosController {
     return this.service.createEstruturaDre(body);
   }
 
+  @RequirePermission('estrutura-dre', 'edit')
   @Put('estrutura-dre/:id')
   @MenuItemKeys('estrutura-dre')
   @RequireModule('financeiro')
@@ -494,6 +527,7 @@ export class CadastrosController {
     return this.service.updateEstruturaDre(id, body);
   }
 
+  @RequirePermission('estrutura-dre', 'delete')
   @Delete('estrutura-dre/:id')
   @MenuItemKeys('estrutura-dre')
   @RequireModule('financeiro')

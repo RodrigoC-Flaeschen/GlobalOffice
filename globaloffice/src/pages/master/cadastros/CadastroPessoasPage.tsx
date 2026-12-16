@@ -32,6 +32,7 @@ import { cn } from "../../../utils";
 import { emailValido } from "../../../utils/formatar";
 import { useOrdenacao } from "../../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { usePermission } from "../../../hooks/usePermission";
 
 interface Pessoa {
   id: number | string;
@@ -259,6 +260,7 @@ const UF_ESTADOS = [
 ];
 
 const CadastroPessoasPage: React.FC = () => {
+  const pode = usePermission("pessoas");
   const { user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -1183,10 +1185,10 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
           <button onClick={() => setFiltros({ grupoId: "", uf: "", mostrarDesativados: false, comContratoAtivo: false })} className="flex items-center gap-2 px-4 py-2 border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-xl transition text-sm font-medium">
             <Eraser size={15} /> Apagar filtro
           </button>
-          <button onClick={openCreate} className="flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl transition text-sm font-medium">
+          {pode.canCreate && <button onClick={openCreate} className="flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl transition text-sm font-medium">
             <Plus size={16} />
             Novo
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -1242,7 +1244,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
         ) : erroCarga ? (
           <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
-          <ListaVazia icone={<Users size={36} strokeWidth={1.5} />} titulo="Nenhuma pessoa cadastrada" acao={{ rotulo: "Cadastrar pessoa", aoClicar: openCreate }} />
+          <ListaVazia icone={<Users size={36} strokeWidth={1.5} />} titulo="Nenhuma pessoa cadastrada" acao={pode.canCreate ? { rotulo: "Cadastrar pessoa", aoClicar: openCreate } : undefined} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
@@ -1368,10 +1370,10 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                 </div>
               </div>
               <div className="flex justify-end mt-3">
-                <button type="submit" disabled={docSaving || !docForm.nome.trim()} className="flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl text-sm font-medium transition">
+                {pode.canEdit && <button type="submit" disabled={docSaving || !docForm.nome.trim()} className="flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl text-sm font-medium transition">
                   {docSaving ? <Loader2 size={14} className="animate-spin" /> : editingDoc ? <Save size={14} /> : <Plus size={14} />}
                   {editingDoc ? 'Atualizar' : 'Gravar'}
-                </button>
+                </button>}
               </div>
             </form>
 
@@ -1432,13 +1434,13 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                               >
                                 <Pencil size={13} />
                               </button>
-                              <button
+                              {pode.canEdit && <button
                                 onClick={() => handleRemoveDocumento(doc.id)}
                                 className={iconBtnCls}
                                 title="Excluir documento"
                               >
                                 <Trash2 size={13} />
-                              </button>
+                              </button>}
                             </div>
                           </td>
                         </tr>
@@ -1612,10 +1614,10 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                     <X size={14} /> Cancelar edição
                   </button>
                 )}
-                <button type="submit" disabled={contatoSaving || !contatoForm.nome.trim()} className="flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl text-sm font-medium transition">
+                {pode.canEdit && <button type="submit" disabled={contatoSaving || !contatoForm.nome.trim()} className="flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl text-sm font-medium transition">
                   {contatoSaving ? <Loader2 size={14} className="animate-spin" /> : editingContato ? <Save size={14} /> : <Plus size={14} />}
                   {editingContato ? 'Atualizar' : 'Gravar'}
-                </button>
+                </button>}
               </div>
             </form>
 
@@ -1657,13 +1659,13 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                               >
                                 <Pencil size={13} />
                               </button>
-                              <button
+                              {pode.canEdit && <button
                                 onClick={() => handleRemoveContato(c.id)}
                                 className={iconBtnCls}
                                 title="Excluir contato"
                               >
                                 <Trash2 size={13} />
-                              </button>
+                              </button>}
                             </div>
                           </td>
                         </tr>
@@ -1713,7 +1715,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                     <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">Adicionar a grupo</p>
                     <div className="flex flex-col gap-1">
                       {gruposClientesList.filter(g => !gruposModal.grupos.some(v => v.id === g.id)).map(g => (
-                        <button key={g.id} onClick={() => handleAddGrupo(g.id)} className="flex items-center gap-2 text-left px-3 py-2 rounded-lg text-sm text-gray-600 dark:text-gray-300 hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:text-brand-600 transition">
+                        pode.canEdit && <button key={g.id} onClick={() => handleAddGrupo(g.id)} className="flex items-center gap-2 text-left px-3 py-2 rounded-lg text-sm text-gray-600 dark:text-gray-300 hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:text-brand-600 transition">
                           <Plus size={13} />
                           {g.descricao}
                         </button>
@@ -2297,10 +2299,10 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                 <button type="button" onClick={closeModal} className="flex-1 py-2 border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition text-sm font-medium">
                   Cancelar
                 </button>
-                <button type="submit" disabled={saving} className="flex-1 py-2 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium flex items-center justify-center gap-2">
+                {(editing ? pode.canEdit : pode.canCreate) && <button type="submit" disabled={saving} className="flex-1 py-2 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium flex items-center justify-center gap-2">
                   {saving && <Loader2 size={16} className="animate-spin" />}
                   Gravar
-                </button>
+                </button>}
               </div>
             </form>
             </>)}

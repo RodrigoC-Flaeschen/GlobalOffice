@@ -3,11 +3,12 @@ import { auth, loginPelaTela, marcarNaoSouRobo, RECAPTCHA_TOKEN_TESTE, tokenDaAp
 import { CLIENTES, SENHA } from './dados-teste';
 
 /**
- * Permissões do perfil de acesso (Jurídico e Financeiro).
+ * Permissões do perfil de acesso (Jurídico, Financeiro e Tabelas).
  * O gerente da Advocacia Demo cria um perfil que só consulta processos e que pode
  * incluir foros (sem alterar nem excluir) e um usuário com esse perfil. Pela tela, o
  * usuário não vê Novo em Processos, vê Novo em Foros, não vê Excluir e a janela do foro
- * abre sem o botão Gravar. A API recusa a exclusão mesmo assim.
+ * abre sem o botão Gravar. A API recusa a exclusão mesmo assim. Na tabela de Áreas,
+ * que o perfil só consulta, não aparecem o campo de incluir nem Alterar e Excluir.
  */
 const marca = `PP${Date.now().toString(36)}`;
 const LOGIN = 'consulta-juridico';
@@ -28,7 +29,7 @@ test.describe('Permissões do perfil', () => {
     if (!perfil) perfil = await corpo(await request.post('/api/v1/profiles', { ...gerente, data: { nome: PERFIL, descricao: 'Teste de permissões do Jurídico' } }));
     const ver = (moduleCode: string, canCreate = false) => ({ moduleCode, canView: true, canCreate, canEdit: false, canDelete: false });
     await corpo(await request.put(`/api/v1/profiles/${perfil!.id}/permissions`, {
-      ...gerente, data: { permissions: [ver('processos-cadastro'), ver('foros-cadastro', true)] },
+      ...gerente, data: { permissions: [ver('processos-cadastro'), ver('foros-cadastro', true), ver('areas')] },
     }));
     const usuarios = lista<{ login: string }>(await corpo(await request.get('/api/v1/users?limit=100', gerente)));
     if (!usuarios.some((u) => u.login === LOGIN)) {
@@ -79,6 +80,17 @@ test.describe('Permissões do perfil', () => {
     await expect(page.getByRole('dialog').getByRole('button', { name: 'Gravar' })).toBeVisible();
 
     expect((await request.delete(`/api/v1/juridico/foros/${foro.id}`, gerente)).ok()).toBeTruthy();
+
+    // Tabela auxiliar (Áreas): só consulta.
+    const area = await corpo(await request.post('/api/v1/tabelas/areas', { ...gerente, data: { descricao: `Área ${marca}` } }));
+    expect((await request.post('/api/v1/tabelas/areas', { ...usuario, data: { descricao: `Área 2 ${marca}` } })).status()).toBe(403);
+    await page.goto(`/tabelas/areas?busca=${encodeURIComponent(`Área ${marca}`)}`);
+    const linhaArea = page.locator('tbody tr', { hasText: `Área ${marca}` });
+    await expect(linhaArea).toBeVisible();
+    await expect(page.locator('#simple-table-crud-campo')).toHaveCount(0);
+    await expect(linhaArea.getByRole('button')).toHaveCount(0);
+    await page.screenshot({ path: 'test-results/permissoes-tabela-areas.png' });
+    expect((await request.delete(`/api/v1/tabelas/areas/${area.id}`, gerente)).ok()).toBeTruthy();
   });
 
   test('Financeiro: o operador de demonstração inclui receitas, mas não altera nem exclui', async ({ page, request }) => {

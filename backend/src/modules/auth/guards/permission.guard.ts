@@ -6,7 +6,8 @@
  */
 import { Injectable, CanActivate, ExecutionContext, ForbiddenException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { REQUIRE_PERMISSION_KEY } from '../decorators/require-permission.decorator';
+import { REQUIRE_PERMISSION_KEY, TELA_DA_TABELA } from '../decorators/require-permission.decorator';
+import { telasDaTabela } from '../../menu/menu.service';
 import { UsersService } from '../../users/users.service';
 import { hasFullAccess } from '../full-access';
 
@@ -42,9 +43,16 @@ export class PermissionGuard implements CanActivate {
       throw new ForbiddenException('Perfil de acesso não configurado');
     }
 
+    let resource = required.resource;
+    if (resource === TELA_DA_TABELA) {
+      resource = telasDaTabela(String(request.params?.tipo ?? ''));
+      // Tabela sem tela no menu (uso interno ou só da Qualidata): segue sem conferir o perfil.
+      if (resource.length === 0) return true;
+    }
+
     const hasPermission = await this.usersService.checkPermission(
       user.perfilId,
-      required.resource,
+      resource,
       required.action as 'view' | 'create' | 'edit' | 'delete',
     );
 

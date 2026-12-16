@@ -4,6 +4,7 @@ import { TabelasService } from './tabelas.service';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
 import { NoModuleRequired } from '../auth/decorators/require-module.decorator';
+import { RequirePermission } from 'src/modules/auth/decorators/require-permission.decorator';
 
 @ApiTags('Tabelas')
 @ApiBearerAuth()
@@ -35,6 +36,7 @@ export class TabelasController {
     return this.service.findAll(tipo, parentId ? +parentId : undefined);
   }
 
+  @RequirePermission('@tabela', 'create')
   @Post(':tipo')
   @ApiOperation({ summary: 'Criar item em uma tabela auxiliar' })
   create(@Param('tipo') tipo: string, @Body() body: { descricao: string; parentId?: number; codigo?: string }) {
@@ -42,6 +44,7 @@ export class TabelasController {
     return this.service.create(tipo, body.descricao, body.parentId, body.codigo);
   }
 
+  @RequirePermission('@tabela', 'edit')
   @Put(':tipo/:id')
   @ApiOperation({ summary: 'Atualizar item de uma tabela auxiliar' })
   update(@Param('tipo') tipo: string, @Param('id') id: string, @CurrentUser() user: JwtPayload, @Body() body: { descricao: string; parentId?: number; codigo?: string }) {
@@ -49,6 +52,7 @@ export class TabelasController {
     return this.service.update(tipo, +id, user, body.descricao, body.parentId, body.codigo);
   }
 
+  @RequirePermission('@tabela', 'delete')
   @Delete(':tipo/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Excluir item de uma tabela auxiliar (soft delete)' })

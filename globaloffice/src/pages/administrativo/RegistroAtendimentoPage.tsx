@@ -801,12 +801,12 @@ export default function RegistroAtendimentoPage() {
                     ))}
                   </select>
                 </div>
-                <button
+                {pode.canCreate && <button
                   className={btnPrimaryCls + " ml-auto"}
                   onClick={() => { setNovaPessoaId(undefined); setNovaPessoaOpen(true); }}
                 >
                   <Plus size={16} /> Novo cliente
-                </button>
+                </button>}
               </div>
 
               {/* Busca rápida */}
