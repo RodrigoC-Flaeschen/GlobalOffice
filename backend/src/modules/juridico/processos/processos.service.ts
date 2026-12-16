@@ -233,6 +233,29 @@ export class ProcessosService {
     return { ...processo, partes, advogados };
   }
 
+  /** Pasta, número e partes principais: cabeçalho das telas de andamentos e prazos. */
+  async resumo(id: number) {
+    const [p] = await consultar<{
+      id: number;
+      pasta: string | null;
+      numero: string | null;
+      uf: string | null;
+      cliente: string | null;
+      adverso: string | null;
+    }>(
+      this.repo.manager,
+      `SELECT p.id, p.pasta, p.numero, p.uf,
+              (SELECT pe.nome FROM jur_processo_partes x JOIN pessoas pe ON pe.id = x.pessoa_id
+                WHERE x.processo_id = p.id AND x.polo = 'cliente' AND x.principal) AS cliente,
+              (SELECT pe.nome FROM jur_processo_partes x JOIN pessoas pe ON pe.id = x.pessoa_id
+                WHERE x.processo_id = p.id AND x.polo = 'contraria' AND x.principal) AS adverso
+         FROM jur_processos p WHERE p.id = $1 AND p.deleted_at IS NULL`,
+      [id],
+    );
+    if (!p) throw new NotFoundException('Processo não encontrado');
+    return p;
+  }
+
   private async existe(id: number, m?: EntityManager): Promise<ProcessoEntity> {
     const p = await (m ?? this.repo.manager)
       .getRepository(ProcessoEntity)

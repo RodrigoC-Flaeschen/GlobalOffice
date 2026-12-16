@@ -15,6 +15,14 @@ import { ProcessoAdvogadoEntity } from './processos/processo-advogado.entity';
 import { ConfigCampoProcessoEntity } from './processos/config-campo.entity';
 import { ProcessosService } from './processos/processos.service';
 import { ProcessosController } from './processos/processos.controller';
+import { AndamentoEntity } from './andamentos/andamento.entity';
+import { AndamentosService } from './andamentos/andamentos.service';
+import { AndamentosController } from './andamentos/andamentos.controller';
+import { PrazoEntity } from './prazos/prazo.entity';
+import { PrazosService } from './prazos/prazos.service';
+import { PrazosController } from './prazos/prazos.controller';
+import { AvisosJuridicoService } from './avisos.service';
+import { AuthModule } from '../auth/auth.module';
 
 @Module({
   imports: [
@@ -25,14 +33,31 @@ import { ProcessosController } from './processos/processos.controller';
       ProcessoParteEntity,
       ProcessoAdvogadoEntity,
       ConfigCampoProcessoEntity,
+      AndamentoEntity,
+      PrazoEntity,
     ]),
+    AuthModule,
   ],
   controllers: [
     ForosController,
     PastasAutomaticasController,
     ProcessosController,
+    AndamentosController,
+    PrazosController,
   ],
-  providers: [ForosService, PastasAutomaticasService, ProcessosService],
-  exports: [ForosService, PastasAutomaticasService, ProcessosService],
+  providers: [
+    ForosService,
+    PastasAutomaticasService,
+    ProcessosService,
+    AvisosJuridicoService,
+    AndamentosService,
+    PrazosService,
+  ],
+  exports: [
+    ForosService,
+    PastasAutomaticasService,
+    ProcessosService,
+    PrazosService,
+  ],
 })
 export class JuridicoModule {}

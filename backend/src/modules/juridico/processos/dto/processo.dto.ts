@@ -1,63 +1,31 @@
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
-import { Transform, Type } from 'class-transformer';
+import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
-  IsDateString,
   IsIn,
   IsInt,
   IsNotEmpty,
-  IsNumber,
   IsOptional,
   IsString,
   IsUUID,
   Matches,
-  Max,
   MaxLength,
   Min,
-  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { PaginationDto } from 'src/common/dto/pagination.dto';
+import {
+  data,
+  idRef,
+  opcional,
+  texto,
+  valor,
+  vazioParaNull,
+} from '../../dto-comum';
 import { CLASSIFICACOES_ADVOGADO } from '../processo-advogado.entity';
 import type { ClassificacaoAdvogado } from '../processo-advogado.entity';
-
-/** Texto vazio vira null (campo apagado na tela). */
-const vazioParaNull = () =>
-  Transform(({ value }: { value: unknown }) =>
-    typeof value === 'string' && value.trim() === '' ? null : value,
-  );
-const opcional = () => ValidateIf((_o, v) => v !== null && v !== undefined);
-const texto = (max: number) => (alvo: object, chave: string) => {
-  ApiPropertyOptional()(alvo, chave);
-  vazioParaNull()(alvo, chave);
-  opcional()(alvo, chave);
-  IsString()(alvo, chave);
-  MaxLength(max)(alvo, chave);
-};
-const data = () => (alvo: object, chave: string) => {
-  ApiPropertyOptional({ example: '2026-12-16' })(alvo, chave);
-  vazioParaNull()(alvo, chave);
-  opcional()(alvo, chave);
-  IsDateString({ strict: true }, { message: 'Data inválida.' })(alvo, chave);
-};
-const idRef = () => (alvo: object, chave: string) => {
-  ApiPropertyOptional()(alvo, chave);
-  opcional()(alvo, chave);
-  IsInt()(alvo, chave);
-  Min(1)(alvo, chave);
-};
-const valor = () => (alvo: object, chave: string) => {
-  ApiPropertyOptional({ example: 1500.5 })(alvo, chave);
-  opcional()(alvo, chave);
-  IsNumber({ maxDecimalPlaces: 2 }, { message: 'Valor inválido.' })(
-    alvo,
-    chave,
-  );
-  Min(0)(alvo, chave);
-  Max(9_999_999_999_999)(alvo, chave);
-};
 
 export class ProcessoDto {
   @ApiPropertyOptional({

@@ -181,3 +181,35 @@ export const mascaraValor = (v: string) => {
   const d = v.replace(/\D/g, "");
   return d ? (Number(d) / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "";
 };
+
+// ─── Usuários (gestor do processo, executor do prazo) ─────────────────────────
+
+export interface Usuario { id: string; nome: string }
+
+/** Usuários do escritório, para as listas de gestor e executor. */
+export function useUsuarios() {
+  const [usuarios, setUsuarios] = useState<Usuario[]>([]);
+  useEffect(() => {
+    api.get("/v1/users", { params: { page: 1, limit: 100 } }).then((r) => {
+      const d = dados<{ data?: Usuario[] } | Usuario[]>(r);
+      setUsuarios(Array.isArray(d) ? d : d.data ?? []);
+    }).catch(() => {});
+  }, []);
+  return usuarios;
+}
+
+/** Processos para o campo de procura (pasta, número, cliente ou parte contrária). */
+export const buscarProcessos = async (termo: string): Promise<OpcaoBusca[]> => {
+  const r = await api.get("/v1/juridico/processos", { params: { busca: termo, limit: 10 } });
+  return dados<Paginado<LinhaProcesso>>(r).data.map((p) => ({
+    id: p.id,
+    texto: p.pasta || p.numero || `#${p.id}`,
+    detalhe: [p.pasta ? p.numero : null, p.cliente].filter(Boolean).join(" · ") || null,
+  }));
+};
+
+/** Hoje (AAAA-MM-DD) no horário do computador. */
+export const hojeIso = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
