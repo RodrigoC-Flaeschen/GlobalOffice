@@ -25,7 +25,9 @@ d('Jurídico: cadastro de processos (e2e)', () => {
   let bancos: Record<string, Client> = {};
   const docJur = randomDoc();
   const docFin = randomDoc();
+  const docJur2 = randomDoc();
   let jur: string;
+  let jur2: string;
   let fin: string;
   const tokens: Record<string, string> = {};
   const ids: Record<string, number> = {};
@@ -84,7 +86,8 @@ d('Jurídico: cadastro de processos (e2e)', () => {
     };
     jur = await novoCliente('E2E Processos', docJur, 'juridico');
     fin = await novoCliente('E2E Processos Fin', docFin, 'financeiro');
-    bancos = await criarBancosDosClientes(DB!, [jur, fin]);
+    jur2 = await novoCliente('E2E Processos B', docJur2, 'juridico');
+    bancos = await criarBancosDosClientes(DB!, [jur, fin, jur2]);
     const hash = await bcrypt.hash(SENHA, 10);
     const usuario = async (id: string, login: string, tipo: string) =>
       (
@@ -97,6 +100,7 @@ d('Jurídico: cadastro de processos (e2e)', () => {
     await usuario(jur, 'admin', 'gerente');
     await usuario(jur, 'operador', 'operador');
     await usuario(fin, 'admin', 'gerente');
+    await usuario(jur2, 'admin', 'gerente');
 
     const item = async (tipo: string, descricao: string) =>
       (
@@ -154,12 +158,13 @@ d('Jurídico: cadastro de processos (e2e)', () => {
     tokens.admin = await login(docJur, 'admin');
     tokens.operador = await login(docJur, 'operador');
     tokens.fin = await login(docFin, 'admin');
+    tokens.outro = await login(docJur2, 'admin');
   }, 300_000);
 
   afterAll(async () => {
     if (app) await app.close();
     if (central) {
-      await apagarBancosDosClientes(central, bancos, [jur, fin]);
+      await apagarBancosDosClientes(central, bancos, [jur, fin, jur2]);
       await central.end();
     }
   });
@@ -406,5 +411,88 @@ d('Jurídico: cadastro de processos (e2e)', () => {
     expect(campo('acao').rotulo).toBe('Natureza');
     expect(campo('relator').visivel).toBe(false);
     expect(campo('pasta').visivel).toBe(true);
+  });
+
+  it('operador cria, altera e exclui processo (perfil ainda sem restrição)', async () => {
+    const criado = corpo(
+      await api()
+        .post('/api/v1/juridico/processos')
+        .set(como('operador'))
+        .send({ pasta: 'OPER-1', tipo: 'judicial' })
+        .expect(201),
+    ) as { id: number };
+    await api()
+      .put(`/api/v1/juridico/processos/${criado.id}`)
+      .set(como('operador'))
+      .send({ objeto: 'Alterado pelo operador' })
+      .expect(200);
+    await api()
+      .delete(`/api/v1/juridico/processos/${criado.id}`)
+      .set(como('operador'))
+      .expect(200);
+  });
+
+  it('outro cliente com Jurídico não vê nem mexe nos processos deste', async () => {
+    const numero = '7654321-00.2026.1.00.0001';
+    const meu = (await novoProcesso({
+      pasta: 'ISO-1',
+      numero,
+      tipo: 'judicial',
+    })) as { id: number };
+    const outro = como('outro');
+    const url = `/api/v1/juridico/processos/${meu.id}`;
+
+    // O banco do outro cliente está vazio: nada aparece e o id não existe lá.
+    const lista = corpo(
+      await api()
+        .get('/api/v1/juridico/processos')
+        .query({ situacao: 'todos' })
+        .set(outro)
+        .expect(200),
+    ) as { data: Linha[] };
+    expect(lista.data).toHaveLength(0);
+    await api().get(url).set(outro).expect(404);
+    await api().put(url).set(outro).send({ objeto: 'x' }).expect(404);
+    await api()
+      .patch(`${url}/encerramento`)
+      .set(outro)
+      .send({ encerrado: true })
+      .expect(404);
+    await api()
+      .post(`${url}/partes`)
+      .set(outro)
+      .send({ polo: 'cliente', pessoaId: ids.cliente1 })
+      .expect(404);
+    await api()
+      .post(`${url}/advogados`)
+      .set(outro)
+      .send({ advogadoId: ids.advogado, classificacao: 'titular' })
+      .expect(404);
+    await api().delete(url).set(outro).expect(404);
+
+    // A mesma pasta e o mesmo número podem existir no outro cliente.
+    await api()
+      .post('/api/v1/juridico/processos')
+      .set(outro)
+      .send({ pasta: 'ISO-1', numero, tipo: 'judicial' })
+      .expect(201);
+
+    // Os nomes dos campos mudados neste cliente não valem para o outro.
+    const campos = corpo(
+      await api()
+        .get('/api/v1/juridico/processos/config-campos')
+        .set(outro)
+        .expect(200),
+    ) as { campo: string; rotulo: string; visivel: boolean }[];
+    expect(campos.find((c) => c.campo === 'acao')!.rotulo).not.toBe('Natureza');
+    expect(campos.find((c) => c.campo === 'relator')!.visivel).toBe(true);
+
+    // E o processo deste cliente continua intacto.
+    const aqui = corpo(await api().get(url).set(como('admin')).expect(200)) as {
+      pasta: string;
+      dataEncerramento: string | null;
+    };
+    expect(aqui.pasta).toBe('ISO-1');
+    expect(aqui.dataEncerramento).toBeNull();
   });
 });
