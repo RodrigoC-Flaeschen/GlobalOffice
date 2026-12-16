@@ -27,11 +27,15 @@ interface Props {
   processo: ProcessoEscolhido | null;
   prazo: Prazo | null;
   usuarios: Usuario[];
+  /** Publicação que originou o prazo (Gestor de publicações). */
+  publicacaoId?: number;
+  /** Texto inicial do detalhamento (prazo novo). */
+  detalhamentoInicial?: string;
   aoFechar: () => void;
   aoGravar: (mensagem: string, aviso?: ResultadoAviso) => void;
 }
 
-export function JanelaPrazo({ processo: processoTela, prazo, usuarios, aoFechar, aoGravar }: Props) {
+export function JanelaPrazo({ processo: processoTela, prazo, usuarios, publicacaoId, detalhamentoInicial, aoFechar, aoGravar }: Props) {
   const [processo, setProcesso] = useState<ProcessoEscolhido | null>(
     prazo ? { id: prazo.processoId, pasta: prazo.pasta, numero: prazo.numero, cliente: prazo.cliente, adverso: prazo.adverso } : processoTela,
   );
@@ -45,7 +49,7 @@ export function JanelaPrazo({ processo: processoTela, prazo, usuarios, aoFechar,
     executorId: prazo?.executorId ?? "",
     compromissoId: prazo?.compromissoId ?? null as number | null,
     cor: prazo?.cor ?? "",
-    detalhamento: prazo?.detalhamento ?? "",
+    detalhamento: prazo?.detalhamento ?? detalhamentoInicial ?? "",
   });
   const [calculando, setCalculando] = useState(false);
   const [aviso, setAviso] = useState<Aviso>(AVISO_VAZIO);
@@ -96,6 +100,7 @@ export function JanelaPrazo({ processo: processoTela, prazo, usuarios, aoFechar,
       cor: form.cor || null,
       detalhamento: form.detalhamento.trim() || null,
       avisar: avisoParaServidor(aviso, ["executor"]),
+      ...(publicacaoId ? { publicacaoId } : {}),
     };
     try {
       const r = prazo

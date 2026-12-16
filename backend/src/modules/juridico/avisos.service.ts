@@ -23,6 +23,8 @@ export interface QuemAvisar {
   advogadoId?: number | null;
   /** Cliente principal do processo. */
   cliente?: boolean;
+  /** Usuários escolhidos na tela (encaminhar publicação). */
+  usuarios?: string[];
   /** E-mail a mais, digitado na tela. */
   email?: string | null;
 }
@@ -86,9 +88,15 @@ export class AvisosJuridicoService {
   esperaMs = ESPERA_MS;
 
   /** E-mails de quem deve ser avisado, sem repetir e só os válidos. */
-  async destinatarios(processoId: number, quem: QuemAvisar): Promise<string[]> {
+  async destinatarios(
+    processoId: number | null,
+    quem: QuemAvisar,
+  ): Promise<string[]> {
     const m = this.processos.manager;
     const lista: (string | null)[] = [];
+    // Sem processo (publicação ainda não vinculada) não há advogados, gestor nem cliente.
+    if (!processoId)
+      quem = { ...quem, advogados: false, gestor: false, cliente: false };
     if (quem.advogados) {
       const r = await consultar<{ email: string | null }>(
         m,
@@ -134,6 +142,14 @@ export class AvisosJuridicoService {
       );
       lista.push(...r.map((x) => x.email));
     }
+    if (quem.usuarios?.length) {
+      const r = await consultar<{ email: string | null }>(
+        m,
+        `SELECT email FROM users WHERE id = ANY($1::uuid[]) AND deleted_at IS NULL`,
+        [quem.usuarios],
+      );
+      lista.push(...r.map((x) => x.email));
+    }
     lista.push(quem.email ?? null);
     const unicos = new Map<string, string>();
     for (const e of lista) {
@@ -144,7 +160,7 @@ export class AvisosJuridicoService {
   }
 
   async avisar(
-    processoId: number,
+    processoId: number | null,
     quem: QuemAvisar,
     assunto: string,
     html: string,

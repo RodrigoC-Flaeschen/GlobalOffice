@@ -94,6 +94,20 @@ export class TenantModulesService {
     return this.tenantHasAnyModule(tenantId, [moduleCode]);
   }
 
+  /** true se o recurso (ex.: 'diarios') estiver ligado para o tenant. */
+  async tenantHasFeature(
+    tenantId: string,
+    featureKey: string,
+  ): Promise<boolean> {
+    if (!tenantId || !featureKey) return false;
+    const count = await central(() =>
+      this.featureRepo.count({
+        where: { tenantId, featureKey, isActive: true },
+      }),
+    );
+    return count > 0;
+  }
+
   /** true se o tenant tiver pelo menos um dos módulos informados ativo. */
   async tenantHasAnyModule(tenantId: string, moduleCodes: string[]): Promise<boolean> {
     const valid = moduleCodes.filter((c) => (Object.values(ModuleCode) as string[]).includes(c));

@@ -69,6 +69,10 @@ export class PrazoDto {
 
   @texto(20000) detalhamento?: string | null;
 
+  @ApiPropertyOptional({ description: 'Publicação que originou o prazo' })
+  @idRef()
+  publicacaoId?: number | null;
+
   @ApiPropertyOptional({ type: AvisoPrazoDto })
   @IsOptional()
   @ValidateNested()

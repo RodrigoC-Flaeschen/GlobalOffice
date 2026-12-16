@@ -5,6 +5,7 @@ import { TenantModulesService } from '../../tenant-modules/tenant-modules.servic
 import { SistemaConfigService } from '../../sistema-config/sistema-config.service';
 import {
   MenuItemKeys,
+  RequireFeature,
   RequireModule,
 } from '../decorators/require-module.decorator';
 
@@ -24,6 +25,10 @@ class FakeController {
   @RequireModule('financeiro')
   @MenuItemKeys('plano-contas', 'produtos', 'taxas')
   planoContas() {}
+
+  @RequireModule('juridico')
+  @RequireFeature('diarios')
+  diarios() {}
 }
 
 function ctx(handler: keyof FakeController, user: unknown): ExecutionContext {
@@ -38,10 +43,18 @@ describe('ModuleGuard', () => {
   const contratados: Record<string, string[]> = {
     'tenant-fin': ['financeiro'],
     'tenant-adm': ['administrativo'],
+    'tenant-jur': ['juridico'],
+    'tenant-jur-diarios': ['juridico'],
+  };
+  const recursos: Record<string, string[]> = {
+    'tenant-jur-diarios': ['diarios'],
   };
   const tenantModules = {
     tenantHasAnyModule: jest.fn(async (tenantId: string, codes: string[]) =>
       codes.some((c) => (contratados[tenantId] ?? []).includes(c)),
+    ),
+    tenantHasFeature: jest.fn(async (tenantId: string, recurso: string) =>
+      (recursos[tenantId] ?? []).includes(recurso),
     ),
   };
   let menuConfig: Record<string, unknown> | null = null;
@@ -105,6 +118,41 @@ describe('ModuleGuard', () => {
       guard.canActivate(ctx('livre', cliente('tenant-adm'))),
     ).resolves.toBe(true);
     expect(tenantModules.tenantHasAnyModule).not.toHaveBeenCalled();
+  });
+
+  describe('recurso liberado por cliente (@RequireFeature)', () => {
+    it('libera quem tem o módulo e o recurso ligado', async () => {
+      await expect(
+        guard.canActivate(ctx('diarios', cliente('tenant-jur-diarios'))),
+      ).resolves.toBe(true);
+    });
+
+    it('módulo contratado sem o recurso: 403', async () => {
+      await expect(
+        guard.canActivate(ctx('diarios', cliente('tenant-jur'))),
+      ).rejects.toThrow(
+        new ForbiddenException(
+          'Recurso "diarios" não liberado para este cliente',
+        ),
+      );
+    });
+
+    it('sem o módulo, nem consulta o recurso', async () => {
+      tenantModules.tenantHasFeature.mockClear();
+      await expect(
+        guard.canActivate(ctx('diarios', cliente('tenant-fin'))),
+      ).rejects.toThrow(
+        new ForbiddenException('Módulo "juridico" não contratado'),
+      );
+      expect(tenantModules.tenantHasFeature).not.toHaveBeenCalled();
+    });
+
+    it('Qualidata (master) passa direto', async () => {
+      const master = { sub: 'm', tenantId: 'qualidata', isMasterTenant: true };
+      await expect(guard.canActivate(ctx('diarios', master))).resolves.toBe(
+        true,
+      );
+    });
   });
 
   describe('marcações J/F/A do Menu do Sistema', () => {

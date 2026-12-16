@@ -227,6 +227,10 @@ const AndamentosPage = lazy(() => import("./pages/juridico/andamentos/Andamentos
 const PrazosPage = lazy(() => import("./pages/juridico/prazos/PrazosPage"));
 const AudienciasPage = lazy(() => import("./pages/juridico/audiencias/AudienciasPage"));
 const PrepostosPage = lazy(() => import("./pages/juridico/audiencias/PrepostosPage"));
+const GestorPublicacoesPage = lazy(() => import("./pages/juridico/diarios/GestorPublicacoesPage"));
+const ListasDiariosPage = lazy(() => import("./pages/juridico/diarios/ListasDiariosPage"));
+const CredenciadosPage = lazy(() => import("./pages/juridico/diarios/CredenciadosPage"));
+const ConfigDiariosPage = lazy(() => import("./pages/juridico/diarios/ConfigDiariosPage"));
 const EmDesenvolvimentoPage = lazy(() => import("./pages/EmDesenvolvimentoPage"));
 
 export default function App() {
@@ -477,6 +481,13 @@ export default function App() {
             <Route path="/juridico/audiencias/registro" element={<AudienciasPage modo="registro" />} />
             <Route path="/juridico/audiencias/consulta" element={<AudienciasPage modo="consulta" />} />
             <Route path="/juridico/audiencias/prepostos" element={<PrepostosPage />} />
+            <Route path="/juridico/diarios/gestor" element={<GestorPublicacoesPage modo="gestor" />} />
+            <Route path="/juridico/diarios/publicacoes" element={<GestorPublicacoesPage modo="consulta" />} />
+            <Route path="/juridico/diarios/destaques" element={<ListasDiariosPage key="destaque" tipo="destaque" />} />
+            <Route path="/juridico/diarios/excecoes-orgaos" element={<ListasDiariosPage key="excecao-orgao" tipo="excecao-orgao" />} />
+            <Route path="/juridico/diarios/excecoes-varas" element={<ListasDiariosPage key="excecao-vara" tipo="excecao-vara" />} />
+            <Route path="/juridico/diarios/nomes" element={<CredenciadosPage />} />
+            <Route path="/juridico/diarios/config" element={<ConfigDiariosPage />} />
             <Route path="*" element={<EmDesenvolvimentoPage />} />
           </Route>
 

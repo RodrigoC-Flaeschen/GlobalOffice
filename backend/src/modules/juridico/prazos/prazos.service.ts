@@ -55,6 +55,7 @@ export interface LinhaPrazo {
   cumprimentoObs: string | null;
   cor: string | null;
   detalhamento: string | null;
+  publicacaoId: number | null;
   atrasado: boolean;
 }
 
@@ -128,6 +129,7 @@ export class PrazosService {
       'z.cumprimento_obs AS "cumprimentoObs"',
       'z.cor AS cor',
       'z.detalhamento AS detalhamento',
+      'z.publicacao_id AS "publicacaoId"',
       `(z.cumprido_em IS NULL AND z.prazo_fatal < ${HOJE}) AS atrasado`,
     ];
   }
@@ -223,6 +225,16 @@ export class PrazosService {
         createdBy: user.sub,
       }),
     );
+    if (salvo.publicacaoId)
+      await this.repo.manager.query(
+        `INSERT INTO jur_publicacao_ocorrencias (publicacao_id, ocorrencia, observacao, usuario_id)
+         VALUES ($1, 'Prazo lançado', $2, $3)`,
+        [
+          salvo.publicacaoId,
+          `Prazo fatal ${dataBr(salvo.prazoFatal)}`,
+          user.sub,
+        ],
+      );
     const aviso = avisar
       ? await this.avisar(salvo.id, avisar, user)
       : undefined;
@@ -247,6 +259,7 @@ export class PrazosService {
         compromissoId: completo.compromissoId ?? null,
         cor: completo.cor ?? null,
         detalhamento: completo.detalhamento ?? null,
+        publicacaoId: completo.publicacaoId ?? null,
       },
     );
     const aviso = avisar ? await this.avisar(id, avisar, user) : undefined;
@@ -283,6 +296,14 @@ export class PrazosService {
         [d.executorId],
       );
       if (!r.length) throw new BadRequestException('Executor inválido.');
+    }
+    if (d.publicacaoId) {
+      const r = await consultar(
+        m,
+        `SELECT 1 FROM jur_publicacoes WHERE id = $1 AND deleted_at IS NULL`,
+        [d.publicacaoId],
+      );
+      if (!r.length) throw new BadRequestException('Publicação inválida.');
     }
     if (d.compromissoId) {
       const r = await consultar(

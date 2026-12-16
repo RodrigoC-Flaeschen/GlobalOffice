@@ -19,6 +19,7 @@ import { CreateJuridicoBase1737000000145 } from '../src/database/migrations/1737
 import { CreateJuridicoProcessos1737000000146 } from '../src/database/migrations/1737000000146-CreateJuridicoProcessos';
 import { CreateJuridicoAndamentosPrazos1737000000147 } from '../src/database/migrations/1737000000147-CreateJuridicoAndamentosPrazos';
 import { CreateJuridicoAudiencias1737000000148 } from '../src/database/migrations/1737000000148-CreateJuridicoAudiencias';
+import { CreateJuridicoPublicacoes1737000000149 } from '../src/database/migrations/1737000000149-CreateJuridicoPublicacoes';
 import { apagarBancosDosClientes, criarBancosDosClientes } from './bancos-e2e';
 
 const DB = process.env.E2E_POSTGRES_DB;
@@ -376,6 +377,7 @@ d('Jurídico: foros e pasta automática (e2e)', () => {
     const runner = { query: (sql: string) => banco.query(sql) } as never;
     // Desfaz da mais nova para a mais antiga (processos apontam para foros).
     const migrations = [
+      new CreateJuridicoPublicacoes1737000000149(),
       new CreateJuridicoAudiencias1737000000148(),
       new CreateJuridicoAndamentosPrazos1737000000147(),
       new CreateJuridicoProcessos1737000000146(),
@@ -389,10 +391,12 @@ d('Jurídico: foros e pasta automática (e2e)', () => {
     expect(await existe('jur_processos')).toBe(false);
     expect(await existe('jur_prazos')).toBe(false);
     expect(await existe('jur_audiencias')).toBe(false);
+    expect(await existe('jur_publicacoes')).toBe(false);
     for (const m of [...migrations].reverse()) await m.up(runner);
     expect(await existe('jur_foros')).toBe(true);
     expect(await existe('jur_processos')).toBe(true);
     expect(await existe('jur_prazos')).toBe(true);
     expect(await existe('jur_audiencias')).toBe(true);
+    expect(await existe('jur_publicacoes')).toBe(true);
   });
 });
