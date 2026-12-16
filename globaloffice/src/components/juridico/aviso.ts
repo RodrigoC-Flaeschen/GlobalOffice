@@ -1,15 +1,28 @@
-/* Aviso por e-mail de andamentos e prazos: dados do formulário e mensagem do resultado. */
+/* Aviso por e-mail de andamentos, prazos e audiências: dados do formulário e mensagem do resultado. */
 
-export interface Aviso { advogados: boolean; gestor: boolean; executor: boolean; email: string }
-export const AVISO_VAZIO: Aviso = { advogados: false, gestor: false, executor: false, email: "" };
+/** Quem mais pode ser avisado, além dos advogados e do gestor do processo. */
+export type ExtraAviso = "executor" | "advogadoDesignado" | "cliente";
+export const ROTULOS_EXTRA: Record<ExtraAviso, string> = {
+  executor: "Executor responsável",
+  advogadoDesignado: "Advogado designado",
+  cliente: "Cliente",
+};
+
+export interface Aviso extends Record<ExtraAviso, boolean> { advogados: boolean; gestor: boolean; email: string }
+export const AVISO_VAZIO: Aviso = { advogados: false, gestor: false, executor: false, advogadoDesignado: false, cliente: false, email: "" };
 
 export interface ResultadoAviso { enviadoPara: string[]; emAndamento?: boolean; erro?: string }
 
 /** Corpo do aviso para a API, ou undefined se ninguém foi marcado. */
-export const avisoParaServidor = (a: Aviso, comExecutor: boolean) => {
+export const avisoParaServidor = (a: Aviso, extras: readonly ExtraAviso[] = []) => {
   const email = a.email.trim();
-  if (!a.advogados && !a.gestor && !(comExecutor && a.executor) && !email) return undefined;
-  return { advogados: a.advogados, gestor: a.gestor, ...(comExecutor ? { executor: a.executor } : {}), email: email || null };
+  if (!a.advogados && !a.gestor && !extras.some((k) => a[k]) && !email) return undefined;
+  return {
+    advogados: a.advogados,
+    gestor: a.gestor,
+    ...Object.fromEntries(extras.map((k) => [k, a[k]])),
+    email: email || null,
+  };
 };
 
 /** Texto do toast depois do envio. */
@@ -20,4 +33,3 @@ export const mensagemAviso = (r: ResultadoAviso | undefined): { tipo: "success" 
   const n = r.enviadoPara.length;
   return { tipo: "success", texto: `${r.emAndamento ? "Aviso sendo enviado" : "Aviso enviado"} para ${n} ${n === 1 ? "pessoa" : "pessoas"}.` };
 };
-

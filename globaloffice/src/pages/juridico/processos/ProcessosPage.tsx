@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { AlarmClock, Bot, BotOff, Gavel, ListChecks, Lock, LockOpen, Pencil, Plus, Printer, Search, Trash2, X } from "lucide-react";
+import { AlarmClock, Bot, CalendarClock, BotOff, Gavel, ListChecks, Lock, LockOpen, Pencil, Plus, Printer, Search, Trash2, X } from "lucide-react";
 import {
   labelCls, selectCls, inputCls, iconBtnCls, searchInputCls,
   thCls, tdCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls, trRowCls, tableCardCls, UF_ESTADOS,
@@ -292,6 +292,7 @@ export default function ProcessosPage({ modo }: { modo: "cadastro" | "consulta" 
                           <button onClick={() => navigate(`/juridico/processos/cadastro/${p.id}`)} className={iconBtnCls} title="Editar processo" aria-label={`Editar processo ${nome(p)}`}><Pencil size={15} /></button>
                           <button onClick={() => navigate(`/juridico/andamentos?processoId=${p.id}`)} className={iconBtnCls} title="Andamentos" aria-label={`Andamentos do processo ${nome(p)}`}><ListChecks size={15} /></button>
                           <button onClick={() => navigate(`/juridico/prazos/cadastro?processoId=${p.id}`)} className={iconBtnCls} title="Prazos do processo" aria-label={`Prazos do processo ${nome(p)}`}><AlarmClock size={15} /></button>
+                          <button onClick={() => navigate(`/juridico/audiencias/registro?processoId=${p.id}&situacao=todas`)} className={iconBtnCls} title="Audiências do processo" aria-label={`Audiências do processo ${nome(p)}`}><CalendarClock size={15} /></button>
                           {!consulta && (
                             <>
                               <button onClick={() => captura(p)} className={iconBtnCls} title={p.capturaRobo ? "Desmarcar atualização pelo robô" : "Marcar atualização pelo robô"} aria-label={`${p.capturaRobo ? "Desmarcar" : "Marcar"} robô no processo ${nome(p)}`}>

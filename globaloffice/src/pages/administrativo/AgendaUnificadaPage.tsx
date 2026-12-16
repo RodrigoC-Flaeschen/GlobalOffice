@@ -959,15 +959,17 @@ const AgendaUnificadaPage: React.FC = () => {
     setLoading(true);
     setErroCarga(false);
     try {
-      // Prazos do Jurídico: de 6 meses atrás a 1 ano à frente.
+      // Prazos e audiências do Jurídico: de 6 meses atrás a 1 ano à frente.
       const dia = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
-      const [atendRes, geralRes, tarefasRes, prazosRes] = await Promise.all([
+      const periodo = { params: { de: dia(-180), ate: dia(365) } };
+      const doJuridico = (url: string) =>
+        hasJuridico ? api.get(url, periodo).catch(() => ({ data: [] })) : Promise.resolve({ data: [] });
+      const [atendRes, geralRes, tarefasRes, prazosRes, audienciasRes] = await Promise.all([
         api.get("/v1/administrativo/agendas-atendimento"),
         api.get("/v1/administrativo/agenda-geral"),
         api.get("/v1/administrativo/tarefas"),
-        hasJuridico
-          ? api.get("/v1/juridico/prazos/agenda", { params: { de: dia(-180), ate: dia(365) } }).catch(() => ({ data: [] }))
-          : Promise.resolve({ data: [] }),
+        doJuridico("/v1/juridico/prazos/agenda"),
+        doJuridico("/v1/juridico/audiencias/agenda"),
       ]);
 
       const normalize = (r: { data: unknown }) =>
@@ -996,7 +998,33 @@ const AgendaUnificadaPage: React.FC = () => {
         detalhamento: string | null;
       }[];
 
+      const audiencias = normalize(audienciasRes) as {
+        id: number; processoId: number; pasta: string | null; numero: string | null;
+        cliente: string | null; adverso: string | null; tipo: string | null; advogado: string | null;
+        operador: string | null; preposto: string | null; data: string; horario: string;
+        realizadaPor: string | null; providencias: string | null;
+      }[];
+      const hojeLocal = dia(0);
+
       const unified: AtividadeUnificada[] = [
+        ...audiencias.map(a => ({
+          id: `audiencia-${a.id}`,
+          tipo: "audiencia" as TipoAtividade,
+          titulo: `${a.tipo || "Audiência"} — ${a.pasta || a.numero || `processo ${a.processoId}`}`,
+          clienteNome: a.cliente ?? undefined,
+          executor: a.advogado ?? a.operador ?? undefined,
+          data: a.data,
+          horaInicio: a.horario,
+          situacao: a.realizadaPor ? "Realizada" : a.data < hojeLocal ? "Sem confirmação" : "A realizar",
+          concluida: Boolean(a.realizadaPor),
+          rawId: a.id,
+          detalhamento: [
+            a.adverso ? `Parte contrária: ${a.adverso}` : null,
+            a.preposto ? `Preposto: ${a.preposto}` : null,
+            a.providencias,
+          ].filter(Boolean).join("\n") || undefined,
+          link: `/juridico/audiencias/registro?processoId=${a.processoId}&situacao=todas`,
+        })),
         ...prazos.map(z => ({
           id: `prazo-${z.id}`,
           tipo: "prazo" as TipoAtividade,
@@ -1609,7 +1637,7 @@ const AgendaUnificadaPage: React.FC = () => {
             {/* + Audiência e + Prazo — apenas para clientes com módulo Jurídico */}
             {hasJuridico && (<>
               <button
-                onClick={() => showToast("error", "Módulo Audiências em desenvolvimento")}
+                onClick={() => navigate("/juridico/audiencias/registro")}
                 className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-white text-sm font-medium transition"
                 style={{ backgroundColor: cor.orange500 }}
                 onMouseEnter={e => (e.currentTarget.style.backgroundColor = cor.orange600)}
