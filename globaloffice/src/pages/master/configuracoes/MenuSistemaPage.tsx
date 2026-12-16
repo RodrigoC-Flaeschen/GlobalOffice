@@ -119,6 +119,7 @@ const MENU_INICIAL: MenuState = {
     { key: "pasta-automatica",          label: "Pasta Automática",           subgroup: "Processual" },
     { key: "pre-participantes",         label: "Pré-participantes",          subgroup: "Processual" },
     { key: "tarefas-processo",          label: "Tarefas Vinc. Processo",     subgroup: "Processual" },
+    { key: "rpv-precatorios",           label: "RPV / Precatórios",          subgroup: "Processual" },
   ],
 
   financeiro: [

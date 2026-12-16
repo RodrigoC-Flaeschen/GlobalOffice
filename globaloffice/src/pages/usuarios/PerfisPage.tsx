@@ -85,6 +85,7 @@ const MODULOS_SISTEMA = [
   { sistema: "juridico", code: "pasta-automatica", label: "Pasta Automática" },
   { sistema: "juridico", code: "pre-participantes", label: "Pré-participantes" },
   { sistema: "juridico", code: "tarefas-processo", label: "Tarefas Vinc. ao Processo" },
+  { sistema: "juridico", code: "rpv-precatorios", label: "RPV / Precatórios" },
   // ─── Financeiro ─────────────────────────────────────────────────────────────
   { sistema: "financeiro", code: "boletos-remessa", label: "Boletos — Arquivo de Remessa" },
   { sistema: "financeiro", code: "boletos-retorno", label: "Boletos — Arquivo de Retorno" },
