@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { Calculator, Gavel, Handshake, Pencil, Plus, Printer, Search, Trash2, Unlink, Users, X } from "lucide-react";
+import { Calculator, FileText, Gavel, Handshake, Pencil, Plus, Printer, Search, Trash2, Unlink, Users, X } from "lucide-react";
 import {
   labelCls, inputCls, selectCls, iconBtnCls, searchInputCls, radioCls,
   thCls, tdCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls, trRowCls, tableCardCls, fmtDate, UF_ESTADOS,
@@ -297,6 +297,7 @@ export default function DevedoresPage() {
                           ? <button onClick={() => desfazer(d)} className={iconBtnCls} title="Desfazer ajuizamento" aria-label={`Desfazer ajuizamento de ${d.nome}`}><Unlink size={15} /></button>
                           : <button onClick={() => setAjuizar(d)} className={iconBtnCls} title="Registrar ajuizamento do processo" aria-label={`Registrar ajuizamento de ${d.nome}`}><Gavel size={15} /></button>}
                         <button onClick={() => registrarAcordo(d)} className={iconBtnCls} title="Registrar acordo da dívida" aria-label={`Registrar acordo de ${d.nome}`}><Handshake size={15} /></button>
+                        <button onClick={() => navigate(`/juridico/cobrancas/peticao?devedor=${d.id}`)} className={iconBtnCls} title="Gerar petição" aria-label={`Gerar petição de ${d.nome}`}><FileText size={15} /></button>
                         <button onClick={() => excluir(d)} className={iconBtnCls} title="Excluir devedor" aria-label={`Excluir ${d.nome}`}><Trash2 size={15} /></button>
                       </div>
                     </td>

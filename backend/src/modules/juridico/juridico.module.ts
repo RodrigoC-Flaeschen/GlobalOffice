@@ -94,6 +94,8 @@ import { DevedoresService } from './cobrancas/devedores.service';
 import { DevedoresController } from './cobrancas/devedores.controller';
 import { RelatoriosDevedoresService } from './cobrancas/relatorios.service';
 import { RelatoriosDevedoresController } from './cobrancas/relatorios.controller';
+import { PeticaoService } from './cobrancas/peticao.service';
+import { PeticaoController } from './cobrancas/peticao.controller';
 import { IaConfigModule } from '../ia-config/ia-config.module';
 import { IndicesCorrecaoModule } from '../indices-correcao/indices-correcao.module';
 import { AuthModule } from '../auth/auth.module';
@@ -170,6 +172,7 @@ import { FinanceiroModule } from '../financeiro/financeiro.module';
     IaJuridicaController,
     DevedoresController,
     RelatoriosDevedoresController,
+    PeticaoController,
   ],
   providers: [
     ForosService,
@@ -195,6 +198,7 @@ import { FinanceiroModule } from '../financeiro/financeiro.module';
     IaJuridicaService,
     DevedoresService,
     RelatoriosDevedoresService,
+    PeticaoService,
   ],
   exports: [
     ForosService,

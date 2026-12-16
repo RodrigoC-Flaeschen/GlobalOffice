@@ -679,6 +679,88 @@ d('Jurídico: Cobranças/Execuções (e2e)', () => {
     );
   });
 
+  it('Gerar petição: preenche o modelo e guarda em Documentos Registrados', async () => {
+    const PET = '/api/v1/juridico/cobrancas/peticao';
+    await api().get(`${PET}/modelos`).set(como('fin')).expect(403);
+    const [{ id: modeloId }] = (
+      await bancos[ids.jur].query(
+        `INSERT INTO documentos_templates (titulo, conteudo) VALUES ($1, $2) RETURNING id`,
+        [
+          'Cobrança geral',
+          '<p>{NOME_CLIENTE} x {NOME_DEVEDOR} ({MATRICULA}), processo {NUMERO_PROCESSO}: {VALOR_DIVIDA} ({VALOR_DIVIDA_EXTENSO}).</p>{TABELA_DIVIDA}<p>{DESCONHECIDA}</p>',
+        ],
+      )
+    ).rows as { id: number }[];
+    const modelos = corpo<{ id: number; titulo: string }[]>(
+      await api().get(`${PET}/modelos`).set(como('jur')).expect(200),
+    );
+    expect(modelos).toContainEqual({ id: modeloId, titulo: 'Cobrança geral' });
+    await api().post(`${PET}/gerar`).set(como('jur')).send({}).expect(400);
+    await api()
+      .post(`${PET}/gerar`)
+      .set(como('jur'))
+      .send({ modeloId: 999999 })
+      .expect(404);
+
+    const doc = corpo<{ titulo: string; conteudo: string; cliente: string }>(
+      await api()
+        .post(`${PET}/gerar`)
+        .set(como('jur'))
+        .send({ modeloId, devedorId: devedor })
+        .expect(200),
+    );
+    expect(doc.cliente).toBe('Plano de Saúde Exemplo');
+    expect(doc.conteudo).toContain(
+      'Plano de Saúde Exemplo x Devedor Exemplo (000123), processo 0700099-11.2026.8.07.0001',
+    );
+    expect(doc.conteudo).toMatch(
+      /R\$\s350,75 \(trezentos e cinquenta reais e setenta e cinco centavos\)/,
+    );
+    expect(doc.conteudo).toContain('<table');
+    expect(doc.conteudo).toContain('04/2025');
+    expect(doc.conteudo).toContain('{DESCONHECIDA}');
+    // Outro cliente não usa o devedor deste.
+    await api()
+      .post(`${PET}/gerar`)
+      .set(como('outro'))
+      .send({ modeloId: 1, devedorId: devedor })
+      .expect(404);
+
+    const salvo = corpo<{ id: number }>(
+      await api()
+        .post(PET)
+        .set(como('jur'))
+        .send({
+          titulo: doc.titulo,
+          conteudo: doc.conteudo,
+          cliente: doc.cliente,
+          modeloId,
+        })
+        .expect(201),
+    );
+    await api()
+      .put(`${PET}/${salvo.id}`)
+      .set(como('jur'))
+      .send({ titulo: doc.titulo, conteudo: `${doc.conteudo}<p>Assinado</p>` })
+      .expect(200);
+    const [registrado] = (
+      await bancos[ids.jur].query(
+        `SELECT titulo, cliente_nome, template_id, conteudo FROM documentos_registrados WHERE id = $1`,
+        [salvo.id],
+      )
+    ).rows as {
+      titulo: string;
+      cliente_nome: string;
+      template_id: number;
+      conteudo: string;
+    }[];
+    expect(registrado).toMatchObject({
+      titulo: 'Cobrança geral',
+      cliente_nome: 'Plano de Saúde Exemplo',
+    });
+    expect(registrado.conteudo).toContain('Assinado');
+  });
+
   it('exclui a parcela da dívida e o devedor', async () => {
     const atual = corpo<Devedor>(
       await api().get(`${BASE}/${devedor}`).set(como('jur')).expect(200),

@@ -244,6 +244,7 @@ const AtualizacaoMonetariaPage = lazy(() => import("./pages/juridico/calculos/At
 const AnamnesePage = lazy(() => import("./pages/juridico/anamnese/AnamnesePage"));
 const DevedoresPage = lazy(() => import("./pages/juridico/cobrancas/DevedoresPage"));
 const ConsultaDevedoresPage = lazy(() => import("./pages/juridico/cobrancas/ConsultaDevedoresPage"));
+const GerarPeticaoPage = lazy(() => import("./pages/juridico/cobrancas/GerarPeticaoPage"));
 const EmDesenvolvimentoPage = lazy(() => import("./pages/EmDesenvolvimentoPage"));
 
 export default function App() {
@@ -518,6 +519,7 @@ export default function App() {
             <Route path="/juridico/anamnese" element={<AnamnesePage />} />
             <Route path="/juridico/cobrancas/devedores" element={<DevedoresPage />} />
             <Route path="/juridico/cobrancas/consulta" element={<ConsultaDevedoresPage />} />
+            <Route path="/juridico/cobrancas/peticao" element={<GerarPeticaoPage />} />
             <Route path="*" element={<EmDesenvolvimentoPage />} />
           </Route>
 
