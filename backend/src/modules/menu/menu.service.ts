@@ -182,9 +182,9 @@ const MODULE_MENU: Record<string, ModuleDef> = {
         key: 'cobrancas',
         label: 'Cobranças / Execuções',
         children: [
-          { key: 'devedores-cadastro', label: 'Cadastro de Devedores', path: '/juridico/cobrancas/devedores' },
-          { key: 'devedores-consulta', label: 'Consulta Devedores', path: '/juridico/cobrancas/consulta' },
-          { key: 'gerar-peticao', label: 'Gerar Petição', path: '/juridico/cobrancas/peticao' },
+          { key: 'devedores-cadastro', label: 'Cadastro de Devedores', path: '/juridico/cobrancas/devedores', featureKey: 'cobrancas' },
+          { key: 'devedores-consulta', label: 'Consulta Devedores', path: '/juridico/cobrancas/consulta', featureKey: 'cobrancas' },
+          { key: 'gerar-peticao', label: 'Gerar Petição', path: '/juridico/cobrancas/peticao', featureKey: 'cobrancas' },
         ],
       },
       {

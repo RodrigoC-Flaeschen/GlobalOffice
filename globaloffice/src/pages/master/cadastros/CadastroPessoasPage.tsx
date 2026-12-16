@@ -12,7 +12,7 @@ import {
   Plus, Pencil, Trash2, Loader2, Users, X,
   FileText, Phone, BarChart2, Mail, Database,
   Settings, ClipboardList, Search, CheckCircle, AlertCircle, RefreshCw,
-  Download, Save, Printer, Eye, Eraser,
+  Download, Save, Printer, Eye, Eraser, Scale,
 } from "lucide-react";
 import { api } from '../../../services/api';
 import { useAuth } from '../../../hooks/useAuth';
@@ -231,6 +231,8 @@ const defaultContatoForm: ContatoForm = {
 };
 
 interface ModuloExclusivo { id: number; nome: string; descricao?: string | null; }
+/** Recurso que a Qualidata liga para o cliente (Diários, Anamnese IA, Cobranças...). */
+interface RecursoExclusivo { featureKey: string; nome: string; descricao: string; ativo: boolean; }
 interface ContratoForm {
   statusContrato: string;
   diasTrial: string;
@@ -241,6 +243,7 @@ interface ContratoForm {
   modDjen: boolean;
   modWhatsapp: boolean;
   modulosExclusivos: number[];
+  recursos: string[];
 }
 
 interface Filtros {
@@ -316,11 +319,12 @@ const CadastroPessoasPage: React.FC = () => {
   const defaultContratoForm: ContratoForm = {
     statusContrato: 'ativo', diasTrial: '', modAdministrativo: false,
     modFinanceiro: false, modJuridico: false, processosJuridico: '',
-    modDjen: false, modWhatsapp: false, modulosExclusivos: [],
+    modDjen: false, modWhatsapp: false, modulosExclusivos: [], recursos: [],
   };
   const [contratoModal, setContratoModal] = useState<{open: boolean; pessoa: Pessoa | null; loading: boolean; saving: boolean}>({ open: false, pessoa: null, loading: false, saving: false });
   const [contratoForm, setContratoForm] = useState<ContratoForm>(defaultContratoForm);
   const [modulosExclusivosList, setModulosExclusivosList] = useState<ModuloExclusivo[]>([]);
+  const [recursosList, setRecursosList] = useState<RecursoExclusivo[]>([]);
 
 
   const maskCpf = (v: string) => {
@@ -1089,6 +1093,10 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
       const assignedIds: number[] = raw?.assignedIds || [];
       const modulos: ModuloExclusivo[] = Array.isArray(modulosRes.data) ? modulosRes.data : modulosRes.data?.data || [];
       setModulosExclusivosList(modulos);
+      const recursos: RecursoExclusivo[] = raw?.recursos || [];
+      setRecursosList(recursos);
+      const recursosLigados = recursos.filter(r => r.ativo).map(r => r.featureKey);
+      setContratoForm(f => ({ ...f, recursos: recursosLigados }));
       if (contrato) {
         setContratoForm({
           statusContrato: contrato.statusContrato || 'ativo',
@@ -1100,6 +1108,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
           modDjen: contrato.modDjen || false,
           modWhatsapp: contrato.modWhatsapp || false,
           modulosExclusivos: assignedIds,
+          recursos: recursosLigados,
         });
       }
     } catch {
@@ -1123,6 +1132,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
         modDjen: contratoForm.modDjen,
         modWhatsapp: contratoForm.modWhatsapp,
         modulosExclusivos: contratoForm.modulosExclusivos,
+        recursos: contratoForm.recursos,
       });
       showToast('success', 'Configuração salva com sucesso!');
       setContratoModal(m => ({ ...m, open: false }));
@@ -2599,6 +2609,36 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                       <p className="text-2xs font-bold uppercase tracking-widest text-gray-400">Módulos Exclusivos</p>
                       <div className="flex-1 h-px bg-gray-100 dark:bg-gray-700" />
                     </div>
+                    {recursosList.length > 0 && (
+                      <div className="space-y-2 mb-4" role="group" aria-label="Recursos do Jurídico">
+                        {!contratoForm.modJuridico && <p className="text-xs text-gray-500">Estes recursos ficam no Jurídico: só aparecem para o cliente com o Jurídico contratado.</p>}
+                        {recursosList.map(r => (
+                          <label key={r.featureKey} className="flex items-center justify-between p-3 border border-gray-100 dark:border-gray-700 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-pointer transition">
+                            <div className="flex items-center gap-3">
+                              <div className="w-8 h-8 rounded-lg bg-purple-50 dark:bg-purple-900/30 flex items-center justify-center">
+                                <Scale size={15} className="text-purple-600" />
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-gray-800 dark:text-white">{r.nome}</p>
+                                <p className="text-xs text-gray-500">{r.descricao}</p>
+                              </div>
+                            </div>
+                            <input
+                              type="checkbox"
+                              aria-label={r.nome}
+                              checked={contratoForm.recursos.includes(r.featureKey)}
+                              onChange={e => setContratoForm(f => ({
+                                ...f,
+                                recursos: e.target.checked
+                                  ? [...f.recursos, r.featureKey]
+                                  : f.recursos.filter(k => k !== r.featureKey),
+                              }))}
+                              className="w-4 h-4 text-brand-600 rounded"
+                            />
+                          </label>
+                        ))}
+                      </div>
+                    )}
                     {modulosExclusivosList.length > 0 && (
                       <div className="space-y-2 mb-4">
                         {modulosExclusivosList.map(m => (
@@ -2625,7 +2665,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                       </div>
                     )}
 
-                    {modulosExclusivosList.length === 0 && (
+                    {modulosExclusivosList.length === 0 && recursosList.length === 0 && (
                       <p className="text-xs text-gray-400 italic">Nenhum módulo exclusivo cadastrado no sistema.</p>
                     )}
                   </div>

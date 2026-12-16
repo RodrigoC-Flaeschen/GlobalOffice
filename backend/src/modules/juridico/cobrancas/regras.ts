@@ -1,0 +1,45 @@
+/*
+ * Regras do Cadastro de devedores (Cobranças/Execuções). Funções puras, cobertas por
+ * regras.spec.ts.
+ */
+
+/** Competência "AAAA-MM" (mês de referência da parcela). */
+export const COMPETENCIA = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+/** Soma em centavos, para não acumular erro de ponto flutuante. */
+export function totalDaDivida(dividas: { valor: string | number }[]): number {
+  const centavos = dividas.reduce(
+    (s, d) => s + Math.round(Number(d.valor) * 100),
+    0,
+  );
+  return centavos / 100;
+}
+
+/** Competência a partir do vencimento, quando a pessoa não informa. */
+export function competenciaDo(vencimento: string): string {
+  return vencimento.slice(0, 7);
+}
+
+/**
+ * Lançamentos da planilha de cálculo (Atualização monetária): uma parcela por dívida,
+ * em ordem de vencimento, com a competência na descrição.
+ */
+export function lancamentosDaPlanilha(
+  dividas: {
+    competencia: string | null;
+    vencimento: string;
+    valor: string | number;
+  }[],
+) {
+  return [...dividas]
+    .sort((a, b) => a.vencimento.localeCompare(b.vencimento))
+    .map((d) => {
+      const comp = d.competencia ?? competenciaDo(d.vencimento);
+      return {
+        tipo: 'parcela' as const,
+        data: d.vencimento,
+        valor: Number(d.valor),
+        titulo: `Competência ${comp.slice(5, 7)}/${comp.slice(0, 4)}`,
+      };
+    });
+}

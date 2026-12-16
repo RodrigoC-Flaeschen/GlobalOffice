@@ -5,7 +5,7 @@ import { dados } from "../processos/processos";
 
 export interface Lancamento {
   id: number;
-  processoId: number;
+  processoId: number | null;
   tipo: "D" | "C";
   dataPrevista: string;
   valorPrevisto: number;
@@ -45,7 +45,7 @@ export interface AndamentoAcordo { id: number; data: string; texto: string; usua
 
 export interface Acordo {
   id: number;
-  processoId: number;
+  processoId: number | null;
   pasta: string | null;
   numero: string | null;
   cliente: string | null;

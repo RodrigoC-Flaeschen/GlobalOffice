@@ -133,7 +133,7 @@ export default function AcordosPage({ modo }: { modo: "cadastro" | "consulta" })
       showToast("error", getErrorMessage(err));
     }
   };
-  const nome = (a: Acordo) => `de ${fmtDate(a.dataRegistro)} do processo ${a.pasta || a.numero || a.processoId}`;
+  const nome = (a: Acordo) => `de ${fmtDate(a.dataRegistro)} ${a.processoId ? `do processo ${a.pasta || a.numero || a.processoId}` : `extrajudicial de ${a.devedor ?? "devedor"}`}`;
   const excluir = (a: Acordo) => askConfirm({
     title: "Excluir acordo",
     message: `Excluir o acordo ${nome(a)}? As parcelas e os boletos gerados no Financeiro também serão excluídos.`,
@@ -255,8 +255,12 @@ export default function AcordosPage({ modo }: { modo: "cadastro" | "consulta" })
                 {acordos.map((a) => (
                   <tr key={a.id} className={trRowCls}>
                     <td className={`${tdCls} whitespace-nowrap`}>
-                      <Link to={`/juridico/processos/cadastro/${a.processoId}`} className="font-medium hover:text-brand-600 hover:underline">{a.pasta ?? `#${a.processoId}`}</Link>
-                      <div className="text-xs"><NumeroProcesso numero={a.numero} /></div>
+                      {a.processoId ? (
+                        <>
+                          <Link to={`/juridico/processos/cadastro/${a.processoId}`} className="font-medium hover:text-brand-600 hover:underline">{a.pasta ?? `#${a.processoId}`}</Link>
+                          <div className="text-xs"><NumeroProcesso numero={a.numero} /></div>
+                        </>
+                      ) : <span className="text-gray-600 dark:text-gray-300">Extrajudicial</span>}
                     </td>
                     <td className={tdCls}>{a.devedor ?? "—"}</td>
                     <td className={`${tdCls} whitespace-nowrap`}>{fmtDate(a.dataRegistro)}</td>
@@ -302,7 +306,7 @@ export default function AcordosPage({ modo }: { modo: "cadastro" | "consulta" })
 function DetalheAcordo({ acordo: a, aoFechar }: { acordo: Acordo; aoFechar: () => void }) {
   const blocos: [string, [string, string | null][]][] = [
     ["Registro", [
-      ["Processo", [a.pasta, a.numero].filter(Boolean).join(" · ") || null],
+      ["Processo", a.processoId ? [a.pasta, a.numero].filter(Boolean).join(" · ") || null : "Acordo extrajudicial (sem processo)"],
       ["Devedor", a.devedor],
       ["Data do registro", fmtDate(a.dataRegistro)],
       ["Valor inicial", a.valorInicial !== null ? dinheiro(a.valorInicial) : null],

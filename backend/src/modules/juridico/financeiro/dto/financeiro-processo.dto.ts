@@ -102,7 +102,8 @@ export class ParcelamentoDto {
 }
 
 export class AcordoDto {
-  @ApiProperty() @IsInt() @Min(1) processoId: number;
+  /** Sem processo, o acordo é extrajudicial e precisa do devedor. */
+  @idRef() processoId?: number | null;
   @idRef() devedorId?: number | null;
 
   @ApiProperty({ example: '2026-12-16' })
@@ -157,6 +158,8 @@ export const ORDENS_ACORDO = [
 
 export class ListarAcordosDto extends PaginationDto {
   @filtroId() processoId?: number;
+  /** Acordos de um devedor (pessoa), com ou sem processo. */
+  @filtroId() devedorId?: number;
   @filtroData('Registro a partir de') registroDe?: string;
   @filtroData('Registro até') registroAte?: string;
   @filtroData('Homologação a partir de') homologadoDe?: string;

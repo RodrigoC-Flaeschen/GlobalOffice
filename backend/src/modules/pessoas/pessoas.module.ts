@@ -12,13 +12,14 @@ import { SmtpConfigEntity } from '../smtp/entities/smtp-config.entity';
 import { PessoasService } from './pessoas.service';
 import { PessoasController } from './pessoas.controller';
 import { TenantsModule } from '../tenants/tenants.module';
+import { TenantModulesModule } from '../tenant-modules/tenant-modules.module';
 
 @Module({
   imports: [TypeOrmModule.forFeature([
     PessoaEntity, PessoaGrupoEntity, PessoaDocumentoEntity,
     PessoaContatoEntity, ClienteContratoEntity, ModuloExclusivoEntity,
     TabelaItemEntity, UserEntity, SmtpConfigEntity,
-  ]), TenantsModule],
+  ]), TenantsModule, TenantModulesModule],
   controllers: [PessoasController],
   providers: [PessoasService],
   exports: [PessoasService],
