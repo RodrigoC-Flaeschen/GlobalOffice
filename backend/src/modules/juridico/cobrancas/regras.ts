@@ -43,3 +43,24 @@ export function lancamentosDaPlanilha(
       };
     });
 }
+
+/** Prazo de prescrição da cobrança de dívida líquida (Código Civil, art. 206, § 5º, I). */
+export const ANOS_PRESCRICAO = 5;
+
+/**
+ * Limite de prescrição padrão: parcelas vencidas até esta data já passaram do prazo
+ * na data de referência. 29/02 vira 28/02 quando o ano de destino não é bissexto.
+ */
+export function limitePrescricaoPadrao(referencia: string): string {
+  const ano = Number(referencia.slice(0, 4)) - ANOS_PRESCRICAO;
+  const mes = referencia.slice(5, 7);
+  let dia = referencia.slice(8, 10);
+  const bissexto = (ano % 4 === 0 && ano % 100 !== 0) || ano % 400 === 0;
+  if (mes === '02' && dia === '29' && !bissexto) dia = '28';
+  return `${ano}-${mes}-${dia}`;
+}
+
+/** Acordo à vista é o de um pagamento só; com mais de um, é parcelado. */
+export function tipoDoAcordo(pagamentos: number): 'vista' | 'parcelado' {
+  return pagamentos > 1 ? 'parcelado' : 'vista';
+}

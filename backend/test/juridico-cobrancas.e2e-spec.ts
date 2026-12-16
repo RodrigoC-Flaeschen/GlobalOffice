@@ -506,6 +506,179 @@ d('Jurídico: Cobranças/Execuções (e2e)', () => {
     ]);
   });
 
+  it('Consulta devedores: os cinco relatórios', async () => {
+    const REL = '/api/v1/juridico/cobrancas/relatorios';
+    await api().get(`${REL}/prescricoes`).set(como('fin')).expect(403);
+    const [outra] = corpo<{ data: Devedor[] }>(
+      await api()
+        .get(BASE)
+        .query({ busca: 'Outra' })
+        .set(como('jur'))
+        .expect(200),
+    ).data;
+    // Parcela antiga da Outra Devedora (sem processo): prescrita em 2026.
+    await api()
+      .post(`${BASE}/${outra.id}/dividas`)
+      .set(como('jur'))
+      .send({ vencimento: '2019-01-10', valor: 99.9 })
+      .expect(201);
+    // Acordo parcelado do devedor ajuizado: entrada de 100 + 3 × 50.
+    const [{ processo_id: processo }] = (
+      await bancos[ids.jur].query(
+        `SELECT processo_id FROM jur_devedores WHERE id = $1`,
+        [devedor],
+      )
+    ).rows as { processo_id: number }[];
+    await bancos[ids.jur].query(
+      `INSERT INTO jur_acordos (processo_id, devedor_id, data_registro, entrada_valor, parcelamentos)
+       VALUES ($1, $2, '2026-11-05', 100, '[{"qtd":3,"valor":50,"primeiroVencimento":"2026-12-05"}]')`,
+      [processo, pessoas.devedor],
+    );
+    const q = { ate: '2026-12-16' };
+    const get = async <T>(rel: string, extra: object = {}) =>
+      corpo<T>(
+        await api()
+          .get(`${REL}/${rel}`)
+          .query({ ...q, ...extra })
+          .set(como('jur'))
+          .expect(200),
+      );
+
+    const presc = await get<{
+      limitePrescricao: string;
+      data: { nome: string; parcelas: number; valorPrescrito: number }[];
+      totais: { devedores: number; valor: number };
+    }>('prescricoes');
+    expect(presc.limitePrescricao).toBe('2021-12-16');
+    expect(presc.data).toEqual([
+      expect.objectContaining({
+        nome: 'Outra Devedora',
+        parcelas: 1,
+        valorPrescrito: 99.9,
+      }),
+    ]);
+    expect(presc.totais).toEqual({ devedores: 1, valor: 99.9 });
+    // Limite mais antigo que a parcela: nada prescrito. Valor de corte também filtra.
+    expect(
+      (
+        await get<{ data: unknown[] }>('prescricoes', {
+          limitePrescricao: '2018-12-31',
+        })
+      ).data,
+    ).toEqual([]);
+    expect(
+      (await get<{ data: unknown[] }>('prescricoes', { valorCorte: 100 })).data,
+    ).toEqual([]);
+
+    const tot = await get<{
+      data: Record<string, unknown>[];
+      totais: Record<string, unknown>;
+    }>('totalizacoes');
+    expect(tot.data).toEqual([
+      expect.objectContaining({
+        uf: 'DF',
+        devedores: 1,
+        ajuizados: 1,
+        comAcordo: 1,
+        dividaOriginal: 350.75,
+        valorAjuizado: 350.75,
+      }),
+      expect.objectContaining({
+        uf: '—',
+        devedores: 1,
+        naoAjuizados: 1,
+        comAcordo: 1,
+        dividaOriginal: 99.9,
+      }),
+    ]);
+    expect(tot.totais).toMatchObject({
+      uf: 'Total',
+      devedores: 2,
+      dividaOriginal: 450.65,
+    });
+    const soDf = await get<{ data: { uf: string }[] }>('totalizacoes', {
+      uf: 'df',
+    });
+    expect(soDf.data.map((l) => l.uf)).toEqual(['DF']);
+
+    const aj = await get<{
+      data: { nome: string; dataAjuizamento: string; valorCausa: number }[];
+      meses: { mes: string; quantidade: number }[];
+    }>('ajuizamentos', { de: '2026-12-01' });
+    expect(aj.data).toEqual([
+      expect.objectContaining({
+        nome: 'Devedor Exemplo',
+        dataAjuizamento: '2026-12-10',
+        valorCausa: 350.75,
+      }),
+    ]);
+    expect(aj.meses).toEqual([
+      expect.objectContaining({ mes: '2026-12', quantidade: 1 }),
+    ]);
+    expect(
+      (await get<{ data: unknown[] }>('ajuizamentos', { ate: '2026-11-30' }))
+        .data,
+    ).toEqual([]);
+
+    const ac = await get<{
+      data: {
+        nome: string;
+        valor: number;
+        pagamentos: number;
+        tipo: string;
+        processoId: number | null;
+      }[];
+      totais: { quantidade: number; valor: number };
+    }>('acordos');
+    expect(ac.data).toEqual([
+      expect.objectContaining({
+        nome: 'Outra Devedora',
+        tipo: 'vista',
+        processoId: null,
+      }),
+      expect.objectContaining({
+        nome: 'Devedor Exemplo',
+        valor: 250,
+        pagamentos: 4,
+        tipo: 'parcelado',
+      }),
+    ]);
+    expect(ac.totais).toMatchObject({ quantidade: 2, valor: 250 });
+    const parcelados = await get<{ data: { nome: string }[] }>('acordos', {
+      tipoAcordo: 'parcelado',
+    });
+    expect(parcelados.data.map((a) => a.nome)).toEqual(['Devedor Exemplo']);
+
+    const ext = await get<{ data: Record<string, unknown>[] }>('extrato-uf');
+    expect(ext.data).toEqual([
+      expect.objectContaining({
+        uf: 'DF',
+        acordos: 1,
+        aVista: 0,
+        parcelados: 1,
+        valor: 250,
+        recebido: 0,
+        emAberto: 250,
+      }),
+      expect.objectContaining({
+        uf: '—',
+        acordos: 1,
+        aVista: 1,
+        parcelados: 0,
+      }),
+    ]);
+
+    // Outro cliente não vê nada dos devedores deste.
+    const doOutro = corpo<{ data: unknown[] }>(
+      await api().get(`${REL}/totalizacoes`).set(como('outro')).expect(200),
+    );
+    expect(doOutro.data).toEqual([]);
+    await bancos[ids.jur].query(
+      `DELETE FROM jur_acordos WHERE devedor_id = $1 AND data_registro = '2026-11-05'`,
+      [pessoas.devedor],
+    );
+  });
+
   it('exclui a parcela da dívida e o devedor', async () => {
     const atual = corpo<Devedor>(
       await api().get(`${BASE}/${devedor}`).set(como('jur')).expect(200),

@@ -34,8 +34,8 @@ test.describe('Clareza e navegação', () => {
   });
 
   test('tela do menu ainda sem desenvolvimento mostra o nome dela', async ({ page }) => {
-    // Consulta devedores (Cobranças/Execuções) está no menu, mas a tela ainda não existe.
-    await page.goto('/juridico/cobrancas/consulta');
+    // Gerar petição (Cobranças/Execuções) está no menu, mas a tela ainda não existe.
+    await page.goto('/juridico/cobrancas/peticao');
     await expect(page.getByText('Esta tela está em desenvolvimento')).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Página não encontrada');
   });

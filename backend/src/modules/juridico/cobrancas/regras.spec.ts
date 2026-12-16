@@ -3,6 +3,8 @@ import {
   competenciaDo,
   lancamentosDaPlanilha,
   totalDaDivida,
+  limitePrescricaoPadrao,
+  tipoDoAcordo,
 } from './regras';
 
 describe('regras do Cadastro de devedores', () => {
@@ -43,5 +45,23 @@ describe('regras do Cadastro de devedores', () => {
         titulo: 'Competência 05/2025',
       },
     ]);
+  });
+});
+
+describe('limitePrescricaoPadrao', () => {
+  it('volta cinco anos a partir da data de referência', () => {
+    expect(limitePrescricaoPadrao('2026-12-16')).toBe('2021-12-16');
+  });
+  it('29/02 vira 28/02 quando o ano de destino não é bissexto', () => {
+    expect(limitePrescricaoPadrao('2028-02-29')).toBe('2023-02-28');
+    expect(limitePrescricaoPadrao('2029-02-28')).toBe('2024-02-28');
+  });
+});
+
+describe('tipoDoAcordo', () => {
+  it('um pagamento é à vista; mais de um é parcelado', () => {
+    expect(tipoDoAcordo(0)).toBe('vista');
+    expect(tipoDoAcordo(1)).toBe('vista');
+    expect(tipoDoAcordo(4)).toBe('parcelado');
   });
 });
