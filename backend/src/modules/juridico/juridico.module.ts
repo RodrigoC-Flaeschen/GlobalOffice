@@ -30,6 +30,17 @@ import {
 } from './audiencias/audiencia.entity';
 import { AudienciasService } from './audiencias/audiencias.service';
 import { AudienciasController } from './audiencias/audiencias.controller';
+import {
+  ConfigDiariosEntity,
+  CredenciadoEntity,
+  ListaDiariosEntity,
+  OcorrenciaPublicacaoEntity,
+  PublicacaoEntity,
+} from './diarios/diarios.entity';
+import { PublicacoesService } from './diarios/publicacoes.service';
+import { PublicacoesController } from './diarios/publicacoes.controller';
+import { DiariosService } from './diarios/diarios.service';
+import { DiariosController } from './diarios/diarios.controller';
 import { AvisosJuridicoService } from './avisos.service';
 import { AuthModule } from '../auth/auth.module';
 
@@ -47,6 +58,11 @@ import { AuthModule } from '../auth/auth.module';
       PrepostoEntity,
       AudienciaEntity,
       TestemunhaEntity,
+      PublicacaoEntity,
+      OcorrenciaPublicacaoEntity,
+      ListaDiariosEntity,
+      CredenciadoEntity,
+      ConfigDiariosEntity,
     ]),
     AuthModule,
   ],
@@ -58,6 +74,8 @@ import { AuthModule } from '../auth/auth.module';
     PrazosController,
     PrepostosController,
     AudienciasController,
+    PublicacoesController,
+    DiariosController,
   ],
   providers: [
     ForosService,
@@ -68,6 +86,8 @@ import { AuthModule } from '../auth/auth.module';
     PrazosService,
     PrepostosService,
     AudienciasService,
+    PublicacoesService,
+    DiariosService,
   ],
   exports: [
     ForosService,

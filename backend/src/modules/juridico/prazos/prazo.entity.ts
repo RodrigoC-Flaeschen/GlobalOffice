@@ -50,6 +50,8 @@ export class PrazoEntity {
   cumpridoEm: string | null;
   @Column({ name: 'cumprimento_obs', type: 'text', nullable: true })
   cumprimentoObs: string | null;
+  @Column({ name: 'publicacao_id', type: 'int', nullable: true })
+  publicacaoId: number | null;
   @Column({ name: 'created_by', type: 'uuid', nullable: true })
   createdBy: string | null;
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })

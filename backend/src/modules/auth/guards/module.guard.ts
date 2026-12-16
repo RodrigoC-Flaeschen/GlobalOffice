@@ -6,6 +6,9 @@
  * módulo tem efeito imediato (não depende do token expirar).
  * Usuários da Qualidata (master) passam direto — eles administram todos os clientes.
  *
+ * Rotas com @RequireFeature('recurso') também exigem o recurso ligado no cadastro do
+ * cliente (tenant_features), a mesma regra que esconde o item no menu.
+ *
  * Marcações J/F/A do "Menu do Sistema": rotas com @MenuItemKeys(...) também são liberadas
  * quando o item do menu genérico ligado a elas está marcado com algum módulo que o cliente
  * contratou. Assim, se o menu mostra o item, a tela funciona. As marcações só ampliam o
@@ -21,6 +24,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import {
   MENU_ITEM_KEYS,
+  REQUIRE_FEATURE_KEY,
   REQUIRE_MODULE_KEY,
 } from '../decorators/require-module.decorator';
 import { TenantModulesService } from '../../tenant-modules/tenant-modules.service';
@@ -62,6 +66,21 @@ export class ModuleGuard implements CanActivate {
       const nomes = required.map((c) => `"${c}"`).join(' ou ');
       throw new ForbiddenException(`Módulo ${nomes} não contratado`);
     }
+
+    const recurso = this.reflector.getAllAndOverride<string | undefined>(
+      REQUIRE_FEATURE_KEY,
+      [context.getHandler(), context.getClass()],
+    );
+    if (
+      recurso &&
+      !(await this.tenantModulesService.tenantHasFeature(
+        (user as { tenantId: string }).tenantId,
+        recurso,
+      ))
+    )
+      throw new ForbiddenException(
+        `Recurso "${recurso}" não liberado para este cliente`,
+      );
 
     return true;
   }
