@@ -1,5 +1,5 @@
 /*
- * AcordosService — acordos judiciais do processo: registro, homologação (com a
+ * AcordosService — acordos do processo, ou extrajudiciais só com o devedor (sem processo): registro, homologação (com a
  * sentença anexada), andamentos e as condições de pagamento.
  *
  * As parcelas ficam no Financeiro: o acordo gera uma receita com as parcelas pelo
@@ -10,6 +10,7 @@
  * Cada cliente tem o próprio banco: as consultas não filtram por cliente.
  */
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   Logger,
@@ -54,7 +55,7 @@ type Campos = Omit<AcordoDto, 'processoId'>;
 
 export interface LinhaAcordo {
   id: number;
-  processoId: number;
+  processoId: number | null;
   pasta: string | null;
   numero: string | null;
   cliente: string | null;
@@ -163,11 +164,11 @@ export class AcordosService {
            ${SQL_PARCELAMENTO} AS parcelamento,
            (a.sentenca_path IS NOT NULL) AS "temSentenca"
       FROM jur_acordos a
-      JOIN jur_processos p ON p.id = a.processo_id AND p.deleted_at IS NULL
+      LEFT JOIN jur_processos p ON p.id = a.processo_id AND p.deleted_at IS NULL
       LEFT JOIN pessoas d ON d.id = a.devedor_id
       LEFT JOIN tabelas_itens f ON f.id = a.fase_id
       LEFT JOIN tabelas_itens s ON s.id = a.situacao_id
-     WHERE a.deleted_at IS NULL`;
+     WHERE a.deleted_at IS NULL AND (a.processo_id IS NULL OR p.id IS NOT NULL)`;
 
   async listar(f: ListarAcordosDto) {
     const { page = 1, limit = 20 } = f;
@@ -179,6 +180,7 @@ export class AcordosService {
       where.push(sql.replace('?', `$${params.length}`));
     };
     filtro('a.processo_id = ?', f.processoId);
+    filtro('a.devedor_id = ?', f.devedorId);
     filtro('a.data_registro >= ?', f.registroDe);
     filtro('a.data_registro <= ?', f.registroAte);
     filtro('a.data_homologacao >= ?', f.homologadoDe);
@@ -268,12 +270,16 @@ export class AcordosService {
 
   async criar(dto: AcordoDto, user: JwtPayload) {
     const dados = stripProtectedFields(dto) as Campos;
-    const processo = await this.processos.resumo(dto.processoId);
+    if (!dto.processoId && !dto.devedorId)
+      throw new BadRequestException(
+        'Informe o processo ou, para acordo extrajudicial, o devedor.',
+      );
+    const processo = await this.processoDo(dto.processoId);
     await this.conferir(dados);
     const acordo = await this.repo.save(
       this.repo.create({
         ...this.colunas(dados),
-        processoId: dto.processoId,
+        processoId: dto.processoId ?? null,
         createdBy: user.sub,
       }),
     );
@@ -284,10 +290,12 @@ export class AcordosService {
   async atualizar(id: number, dto: UpdateAcordoDto, user: JwtPayload) {
     const atual = await this.carregar(id);
     const completo = { ...atual, ...stripProtectedFields(dto) } as Campos;
+    if (!atual.processoId && !completo.devedorId)
+      throw new BadRequestException('Acordo extrajudicial precisa do devedor.');
     await this.conferir(completo);
     const novo = { ...atual, ...this.colunas(completo) };
     // Confere as parcelas antes de gravar: com parcela paga, nada muda.
-    const processo = await this.processos.resumo(atual.processoId);
+    const processo = await this.processoDo(atual.processoId);
     await this.gerarFinanceiro(novo, processo, user, true);
     await this.repo.update({ id }, this.colunas(completo));
     await this.gerarFinanceiro(await this.carregar(id), processo, user);
@@ -304,6 +312,13 @@ export class AcordosService {
       );
     await this.desfazerFinanceiro(acordo);
     await this.repo.softDelete({ id });
+  }
+
+  /** Pasta e número para as descrições; acordo extrajudicial não tem processo. */
+  private async processoDo(processoId: number | null | undefined) {
+    return processoId
+      ? this.processos.resumo(processoId)
+      : { pasta: null, numero: null };
   }
 
   private colunas(d: Campos) {
@@ -422,7 +437,9 @@ export class AcordosService {
     if (plano.length) {
       const total = totalDasParcelas(plano);
       const ref = processo.pasta || processo.numero || `#${acordo.processoId}`;
-      const descricao = `Acordo judicial nº ${acordo.id} - processo ${ref}`;
+      const descricao = acordo.processoId
+        ? `Acordo judicial nº ${acordo.id} - processo ${ref}`
+        : `Acordo extrajudicial nº ${acordo.id}`;
       const receita = await this.financeiro.createReceita({
         data: acordo.dataRegistro,
         clienteId: acordo.devedorId,

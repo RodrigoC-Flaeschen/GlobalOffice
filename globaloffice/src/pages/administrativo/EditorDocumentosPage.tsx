@@ -116,6 +116,26 @@ const VARIAVEIS_GRUPOS: VarGrupo[] = [
     ],
   },
   {
+    label: "Cobranças (Gerar petição)",
+    vars: [
+      { label: "Nome do devedor",         value: "{NOME_DEVEDOR}" },
+      { label: "CPF do devedor",          value: "{CPF_DEVEDOR}" },
+      { label: "Matrícula",               value: "{MATRICULA}" },
+      { label: "Endereço do devedor",     value: "{ENDERECO_DEVEDOR}" },
+      { label: "Cidade do devedor",       value: "{CIDADE_DEVEDOR}" },
+      { label: "UF do devedor",           value: "{UF_DEVEDOR}" },
+      { label: "Valor da dívida",         value: "{VALOR_DIVIDA}" },
+      { label: "Valor da dívida extenso", value: "{VALOR_DIVIDA_EXTENSO}" },
+      { label: "Tabela da dívida",        value: "{TABELA_DIVIDA}" },
+      { label: "Valor da causa",          value: "{VALOR_CAUSA}" },
+      { label: "Valor da causa extenso",  value: "{VALOR_CAUSA_EXTENSO}" },
+      { label: "Data do acordo",          value: "{DATA_ACORDO}" },
+      { label: "Valor do acordo",         value: "{VALOR_ACORDO}" },
+      { label: "Valor do acordo extenso", value: "{VALOR_ACORDO_EXTENSO}" },
+      { label: "Parcelas do acordo",      value: "{TABELA_PARCELAS_ACORDO}" },
+    ],
+  },
+  {
     label: "Comercial",
     vars: [
       { label: "Logo Cliente",       value: "{LOGO_CLIENTE}" },

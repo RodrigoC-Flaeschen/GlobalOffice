@@ -9,6 +9,7 @@
  * As contas são feitas no servidor (backend/src/modules/juridico/calculos/atualizacao.ts).
  */
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
 import { Calculator, FolderOpen, Plus, Save, Trash2, X } from "lucide-react";
 import {
   labelCls, inputCls, selectCls, radioCls, iconBtnCls, formAlertCls, thCls, tdCls, thAcoesCls, tdAcoesCls,
@@ -83,6 +84,22 @@ export default function AtualizacaoMonetariaPage() {
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
   const mudar = <K extends keyof typeof p>(k: K, v: (typeof p)[K]) => { campos.limpar(k); setP((x) => ({ ...x, [k]: v })); };
+
+  // Planilha de cálculo de um devedor (Cobranças › Cadastro de devedores): ?devedor=ID.
+  const [params] = useSearchParams();
+  const devedorId = params.get("devedor");
+  useEffect(() => {
+    if (!devedorId) return;
+    api.get(`/v1/juridico/cobrancas/devedores/${devedorId}/planilha`)
+      .then(async (r) => {
+        const pl = dados<{ devedor: string; clienteId: number | null; cliente: string | null; processoId: number | null; lancamentos: Lancamento[] }>(r);
+        setCliente(pl.clienteId ? { id: pl.clienteId, texto: pl.cliente ?? "" } : null);
+        setProcesso(pl.processoId ? await carregarProcessoEscolhido(pl.processoId) : null);
+        setLancamentos(pl.lancamentos);
+        setAviso(`Parcelas da dívida de ${pl.devedor} carregadas. Escolha o índice e processe o cálculo.`);
+      })
+      .catch((e) => setErro(getErrorMessage(e)));
+  }, [devedorId]);
 
   useEffect(() => {
     api.get(`${BASE_CALCULOS}/indices`)

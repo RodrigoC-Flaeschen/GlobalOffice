@@ -70,7 +70,9 @@ const valor = (name: string) =>
 @Entity('jur_acordos')
 export class AcordoEntity {
   @PrimaryGeneratedColumn() id: number;
-  @Column({ name: 'processo_id', type: 'int' }) processoId: number;
+  /** Sem processo: acordo extrajudicial com o devedor (Cobranças/Execuções). */
+  @Column({ name: 'processo_id', type: 'int', nullable: true })
+  processoId: number | null;
   @Column({ name: 'devedor_id', type: 'int', nullable: true })
   devedorId: number | null;
   @Column({ name: 'data_registro', type: 'date' }) dataRegistro: string;

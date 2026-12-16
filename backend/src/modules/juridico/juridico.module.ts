@@ -89,6 +89,13 @@ import { AnamneseService } from './anamnese/anamnese.service';
 import { AnamneseController } from './anamnese/anamnese.controller';
 import { IaJuridicaService } from './ia/ia-juridica.service';
 import { IaJuridicaController } from './ia/ia-juridica.controller';
+import { DevedorEntity, DividaEntity } from './cobrancas/devedor.entity';
+import { DevedoresService } from './cobrancas/devedores.service';
+import { DevedoresController } from './cobrancas/devedores.controller';
+import { RelatoriosDevedoresService } from './cobrancas/relatorios.service';
+import { RelatoriosDevedoresController } from './cobrancas/relatorios.controller';
+import { PeticaoService } from './cobrancas/peticao.service';
+import { PeticaoController } from './cobrancas/peticao.controller';
 import { IaConfigModule } from '../ia-config/ia-config.module';
 import { IndicesCorrecaoModule } from '../indices-correcao/indices-correcao.module';
 import { AuthModule } from '../auth/auth.module';
@@ -129,6 +136,8 @@ import { FinanceiroModule } from '../financeiro/financeiro.module';
       JurisprudenciaEntity,
       CalculoEntity,
       AnamneseEntity,
+      DevedorEntity,
+      DividaEntity,
     ]),
     AuthModule,
     TenantModulesModule,
@@ -161,6 +170,9 @@ import { FinanceiroModule } from '../financeiro/financeiro.module';
     CalculosController,
     AnamneseController,
     IaJuridicaController,
+    DevedoresController,
+    RelatoriosDevedoresController,
+    PeticaoController,
   ],
   providers: [
     ForosService,
@@ -184,6 +196,9 @@ import { FinanceiroModule } from '../financeiro/financeiro.module';
     CalculosService,
     AnamneseService,
     IaJuridicaService,
+    DevedoresService,
+    RelatoriosDevedoresService,
+    PeticaoService,
   ],
   exports: [
     ForosService,

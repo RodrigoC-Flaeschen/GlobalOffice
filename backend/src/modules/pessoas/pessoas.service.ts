@@ -16,6 +16,8 @@ import { TabelaItemEntity } from '../tabelas/entities/tabela-item.entity';
 import { UserEntity } from '../users/entities/user.entity';
 import { SmtpConfigEntity } from '../smtp/entities/smtp-config.entity';
 import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
+import { TenantModulesService } from '../tenant-modules/tenant-modules.service';
+import { RECURSOS_EXCLUSIVOS } from '../tenant-modules/recursos-exclusivos';
 import { TenantProvisioningService } from '../tenants/tenant-provisioning.service';
 import { stripProtectedFields } from 'src/common/tenant';
 import { onlyDigits } from '../tenants/tenant-provisioning.service';
@@ -48,6 +50,7 @@ export class PessoasService {
     @InjectRepository(SmtpConfigEntity)
     private readonly smtpRepo: Repository<SmtpConfigEntity>,
     private readonly provisioning: TenantProvisioningService,
+    private readonly tenantModules: TenantModulesService,
   ) {}
 
   /**
@@ -440,7 +443,33 @@ export class PessoasService {
       );
       assignedIds = rows.map((r: any) => r.modulo_exclusivo_id);
     }
-    return { contrato: contrato || null, modulosExclusivos, assignedIds };
+    return {
+      contrato: contrato || null,
+      modulosExclusivos,
+      assignedIds,
+      recursos: await this.recursosDoCliente(pessoaId),
+    };
+  }
+
+  /** Recursos exclusivos (tenant_features) do cliente, com o que está ligado. */
+  private async recursosDoCliente(pessoaId: number) {
+    const [tenant] = await this.contratoRepo.query(
+      `SELECT id FROM tenants WHERE pessoa_id = $1 LIMIT 1`,
+      [pessoaId],
+    );
+    const ligados = new Set(
+      tenant
+        ? (await this.tenantModules.getFeatures(tenant.id))
+            .filter((f) => f.isActive)
+            .map((f) => f.featureKey)
+        : [],
+    );
+    return RECURSOS_EXCLUSIVOS.map((r) => ({
+      featureKey: r.featureKey,
+      nome: r.nome,
+      descricao: r.descricao,
+      ativo: ligados.has(r.featureKey),
+    }));
   }
 
   async saveContrato(pessoaId: number, body: any) {
@@ -473,6 +502,20 @@ export class PessoasService {
     const pessoa = await this.findOne(pessoaId);
     const clienteTenantId = await this.provisionarAcessoCliente(pessoa);
     await this.provisioning.syncContrato(clienteTenantId, saved);
+
+    // Recursos exclusivos (Diários, Anamnese IA, Cobranças...): só os da lista conhecida.
+    if (Array.isArray(body.recursos)) {
+      const ligados = new Set(
+        body.recursos.filter((k: unknown) => typeof k === 'string'),
+      );
+      await this.tenantModules.updateFeatures(clienteTenantId, {
+        features: RECURSOS_EXCLUSIVOS.map((r) => ({
+          moduleCode: r.moduleCode,
+          featureKey: r.featureKey,
+          isActive: ligados.has(r.featureKey),
+        })),
+      });
+    }
 
     // Sync exclusive modules
     if (Array.isArray(body.modulosExclusivos)) {

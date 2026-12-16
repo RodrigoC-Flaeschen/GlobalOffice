@@ -27,6 +27,7 @@ import { CreateJuridicoRequisitorios1737000000153 } from '../src/database/migrat
 import { CreateJuridicoJurisprudencias1737000000154 } from '../src/database/migrations/1737000000154-CreateJuridicoJurisprudencias';
 import { CreateJuridicoCalculos1737000000155 } from '../src/database/migrations/1737000000155-CreateJuridicoCalculos';
 import { CreateJuridicoAnamneses1737000000156 } from '../src/database/migrations/1737000000156-CreateJuridicoAnamneses';
+import { CreateJuridicoDevedores1737000000157 } from '../src/database/migrations/1737000000157-CreateJuridicoDevedores';
 import { apagarBancosDosClientes, criarBancosDosClientes } from './bancos-e2e';
 
 const DB = process.env.E2E_POSTGRES_DB;
@@ -386,6 +387,7 @@ d('Jurídico: foros e pasta automática (e2e)', () => {
     } as never;
     // Desfaz da mais nova para a mais antiga (processos apontam para foros).
     const migrations = [
+      new CreateJuridicoDevedores1737000000157(),
       new CreateJuridicoAnamneses1737000000156(),
       new CreateJuridicoCalculos1737000000155(),
       new CreateJuridicoJurisprudencias1737000000154(),
@@ -417,6 +419,7 @@ d('Jurídico: foros e pasta automática (e2e)', () => {
     expect(await existe('jur_jurisprudencias')).toBe(false);
     expect(await existe('jur_calculos')).toBe(false);
     expect(await existe('jur_anamneses')).toBe(false);
+    expect(await existe('jur_devedores')).toBe(false);
     for (const m of [...migrations].reverse()) await m.up(runner);
     expect(await existe('jur_foros')).toBe(true);
     expect(await existe('jur_processos')).toBe(true);
@@ -431,5 +434,12 @@ d('Jurídico: foros e pasta automática (e2e)', () => {
     expect(await existe('jur_jurisprudencias')).toBe(true);
     expect(await existe('jur_calculos')).toBe(true);
     expect(await existe('jur_anamneses')).toBe(true);
+    expect(await existe('jur_devedor_dividas')).toBe(true);
+    // Acordo extrajudicial: processo opcional, mas precisa do processo ou do devedor.
+    const acordos = await banco.query(
+      `SELECT is_nullable FROM information_schema.columns
+        WHERE table_name = 'jur_acordos' AND column_name = 'processo_id'`,
+    );
+    expect(acordos.rows[0].is_nullable).toBe('YES');
   });
 });

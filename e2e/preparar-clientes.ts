@@ -144,6 +144,7 @@ export default async function prepararClientes(config: FullConfig) {
           features: [
             { moduleCode: 'juridico', featureKey: 'diarios', isActive: true },
             { moduleCode: 'juridico', featureKey: 'anamnese_ia', isActive: true },
+            { moduleCode: 'juridico', featureKey: 'cobrancas', isActive: true },
           ],
         });
       }

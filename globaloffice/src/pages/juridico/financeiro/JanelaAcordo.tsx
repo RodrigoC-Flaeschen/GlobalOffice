@@ -29,6 +29,8 @@ interface Props {
   /** Acordo aberto (GET /acordos/:id) ou null para um novo. */
   acordo: Acordo | null;
   opcoes: OpcoesAcordo;
+  /** Devedor já escolhido (Cadastro de devedores). Sem processo, o acordo nasce extrajudicial. */
+  devedorInicial?: OpcaoBusca | null;
   aoFechar: () => void;
   aoGravar: (mensagem: string) => void;
 }
@@ -43,11 +45,13 @@ const somarMeses = (iso: string, n: number) => {
   return new Date(Date.UTC(a, m - 1 + n, Math.min(d, ultimo))).toISOString().slice(0, 10);
 };
 
-export function JanelaAcordo({ processo: processoTela, acordo: a, opcoes, aoFechar, aoGravar }: Props) {
+export function JanelaAcordo({ processo: processoTela, acordo: a, opcoes, devedorInicial, aoFechar, aoGravar }: Props) {
   const [processo, setProcesso] = useState<ProcessoEscolhido | null>(
-    a ? { id: a.processoId, pasta: a.pasta, numero: a.numero, cliente: a.cliente, adverso: null } : processoTela,
+    a ? (a.processoId ? { id: a.processoId, pasta: a.pasta, numero: a.numero, cliente: a.cliente, adverso: null } : null) : processoTela,
   );
-  const [devedor, setDevedor] = useState<OpcaoBusca | null>(a?.devedorId ? { id: a.devedorId, texto: a.devedor ?? "" } : null);
+  /** Acordo sem processo, só com o devedor. */
+  const [extrajudicial, setExtrajudicial] = useState(a ? !a.processoId : Boolean(devedorInicial && !processoTela));
+  const [devedor, setDevedor] = useState<OpcaoBusca | null>(a?.devedorId ? { id: a.devedorId, texto: a.devedor ?? "" } : devedorInicial ?? null);
   const [form, setForm] = useState({
     dataRegistro: a?.dataRegistro ?? hojeIso(),
     valorInicial: valorParaTela(a?.valorInicial),
@@ -106,7 +110,8 @@ export function JanelaAcordo({ processo: processoTela, acordo: a, opcoes, aoFech
     e.preventDefault();
     campos.limparTodos();
     let ok = true;
-    if (!processo) { campos.marcar("processo", "Escolha o processo."); ok = false; }
+    if (!extrajudicial && !processo) { campos.marcar("processo", "Escolha o processo ou marque acordo extrajudicial."); ok = false; }
+    if (extrajudicial && !devedor) { campos.marcar("devedor", "No acordo extrajudicial, escolha o devedor."); ok = false; }
     if (!form.dataRegistro) { campos.marcar("dataRegistro", "Informe a data do registro."); ok = false; }
     const entrada = valorParaServidor(form.entradaValor);
     if (entrada && !form.entradaData) { campos.marcar("entradaData", "Informe o vencimento da entrada."); ok = false; }
@@ -115,7 +120,7 @@ export function JanelaAcordo({ processo: processoTela, acordo: a, opcoes, aoFech
       const completo = Number(p.qtd) > 0 && valorParaServidor(p.valor) && p.primeiroVencimento;
       if (algum && !completo) { campos.marcar(`parcelamento${i}`, "Preencha a quantidade, o valor e o 1º vencimento."); ok = false; }
     });
-    if (!ok || !processo) return;
+    if (!ok) return;
     setGravando(true);
     setErro("");
     const corpo = {
@@ -145,7 +150,7 @@ export function JanelaAcordo({ processo: processoTela, acordo: a, opcoes, aoFech
     try {
       const r = a
         ? await api.put(`/v1/juridico/acordos/${a.id}`, corpo)
-        : await api.post("/v1/juridico/acordos", { ...corpo, processoId: processo.id });
+        : await api.post("/v1/juridico/acordos", { ...corpo, processoId: extrajudicial ? null : processo?.id ?? null });
       const id = a?.id ?? (r.data?.data ?? r.data).id;
       if (arquivo) {
         const fd = new FormData();
@@ -187,7 +192,7 @@ export function JanelaAcordo({ processo: processoTela, acordo: a, opcoes, aoFech
     <Janela aoFechar={aoFechar} className={modalOverlayCls}>
       <div className={`${modalBoxCls} my-auto max-w-4xl`}>
         <div className={modalHeaderCls}>
-          <h2 className={modalTitleCls}>{a ? "Alterar acordo" : "Novo acordo"}{processo ? ` · ${nomeProcesso(processo)}` : ""}</h2>
+          <h2 className={modalTitleCls}>{a ? "Alterar acordo" : "Novo acordo"}{extrajudicial ? " extrajudicial" : processo ? ` · ${nomeProcesso(processo)}` : ""}</h2>
           <button type="button" aria-label="Fechar" onClick={aoFechar} className={iconBtnCls}><X size={18} /></button>
         </div>
         <form onSubmit={gravar} noValidate>
@@ -195,6 +200,12 @@ export function JanelaAcordo({ processo: processoTela, acordo: a, opcoes, aoFech
             <fieldset className={bloco}>
               <legend className={`${labelCls} px-1`}>Registro</legend>
               {!a && (
+                <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
+                  <input type="checkbox" className="w-4 h-4 text-brand-600 rounded" checked={extrajudicial} onChange={(e) => { setExtrajudicial(e.target.checked); campos.limpar("processo"); }} />
+                  Acordo extrajudicial (sem processo, só com o devedor)
+                </label>
+              )}
+              {!a && !extrajudicial && (
                 <div>
                   <EscolherProcesso id="acordo-processo" processo={processo} aoEscolher={(id) => {
                     campos.limpar("processo");
@@ -206,7 +217,8 @@ export function JanelaAcordo({ processo: processoTela, acordo: a, opcoes, aoFech
               )}
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                 <div className="sm:col-span-2">
-                  <CampoBusca id="acordo-devedor" rotulo="Cliente / Devedor" valor={devedor} aoEscolher={setDevedor} buscar={buscarPessoas} />
+                  <CampoBusca id="acordo-devedor" rotulo="Cliente / Devedor" valor={devedor} aoEscolher={(v) => { campos.limpar("devedor"); setDevedor(v); }} buscar={buscarPessoas} />
+                  <MensagemCampo campos={campos} nome="devedor" />
                 </div>
                 <div>
                   <label htmlFor="acordo-data-registro" className={labelCls}>Data do registro</label>
