@@ -12,6 +12,10 @@ export class AdvogadoEntity {
   @Column({ type: 'varchar', length: 50, nullable: true })
   oab: string | null;
 
+  /** Outras inscrições na OAB do mesmo advogado, ex.: "RJ123456, DF98765". */
+  @Column({ name: 'oab_adicionais', type: 'text', nullable: true })
+  oabAdicionais: string | null;
+
   @Column({ type: 'varchar', length: 20, nullable: true })
   cpf: string | null;
 

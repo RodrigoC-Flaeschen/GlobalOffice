@@ -3,7 +3,7 @@
  * Cada banco tem os usuários e perfis de um só cliente; a Qualidata cria usuário em
  * outro cliente pelo targetTenantId (gravado no banco desse cliente).
  */
-import { Injectable, NotFoundException, ConflictException, ForbiddenException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException, ForbiddenException, BadRequestException } from '@nestjs/common';
 import { InjectRepository, InjectDataSource } from '@nestjs/typeorm';
 import { Repository, DataSource, In } from 'typeorm';
 import * as bcrypt from 'bcrypt';
@@ -22,7 +22,16 @@ import {
   assertCanManageProfiles,
   assertCanManageTarget,
   assertCanUpdateUser,
+  canManageUsers,
 } from './user-access';
+import { ControleAcessoDto } from './dto/controle-acesso.dto';
+import { TrocarExecutorDto } from './dto/trocar-executor.dto';
+import { filtroAcessos } from './controle-acesso';
+import {
+  REGRAS_TROCA_EXECUTOR,
+  sqlTroca,
+  valoresTroca,
+} from './trocar-executor';
 
 @Injectable()
 export class UsersService {
@@ -176,6 +185,87 @@ export class UsersService {
       .where('id = :id', { id: user.id })
       .execute();
     await this.revokeSessions(user.id);
+  }
+
+  /**
+   * Controle de Acesso: entradas no sistema no período, mais recentes primeiro, e um
+   * resumo por usuário (quantidade, primeira e última entrada).
+   */
+  async controleAcesso(filtros: ControleAcessoDto, currentUser: JwtPayload) {
+    if (!canManageUsers(currentUser)) {
+      throw new ForbiddenException(
+        'Sem permissão para ver o controle de acesso',
+      );
+    }
+    const { page = 1, limit = 20 } = filtros;
+    const { from, params } = filtroAcessos(filtros);
+    const n = params.length;
+
+    const [{ total }]: { total: number }[] = await this.dataSource.query(
+      `SELECT count(*)::int AS total ${from}`,
+      params,
+    );
+    const data: unknown[] = await this.dataSource.query(
+      `SELECT a.id, a.data_hora AS "dataHora", u.id AS "userId", u.nome AS usuario,
+              p.nome AS "clienteVinculado"
+       ${from} ORDER BY a.data_hora DESC LIMIT $${n + 1} OFFSET $${n + 2}`,
+      [...params, limit, (page - 1) * limit],
+    );
+    const resumo: unknown[] = await this.dataSource.query(
+      `SELECT u.id AS "userId", u.nome AS usuario, p.nome AS "clienteVinculado",
+              count(*)::int AS acessos, min(a.data_hora) AS primeiro, max(a.data_hora) AS ultimo
+       ${from} GROUP BY u.id, u.nome, p.nome ORDER BY u.nome`,
+      params,
+    );
+    return {
+      data,
+      resumo,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+  }
+
+  /**
+   * Trocar executor: passa o trabalho em aberto de um usuário para outro
+   * (ver trocar-executor.ts).
+   */
+  async trocarExecutor(dto: TrocarExecutorDto, currentUser: JwtPayload) {
+    if (!canManageUsers(currentUser)) {
+      throw new ForbiddenException('Sem permissão para trocar o executor');
+    }
+    if (dto.deUserId === dto.paraUserId) {
+      throw new BadRequestException('Escolha dois usuários diferentes.');
+    }
+    const de = await this.findOneUser(dto.deUserId);
+    const para = await this.findOneUser(dto.paraUserId);
+    if (!para.isActive) {
+      throw new BadRequestException('O novo usuário está inativo.');
+    }
+
+    return this.dataSource.transaction(async (manager) => {
+      const resultado: { descricao: string; registros: number }[] = [];
+      for (const regra of REGRAS_TROCA_EXECUTOR) {
+        const [{ existe }]: { existe: boolean }[] = await manager.query(
+          'SELECT to_regclass($1) IS NOT NULL AS existe',
+          [regra.tabela],
+        );
+        if (!existe) continue;
+        // No UPDATE o driver devolve [linhas, quantidade alterada].
+        const res: unknown = await manager.query(
+          sqlTroca(regra),
+          valoresTroca(regra, de, para),
+        );
+        resultado.push({
+          descricao: regra.descricao,
+          registros: Array.isArray(res) ? Number(res[1] ?? 0) : 0,
+        });
+      }
+      return { de: de.nome, para: para.nome, resultado };
+    });
   }
 
   /** Derruba as sessões abertas (renovações) do usuário. */

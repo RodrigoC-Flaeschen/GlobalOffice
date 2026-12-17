@@ -262,6 +262,43 @@ d('Segurança: permissões, configurações e uploads (e2e)', () => {
     });
   });
 
+  describe('controle de acesso e troca de executor', () => {
+    it('cada login fica registrado e só a gerência consulta', async () => {
+      const r = await banco().query(`SELECT count(*)::int AS n FROM acessos_usuarios WHERE user_id = $1`, [ids.operador]);
+      expect(r.rows[0].n).toBeGreaterThan(0);
+      await api().get('/api/v1/users/acessos').set(auth('operador')).expect(403);
+      const res = await api()
+        .get(`/api/v1/users/acessos?userId=${ids.operador}`)
+        .set(auth('admin'))
+        .expect(200);
+      const body = res.body.resumo ? res.body : res.body.data;
+      expect(body.pagination.total).toBeGreaterThan(0);
+      expect(body.resumo).toHaveLength(1);
+      expect(body.resumo[0].userId).toBe(ids.operador);
+    });
+
+    it('troca só o trabalho em aberto, e só pela gerência', async () => {
+      const aberta = (await banco().query(
+        `INSERT INTO tarefas (executor) VALUES ('operador2') RETURNING id`,
+      )).rows[0].id;
+      const concluida = (await banco().query(
+        `INSERT INTO tarefas (executor, situacao) VALUES ('operador2', 'concluida') RETURNING id`,
+      )).rows[0].id;
+      const corpo = { deUserId: ids.operador2, paraUserId: ids.operador };
+      await api().post('/api/v1/users/trocar-executor').set(auth('operador')).send(corpo).expect(403);
+      await api()
+        .post('/api/v1/users/trocar-executor')
+        .set(auth('admin'))
+        .send({ deUserId: ids.operador, paraUserId: ids.operador })
+        .expect(400);
+      await api().post('/api/v1/users/trocar-executor').set(auth('admin')).send(corpo).expect(201);
+      const t = await banco().query(`SELECT id, executor FROM tarefas WHERE id IN ($1, $2)`, [aberta, concluida]);
+      const executor = (id: number) => t.rows.find((x) => x.id === id).executor;
+      expect(executor(aberta)).toBe('operador');
+      expect(executor(concluida)).toBe('operador2');
+    });
+  });
+
   describe('login', () => {
     it('não revela se o usuário existe', async () => {
       const semUsuario = await api()

@@ -6,6 +6,8 @@ import { UsersService } from './users.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
+import { ControleAcessoDto } from './dto/controle-acesso.dto';
+import { TrocarExecutorDto } from './dto/trocar-executor.dto';
 import { PaginationDto } from 'src/common/dto/pagination.dto';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
@@ -22,6 +24,28 @@ export class UsersController {
   @ApiOperation({ summary: 'Listar usuários' })
   findAll(@Query() pagination: PaginationDto) {
     return this.service.findAllUsers(pagination);
+  }
+
+  @Get('acessos')
+  @ApiOperation({
+    summary: 'Controle de acesso: entradas no sistema por usuário e período',
+  })
+  controleAcesso(
+    @Query() filtros: ControleAcessoDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.service.controleAcesso(filtros, user);
+  }
+
+  @Post('trocar-executor')
+  @ApiOperation({
+    summary: 'Passa o trabalho em aberto de um usuário para outro',
+  })
+  trocarExecutor(
+    @Body() dto: TrocarExecutorDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.service.trocarExecutor(dto, user);
   }
 
   @Post()

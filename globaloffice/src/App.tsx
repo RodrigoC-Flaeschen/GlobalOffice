@@ -139,6 +139,7 @@ const FluxoTarefasPage = lazy(() => import("./pages/administrativo/FluxoTarefasP
 const QuadroAtividadesPage = lazy(() => import("./pages/administrativo/QuadroAtividadesPage"));
 const QuadroKanbanPage = lazy(() => import("./pages/administrativo/QuadroKanbanPage"));
 const RegistroTarefasPage = lazy(() => import("./pages/administrativo/RegistroTarefasPage"));
+const ControleAcessoPage = lazy(() => import("./pages/administrativo/ControleAcessoPage"));
 const DocumentosDigitalizadosPage = lazy(() => import("./pages/administrativo/DocumentosDigitalizadosPage"));
 const DocumentosRegistradosPage = lazy(() => import("./pages/administrativo/DocumentosRegistradosPage"));
 const EditorDocumentosPage = lazy(() => import("./pages/administrativo/EditorDocumentosPage"));
@@ -402,6 +403,7 @@ export default function App() {
             <Route path="/administrativo/controladoria/quadro-atividades" element={<QuadroAtividadesPage />} />
             <Route path="/administrativo/controladoria/kanban" element={<QuadroKanbanPage />} />
             <Route path="/administrativo/controladoria/tarefas" element={<RegistroTarefasPage />} />
+            <Route path="/administrativo/controladoria/acesso" element={<ControleAcessoPage />} />
             <Route path="/administrativo/documentos/digitalizados" element={<DocumentosDigitalizadosPage />} />
             <Route path="/administrativo/documentos/registrados" element={<DocumentosRegistradosPage />} />
             <Route path="/administrativo/documentos/editor" element={<EditorDocumentosPage />} />

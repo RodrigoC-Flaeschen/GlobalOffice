@@ -8,6 +8,7 @@ import {
   UnauthorizedException,
   ForbiddenException,
   BadRequestException,
+  Logger,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -32,6 +33,7 @@ import { PessoaEntity } from '../pessoas/entities/pessoa.entity';
 import { ClienteContratoEntity } from '../pessoas/entities/cliente-contrato.entity';
 import { EmailService } from './email.service';
 import { LoginAttempts } from './login-attempts';
+import { AcessoUsuarioEntity } from '../users/entities/acesso-usuario.entity';
 import {
   MASTER_CNPJ,
   TenantContext,
@@ -75,6 +77,7 @@ function escapeHtml(v: unknown): string {
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
   private readonly tentativas = new LoginAttempts();
   constructor(
     private readonly jwtService: JwtService,
@@ -96,6 +99,8 @@ export class AuthService {
     private readonly pessoaRepo: Repository<PessoaEntity>,
     @InjectRepository(ClienteContratoEntity)
     private readonly contratoRepo: Repository<ClienteContratoEntity>,
+    @InjectRepository(AcessoUsuarioEntity)
+    private readonly acessoRepo: Repository<AcessoUsuarioEntity>,
   ) {}
 
   async login(dto: LoginDto) {
@@ -205,6 +210,7 @@ export class AuthService {
       modules = await this.activeModules(tenant.id);
     }
 
+    await this.registrarAcesso(user.id);
     return this.issueSession(user, isMasterTenant, modules);
   }
 
@@ -381,7 +387,20 @@ export class AuthService {
       modules = await this.activeModules(tenantId);
     }
 
+    await this.registrarAcesso(user.id);
     return this.issueSession(user, isMasterTenant, modules);
+  }
+
+  /**
+   * Grava a entrada no sistema (tela Controle de Acesso). Uma falha aqui nunca
+   * impede o login.
+   */
+  private async registrarAcesso(userId: string) {
+    try {
+      await this.acessoRepo.insert({ userId });
+    } catch {
+      this.logger.warn('Não foi possível registrar o acesso do usuário');
+    }
   }
 
   async forgotPassword(dto: ForgotPasswordDto): Promise<void> {

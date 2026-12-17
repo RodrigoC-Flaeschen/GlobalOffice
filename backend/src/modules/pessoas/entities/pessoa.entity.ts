@@ -150,6 +150,9 @@ export class PessoaEntity extends SuperEntity {
   @Column({ name: 'retencao_iss', type: 'boolean', default: false })
   retencaoIss: boolean;
 
+  @Column({ name: 'domicilio_exterior', type: 'boolean', default: false })
+  domicilioExterior: boolean;
+
   @Column({ name: 'tipo_cliente', type: 'boolean', default: false })
   tipoCliente: boolean;
 

@@ -27,6 +27,7 @@ import { SistemaConfigModule } from '../sistema-config/sistema-config.module';
 import { PessoaEntity } from '../pessoas/entities/pessoa.entity';
 import { ClienteContratoEntity } from '../pessoas/entities/cliente-contrato.entity';
 import { SmtpConfigEntity } from '../smtp/entities/smtp-config.entity';
+import { AcessoUsuarioEntity } from '../users/entities/acesso-usuario.entity';
 
 @Module({
   imports: [
@@ -49,6 +50,7 @@ import { SmtpConfigEntity } from '../smtp/entities/smtp-config.entity';
       PessoaEntity,
       ClienteContratoEntity,
       SmtpConfigEntity,
+      AcessoUsuarioEntity,
     ]),
     forwardRef(() => TenantModulesModule),
     forwardRef(() => UsersModule),

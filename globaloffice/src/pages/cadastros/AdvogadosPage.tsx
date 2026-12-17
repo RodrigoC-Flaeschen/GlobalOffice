@@ -34,6 +34,7 @@ interface Advogado {
   id: number;
   nome: string;
   oab: string | null;
+  oabAdicionais: string | null;
   cpf: string | null;
   rg: string | null;
   sigla: string | null;
@@ -75,7 +76,7 @@ interface UserItem { id: string; nome: string; }
 type Aba = "principal" | "pessoal" | "comercial";
 
 const emptyForm = (): Omit<Advogado, "id"> => ({
-  nome: "", oab: "", cpf: "", rg: "", sigla: "",
+  nome: "", oab: "", oabAdicionais: "", cpf: "", rg: "", sigla: "",
   receberEmailNotif: false, tipoNotif: "todos", emailNotif: "",
   pessCep: "", pessEndereco: "", pessNumero: "", pessBairro: "",
   pessCidade: "", pessUf: "", pessReferencia: "", pessEmail: "",
@@ -161,6 +162,7 @@ export default function AdvogadosPage() {
     return items.filter(i =>
       i.nome.toLowerCase().includes(q) ||
       (i.oab ?? "").toLowerCase().includes(q) ||
+      (i.oabAdicionais ?? "").toLowerCase().includes(q) ||
       (i.pessEmail ?? "").toLowerCase().includes(q) ||
       (i.pessCelular ?? "").toLowerCase().includes(q) ||
       String(i.id).includes(q)
@@ -226,6 +228,7 @@ export default function AdvogadosPage() {
     setForm({
       nome: item.nome,
       oab: item.oab ?? "",
+      oabAdicionais: item.oabAdicionais ?? "",
       cpf: item.cpf ?? "",
       rg: item.rg ?? "",
       sigla: item.sigla ?? "",
@@ -278,6 +281,7 @@ export default function AdvogadosPage() {
     const payload = {
       ...form,
       nome: form.nome.trim(),
+      oabAdicionais: form.oabAdicionais?.trim() || null,
       especialidades: especialidadesSel.length ? JSON.stringify(especialidadesSel) : null,
       usuariosVinculados: form.usuariosVinculados || null,
       pessDataNascimento: form.pessDataNascimento || null,
@@ -438,6 +442,11 @@ export default function AdvogadosPage() {
                         <label htmlFor="advogados-sigla" className={labelCls}>Sigla</label>
                         <input id="advogados-sigla" value={form.sigla ?? ""} onChange={setF("sigla")} placeholder="JRS" className={inputCls} />
                       </div>
+                    </div>
+
+                    <div className="col-span-2">
+                      <label htmlFor="advogados-oab-adicionais" className={labelCls}>Outras inscrições na OAB</label>
+                      <input id="advogados-oab-adicionais" value={form.oabAdicionais ?? ""} onChange={setF("oabAdicionais")} placeholder="Ex: RJ123456, DF98765" className={inputCls} />
                     </div>
 
                     {/* Notificações */}

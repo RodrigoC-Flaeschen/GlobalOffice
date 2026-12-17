@@ -267,6 +267,7 @@ const MODULE_MENU: Record<string, ModuleDef> = {
           { key: 'boletos-remessa', label: 'Arquivo de Remessa', path: '/financeiro/boletos/remessa' },
           { key: 'boletos-retorno', label: 'Arquivo de Retorno', path: '/financeiro/boletos/retorno' },
           { key: 'boletos-cadastro', label: 'Cadastro de Boletos', path: '/financeiro/boletos/cadastro' },
+          { key: 'boletos-consulta', label: 'Consulta Boletos', path: '/financeiro/boletos/consulta' },
         ],
       },
       {
