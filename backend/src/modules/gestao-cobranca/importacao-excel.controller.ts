@@ -17,12 +17,13 @@ import {
 import { lerPlanilhaInadimplencia, lerPlanilhaUnidades } from './planilha-isolada';
 import { UnidadeImportada } from './importacao-unidades.util';
 import { GestaoCobrancaService } from './gestao-cobranca.service';
-import { RequireModule } from '../auth/decorators/require-module.decorator';
+import { RequireModule, RequireFeature } from '../auth/decorators/require-module.decorator';
 import { RequirePermission } from 'src/modules/auth/decorators/require-permission.decorator';
 
 @ApiTags('Gestão de Cobrança')
 @ApiBearerAuth()
 @RequireModule('financeiro')
+@RequireFeature('gestao-cobranca')
 @Controller({ path: 'gestao-cobranca/importacao', version: '1' })
 export class ImportacaoExcelController {
   constructor(private readonly service: GestaoCobrancaService) {}

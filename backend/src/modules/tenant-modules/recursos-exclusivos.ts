@@ -19,4 +19,10 @@ export const RECURSOS_EXCLUSIVOS: readonly RecursoExclusivo[] = [
     nome: 'Cobranças/Execuções',
     descricao: 'Cadastro e consulta de devedores e geração de petições',
   },
+  {
+    featureKey: 'gestao-cobranca',
+    moduleCode: ModuleCode.FINANCEIRO,
+    nome: 'Gestão de Cobrança',
+    descricao: 'Unidades, importação Excel, registros, relatórios e textos de notificação da cobrança',
+  },
 ];

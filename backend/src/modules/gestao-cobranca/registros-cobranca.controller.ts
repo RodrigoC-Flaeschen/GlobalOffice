@@ -1,12 +1,13 @@
 import { Body, Controller, Delete, Get, Param, ParseIntPipe, Post, Put, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { GestaoCobrancaService } from './gestao-cobranca.service';
-import { RequireModule } from '../auth/decorators/require-module.decorator';
+import { RequireModule, RequireFeature } from '../auth/decorators/require-module.decorator';
 import { RequirePermission } from 'src/modules/auth/decorators/require-permission.decorator';
 
 @ApiTags('Gestão de Cobrança')
 @ApiBearerAuth()
 @RequireModule('financeiro')
+@RequireFeature('gestao-cobranca')
 @Controller({ path: 'gestao-cobranca/registros', version: '1' })
 export class RegistrosCobrancaController {
   constructor(private readonly service: GestaoCobrancaService) {}

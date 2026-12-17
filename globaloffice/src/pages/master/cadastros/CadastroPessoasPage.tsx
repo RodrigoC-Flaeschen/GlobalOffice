@@ -235,7 +235,8 @@ const defaultContatoForm: ContatoForm = {
 
 interface ModuloExclusivo { id: number; nome: string; descricao?: string | null; }
 /** Recurso que a Qualidata liga para o cliente (Diários, Anamnese IA, Cobranças...). */
-interface RecursoExclusivo { featureKey: string; nome: string; descricao: string; ativo: boolean; }
+interface RecursoExclusivo { featureKey: string; moduleCode?: string; nome: string; descricao: string; ativo: boolean; }
+const NOME_MODULO: Record<string, string> = { juridico: "Jurídico", financeiro: "Financeiro", administrativo: "Administrativo" };
 interface ContratoForm {
   statusContrato: string;
   diasTrial: string;
@@ -2632,8 +2633,8 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                       <div className="flex-1 h-px bg-gray-100 dark:bg-gray-700" />
                     </div>
                     {recursosList.length > 0 && (
-                      <div className="space-y-2 mb-4" role="group" aria-label="Recursos do Jurídico">
-                        {!contratoForm.modJuridico && <p className="text-xs text-gray-500">Estes recursos ficam no Jurídico: só aparecem para o cliente com o Jurídico contratado.</p>}
+                      <div className="space-y-2 mb-4" role="group" aria-label="Recursos exclusivos">
+                        <p className="text-xs text-gray-500">Cada recurso fica dentro de um módulo: só aparece para o cliente que contratou esse módulo.</p>
                         {recursosList.map(r => (
                           <label key={r.featureKey} className="flex items-center justify-between p-3 border border-gray-100 dark:border-gray-700 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-pointer transition">
                             <div className="flex items-center gap-3">
@@ -2641,7 +2642,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                                 <Scale size={15} className="text-purple-600" />
                               </div>
                               <div>
-                                <p className="text-sm font-medium text-gray-800 dark:text-white">{r.nome}</p>
+                                <p className="text-sm font-medium text-gray-800 dark:text-white">{r.nome}{r.moduleCode && <span className="ml-1.5 text-xs font-normal text-gray-400">({NOME_MODULO[r.moduleCode] ?? r.moduleCode})</span>}</p>
                                 <p className="text-xs text-gray-500">{r.descricao}</p>
                               </div>
                             </div>
