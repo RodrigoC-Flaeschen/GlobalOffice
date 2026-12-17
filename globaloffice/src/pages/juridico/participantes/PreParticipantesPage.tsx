@@ -30,8 +30,6 @@ import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
 import { NumeroProcesso } from "../../../components/juridico/NumeroProcesso";
 import { CampoBusca, type OpcaoBusca } from "../../../components/juridico/CampoBusca";
-import { EscolherProcesso } from "../../../components/juridico/EscolherProcesso";
-import { useProcessoDaUrl } from "../../../components/juridico/processoEscolhido";
 import { buscarAdvogados, buscarAdvogadosContrarios, buscarPessoas, dados, type Paginado } from "../processos/processos";
 import { JanelaPublicacao } from "../diarios/JanelaPublicacao";
 import { DESTINOS, type Destino, type PreParticipante, type Situacao } from "./participantes";
@@ -121,7 +119,6 @@ function JanelaCadastrar({ p, aoFechar, aoGravar }: { p: PreParticipante; aoFech
 
 export default function PreParticipantesPage() {
   const [params, setParams] = useSearchParams();
-  const { processo, escolher } = useProcessoDaUrl();
   const [pagina, setPagina] = useEstadoNaUrl<number>("pagina", 1);
   const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const [buscaAplicada, setBuscaAplicada] = useState(busca);
@@ -157,14 +154,12 @@ export default function PreParticipantesPage() {
 
   const coluna = filtro("ordem");
   const direcao = filtro("direcao") === "desc" ? "desc" : "asc";
-  const processoId = filtro("processoId");
   const carregar = useCallback(async () => {
     setCarregando(true);
     setErroCarga(false);
     try {
       const q: Record<string, string | number> = { page: pagina, limit: POR_PAGINA, situacao };
       if (buscaAplicada) q.busca = buscaAplicada;
-      if (processoId) q.processoId = processoId;
       if (coluna) { q.ordem = coluna; q.direcao = direcao; }
       setLista(dados<Paginado<PreParticipante>>(await api.get("/v1/juridico/pre-participantes", { params: q })));
     } catch {
@@ -172,7 +167,7 @@ export default function PreParticipantesPage() {
     } finally {
       setCarregando(false);
     }
-  }, [pagina, buscaAplicada, situacao, processoId, coluna, direcao]);
+  }, [pagina, buscaAplicada, situacao, coluna, direcao]);
   useEffect(() => { carregar(); }, [carregar]);
 
   const itens = lista?.data ?? [];
@@ -204,7 +199,7 @@ export default function PreParticipantesPage() {
       }
     },
   });
-  const temFiltro = Boolean(buscaAplicada || processoId);
+  const temFiltro = Boolean(buscaAplicada);
   const destino = (d: Destino | null) => DESTINOS.find((x) => x.valor === d)?.rotulo;
 
   return (
@@ -222,7 +217,7 @@ export default function PreParticipantesPage() {
         </p>
       </div>
 
-      <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 p-4 space-y-3">
+      <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 p-4">
         <fieldset className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <legend className={`${labelCls} mb-1`}>Situação</legend>
           {SITUACOES.map(([v, r]) => (
@@ -232,14 +227,12 @@ export default function PreParticipantesPage() {
             </label>
           ))}
         </fieldset>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-          <EscolherProcesso id="participantes-processo" processo={processo} aoEscolher={escolher} mostrarPartes={false} />
-          <div className="self-end relative">
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-            <input type="text" aria-label="Pesquisar participantes" placeholder="Pesquisar por nome, documento, tipo ou processo..." value={busca} onChange={(e) => setBusca(e.target.value)} className={searchInputCls} />
-            {busca && <button aria-label="Limpar" onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X size={13} /></button>}
-          </div>
-        </div>
+      </div>
+
+      <div className="relative">
+        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+        <input type="text" aria-label="Pesquisar participantes" placeholder="Pesquisar por nome, documento, tipo ou processo..." value={busca} onChange={(e) => setBusca(e.target.value)} className={searchInputCls} />
+        {busca && <button aria-label="Limpar" onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X size={13} /></button>}
       </div>
 
       <div className={tableCardCls}>
@@ -249,7 +242,7 @@ export default function PreParticipantesPage() {
           <ErroCarregamento oQue="os pré-participantes" aoTentarDeNovo={carregar} />
         ) : itens.length === 0 ? (
           temFiltro ? (
-            <ListaVazia filtro={{ termo: buscaAplicada || undefined, aoLimpar: () => { setBusca(""); escolher(null); } }} />
+            <ListaVazia filtro={{ termo: buscaAplicada || undefined, aoLimpar: () => setBusca("") }} />
           ) : (
             <ListaVazia icone={<Users size={36} strokeWidth={1.5} />} titulo={situacao === "pendente" ? "Nenhum participante pendente" : "Nenhum participante"} />
           )

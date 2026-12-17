@@ -38,6 +38,12 @@ test.describe('Jurídico: financeiro do processo e acordos', () => {
     await loginPelaTela(page, 'juridico');
     await expect(page).toHaveURL(/\/dashboard/);
 
+    // Sem processo escolhido, Novo avisa para selecionar um.
+    await page.goto('/juridico/financeiro');
+    await page.getByRole('button', { name: 'Novo', exact: true }).click();
+    await expect(page.getByText('Selecione um processo.')).toBeVisible();
+    await expect(page.getByLabel('Pesquisar lançamentos')).toBeDisabled();
+
     // Financeiro jurídico: débito e crédito realizados, saldo no rodapé.
     await page.goto(`/juridico/financeiro?processoId=${processo.id}`);
     await expect(page.getByRole('heading', { name: 'Financeiro Jurídico' })).toBeVisible();

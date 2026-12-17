@@ -7,7 +7,13 @@ export const PESQUISAS: { valor: Pesquisa; rotulo: string; ajuda: string }[] = [
   { valor: "exato", rotulo: "Só conteúdo exato", ajuda: "o texto aparece como palavra ou frase inteira" },
 ];
 
-export interface TarefaVinculada { id: number; texto: string; fluxoId: number; fluxo: string | null; pesquisa: Pesquisa }
+/** Fonte da regra: publicações dos Diários ou andamentos dos processos. */
+export type FonteTarefa = "publicacao" | "processo";
+export const FONTES_TAREFA: { valor: FonteTarefa; rotulo: string }[] = [
+  { valor: "publicacao", rotulo: "Publicações nos Diários" },
+  { valor: "processo", rotulo: "Andamentos dos processos" },
+];
+export interface TarefaVinculada { id: number; texto: string; fluxoId: number; fluxo: string | null; pesquisa: Pesquisa; origem: FonteTarefa }
 
 export type Destino = "cliente" | "adverso" | "advogado" | "advogado-contrario";
 export const DESTINOS: { valor: Destino; rotulo: string; novo: string }[] = [

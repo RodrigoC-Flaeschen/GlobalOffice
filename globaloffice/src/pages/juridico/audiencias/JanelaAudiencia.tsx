@@ -23,6 +23,7 @@ import { dados, hojeIso, type Usuario } from "../processos/processos";
 import { CORES_PRAZO } from "../prazos/prazos";
 import type { Audiencia, Opcao, Testemunha } from "./audiencias";
 import { usePermission } from "../../../hooks/usePermission";
+import { DateInput } from "../../../components/ui/DateInput";
 
 const EXTRAS_AVISO: ExtraAviso[] = ["advogadoDesignado", "cliente"];
 const TESTEMUNHA_VAZIA: Testemunha = { nome: "", email: "", telefone: "" };
@@ -143,7 +144,7 @@ export function JanelaAudiencia({ processo: processoTela, audiencia: a, usuarios
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div>
                 <label htmlFor="audiencia-data" className={labelCls}>Data da audiência</label>
-                <input id="audiencia-data" type="date" value={form.data} onChange={set("data")} {...campos.props("data")} className={campos.cls("data", inputCls)} />
+                <DateInput id="audiencia-data" value={form.data} onChange={set("data")} {...campos.props("data")} className={campos.cls("data", inputCls)} />
                 <MensagemCampo campos={campos} nome="data" />
               </div>
               <div>
@@ -153,7 +154,7 @@ export function JanelaAudiencia({ processo: processoTela, audiencia: a, usuarios
               </div>
               <div>
                 <label htmlFor="audiencia-data-ar" className={labelCls}>Data do AR</label>
-                <input id="audiencia-data-ar" type="date" value={form.dataAr} onChange={set("dataAr")} {...campos.props("dataAr")} className={campos.cls("dataAr", inputCls)} />
+                <DateInput id="audiencia-data-ar" value={form.dataAr} onChange={set("dataAr")} {...campos.props("dataAr")} className={campos.cls("dataAr", inputCls)} />
                 <MensagemCampo campos={campos} nome="dataAr" />
               </div>
               <div>

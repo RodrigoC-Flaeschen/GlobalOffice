@@ -257,7 +257,7 @@ d('Jurídico: pré-participantes e tarefas vinculadas (e2e)', () => {
       .expect(200);
   });
 
-  it('tarefas vinculadas: cada menu tem o seu cadastro, sem repetir', async () => {
+  it('tarefas vinculadas: as duas telas mostram as duas fontes, sem repetir', async () => {
     const r = await post<Regra>('diarios/tarefas', {
       texto: 'Contrarrazões',
       fluxoId: ids.fluxo,
@@ -292,22 +292,46 @@ d('Jurídico: pré-participantes e tarefas vinculadas (e2e)', () => {
       pesquisa: 'todas',
     });
     ids.regraProcesso = p.id;
-    expect(await get<Regra[]>('tarefas-processo')).toHaveLength(1);
+    // As duas telas listam as regras das duas fontes, com a fonte de cada uma.
+    const lista = await get<(Regra & { origem: string })[]>('tarefas-processo');
+    expect(lista.map((x) => [x.id, x.origem]).sort()).toEqual(
+      [
+        [ids.regraPublicacao, 'publicacao'],
+        [p.id, 'processo'],
+      ].sort(),
+    );
     // O Jurídico lista os fluxos para a escolha, mesmo sem o Administrativo.
     expect(await get<{ titulo: string }[]>('tarefas-processo/fluxos')).toEqual([
       { id: ids.fluxo, titulo: 'Recurso E2E' },
     ]);
-    expect(await get<Regra[]>('diarios/tarefas')).toHaveLength(1);
-    // A regra de um menu não é encontrada pelo outro.
-    await put(`tarefas-processo/${ids.regraPublicacao}`, {
-      texto: 'y',
+    expect(await get<Regra[]>('diarios/tarefas')).toHaveLength(2);
+    // A fonte escolhida na tela vale; sem ela, fica a da regra (ou a da tela, se nova).
+    const trocada = await post<Regra & { origem: string }>('tarefas-processo', {
+      texto: 'embargos',
       fluxoId: ids.fluxo,
       pesquisa: 'parcial',
-    }).expect(404);
+      origem: 'publicacao',
+    });
+    expect(trocada.origem).toBe('publicacao');
+    await put(`tarefas-processo/${ids.regraPublicacao}`, {
+      texto: 'Contrarrazões',
+      fluxoId: ids.fluxo,
+      pesquisa: 'exato',
+    }).expect(200);
+    expect(
+      (await get<(Regra & { origem: string })[]>('diarios/tarefas')).find(
+        (x) => x.id === ids.regraPublicacao,
+      )?.origem,
+    ).toBe('publicacao');
+    await post(
+      'diarios/tarefas',
+      { texto: 'x', fluxoId: ids.fluxo, pesquisa: 'parcial', origem: 'outra' },
+      400,
+    );
     await api()
-      .delete(`/api/v1/juridico/diarios/tarefas/${ids.regraProcesso}`)
+      .delete(`/api/v1/juridico/diarios/tarefas/${trocada.id}`)
       .set(como('admin'))
-      .expect(404);
+      .expect(200);
   });
 
   it('publicação com o texto cria as tarefas do fluxo e registra no histórico', async () => {

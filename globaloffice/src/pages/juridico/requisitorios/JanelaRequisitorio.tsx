@@ -22,6 +22,7 @@ import { buscarPessoas, hojeIso, mascaraValor, useUsuarios, valorParaServidor, v
 import { dinheiro } from "../financeiro/financeiro";
 import { SITUACOES, TIPOS, type DetalheRequisitorio, type SituacaoRequisitorio, type TipoRequisitorio } from "./requisitorios";
 import { usePermission } from "../../../hooks/usePermission";
+import { DateInput } from "../../../components/ui/DateInput";
 
 const BASE = "/v1/juridico/requisitorios";
 
@@ -180,17 +181,20 @@ export function JanelaRequisitorio({ requisitorio: r, processoInicial, aoFechar,
                   {(Object.entries(SITUACOES) as [SituacaoRequisitorio, { rotulo: string }][]).map(([v, s]) => <option key={v} value={v}>{s.rotulo}</option>)}
                 </select>
               </div>
+              {/* Num novo, a situação vale desde hoje e a expedição fica para depois. */}
+              {r && (
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label htmlFor="requisitorio-dataSituacao" className={labelCls}>Desde</label>
-                  <input id="requisitorio-dataSituacao" type="date" value={form.dataSituacao} onChange={(e) => { campos.limpar("dataSituacao"); mudar("dataSituacao", e.target.value); }} {...campos.props("dataSituacao")} className={campos.cls("dataSituacao", inputCls)} />
+                  <DateInput id="requisitorio-dataSituacao" value={form.dataSituacao} onChange={(e) => { campos.limpar("dataSituacao"); mudar("dataSituacao", e.target.value); }} {...campos.props("dataSituacao")} className={campos.cls("dataSituacao", inputCls)} />
                   <MensagemCampo campos={campos} nome="dataSituacao" />
                 </div>
                 <div>
                   <label htmlFor="requisitorio-dataExpedicao" className={labelCls}>Expedição</label>
-                  <input id="requisitorio-dataExpedicao" type="date" value={form.dataExpedicao} onChange={(e) => mudar("dataExpedicao", e.target.value)} className={inputCls} />
+                  <DateInput id="requisitorio-dataExpedicao" value={form.dataExpedicao} onChange={(e) => mudar("dataExpedicao", e.target.value)} className={inputCls} />
                 </div>
               </div>
+              )}
               <div>
                 <label htmlFor="requisitorio-executor" className={labelCls}>Executor (quem vai levantar o valor)</label>
                 <select id="requisitorio-executor" value={form.executorId} onChange={(e) => mudar("executorId", e.target.value)} className={selectCls}>

@@ -41,6 +41,14 @@ test.describe('Jurídico: andamentos e prazos', () => {
     await expect(page.getByRole('heading', { name: 'Cadastro de Andamentos' })).toBeVisible();
     await expect(page.getByText(`Cliente ${marca}`)).toBeVisible();
     await expect(page.getByText('Nenhum andamento neste processo')).toBeVisible();
+    await expect(page.getByLabel('Pesquisar andamentos')).toBeEnabled();
+
+    // O "+" ao lado do processo abre o cadastro de processo numa janela, sem sair da tela.
+    await page.getByRole('button', { name: 'Cadastrar processo' }).click();
+    await expect(page.getByRole('dialog', { name: 'Novo processo' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Cadastro de Andamentos' })).toBeVisible();
+    await page.getByRole('dialog').getByRole('button', { name: 'Fechar' }).first().click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
 
     // Novo andamento, em vermelho.
     await page.getByRole('button', { name: 'Novo' }).click();
@@ -65,6 +73,7 @@ test.describe('Jurídico: andamentos e prazos', () => {
     await janela.getByLabel('Prazo (dias úteis)').fill('5');
     await expect(janela.getByLabel(/^Prazo fatal/)).toHaveValue(prazoFatal);
     await janela.getByLabel('Compromisso', { exact: true }).selectOption({ label: `Contestação ${marca}` });
+    await expect(janela.getByLabel('Cor de destaque')).toHaveCount(0);
     await janela.getByLabel('Detalhamento').fill(`Contestar ${marca}`);
     await janela.getByRole('button', { name: 'Gravar' }).click();
     await expect(page.getByText('Prazo incluído.')).toBeVisible();

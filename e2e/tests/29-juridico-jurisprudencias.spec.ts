@@ -44,6 +44,12 @@ test.describe('Jurídico: jurisprudências', () => {
     await expect(linha).toContainText(`Apelação ${marca}`);
     await expect(linha).toContainText('10/03/2026');
     await expect(linha).toContainText('DJe 55/2026');
+    // Campo de pesquisa acima da lista.
+    await page.getByLabel('Pesquisar jurisprudências').fill(`dano moral ${marca}`);
+    await expect(page.getByText(`Nenhum resultado para "dano moral ${marca}"`)).toBeVisible();
+    await page.getByLabel('Pesquisar jurisprudências').fill(`Responsabilidade civil ${marca}`);
+    await expect(page.locator('tbody tr')).toHaveCount(1);
+    await page.getByLabel('Pesquisar jurisprudências').fill('');
 
     const outra = await criar('/api/v1/juridico/jurisprudencias', {
       ramoDireitoId: ramo.id,
@@ -53,19 +59,20 @@ test.describe('Jurídico: jurisprudências', () => {
     // Pesquisa por palavras na ementa (sem diferenciar acentos).
     await page.goto('/juridico/jurisprudencias/pesquisa');
     await expect(page.getByRole('heading', { name: 'Pesquisa Jurisprudências' })).toBeVisible();
+    // Filtra sozinho ao digitar: não há botão Filtrar; Apagar filtro fica fixo no alto.
+    await expect(page.getByRole('button', { name: 'Filtrar' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Apagar filtro' })).toBeVisible();
     const ementa = page.getByRole('group', { name: 'Ementa' });
     await ementa.getByLabel('Todas as palavras').fill(marca);
-    await ementa.getByLabel('Todas as palavras').press('Enter');
     await expect(page.locator('tbody tr')).toHaveCount(2);
     await ementa.getByLabel('Sem as palavras').fill('moral');
-    await ementa.getByLabel('Sem as palavras').press('Enter');
     await expect(page.locator('tbody tr')).toHaveCount(1);
     await expect(page.locator('tbody tr')).toContainText('Juros abusivos');
     await ementa.getByLabel('Sem as palavras').fill('');
-    await ementa.getByLabel('Sem as palavras').press('Enter');
+    await expect(page.locator('tbody tr')).toHaveCount(2);
     await ementa.getByLabel('Todas as palavras').fill(`${marca} responsabilidade`);
-    await ementa.getByLabel('Todas as palavras').press('Enter');
     await expect(page.locator('tbody tr')).toHaveCount(1);
+    await expect(page.locator('tbody tr')).toContainText('Responsabilidade civil');
 
     // Ver a jurisprudência: só leitura.
     await page.locator('tbody tr').getByRole('button', { name: /^Ver jurisprudência/ }).click();

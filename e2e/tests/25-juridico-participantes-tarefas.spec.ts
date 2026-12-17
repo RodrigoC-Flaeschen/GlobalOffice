@@ -46,6 +46,8 @@ test.describe('Jurídico: tarefas vinculadas e pré-participantes', () => {
     const janela = page.getByRole('dialog');
     await janela.getByRole('button', { name: 'Gravar' }).click();
     await expect(janela.getByText('Informe o texto a procurar.')).toBeVisible();
+    // A fonte já vem marcada com a da tela (publicações).
+    await expect(janela.getByRole('radio', { name: 'Publicações nos Diários' })).toBeChecked();
     await janela.getByLabel(/^Texto a procurar/).fill(palavra);
     await janela.getByLabel('Fluxo de tarefas').selectOption({ label: `Fluxo ${marca}` });
     await janela.getByLabel(/Só conteúdo exato/).check();
@@ -53,11 +55,12 @@ test.describe('Jurídico: tarefas vinculadas e pré-participantes', () => {
     await expect(page.getByText('Tarefa vinculada incluída.')).toBeVisible();
     await expect(page.locator('tbody tr', { hasText: palavra })).toContainText('Só conteúdo exato');
 
-    // O cadastro do menu Processual é outro.
+    // O menu Processual mostra as regras das duas fontes, com a fonte de cada uma.
     await page.goto('/juridico/tarefas-processo');
     await expect(page.getByRole('heading', { name: 'Tarefas Vinculadas ao Processo' })).toBeVisible();
-    await expect(page.locator('tbody tr', { hasText: palavra })).toHaveCount(0);
+    await expect(page.locator('tbody tr', { hasText: palavra })).toContainText('Publicações nos Diários');
     await page.getByRole('button', { name: 'Novo' }).click();
+    await expect(page.getByRole('dialog').getByRole('radio', { name: 'Andamentos dos processos' })).toBeChecked();
     await page.getByRole('dialog').getByLabel(/^Texto a procurar/).fill(`Agravo ${marca}`);
     await page.getByRole('dialog').getByLabel('Fluxo de tarefas').selectOption({ label: `Fluxo ${marca}` });
     await page.getByRole('dialog').getByRole('button', { name: 'Gravar' }).click();

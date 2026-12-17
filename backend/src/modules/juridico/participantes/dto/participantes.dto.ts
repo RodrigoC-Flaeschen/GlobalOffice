@@ -15,8 +15,8 @@ import {
 } from 'class-validator';
 import { PaginationDto } from 'src/common/dto/pagination.dto';
 import { idRef, texto, vazioParaNull } from '../../dto-comum';
-import { DESTINOS, SITUACOES } from '../participantes.entity';
-import type { Destino, Situacao } from '../participantes.entity';
+import { DESTINOS, ORIGENS_TAREFA, SITUACOES } from '../participantes.entity';
+import type { Destino, OrigemTarefa, Situacao } from '../participantes.entity';
 import { PESQUISAS } from '../regras';
 import type { Pesquisa } from '../regras';
 
@@ -105,4 +105,13 @@ export class TarefaVinculadaDto {
   @ApiProperty({ enum: PESQUISAS })
   @IsIn(PESQUISAS, { message: 'Opção de pesquisa inválida.' })
   pesquisa: Pesquisa;
+
+  @ApiPropertyOptional({
+    enum: ORIGENS_TAREFA,
+    description:
+      'Fonte: publicação (Diários) ou andamento (processos). Sem ela, vale a da tela.',
+  })
+  @IsOptional()
+  @IsIn(ORIGENS_TAREFA, { message: 'Fonte inválida.' })
+  origem?: OrigemTarefa;
 }

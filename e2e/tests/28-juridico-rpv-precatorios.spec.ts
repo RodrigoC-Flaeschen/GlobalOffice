@@ -31,11 +31,20 @@ test.describe('Jurídico: RPV / precatórios', () => {
     await expect(page.getByRole('button', { name: /^Em aberto/ })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByText('Nenhum resultado para os filtros escolhidos')).toBeVisible();
 
+    // Filtros com os nomes novos e pesquisa acima da lista (sem o campo Procurar).
+    await expect(page.getByLabel('Data inicial (desde)')).toBeVisible();
+    await expect(page.getByLabel('Data final (até)')).toBeVisible();
+    await expect(page.getByLabel('Procurar')).toHaveCount(0);
+    await expect(page.getByLabel('Pesquisar requisitórios')).toBeVisible();
+
     // Novo: o processo do filtro já vem escolhido; o tipo é obrigatório.
     await page.getByRole('button', { name: 'Novo', exact: true }).click();
     const janela = page.getByRole('dialog');
     await expect(janela.getByRole('heading', { name: 'Novo requisitório' })).toBeVisible();
     await expect(janela.getByRole('combobox', { name: 'Processo' })).toHaveValue(pasta);
+    // Num novo não aparecem as datas "Desde" e "Expedição".
+    await expect(janela.getByLabel('Desde')).toHaveCount(0);
+    await expect(janela.getByLabel('Expedição')).toHaveCount(0);
     await janela.getByRole('button', { name: 'Gravar' }).click();
     await expect(janela.getByText('Escolha o tipo.')).toBeVisible();
     await janela.getByLabel('Tipo', { exact: true }).selectOption({ label: 'RPV' });

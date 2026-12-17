@@ -11,6 +11,7 @@ import { Botao } from "../../../components/ui/Botao";
 import { dados, hojeIso } from "../processos/processos";
 import type { Acordo, AndamentoAcordo } from "./financeiro";
 import { usePermission } from "../../../hooks/usePermission";
+import { DateInput } from "../../../components/ui/DateInput";
 
 export function JanelaAndamentosAcordo({ acordo, aoFechar }: { acordo: Acordo; aoFechar: () => void }) {
   const [lista, setLista] = useState<AndamentoAcordo[] | null>(null);
@@ -64,7 +65,7 @@ export function JanelaAndamentosAcordo({ acordo, aoFechar }: { acordo: Acordo; a
           {pode.canEdit && <form onSubmit={incluir} className="grid grid-cols-1 sm:grid-cols-[10rem_1fr] gap-3" noValidate>
             <div>
               <label htmlFor="andamento-acordo-data" className={labelCls}>Data</label>
-              <input id="andamento-acordo-data" type="date" value={data} onChange={(e) => setData(e.target.value)} className={inputCls} />
+              <DateInput id="andamento-acordo-data" value={data} onChange={(e) => setData(e.target.value)} className={inputCls} />
             </div>
             <div>
               <label htmlFor="andamento-acordo-texto" className={labelCls}>Andamento</label>

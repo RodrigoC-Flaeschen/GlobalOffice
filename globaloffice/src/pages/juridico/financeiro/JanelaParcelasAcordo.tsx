@@ -15,6 +15,7 @@ import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
 import { dados, hojeIso, mascaraValor, valorParaServidor, valorParaTela } from "../processos/processos";
 import { dinheiro, TOM_PARCELAMENTO, type Acordo, type ParcelaAcordo } from "./financeiro";
 import { usePermission } from "../../../hooks/usePermission";
+import { DateInput } from "../../../components/ui/DateInput";
 
 interface Props {
   acordo: Acordo;
@@ -125,7 +126,7 @@ export function JanelaParcelasAcordo({ acordo, aoFechar }: Props) {
               <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 items-end">
                 <div>
                   <label htmlFor="parcela-data-pagamento" className={labelCls}>Data do pagamento</label>
-                  <input id="parcela-data-pagamento" type="date" value={pagando.data} onChange={(e) => setPagando({ ...pagando, data: e.target.value })} className={inputCls} />
+                  <DateInput id="parcela-data-pagamento" value={pagando.data} onChange={(e) => setPagando({ ...pagando, data: e.target.value })} className={inputCls} />
                 </div>
                 <div>
                   <label htmlFor="parcela-valor-pago" className={labelCls}>Valor pago</label>

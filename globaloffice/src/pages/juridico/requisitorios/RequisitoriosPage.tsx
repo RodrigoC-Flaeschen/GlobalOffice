@@ -6,9 +6,9 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
-import { Check, FileCheck2, Landmark, Mail, Pencil, Plus, Trash2, Undo2, X } from "lucide-react";
+import { Check, FileCheck2, Landmark, Mail, Pencil, Plus, Search, Trash2, Undo2, X } from "lucide-react";
 import {
-  labelCls, inputCls, selectCls, textareaCls, iconBtnCls, checkboxCls, formAlertCls,
+  labelCls, inputCls, selectCls, searchInputCls, textareaCls, iconBtnCls, checkboxCls, formAlertCls,
   modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
   thCls, tdCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls, trRowCls, tableCardCls, fmtDate,
 } from "../../../styles/form";
@@ -40,6 +40,17 @@ import {
   type DetalheRequisitorio, type GrupoRequisitorio, type Requisitorio, type SituacaoRequisitorio, type TipoRequisitorio,
 } from "./requisitorios";
 import { usePermission } from "../../../hooks/usePermission";
+import { DateInput } from "../../../components/ui/DateInput";
+
+/** Cor de cada contador (balão), para destacar a situação. */
+const COR_GRUPO: Record<GrupoRequisitorio, { balao: string; numero: string; anel: string }> = {
+  "em-aberto": { balao: "border-brand-200 bg-brand-50 text-brand-800 dark:border-brand-500/40 dark:bg-brand-500/10 dark:text-brand-200", numero: "bg-brand-600 text-white", anel: "ring-brand-500" },
+  disponivel: { balao: "border-green-200 bg-green-50 text-green-800 dark:border-green-500/40 dark:bg-green-500/10 dark:text-green-200", numero: "bg-green-600 text-white", anel: "ring-green-500" },
+  "sem-noticias": { balao: "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200", numero: "bg-amber-500 text-white", anel: "ring-amber-500" },
+  baixados: { balao: "border-teal-200 bg-teal-50 text-teal-800 dark:border-teal-500/40 dark:bg-teal-500/10 dark:text-teal-200", numero: "bg-teal-600 text-white", anel: "ring-teal-500" },
+  cancelados: { balao: "border-red-200 bg-red-50 text-red-800 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-200", numero: "bg-red-600 text-white", anel: "ring-red-500" },
+  todos: { balao: "border-gray-200 bg-gray-50 text-gray-700 dark:border-gray-600 dark:bg-gray-700/40 dark:text-gray-200", numero: "bg-gray-600 text-white", anel: "ring-gray-500" },
+};
 
 const POR_PAGINA = 25;
 const BASE = "/v1/juridico/requisitorios";
@@ -65,6 +76,7 @@ export default function RequisitoriosPage() {
   const [baixando, setBaixando] = useState(false);
   const { toast, showToast } = useToast();
   const pode = usePermission("rpv-precatorios");
+  const [busca, setBusca] = useState(() => params.get("busca") ?? "");
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
   const filtro = (k: string) => params.get(k) ?? "";
@@ -76,6 +88,16 @@ export default function RequisitoriosPage() {
       n.delete("pagina");
       return n;
     }, { replace: true });
+
+  // A pesquisa vai ao servidor só quando a pessoa para de digitar.
+  useEffect(() => {
+    const termo = busca.trim();
+    if (termo === filtro("busca")) return;
+    const t = setTimeout(() => mudar({ busca: termo }), 400);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [busca]);
+  useEffect(() => { setBusca(params.get("busca") ?? ""); }, [params]);
 
   // Os contadores seguem os filtros, mas não o grupo escolhido.
   const chaveFiltros = FILTROS.map((k) => filtro(k)).join("|");
@@ -227,9 +249,9 @@ export default function RequisitoriosPage() {
           const ativo = g.valor === grupo;
           return (
             <button key={g.valor} type="button" title={g.dica} aria-pressed={ativo} onClick={() => mudar({ grupo: g.valor === "em-aberto" ? null : g.valor })}
-              className={`rounded-2xl border px-3 py-2 text-left transition-colors ${ativo ? "border-brand-500 bg-brand-50 dark:bg-brand-500/10" : "border-gray-100 bg-white hover:border-brand-200 dark:border-gray-700 dark:bg-gray-800"}`}>
-              <span className="block text-xs text-gray-500 dark:text-gray-400">{g.rotulo}</span>
-              <span className={`block text-lg font-semibold tabular-nums ${ativo ? "text-brand-700 dark:text-brand-300" : "text-gray-800 dark:text-gray-100"}`}>
+              className={`flex items-center justify-between gap-2 rounded-2xl border px-3 py-2 text-left transition ${COR_GRUPO[g.valor].balao} ${ativo ? `ring-2 ${COR_GRUPO[g.valor].anel}` : "hover:brightness-95"}`}>
+              <span className="text-xs font-medium">{g.rotulo}</span>
+              <span className={`rounded-full px-2 py-0.5 text-sm font-semibold tabular-nums ${COR_GRUPO[g.valor].numero}`}>
                 {totais ? totais[g.valor].toLocaleString("pt-BR") : "…"}
               </span>
             </button>
@@ -257,22 +279,22 @@ export default function RequisitoriosPage() {
             </select>
           </div>
           <div>
-            <label htmlFor="requisitorios-desde" className={labelCls}>Situação desde</label>
-            <input id="requisitorios-desde" type="date" value={filtro("desde")} onChange={(e) => mudar({ desde: e.target.value })} className={inputCls} />
+            <label htmlFor="requisitorios-desde" className={labelCls}>Data inicial (desde)</label>
+            <DateInput id="requisitorios-desde" value={filtro("desde")} onChange={(e) => mudar({ desde: e.target.value })} className={inputCls} />
           </div>
           <div>
-            <label htmlFor="requisitorios-ate" className={labelCls}>até</label>
-            <input id="requisitorios-ate" type="date" value={filtro("ate")} onChange={(e) => mudar({ ate: e.target.value })} className={inputCls} />
-          </div>
-          <div className="sm:col-span-2">
-            <label htmlFor="requisitorios-busca" className={labelCls}>Procurar</label>
-            <input id="requisitorios-busca" type="search" defaultValue={filtro("busca")} placeholder="Pasta, nº do processo, cliente ou nº da requisição"
-              onKeyDown={(e) => { if (e.key === "Enter") mudar({ busca: e.currentTarget.value.trim() }); }}
-              onBlur={(e) => { if (e.target.value.trim() !== filtro("busca")) mudar({ busca: e.target.value.trim() }); }}
-              className={inputCls} />
+            <label htmlFor="requisitorios-ate" className={labelCls}>Data final (até)</label>
+            <DateInput id="requisitorios-ate" value={filtro("ate")} onChange={(e) => mudar({ ate: e.target.value })} className={inputCls} />
           </div>
         </div>
         {temFiltro && <Botao variante="discreto" icone={<X size={15} />} onClick={limpar}>Apagar filtro</Botao>}
+      </div>
+
+      <div className="relative">
+        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+        <input type="text" aria-label="Pesquisar requisitórios" placeholder="Pesquisar por pasta, nº do processo, cliente ou nº da requisição..."
+          value={busca} onChange={(e) => setBusca(e.target.value)} className={searchInputCls} />
+        {busca && <button aria-label="Limpar" onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X size={13} /></button>}
       </div>
 
       <div className={tableCardCls}>
@@ -398,7 +420,7 @@ function JanelaBaixa({ baixa: b, mudar, ocupado, aoConfirmar }: {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label htmlFor="baixa-data" className={labelCls}>Data da baixa</label>
-                <input id="baixa-data" type="date" value={b.data} onChange={(e) => mudar({ ...b, data: e.target.value })} className={inputCls} />
+                <DateInput id="baixa-data" value={b.data} onChange={(e) => mudar({ ...b, data: e.target.value })} className={inputCls} />
               </div>
               {!lote && (
                 <div>

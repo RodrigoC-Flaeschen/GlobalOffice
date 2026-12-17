@@ -19,6 +19,7 @@ import { nomeProcesso, type ProcessoEscolhido } from "../../../components/juridi
 import { hojeIso } from "../processos/processos";
 import { CORES_ANDAMENTO, type Andamento, type CorAndamento } from "./andamentos";
 import { usePermission } from "../../../hooks/usePermission";
+import { DateInput } from "../../../components/ui/DateInput";
 
 interface Props {
   processo: ProcessoEscolhido;
@@ -92,7 +93,7 @@ export function JanelaAndamento({ processo, andamento, aoFechar, aoGravar }: Pro
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
               <div>
                 <label htmlFor="andamento-data" className={labelCls}>Data</label>
-                <input id="andamento-data" type="date" value={form.data} onChange={set("data")} {...campos.props("data")} className={campos.cls("data", inputCls)} />
+                <DateInput id="andamento-data" value={form.data} onChange={set("data")} {...campos.props("data")} className={campos.cls("data", inputCls)} />
                 <MensagemCampo campos={campos} nome="data" />
               </div>
               <div>

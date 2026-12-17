@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
-import { X } from "lucide-react";
+import { Eraser } from "lucide-react";
 import { labelCls, inputCls, radioCls } from "../../../styles/form";
 import { api } from "../../../services/api";
 import { Botao } from "../../../components/ui/Botao";
@@ -14,6 +14,7 @@ import { GraficoBarras, type BarraDados } from "../../../components/ui/GraficoBa
 import { CampoBusca, type OpcaoBusca } from "../../../components/juridico/CampoBusca";
 import { SelectTabela } from "../../../components/juridico/SelectTabela";
 import { buscarAdvogados, buscarForos, buscarPessoas, dados } from "../processos/processos";
+import { DateInput } from "../../../components/ui/DateInput";
 
 const AGRUPAMENTOS = [
   ["acao", "Por tipo de ação"],
@@ -62,7 +63,6 @@ export default function GraficosPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chave, tentativa]);
 
-  const temFiltro = FILTROS.some((k) => filtro(k));
   const limpar = () => setParams(() => { const n = new URLSearchParams(); if (agrupar !== "acao") n.set("agrupar", agrupar); return n; }, { replace: true });
 
   return (
@@ -72,7 +72,7 @@ export default function GraficosPage() {
           <h1 className="text-xl font-bold text-gray-800 dark:text-white">Gráficos Judiciais</h1>
           {grafico && <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{grafico.total.toLocaleString("pt-BR")} {grafico.total === 1 ? "processo" : "processos"} no filtro</p>}
         </div>
-        {temFiltro && <Botao variante="discreto" icone={<X size={15} />} onClick={limpar}>Apagar filtros</Botao>}
+        <Botao variante="secundario" icone={<Eraser size={15} />} onClick={limpar}>Apagar filtro</Botao>
       </div>
 
       <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 p-4 space-y-3">
@@ -88,11 +88,11 @@ export default function GraficosPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
           <div>
             <label htmlFor="graficos-ajuizamentoDe" className={labelCls}>Ajuizamento de</label>
-            <input id="graficos-ajuizamentoDe" type="date" value={filtro("ajuizamentoDe")} onChange={(e) => mudar({ ajuizamentoDe: e.target.value })} className={inputCls} />
+            <DateInput id="graficos-ajuizamentoDe" value={filtro("ajuizamentoDe")} onChange={(e) => mudar({ ajuizamentoDe: e.target.value })} className={inputCls} />
           </div>
           <div>
             <label htmlFor="graficos-ajuizamentoAte" className={labelCls}>até</label>
-            <input id="graficos-ajuizamentoAte" type="date" value={filtro("ajuizamentoAte")} onChange={(e) => mudar({ ajuizamentoAte: e.target.value })} className={inputCls} />
+            <DateInput id="graficos-ajuizamentoAte" value={filtro("ajuizamentoAte")} onChange={(e) => mudar({ ajuizamentoAte: e.target.value })} className={inputCls} />
           </div>
           {BUSCAS.map(([k, rotulo, buscar]) => {
             const valor: OpcaoBusca | null = filtro(`${k}Id`) ? { id: Number(filtro(`${k}Id`)), texto: filtro(k) } : null;

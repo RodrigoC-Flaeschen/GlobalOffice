@@ -37,27 +37,26 @@ test.describe('Jurídico: foros e pasta automática', () => {
     await expect(janela).toHaveCount(0);
     await expect(page.getByText('Foro cadastrado.')).toBeVisible();
 
-    // Consulta: busca + filtro de UF + relatório de foros sem parâmetro para os robôs.
+    // Consulta: sem Novo, com Apagar filtro fixo ao lado de Imprimir; busca + filtro de UF.
     await page.goto(`/juridico/foros/consulta?busca=${encodeURIComponent(nome)}`);
+    await expect(page.getByRole('button', { name: 'Novo' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Apagar filtro' })).toBeVisible();
+    await expect(page.getByLabel('Relatório').locator('option[value="sem-api"]')).toHaveCount(0);
     const linha = page.locator('tbody tr', { hasText: nome });
     await expect(linha).toContainText('1º grau');
     await expect(linha).toContainText('Justiça Comum');
-    await page.getByLabel('Relatório').selectOption('sem-api');
-    await expect(linha).toBeVisible();
     await page.getByLabel('UF', { exact: true }).selectOption('RJ');
     await expect(linha).toHaveCount(0);
     await expect(page.getByText(/Nenhum resultado para/)).toBeVisible();
     await page.getByLabel('UF', { exact: true }).selectOption('SP');
 
-    // Parâmetro dos robôs informado: sai do relatório "sem parâmetro".
+    // Alterar: a janela não tem mais a aba de integração com robôs.
     await linha.getByRole('button', { name: `Editar ${nome}` }).click();
-    await page.getByRole('tab', { name: 'Integração com robôs' }).click();
-    await page.getByLabel('Parâmetro da API').fill('TJSP');
+    await expect(page.getByRole('tab', { name: 'Integração com robôs' })).toHaveCount(0);
+    await page.getByRole('dialog').getByLabel('Região').fill('Interior');
     await page.getByRole('dialog').getByRole('button', { name: 'Gravar' }).click();
     await expect(page.getByText('Foro alterado.')).toBeVisible();
-    await expect(linha).toHaveCount(0);
-
-    await page.getByLabel('Relatório').selectOption('todos');
+    await expect(linha).toContainText('Interior');
 
     // Ordenar pela coluna: o título mostra o sentido e a ordem vai para o endereço.
     await page.getByRole('button', { name: 'UF' }).click();

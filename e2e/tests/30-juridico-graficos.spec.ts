@@ -55,7 +55,7 @@ test.describe('Jurídico: gráficos judiciais', () => {
     // Nenhum desses processos está encerrado.
     await page.getByLabel('Inativos').click();
     await expect(page.getByText('Nenhum processo para mostrar.')).toBeVisible();
-    await page.getByRole('button', { name: 'Apagar filtros' }).click();
+    await page.getByRole('button', { name: 'Apagar filtro' }).click();
     await expect(page.getByText('Nenhum processo para mostrar.')).toHaveCount(0);
 
     // Limpeza.

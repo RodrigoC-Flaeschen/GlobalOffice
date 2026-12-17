@@ -15,6 +15,7 @@ import { MensagemCampo } from "../../../components/ui/MensagemCampo";
 import { useErrosCampos } from "../../../hooks/useErrosCampos";
 import { hojeIso } from "../processos/processos";
 import { usePermission } from "../../../hooks/usePermission";
+import { DateInput } from "../../../components/ui/DateInput";
 
 const CAMPOS = ["dataPublicacao", "dataDivulgacao", "diario", "edicao", "paginaInicial", "paginaFinal", "numeroProcesso", "orgao", "vara", "cidade", "uf", "advogado", "oab", "conteudo"] as const;
 type Form = Record<(typeof CAMPOS)[number], string>;
@@ -77,12 +78,12 @@ export function JanelaNovaPublicacao({ aoFechar, aoGravar }: Props) {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div>
                 <label htmlFor="nova-publicacao-dataPublicacao" className={labelCls}>Data da publicação</label>
-                <input type="date" {...campo("dataPublicacao")} {...campos.props("dataPublicacao")} className={campos.cls("dataPublicacao", inputCls)} />
+                <DateInput {...campo("dataPublicacao")} {...campos.props("dataPublicacao")} className={campos.cls("dataPublicacao", inputCls)} />
                 <MensagemCampo campos={campos} nome="dataPublicacao" />
               </div>
               <div>
                 <label htmlFor="nova-publicacao-dataDivulgacao" className={labelCls}>Data da divulgação</label>
-                <input type="date" {...campo("dataDivulgacao")} className={inputCls} />
+                <DateInput {...campo("dataDivulgacao")} className={inputCls} />
               </div>
               {texto("numeroProcesso", "Nº do processo", 40, "col-span-2")}
             </div>

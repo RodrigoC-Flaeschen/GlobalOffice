@@ -39,6 +39,7 @@ import { cn } from "../../../utils";
 import { JanelaPrazo } from "./JanelaPrazo";
 import { hexCorPrazo, situacaoPrazo, type Prazo } from "./prazos";
 import { usePermission } from "../../../hooks/usePermission";
+import { DateInput } from "../../../components/ui/DateInput";
 
 const POR_PAGINA = 25;
 const FILTROS = ["processoId", "de", "ate", "uf", "executorId", "compromissoId", "situacao"] as const;
@@ -207,11 +208,11 @@ export default function PrazosPage({ modo }: { modo: "cadastro" | "consulta" }) 
           </div>
           <div>
             <label htmlFor="prazos-de" className={labelCls}>Prazo fatal de</label>
-            <input id="prazos-de" type="date" value={filtro("de")} onChange={(e) => mudar("de", e.target.value)} className={inputCls} />
+            <DateInput id="prazos-de" value={filtro("de")} onChange={(e) => mudar("de", e.target.value)} className={inputCls} />
           </div>
           <div>
             <label htmlFor="prazos-ate" className={labelCls}>até</label>
-            <input id="prazos-ate" type="date" value={filtro("ate")} onChange={(e) => mudar("ate", e.target.value)} className={inputCls} />
+            <DateInput id="prazos-ate" value={filtro("ate")} onChange={(e) => mudar("ate", e.target.value)} className={inputCls} />
           </div>
           <div>
             <label htmlFor="prazos-executor" className={labelCls}>Executor</label>
@@ -356,7 +357,7 @@ function JanelaCumprimento({ prazo, aoFechar, aoGravar }: { prazo: Prazo; aoFech
           <div className="p-6 space-y-3">
             <div className="sm:w-1/2">
               <label htmlFor="cumprimento-data" className={labelCls}>Cumprido em</label>
-              <input id="cumprimento-data" type="date" max={hojeIso()} value={data} onChange={(e) => setData(e.target.value)} className={inputCls} />
+              <DateInput id="cumprimento-data" max={hojeIso()} value={data} onChange={(e) => setData(e.target.value)} className={inputCls} />
             </div>
             <div>
               <label htmlFor="cumprimento-observacao" className={labelCls}>Observação</label>

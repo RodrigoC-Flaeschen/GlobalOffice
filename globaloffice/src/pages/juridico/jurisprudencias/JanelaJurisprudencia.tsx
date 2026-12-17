@@ -16,6 +16,7 @@ import { useErrosCampos } from "../../../hooks/useErrosCampos";
 import { SelectTabela } from "../../../components/juridico/SelectTabela";
 import { abrirArquivoDaApi } from "../../../utils/arquivoProtegido";
 import { usePermission } from "../../../hooks/usePermission";
+import { DateInput } from "../../../components/ui/DateInput";
 
 export const BASE_JURISPRUDENCIAS = "/v1/juridico/jurisprudencias";
 
@@ -177,11 +178,11 @@ export function JanelaJurisprudencia({ jurisprudencia: j, somenteLeitura, aoFech
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label htmlFor="jurisprudencia-dataJulgamento" className={labelCls}>Data do julgamento</label>
-                <input id="jurisprudencia-dataJulgamento" type="date" value={form.dataJulgamento} onChange={(e) => mudar("dataJulgamento", e.target.value)} className={inputCls} />
+                <DateInput id="jurisprudencia-dataJulgamento" value={form.dataJulgamento} onChange={(e) => mudar("dataJulgamento", e.target.value)} className={inputCls} />
               </div>
               <div>
                 <label htmlFor="jurisprudencia-dataPublicacao" className={labelCls}>Data da publicação</label>
-                <input id="jurisprudencia-dataPublicacao" type="date" value={form.dataPublicacao} onChange={(e) => mudar("dataPublicacao", e.target.value)} className={inputCls} />
+                <DateInput id="jurisprudencia-dataPublicacao" value={form.dataPublicacao} onChange={(e) => mudar("dataPublicacao", e.target.value)} className={inputCls} />
               </div>
             </div>
             <div>

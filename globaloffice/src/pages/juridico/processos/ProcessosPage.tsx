@@ -3,10 +3,12 @@
  *   - Cadastro de Processos: filtros rápidos, Novo e ações por processo (editar, excluir,
  *     encerrar/reabrir, marcar captura pelo robô);
  *   - Consulta Processos: todos os filtros do cadastro e Imprimir.
+ * Novo e Editar abrem o cadastro numa janela por cima da lista. O endereço
+ * /juridico/processos/cadastro/:id (links de outras telas) abre a lista já com a janela.
  * A lista vem paginada e ordenada pelo servidor.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { AlarmClock, Bot, CalendarClock, BotOff, Gavel, ListChecks, Lock, LockOpen, Pencil, Plus, Printer, Search, Sparkles, Trash2, X } from "lucide-react";
 import {
   labelCls, selectCls, inputCls, iconBtnCls, searchInputCls,
@@ -34,6 +36,7 @@ import { JanelaIa } from "../ia/JanelaIa";
 import { useIas } from "../ia/ia";
 import { buscarAdvogados, buscarForos, buscarPessoas, dados, type LinhaProcesso, type Paginado } from "./processos";
 import { usePermission } from "../../../hooks/usePermission";
+import { JanelaProcesso } from "./JanelaProcesso";
 
 const POR_PAGINA = 25;
 
@@ -47,6 +50,11 @@ const FILTROS = [
 export default function ProcessosPage({ modo }: { modo: "cadastro" | "consulta" }) {
   const consulta = modo === "consulta";
   const navigate = useNavigate();
+  const { id: idNoEndereco } = useParams();
+  /** Processo aberto na janela de cadastro: null = novo; undefined = janela fechada. */
+  const [janela, setJanela] = useState<number | null | undefined>(
+    idNoEndereco ? (idNoEndereco === "novo" ? null : Number(idNoEndereco)) : undefined,
+  );
   const [params, setParams] = useSearchParams();
   const [pagina, setPagina] = useEstadoNaUrl<number>("pagina", 1);
   const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
@@ -208,7 +216,7 @@ export default function ProcessosPage({ modo }: { modo: "cadastro" | "consulta" 
         </div>
         <div className="flex gap-2 print:hidden">
           {consulta && <Botao variante="secundario" icone={<Printer size={15} />} onClick={() => window.print()}>Imprimir</Botao>}
-          {pode.canCreate && <Botao icone={<Plus size={16} />} onClick={() => navigate("/juridico/processos/cadastro/novo")}>Novo</Botao>}
+          {!consulta && pode.canCreate && <Botao icone={<Plus size={16} />} onClick={() => setJanela(null)}>Novo</Botao>}
         </div>
       </div>
 
@@ -268,7 +276,7 @@ export default function ProcessosPage({ modo }: { modo: "cadastro" | "consulta" 
           temFiltro ? (
             <ListaVazia filtro={{ termo: buscaAplicada || undefined, aoLimpar: limpar }} />
           ) : (
-            <ListaVazia icone={<Gavel size={36} strokeWidth={1.5} />} titulo="Nenhum processo cadastrado" acao={pode.canCreate ? { rotulo: "Cadastrar processo", aoClicar: () => navigate("/juridico/processos/cadastro/novo") } : undefined} />
+            <ListaVazia icone={<Gavel size={36} strokeWidth={1.5} />} titulo="Nenhum processo cadastrado" acao={!consulta && pode.canCreate ? { rotulo: "Cadastrar processo", aoClicar: () => setJanela(null) } : undefined} />
           )
         ) : (
           <div className="overflow-x-auto" aria-busy={carregando}>
@@ -306,7 +314,7 @@ export default function ProcessosPage({ modo }: { modo: "cadastro" | "consulta" 
                     <td className={`${tdAcoesCls} print:hidden`}>
                       {!p.excluidoEm && (
                         <div className="flex items-center justify-center gap-1">
-                          <button onClick={() => navigate(`/juridico/processos/cadastro/${p.id}`)} className={iconBtnCls} title="Editar processo" aria-label={`Editar processo ${nome(p)}`}><Pencil size={15} /></button>
+                          <button onClick={() => setJanela(p.id)} className={iconBtnCls} title="Editar processo" aria-label={`Editar processo ${nome(p)}`}><Pencil size={15} /></button>
                           <button onClick={() => navigate(`/juridico/andamentos?processoId=${p.id}`)} className={iconBtnCls} title="Andamentos" aria-label={`Andamentos do processo ${nome(p)}`}><ListChecks size={15} /></button>
                           <button onClick={() => navigate(`/juridico/prazos/cadastro?processoId=${p.id}`)} className={iconBtnCls} title="Prazos do processo" aria-label={`Prazos do processo ${nome(p)}`}><AlarmClock size={15} /></button>
                           <button onClick={() => navigate(`/juridico/audiencias/registro?processoId=${p.id}&situacao=todas`)} className={iconBtnCls} title="Audiências do processo" aria-label={`Audiências do processo ${nome(p)}`}><CalendarClock size={15} /></button>
@@ -334,6 +342,17 @@ export default function ProcessosPage({ modo }: { modo: "cadastro" | "consulta" 
           </div>
         )}
       </div>
+
+      {janela !== undefined && (
+        <JanelaProcesso
+          id={janela}
+          aoFechar={() => {
+            setJanela(undefined);
+            if (idNoEndereco) navigate("/juridico/processos/cadastro", { replace: true });
+            carregar();
+          }}
+        />
+      )}
     </div>
   );
 }

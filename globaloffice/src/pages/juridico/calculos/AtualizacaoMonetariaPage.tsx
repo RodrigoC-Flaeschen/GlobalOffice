@@ -33,6 +33,7 @@ import {
   type ResultadoCalculo, type TipoLancamento,
 } from "./calculos";
 import { usePermission } from "../../../hooks/usePermission";
+import { DateInput } from "../../../components/ui/DateInput";
 
 const PARAMETROS_INICIAIS = {
   dataAtualizacao: hojeIso(),
@@ -232,7 +233,7 @@ export default function AtualizacaoMonetariaPage() {
           </div>
           <div>
             <label htmlFor="calc-dataAtualizacao" className={labelCls}>Atualização para o dia</label>
-            <input id="calc-dataAtualizacao" type="date" value={p.dataAtualizacao} onChange={(e) => mudar("dataAtualizacao", e.target.value)}
+            <DateInput id="calc-dataAtualizacao" value={p.dataAtualizacao} onChange={(e) => mudar("dataAtualizacao", e.target.value)}
               {...campos.props("dataAtualizacao")} className={campos.cls("dataAtualizacao", inputCls)} />
             <MensagemCampo campos={campos} nome="dataAtualizacao" />
           </div>
@@ -245,12 +246,12 @@ export default function AtualizacaoMonetariaPage() {
           </div>
           <div>
             <label htmlFor="calc-inicioCorrecao" className={labelCls}>Início da correção</label>
-            <input id="calc-inicioCorrecao" type="date" value={p.inicioCorrecao} onChange={(e) => mudar("inicioCorrecao", e.target.value)} className={inputCls}
+            <DateInput id="calc-inicioCorrecao" value={p.inicioCorrecao} onChange={(e) => mudar("inicioCorrecao", e.target.value)} className={inputCls}
               title="Vazio: corrige desde a data de cada parcela" />
           </div>
           <div>
             <label htmlFor="calc-inicioJuros" className={labelCls}>Início dos juros</label>
-            <input id="calc-inicioJuros" type="date" value={p.inicioJuros} onChange={(e) => mudar("inicioJuros", e.target.value)} className={inputCls}
+            <DateInput id="calc-inicioJuros" value={p.inicioJuros} onChange={(e) => mudar("inicioJuros", e.target.value)} className={inputCls}
               title="Vazio: juros desde a data de cada parcela" />
           </div>
           {PERCENTUAIS.map(([k, rotulo]) => (
@@ -280,7 +281,7 @@ export default function AtualizacaoMonetariaPage() {
         <div className="grid grid-cols-2 lg:grid-cols-6 gap-3 items-start">
           <div>
             <label htmlFor="calc-lanc-data" className={labelCls}>Data</label>
-            <input id="calc-lanc-data" type="date" value={novo.data} onChange={(e) => { campos.limpar("lanc-data"); setNovo((n) => ({ ...n, data: e.target.value })); }}
+            <DateInput id="calc-lanc-data" value={novo.data} onChange={(e) => { campos.limpar("lanc-data"); setNovo((n) => ({ ...n, data: e.target.value })); }}
               {...campos.props("lanc-data")} className={campos.cls("lanc-data", inputCls)} />
             <MensagemCampo campos={campos} nome="lanc-data" />
           </div>
