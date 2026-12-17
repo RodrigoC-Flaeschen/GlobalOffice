@@ -342,6 +342,13 @@ d('Jurídico: pré-participantes e tarefas vinculadas (e2e)', () => {
     });
     expect(await tarefasGeradas()).toHaveLength(0);
     void semTexto;
+    // A regra da fonte "andamentos" não dispara com uma publicação.
+    await post('publicacoes', {
+      dataPublicacao: '2026-12-10',
+      conteudo: 'Proferida sentença. Interposta apelação.',
+      numeroProcesso: '0004444-55.2026.8.26.0100',
+    });
+    expect(await tarefasGeradas()).toHaveLength(0);
 
     const pub = await post<{
       id: number;
@@ -391,6 +398,19 @@ d('Jurídico: pré-participantes e tarefas vinculadas (e2e)', () => {
         .expect(201),
     );
     expect(sem.tarefas).toBe(0);
+    // A regra da fonte "publicações" não dispara com um andamento.
+    const deOutraFonte = corpo<{ tarefas: number }>(
+      await api()
+        .post('/api/v1/juridico/andamentos')
+        .set(como('admin'))
+        .send({
+          processoId: ids.processo,
+          data: '2026-12-12',
+          andamento: 'Prazo para contrarrazões',
+        })
+        .expect(201),
+    );
+    expect(deOutraFonte.tarefas).toBe(0);
     const com = corpo<{ tarefas: number }>(
       await api()
         .post('/api/v1/juridico/andamentos')
