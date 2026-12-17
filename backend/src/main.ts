@@ -7,7 +7,10 @@ import { configureApp } from './app.setup';
 import { ensureJwtSecret } from './common/security/jwt-secret';
 import { ensureDataSecretKey } from './common/security/secret-box';
 import helmet from 'helmet';
-import { allowedCorsOrigins } from './common/security/cors';
+import {
+  allowedCorsOrigins,
+  rotaDeFormularioPublico,
+} from './common/security/cors';
 
 
 async function bootstrap() {
@@ -56,14 +59,24 @@ async function bootstrap() {
   // CORS: só endereços exatos (FRONTEND_URL e CORS_ORIGINS, separados por vírgula).
   const allowedOrigins = allowedCorsOrigins(process.env);
 
-  app.enableCors({
-    origin: (origin, callback) => {
-      if (!origin) return callback(null, true);
-      if (allowedOrigins.includes(origin)) return callback(null, true);
-      callback(new Error(`CORS: origin not allowed — ${origin}`));
+  // Exceção: o formulário do site do cliente (crm/entrada) chama de qualquer endereço,
+  // sem cookies; quem confere o site autorizado é o próprio CRM, pela chave.
+  app.enableCors(
+    (req: { url?: string; headers: { origin?: string } }, callback) => {
+      if (rotaDeFormularioPublico(req.url))
+        return callback(null, {
+          origin: true,
+          credentials: false,
+          methods: ['POST'],
+        });
+      const origin = req.headers.origin;
+      if (!origin || allowedOrigins.includes(origin))
+        return callback(null, { origin: true, credentials: true });
+      callback(new Error(`CORS: origin not allowed — ${origin}`), {
+        origin: false,
+      });
     },
-    credentials: true,
-  });
+  );
 
   // Swagger configuration
   const config = new DocumentBuilder()

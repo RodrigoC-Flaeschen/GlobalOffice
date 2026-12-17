@@ -25,6 +25,8 @@ import { IaConfigModule } from './modules/ia-config/ia-config.module';
 import { SistemaConfigModule } from './modules/sistema-config/sistema-config.module';
 import { AdministrativoModule } from './modules/administrativo/administrativo.module';
 import { PontoModule } from './modules/ponto/ponto.module';
+import { CrmModule } from './modules/crm/crm.module';
+import { NotificacoesModule } from './modules/notificacoes/notificacoes.module';
 import { CadastrosModule } from './modules/cadastros/cadastros.module';
 import { FinanceiroModule } from './modules/financeiro/financeiro.module';
 import { TenancyModule } from './common/tenant/tenancy.module';
@@ -81,6 +83,8 @@ import { GestaoCobrancaModule } from './modules/gestao-cobranca/gestao-cobranca.
     SistemaConfigModule,
     AdministrativoModule,
     PontoModule,
+    CrmModule,
+    NotificacoesModule,
     CadastrosModule,
     FinanceiroModule,
     EstoqueModule,

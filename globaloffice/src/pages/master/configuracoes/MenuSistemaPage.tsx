@@ -194,6 +194,10 @@ const MENU_INICIAL: MenuState = {
     { key: "quadro-atividades",     label: "Quadro de Atividades",       subgroup: "Controladoria" },
     { key: "kanban",                label: "Quadro Kanban",              subgroup: "Controladoria" },
     { key: "registro-tarefas",      label: "Registro de Tarefas",        subgroup: "Controladoria" },
+    // CRM (módulo exclusivo)
+    { key: "crm-leads",             label: "Leads e CRM",                subgroup: "CRM" },
+    { key: "crm-redes",             label: "Redes Sociais",              subgroup: "CRM" },
+    { key: "crm-mensagens",         label: "Mensagens Padrão",           subgroup: "CRM" },
     // Controle de Ponto
     { key: "ponto-consulta",        label: "Consulta Ponto",             subgroup: "Controle de Ponto" },
     { key: "ponto-ajustes",         label: "Ajustes e Abonos",           subgroup: "Controle de Ponto" },

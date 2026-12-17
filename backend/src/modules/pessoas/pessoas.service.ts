@@ -215,7 +215,11 @@ export class PessoasService {
     }
   }
 
-  async create(user: JwtPayload, body: any) {
+  /**
+   * `provisionar: false` só grava o cadastro, sem criar o acesso de cliente do Global
+   * Office (usado pelo CRM ao converter um lead da própria Qualidata).
+   */
+  async create(user: JwtPayload, body: any, opcoes: { provisionar?: boolean } = {}) {
     const cpfCnpj = lerDocumento(body ?? {});
     await this.garantirDocumentoUnico(cpfCnpj);
     const entity = this.repo.create({
@@ -227,7 +231,7 @@ export class PessoasService {
     const result = await this.salvar(entity as PessoaEntity);
     // Pessoas cadastradas pela Qualidata são os clientes do Global Office: com CPF/CNPJ
     // preenchido, já ganham tenant e usuário gerente (mesmo comportamento de antes).
-    if (user.isMasterTenant && result?.id && result.cpfCnpj) {
+    if (user.isMasterTenant && opcoes.provisionar !== false && result?.id && result.cpfCnpj) {
       await this.provisionarAcessoCliente(result);
     }
     return result;
