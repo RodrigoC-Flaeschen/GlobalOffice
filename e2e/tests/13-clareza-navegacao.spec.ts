@@ -34,9 +34,19 @@ test.describe('Clareza e navegação', () => {
   });
 
   test('tela do menu ainda sem desenvolvimento mostra o nome dela', async ({ page }) => {
-    // Controle de acesso (Administrativo › Controladoria) está no menu, mas a tela ainda não existe.
-    await page.goto('/administrativo/controladoria/acesso');
+    // Hoje todo item do menu já tem tela; o teste põe no menu uma tela planejada
+    // (simulada no navegador) para conferir o aviso.
+    await page.route('**/api/v1/me/menu', async (route) => {
+      const res = await route.fetch();
+      const corpo = await res.json();
+      const menu = corpo.data ?? corpo;
+      const grupo = menu.items.find((i: { children?: unknown[] }) => Array.isArray(i.children));
+      grupo.children.push({ key: 'tela-planejada-e2e', label: 'Tela Planejada E2E', path: '/administrativo/tela-planejada-e2e' });
+      await route.fulfill({ response: res, json: corpo });
+    });
+    await page.goto('/administrativo/tela-planejada-e2e');
     await expect(page.getByText('Esta tela está em desenvolvimento')).toBeVisible();
+    await expect(page.getByText('Tela Planejada E2E').first()).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Página não encontrada');
   });
 
