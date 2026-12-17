@@ -1,5 +1,5 @@
 /*
- * Anamnese Jurídica (Jurídico › IA). Exige o módulo Jurídico e o recurso anamnese_ia.
+ * Anamnese Jurídica (Jurídico › IA). Faz parte do módulo Jurídico.
  * Controller explícito (sem herança) para o teste module-coverage enxergar as rotas.
  */
 import {
@@ -15,10 +15,7 @@ import {
   Put,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import {
-  RequireFeature,
-  RequireModule,
-} from 'src/modules/auth/decorators/require-module.decorator';
+import { RequireModule } from 'src/modules/auth/decorators/require-module.decorator';
 import { CurrentUser } from 'src/modules/auth/decorators/current-user.decorator';
 import { JwtPayload } from 'src/modules/auth/interfaces/jwt-payload.interface';
 import { AnamneseService } from './anamnese.service';
@@ -28,7 +25,6 @@ import { RequirePermission } from 'src/modules/auth/decorators/require-permissio
 @ApiTags('Jurídico - Anamnese')
 @ApiBearerAuth()
 @RequireModule('juridico')
-@RequireFeature('anamnese_ia')
 @Controller({ path: 'juridico/anamnese', version: '1' })
 export class AnamneseController {
   constructor(private readonly service: AnamneseService) {}

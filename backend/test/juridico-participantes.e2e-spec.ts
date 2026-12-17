@@ -112,7 +112,7 @@ d('Jurídico: pré-participantes e tarefas vinculadas (e2e)', () => {
       ['financeiro'],
       false,
     );
-    // Outro cliente: só Jurídico, sem Diários e sem Administrativo.
+    // Outro cliente: só Jurídico, sem recurso ligado e sem Administrativo.
     outro = await novoCliente(
       'E2E Participantes B',
       docOutro,
@@ -236,17 +236,18 @@ d('Jurídico: pré-participantes e tarefas vinculadas (e2e)', () => {
       atividade: string;
     }[];
 
-  it('cliente sem Jurídico recebe 403; sem Diários, só a tela de tarefas da publicação', async () => {
+  it('cliente sem Jurídico recebe 403; com Jurídico, as duas telas de tarefas sem liberar recurso', async () => {
     for (const url of [
       'pre-participantes',
       'tarefas-processo',
       'diarios/tarefas',
     ])
       await api().get(`/api/v1/juridico/${url}`).set(como('fin')).expect(403);
+    // Diários faz parte do Jurídico: não precisa de recurso ligado no contrato.
     await api()
       .get('/api/v1/juridico/diarios/tarefas')
       .set(como('outro'))
-      .expect(403);
+      .expect(200);
     await api()
       .get('/api/v1/juridico/tarefas-processo')
       .set(como('outro'))

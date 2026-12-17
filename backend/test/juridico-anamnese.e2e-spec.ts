@@ -145,10 +145,12 @@ d('Jurídico: Anamnese Jurídica (e2e)', () => {
     }
   });
 
-  it('sem o Jurídico ou sem o recurso Anamnese IA recebe 403', async () => {
-    for (const quem of ['fin', 'sem'])
-      for (const url of [`${BASE}/campos`, BASE, `${BASE}/ias`])
-        await api().get(url).set(como(quem)).expect(403);
+  it('sem o Jurídico recebe 403; com o Jurídico entra sem liberar recurso', async () => {
+    for (const url of [`${BASE}/campos`, BASE, `${BASE}/ias`]) {
+      await api().get(url).set(como('fin')).expect(403);
+      // A Anamnese faz parte do Jurídico: não depende de recurso no contrato.
+      await api().get(url).set(como('sem')).expect(200);
+    }
   });
 
   it('devolve as 6 abas com os campos', async () => {

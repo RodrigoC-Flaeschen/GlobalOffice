@@ -210,19 +210,19 @@ d('Jurídico: publicações dos Diários (e2e)', () => {
     ...extra,
   });
 
-  it('cliente sem Jurídico, ou sem o recurso Diários, recebe 403', async () => {
-    for (const quem of ['fin', 'semDiarios'])
-      for (const url of [
-        'publicacoes',
-        'diarios/config',
-        'diarios/listas/destaque',
-      ])
-        await api().get(`/api/v1/juridico/${url}`).set(como(quem)).expect(403);
-    await api()
-      .post('/api/v1/juridico/publicacoes')
-      .set(como('semDiarios'))
-      .send(nova())
-      .expect(403);
+  it('cliente sem Jurídico recebe 403; com o Jurídico entra sem liberar recurso', async () => {
+    for (const url of [
+      'publicacoes',
+      'diarios/config',
+      'diarios/listas/destaque',
+    ]) {
+      await api().get(`/api/v1/juridico/${url}`).set(como('fin')).expect(403);
+      // Diários faz parte do Jurídico: não depende de recurso no contrato.
+      await api()
+        .get(`/api/v1/juridico/${url}`)
+        .set(como('semDiarios'))
+        .expect(200);
+    }
   });
 
   it('inclui publicação, acha o processo pelo número e não repete o código', async () => {

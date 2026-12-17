@@ -503,7 +503,7 @@ export class PessoasService {
     const clienteTenantId = await this.provisionarAcessoCliente(pessoa);
     await this.provisioning.syncContrato(clienteTenantId, saved);
 
-    // Recursos exclusivos (Diários, Anamnese IA, Cobranças...): só os da lista conhecida.
+    // Recursos exclusivos (hoje só Cobranças/Execuções): só os da lista conhecida.
     if (Array.isArray(body.recursos)) {
       const ligados = new Set(
         body.recursos.filter((k: unknown) => typeof k === 'string'),

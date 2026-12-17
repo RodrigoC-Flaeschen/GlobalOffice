@@ -1,7 +1,7 @@
 /*
  * DiariosController — cadastros de apoio dos Diários: destaques, exceções de órgãos e
  * varas, nomes credenciados e configuração dos robôs.
- * Exige o módulo Jurídico e o recurso "Diários" ligado no cadastro do cliente.
+ * Faz parte do módulo Jurídico.
  */
 import {
   Body,
@@ -14,10 +14,7 @@ import {
   Put,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import {
-  RequireFeature,
-  RequireModule,
-} from 'src/modules/auth/decorators/require-module.decorator';
+import { RequireModule } from 'src/modules/auth/decorators/require-module.decorator';
 import { CurrentUser } from 'src/modules/auth/decorators/current-user.decorator';
 import { JwtPayload } from 'src/modules/auth/interfaces/jwt-payload.interface';
 import { DiariosService } from './diarios.service';
@@ -34,7 +31,6 @@ import { RequirePermission } from 'src/modules/auth/decorators/require-permissio
 @ApiTags('Jurídico - Diários')
 @ApiBearerAuth()
 @RequireModule('juridico')
-@RequireFeature('diarios')
 @Controller({ path: 'juridico/diarios', version: '1' })
 export class DiariosController {
   constructor(private readonly service: DiariosService) {}

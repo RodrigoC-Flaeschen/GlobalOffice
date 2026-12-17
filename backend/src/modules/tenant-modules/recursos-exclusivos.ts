@@ -14,18 +14,6 @@ export interface RecursoExclusivo {
 
 export const RECURSOS_EXCLUSIVOS: readonly RecursoExclusivo[] = [
   {
-    featureKey: 'diarios',
-    moduleCode: ModuleCode.JURIDICO,
-    nome: 'Diários (publicações)',
-    descricao: 'Gestor de publicações, captura pelos robôs e configurações',
-  },
-  {
-    featureKey: 'anamnese_ia',
-    moduleCode: ModuleCode.JURIDICO,
-    nome: 'Anamnese e IA jurídica',
-    descricao: 'Anamnese Jurídica e as funções de inteligência artificial',
-  },
-  {
     featureKey: 'cobrancas',
     moduleCode: ModuleCode.JURIDICO,
     nome: 'Cobranças/Execuções',
