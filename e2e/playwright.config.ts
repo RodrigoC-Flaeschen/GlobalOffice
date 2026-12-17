@@ -1,5 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// As datas que os testes montam ("hoje", "ontem", prazos) seguem o mesmo fuso do
+// navegador e do sistema. Sem isso, depois das 21h o CI (UTC) já está no dia seguinte.
+process.env.TZ = 'America/Sao_Paulo';
+
 /**
  * Testes E2E do Global Office.
  * Por padrão rodam contra o ambiente de homologação local (docker compose up),

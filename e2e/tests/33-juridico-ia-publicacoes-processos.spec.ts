@@ -10,8 +10,10 @@ import { auth, loginPelaTela, tokenDaApi } from './helpers';
 const marca = `IA${Date.now().toString(36)}`;
 const pasta = `IA${Date.now().toString(36).slice(-6)}`;
 
-// Data de hoje no fuso do navegador dos testes (Brasília), não no do servidor do CI (UTC).
-const hoje = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+const hoje = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
 
 test.describe('Jurídico: IA em publicações e processos', () => {
   test('aviso sem chave, análise da publicação, prazos sugeridos e situação do processo', async ({ page, request }) => {

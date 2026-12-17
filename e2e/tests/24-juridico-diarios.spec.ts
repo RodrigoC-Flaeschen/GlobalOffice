@@ -19,8 +19,10 @@ const numeroCnj = () => {
 };
 
 /** Hoje (AAAA-MM-DD), como o navegador vê. */
-// Data de hoje no fuso do navegador dos testes (Brasília), não no do servidor do CI (UTC).
-const hoje = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+const hoje = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
 
 test.describe('Jurídico: publicações (Diários)', () => {
   test('destaques, exceções, gestor com etapas e prazo, consulta, configuração e credenciados', async ({ page, request }) => {
