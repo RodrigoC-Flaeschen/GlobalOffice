@@ -395,6 +395,13 @@ export class TenantDatabaseProvisioner {
               tenantId,
             ]);
             await this.copyRows(src, dst, table, 'tenant_id = $1', [tenantId]);
+            // As linhas vêm com o id do banco central: o contador de ids acompanha, para
+            // uma inclusão feita no próprio banco do cliente não repetir um id.
+            await dst.query(
+              `SELECT setval(pg_get_serial_sequence($1, 'id'),
+                             GREATEST((SELECT COALESCE(max(id), 0) FROM ${q(table)}), 1))`,
+              [table],
+            );
           }
           await dst.query('COMMIT');
         } catch (err) {

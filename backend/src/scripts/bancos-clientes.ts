@@ -68,6 +68,8 @@ async function main() {
         continue;
       }
       await provisioner.syncCatalogs(t.dbName);
+      // Módulos e recursos contratados: o banco do cliente fica igual ao central.
+      await provisioner.syncMirror(t.id, t.dbName);
     } catch (err) {
       falhas++;
       console.error(`!! ${t.nome}: ${(err as Error).message}`);
