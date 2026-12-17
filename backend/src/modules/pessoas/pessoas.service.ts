@@ -27,6 +27,7 @@ import {
   lerDocumento,
   mensagemDocumentoDuplicado,
 } from './documento-unico';
+import { errosReformaPessoa } from 'src/common/fiscal/reforma-tributaria';
 
 @Injectable()
 export class PessoasService {
@@ -222,6 +223,7 @@ export class PessoasService {
       cpfCnpj: cpfCnpj ?? null,
       nome: body.tipo === 'pj' ? (body.razaoSocial || body.nome) : body.nome,
     } as Partial<PessoaEntity>);
+    this.conferirReforma(entity);
     const result = await this.salvar(entity as PessoaEntity);
     // Pessoas cadastradas pela Qualidata são os clientes do Global Office: com CPF/CNPJ
     // preenchido, já ganham tenant e usuário gerente (mesmo comportamento de antes).
@@ -229,6 +231,25 @@ export class PessoasService {
       await this.provisionarAcessoCliente(result);
     }
     return result;
+  }
+
+  /**
+   * Campos da reforma tributária (NFS-e): lista vazia vira "não informado" e os
+   * códigos precisam ser os do leiaute nacional.
+   */
+  private conferirReforma(p: PessoaEntity) {
+    const codigo = (v: unknown) =>
+      v === '' || v === null || v === undefined ? null : Number(v);
+    p.operacaoEnteGov = codigo(p.operacaoEnteGov);
+    p.enteGov = codigo(p.enteGov);
+    p.destinatarioServico = codigo(p.destinatarioServico) ?? 0;
+    p.enteGovDescricao = p.enteGovDescricao?.trim() || null;
+    // Sem operação com ente governamental, não guarda ente nem descrição soltos.
+    if (p.operacaoEnteGov === null && p.enteGov === null) {
+      p.enteGovDescricao = null;
+    }
+    const erros = errosReformaPessoa(p);
+    if (erros.length) throw new BadRequestException(erros.join(' '));
   }
 
   async update(id: number, body: any) {
@@ -243,6 +264,7 @@ export class PessoasService {
     if (body.tipo === 'pj' && body.razaoSocial) {
       pessoa.nome = body.razaoSocial;
     }
+    this.conferirReforma(pessoa);
     const salvo = await this.salvar(pessoa);
     if (mudouDocumento) {
       // Documento corrigido e conferido: o cadastro volta a ser protegido pelo índice único.

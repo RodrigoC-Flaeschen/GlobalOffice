@@ -25,6 +25,10 @@ import { PropostaEntity } from './entities/proposta.entity';
 import { PropostaItemEntity } from './entities/proposta-item.entity';
 import { FinanceiroService } from './financeiro.service';
 import { FinanceiroController } from './financeiro.controller';
+import { ConfigNfseEntity } from './nfse/config-nfse.entity';
+import { ConfigNfseService } from './nfse/config-nfse.service';
+import { ConfigNfseController } from './nfse/config-nfse.controller';
+import { EmpresasModule } from '../empresas/empresas.module';
 
 @Module({
   imports: [
@@ -48,10 +52,12 @@ import { FinanceiroController } from './financeiro.controller';
       ConfigPropostaEntity,
       PropostaEntity,
       PropostaItemEntity,
+      ConfigNfseEntity,
     ]),
+    EmpresasModule,
   ],
-  controllers: [FinanceiroController],
-  providers: [FinanceiroService],
+  controllers: [FinanceiroController, ConfigNfseController],
+  providers: [FinanceiroService, ConfigNfseService],
   exports: [FinanceiroService, TypeOrmModule],
 })
 export class FinanceiroModule {}
