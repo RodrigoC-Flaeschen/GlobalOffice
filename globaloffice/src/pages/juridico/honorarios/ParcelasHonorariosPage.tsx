@@ -40,6 +40,7 @@ import {
   type ContratoHonorarios, type ParcelaHonorarios, type TipoParcela,
 } from "./honorarios";
 import { usePermission } from "../../../hooks/usePermission";
+import { DateInput } from "../../../components/ui/DateInput";
 
 const POR_PAGINA = 25;
 const BASE = "/v1/juridico/honorarios";
@@ -161,7 +162,7 @@ export default function ParcelasHonorariosPage({ modo }: { modo: "consulta" | "p
   const data = (k: string, rotulo: string) => (
     <div>
       <label htmlFor={`parcelas-${k}`} className={labelCls}>{rotulo}</label>
-      <input id={`parcelas-${k}`} type="date" value={filtro(k)} onChange={(e) => mudar({ [k]: e.target.value })} className={inputCls} />
+      <DateInput id={`parcelas-${k}`} value={filtro(k)} onChange={(e) => mudar({ [k]: e.target.value })} className={inputCls} />
     </div>
   );
   const clienteEscolhido = filtro("clienteId") ? { id: Number(filtro("clienteId")), texto: filtro("cliente") } : null;
@@ -367,7 +368,7 @@ function JanelaEdicao({ edicao: e, mudar, ocupado, aoConfirmar }: {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label htmlFor="parcela-data" className={labelCls}>{editar ? "Vencimento" : "Data do recebimento"}</label>
-                <input id="parcela-data" type="date" value={e.data} onChange={(x) => mudar({ ...e, data: x.target.value })} className={inputCls} />
+                <DateInput id="parcela-data" value={e.data} onChange={(x) => mudar({ ...e, data: x.target.value })} className={inputCls} />
               </div>
               <div>
                 <label htmlFor="parcela-valor" className={labelCls}>{editar ? "Valor" : "Valor recebido"}</label>

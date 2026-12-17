@@ -16,6 +16,7 @@ import { MensagemCampo } from "../../../components/ui/MensagemCampo";
 import { useErrosCampos } from "../../../hooks/useErrosCampos";
 import type { Preposto } from "./audiencias";
 import { usePermission } from "../../../hooks/usePermission";
+import { DateInput } from "../../../components/ui/DateInput";
 
 const CAMPOS = ["nome", "cpf", "rg", "endereco", "numero", "bairro", "cidade", "uf", "cep", "fone", "celular", "email", "dataNascimento", "observacao"] as const;
 type Form = Record<(typeof CAMPOS)[number], string>;
@@ -147,7 +148,7 @@ export function JanelaPreposto({ preposto, aoFechar, aoGravar }: Props) {
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
               <div>
                 <label htmlFor="preposto-dataNascimento" className={labelCls}>Data de nascimento</label>
-                <input type="date" {...campo("dataNascimento")} className={inputCls} />
+                <DateInput {...campo("dataNascimento")} className={inputCls} />
               </div>
               <div className="sm:col-span-3">
                 <label htmlFor="preposto-observacao" className={labelCls}>Observação</label>

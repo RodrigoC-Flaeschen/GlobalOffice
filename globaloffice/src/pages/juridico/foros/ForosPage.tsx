@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
-import { Landmark, Pencil, Plus, Printer, Search, Trash2, X } from "lucide-react";
+import { Eraser, Landmark, Pencil, Plus, Printer, Search, Trash2, X } from "lucide-react";
 import {
   labelCls, selectCls, iconBtnCls, searchInputCls,
   thCls, tdCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls, trRowCls, tableCardCls, UF_ESTADOS,
@@ -147,8 +147,9 @@ export default function ForosPage({ modo }: { modo: "cadastro" | "consulta" }) {
           )}
         </div>
         <div className="flex gap-2 print:hidden">
+          {consulta && <Botao variante="secundario" icone={<Eraser size={15} />} onClick={limparFiltros}>Apagar filtro</Botao>}
           {consulta && <Botao variante="secundario" icone={<Printer size={15} />} onClick={() => window.print()}>Imprimir</Botao>}
-          {pode.canCreate && <Botao icone={<Plus size={16} />} onClick={() => setJanela({ foro: null })}>Novo</Botao>}
+          {!consulta && pode.canCreate && <Botao icone={<Plus size={16} />} onClick={() => setJanela({ foro: null })}>Novo</Botao>}
         </div>
       </div>
 
@@ -178,11 +179,9 @@ export default function ForosPage({ modo }: { modo: "cadastro" | "consulta" }) {
               <label htmlFor="foros-relatorio" className={labelCls}>Relatório</label>
               <select id="foros-relatorio" value={situacao} onChange={(e) => setSituacao(e.target.value)} className={selectCls}>
                 <option value="todos">Todos os foros</option>
-                <option value="sem-api">Sem parâmetro para os robôs</option>
                 <option value="sem-uso">Sem uso no cadastro de processos</option>
               </select>
             </div>
-            {temFiltro && <Botao variante="discreto" icone={<X size={15} />} onClick={limparFiltros}>Apagar filtro</Botao>}
           </>
         )}
       </div>
@@ -196,7 +195,7 @@ export default function ForosPage({ modo }: { modo: "cadastro" | "consulta" }) {
           temFiltro ? (
             <ListaVazia filtro={{ termo: buscaAplicada || undefined, aoLimpar: limparFiltros }} />
           ) : (
-            <ListaVazia icone={<Landmark size={36} strokeWidth={1.5} />} titulo="Nenhum foro cadastrado" acao={pode.canCreate ? { rotulo: "Cadastrar foro", aoClicar: () => setJanela({ foro: null }) } : undefined} />
+            <ListaVazia icone={<Landmark size={36} strokeWidth={1.5} />} titulo="Nenhum foro cadastrado" acao={!consulta && pode.canCreate ? { rotulo: "Cadastrar foro", aoClicar: () => setJanela({ foro: null }) } : undefined} />
           )
         ) : (
           <div className="overflow-x-auto" aria-busy={carregando}>

@@ -3,13 +3,14 @@
  *   - Registro: lista com Novo, alterar, excluir e o acórdão;
  *   - Pesquisa: filtros por listas, datas, publicação e palavras na ementa e na decisão
  *     (todas / qualquer / sem as palavras), com a jurisprudência só para leitura.
+ *     Filtra sozinho ao escolher ou digitar (sem botão Filtrar).
  * Filtros no endereço; lista paginada e ordenada pelo servidor (julgamento mais recente).
  */
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
-import { Eye, FileText, Pencil, Plus, Scale, Search, Trash2, X } from "lucide-react";
+import { Eraser, Eye, FileText, Pencil, Plus, Scale, Search, Trash2, X } from "lucide-react";
 import {
-  labelCls, inputCls, iconBtnCls,
+  labelCls, inputCls, iconBtnCls, searchInputCls,
   thCls, tdCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls, trRowCls, tableCardCls, fmtDate,
 } from "../../../styles/form";
 import { api, getErrorMessage } from "../../../services/api";
@@ -31,12 +32,26 @@ import { abrirArquivoDaApi } from "../../../utils/arquivoProtegido";
 import { dados, type Paginado } from "../processos/processos";
 import { BASE_JURISPRUDENCIAS as BASE, JanelaJurisprudencia, LISTAS, type Jurisprudencia } from "./JanelaJurisprudencia";
 import { usePermission } from "../../../hooks/usePermission";
+import { DateInput } from "../../../components/ui/DateInput";
 
 const POR_PAGINA = 25;
 const DATAS = [["julgamentoDe", "Julgamento de"], ["julgamentoAte", "até"], ["publicacaoDe", "Publicação de"], ["publicacaoAte", "até"]] as const;
 const PALAVRAS = [["Todas", "Todas as palavras"], ["Qualquer", "Qualquer palavra"], ["Sem", "Sem as palavras"]] as const;
 const TEXTOS = ["publicacao", ...(["ementa", "decisao"] as const).flatMap((c) => PALAVRAS.map(([s]) => `${c}${s}`))];
 const FILTROS = [...LISTAS.map(([k]) => k), ...DATAS.map(([k]) => k), ...TEXTOS];
+
+/** Campo de texto que filtra sozinho quando a pessoa para de digitar. */
+function CampoFiltro({ valor, aoMudar, ...props }: { valor: string; aoMudar: (v: string) => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "onChange">) {
+  const [texto, setTexto] = useState(valor);
+  useEffect(() => { setTexto(valor); }, [valor]);
+  useEffect(() => {
+    if (texto.trim() === valor) return;
+    const t = setTimeout(() => aoMudar(texto.trim()), 400);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [texto]);
+  return <input {...props} value={texto} onChange={(e) => setTexto(e.target.value)} />;
+}
 
 export default function JurisprudenciasPage({ modo }: { modo: "registro" | "pesquisa" }) {
   const pesquisa = modo === "pesquisa";
@@ -59,7 +74,7 @@ export default function JurisprudenciasPage({ modo }: { modo: "registro" | "pesq
       return n;
     }, { replace: true });
 
-  const filtros = pesquisa ? FILTROS : [];
+  const filtros = pesquisa ? FILTROS : ["busca"];
   const chave = filtros.map((k) => filtro(k)).join("|") + `|${filtro("ordem")}|${filtro("direcao")}`;
   const carregar = useCallback(async () => {
     setCarregando(true);
@@ -120,13 +135,10 @@ export default function JurisprudenciasPage({ modo }: { modo: "registro" | "pesq
     },
   });
 
-  // Campo de texto que só filtra ao sair dele ou com Enter (não a cada letra).
   const texto = (k: string, rotulo: string, extra = "") => (
     <div className={extra}>
       <label htmlFor={`jurisprudencias-${k}`} className={labelCls}>{rotulo}</label>
-      <input id={`jurisprudencias-${k}`} key={`${k}-${filtro(k)}`} type="search" defaultValue={filtro(k)} className={inputCls}
-        onKeyDown={(e) => { if (e.key === "Enter") mudar({ [k]: e.currentTarget.value.trim() }); }}
-        onBlur={(e) => { if (e.target.value.trim() !== filtro(k)) mudar({ [k]: e.target.value.trim() }); }} />
+      <CampoFiltro id={`jurisprudencias-${k}`} type="search" valor={filtro(k)} aoMudar={(v) => mudar({ [k]: v })} className={inputCls} />
     </div>
   );
 
@@ -148,8 +160,18 @@ export default function JurisprudenciasPage({ modo }: { modo: "registro" | "pesq
           <h1 className="text-xl font-bold text-gray-800 dark:text-white">{pesquisa ? "Pesquisa Jurisprudências" : "Registro de Jurisprudências"}</h1>
           {lista && <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{lista.pagination.total} {lista.pagination.total === 1 ? "jurisprudência" : "jurisprudências"}</p>}
         </div>
+        {pesquisa && <Botao variante="secundario" icone={<Eraser size={15} />} onClick={limpar}>Apagar filtro</Botao>}
         {!pesquisa && pode.canCreate && <Botao icone={<Plus size={15} />} onClick={() => setJanela({ jurisprudencia: null })}>Novo</Botao>}
       </div>
+
+      {!pesquisa && (
+        <div className="relative">
+          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+          <CampoFiltro aria-label="Pesquisar jurisprudências" placeholder="Pesquisar por classe, órgão, relator, publicação, ementa ou decisão..."
+            valor={filtro("busca")} aoMudar={(v) => mudar({ busca: v })} className={searchInputCls} />
+          {filtro("busca") && <button aria-label="Limpar" onClick={() => mudar({ busca: null })} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X size={13} /></button>}
+        </div>
+      )}
 
       {pesquisa && (
         <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 p-4 space-y-3">
@@ -161,7 +183,7 @@ export default function JurisprudenciasPage({ modo }: { modo: "registro" | "pesq
             {DATAS.map(([k, rotulo]) => (
               <div key={k}>
                 <label htmlFor={`jurisprudencias-${k}`} className={labelCls}>{rotulo}</label>
-                <input id={`jurisprudencias-${k}`} type="date" value={filtro(k)} onChange={(e) => mudar({ [k]: e.target.value })} className={inputCls} />
+                <DateInput id={`jurisprudencias-${k}`} value={filtro(k)} onChange={(e) => mudar({ [k]: e.target.value })} className={inputCls} />
               </div>
             ))}
             {texto("publicacao", "Publicação", "lg:col-span-4 sm:col-span-2")}
@@ -172,10 +194,6 @@ export default function JurisprudenciasPage({ modo }: { modo: "registro" | "pesq
               {PALAVRAS.map(([s, rotulo]) => texto(`${c}${s}`, rotulo))}
             </fieldset>
           ))}
-          <div className="flex flex-wrap gap-2">
-            <Botao variante="secundario" icone={<Search size={15} />} onClick={() => (document.activeElement as HTMLElement | null)?.blur()}>Filtrar</Botao>
-            {temFiltro && <Botao variante="discreto" icone={<X size={15} />} onClick={limpar}>Apagar filtro</Botao>}
-          </div>
         </div>
       )}
 
@@ -186,10 +204,11 @@ export default function JurisprudenciasPage({ modo }: { modo: "registro" | "pesq
           <ErroCarregamento oQue="as jurisprudências" aoTentarDeNovo={carregar} />
         ) : itens.length === 0 ? (
           temFiltro ? (
-            <ListaVazia filtro={{ aoLimpar: limpar }} />
+            <ListaVazia filtro={{ termo: filtro("busca") || undefined, aoLimpar: limpar }} />
           ) : (
             <ListaVazia icone={<Scale size={36} strokeWidth={1.5} />} titulo="Nenhuma jurisprudência registrada"
-              descricao={pesquisa ? "Registre as decisões em Registro de Jurisprudências." : 'Use "Novo" para guardar a primeira decisão.'} />
+              descricao={pesquisa ? "Registre as decisões em Registro de Jurisprudências." : undefined}
+              acao={!pesquisa && pode.canCreate ? { rotulo: "Cadastrar jurisprudência", aoClicar: () => setJanela({ jurisprudencia: null }) } : undefined} />
           )
         ) : (
           <div className="overflow-x-auto" aria-busy={carregando}>

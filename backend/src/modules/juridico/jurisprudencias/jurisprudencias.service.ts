@@ -93,6 +93,12 @@ export class JurisprudenciasService {
     const publicacao = f.publicacao?.trim();
     if (publicacao)
       filtro('unaccent(j.publicacao) ILIKE unaccent(?)', like(publicacao));
+    const busca = f.busca?.trim();
+    if (busca)
+      filtro(
+        `unaccent(concat_ws(' ', cp.descricao, rd.descricao, oj.descricao, rl.descricao, j.publicacao, j.ementa, j.decisao)) ILIKE unaccent(?)`,
+        like(busca),
+      );
     where.push(
       ...condicoesDeTexto(
         'j.ementa',

@@ -205,6 +205,18 @@ d('Jurídico: Jurisprudências (e2e)', () => {
       }),
     ).toEqual([ids.inss]);
     expect(await pesquisar({ publicacao: 'dje 55' })).toEqual([ids.danoMoral]);
+    // Pesquisa rápida do Registro: procura na publicação, ementa, decisão e listas.
+    expect(await pesquisar({ busca: 'DJE 55' })).toEqual([ids.danoMoral]);
+    expect(await pesquisar({ busca: 'aposentadoria' })).toEqual([
+      ids.inss,
+      ids.urbana,
+    ]);
+    // Sem diferenciar acentos e maiúsculas; texto longo demais é recusado.
+    expect(await pesquisar({ busca: 'INDENIZACAO' })).toEqual([ids.danoMoral]);
+    expect(await pesquisar({ busca: 'concessão do beneficio' })).toEqual([
+      ids.inss,
+    ]);
+    await get('jurisprudencias', { busca: 'a'.repeat(201) }, 400);
     expect(
       await pesquisar({ ordem: 'dataJulgamento', direcao: 'asc' }),
     ).toEqual([ids.urbana, ids.inss, ids.danoMoral]);

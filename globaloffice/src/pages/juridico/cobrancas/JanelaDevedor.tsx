@@ -20,6 +20,7 @@ import { buscarPessoas, dados, mascaraValor, valorParaServidor, valorParaTela } 
 import { dinheiro } from "../financeiro/financeiro";
 import { BASE_DEVEDORES, competenciaTela, type DetalheDevedor, type Divida } from "./devedores";
 import { usePermission } from "../../../hooks/usePermission";
+import { DateInput } from "../../../components/ui/DateInput";
 
 interface Props {
   /** Devedor aberto, ou null para um novo. */
@@ -199,7 +200,7 @@ export function JanelaDevedor({ devedor: inicial, aoFechar }: Props) {
                 </div>
                 <div>
                   <label htmlFor="divida-vencimento" className={labelCls}>Vencimento</label>
-                  <input id="divida-vencimento" type="date" value={divida.vencimento} onChange={(e) => { campos.limpar("vencimento"); setDivida({ ...divida, vencimento: e.target.value }); }} {...campos.props("vencimento")} className={campos.cls("vencimento", inputCls)} />
+                  <DateInput id="divida-vencimento" value={divida.vencimento} onChange={(e) => { campos.limpar("vencimento"); setDivida({ ...divida, vencimento: e.target.value }); }} {...campos.props("vencimento")} className={campos.cls("vencimento", inputCls)} />
                   <MensagemCampo campos={campos} nome="vencimento" />
                 </div>
                 <div>

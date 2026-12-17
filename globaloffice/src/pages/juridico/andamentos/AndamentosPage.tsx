@@ -29,6 +29,7 @@ import { dados, type Paginado } from "../processos/processos";
 import { JanelaAndamento } from "./JanelaAndamento";
 import { ORIGEM_ANDAMENTO, clsCorAndamento, type Andamento } from "./andamentos";
 import { usePermission } from "../../../hooks/usePermission";
+import { JanelaProcesso } from "../processos/JanelaProcesso";
 
 const POR_PAGINA = 25;
 
@@ -44,6 +45,9 @@ export default function AndamentosPage() {
   const [enviar, setEnviar] = useState<Andamento | null>(null);
   const { toast, showToast } = useToast();
   const pode = usePermission("andamentos");
+  const podeProcesso = usePermission("processos-cadastro");
+  /** Janela do cadastro de processo por cima desta tela: null = novo; undefined = fechada. */
+  const [janelaProcesso, setJanelaProcesso] = useState<number | null | undefined>(undefined);
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
   useEffect(() => {
@@ -107,6 +111,9 @@ export default function AndamentosPage() {
           aoGravar={(msg, aviso) => { setJanela(null); showToast("success", msg); avisou(aviso); carregar(); }}
         />
       )}
+      {janelaProcesso !== undefined && (
+        <JanelaProcesso id={janelaProcesso} aoFechar={() => setJanelaProcesso(undefined)} aoCriar={(p) => escolher(p.id)} />
+      )}
       {enviar && (
         <JanelaAviso
           titulo={`Enviar andamento de ${fmtDate(enviar.data)} por e-mail`}
@@ -126,24 +133,25 @@ export default function AndamentosPage() {
 
       <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 p-4 space-y-2">
         <div className="max-w-2xl">
-          <EscolherProcesso id="andamentos-processo" processo={processo} aoEscolher={escolher} />
+          <EscolherProcesso id="andamentos-processo" processo={processo} aoEscolher={escolher}
+            aoCadastrar={podeProcesso.canCreate ? () => setJanelaProcesso(null) : undefined} />
         </div>
         {processo && (
           <p className="text-xs">
             <Link to={`/juridico/prazos/cadastro?processoId=${processo.id}`} className="text-brand-600 hover:underline">Ver os prazos deste processo</Link>
             <span className="mx-2 text-gray-300">|</span>
-            <Link to={`/juridico/processos/cadastro/${processo.id}`} className="text-brand-600 hover:underline">Abrir o cadastro do processo</Link>
+            <button type="button" onClick={() => setJanelaProcesso(processo.id)} className="text-brand-600 hover:underline">Abrir o cadastro do processo</button>
           </p>
         )}
       </div>
 
-      {processo && (
-        <div className="relative max-w-xl">
-          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-          <input type="text" aria-label="Pesquisar andamentos" placeholder="Pesquisar no andamento, despacho ou fonte..." value={busca} onChange={(e) => setBusca(e.target.value)} className={searchInputCls} />
-          {busca && <button aria-label="Limpar" onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X size={13} /></button>}
-        </div>
-      )}
+      <div className="relative">
+        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+        <input type="text" aria-label="Pesquisar andamentos" disabled={!processo}
+          placeholder={processo ? "Pesquisar no andamento, despacho ou fonte..." : "Escolha um processo para pesquisar nos andamentos"}
+          value={busca} onChange={(e) => setBusca(e.target.value)} className={`${searchInputCls} disabled:opacity-60`} />
+        {busca && <button aria-label="Limpar" onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X size={13} /></button>}
+      </div>
 
       <div className={tableCardCls}>
         {!processoId ? (

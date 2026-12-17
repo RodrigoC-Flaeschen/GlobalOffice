@@ -19,6 +19,7 @@ import { EscolherProcesso } from "../../../components/juridico/EscolherProcesso"
 import { carregarProcessoEscolhido, type ProcessoEscolhido } from "../../../components/juridico/processoEscolhido";
 import { buscarAdvogados, buscarForos, hojeIso, mascaraValor, valorParaServidor, valorParaTela } from "../processos/processos";
 import { BASE_DEVEDORES, type Devedor } from "./devedores";
+import { DateInput } from "../../../components/ui/DateInput";
 
 interface Props {
   devedor: Devedor;
@@ -115,7 +116,7 @@ export function JanelaAjuizamento({ devedor, aoFechar, aoGravar }: Props) {
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label htmlFor="ajuizamento-data" className={labelCls}>Ajuizamento</label>
-                      <input id="ajuizamento-data" type="date" value={form.dataAjuizamento} onChange={(e) => setForm({ ...form, dataAjuizamento: e.target.value })} className={inputCls} />
+                      <DateInput id="ajuizamento-data" value={form.dataAjuizamento} onChange={(e) => setForm({ ...form, dataAjuizamento: e.target.value })} className={inputCls} />
                     </div>
                     <div>
                       <label htmlFor="ajuizamento-uf" className={labelCls}>UF de origem</label>

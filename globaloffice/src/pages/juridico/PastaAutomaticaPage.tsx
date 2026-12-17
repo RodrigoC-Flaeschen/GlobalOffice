@@ -3,12 +3,12 @@
  * Pasta = prefixo + número com zeros à esquerda (ex.: PJ-003142). A regra marcada
  * como padrão é a usada no cadastro de processos; só uma pode ser a padrão.
  */
-import { useCallback, useEffect, useState } from "react";
-import { FolderCog, Pencil, Plus, Trash2, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { FolderCog, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import {
   inputCls, labelCls, iconBtnCls, checkboxCls, checkLabelCls, formAlertCls,
   modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
-  thCls, tdCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls, trRowCls, tableCardCls,
+  searchInputCls, thCls, tdCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls, trRowCls, tableCardCls,
 } from "../../styles/form";
 import { api, getErrorMessage } from "../../services/api";
 import { useToast } from "../../hooks/useToast";
@@ -48,6 +48,7 @@ export default function PastaAutomaticaPage() {
   const [carregando, setCarregando] = useState(true);
   const [erroCarga, setErroCarga] = useState(false);
   const [janela, setJanela] = useState<{ regra: Regra | null } | null>(null);
+  const [busca, setBusca] = useState("");
   const { toast, showToast } = useToast();
   const pode = usePermission("pasta-automatica");
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
@@ -90,7 +91,12 @@ export default function PastaAutomaticaPage() {
     });
 
   const padrao = regras.find((r) => r.padrao);
-  const ordem = useOrdenacao(regras);
+  const filtradas = useMemo(() => {
+    const q = busca.trim().toLowerCase();
+    if (!q) return regras;
+    return regras.filter((r) => [r.prefixo, r.detalhamento, String(r.id), formatarPasta(r.prefixo, r.contador, r.tamanho)].some((t) => t?.toLowerCase().includes(q)));
+  }, [regras, busca]);
+  const ordem = useOrdenacao(filtradas);
 
   return (
     <div className="space-y-4">
@@ -109,11 +115,19 @@ export default function PastaAutomaticaPage() {
         {pode.canCreate && <Botao icone={<Plus size={16} />} onClick={() => setJanela({ regra: null })}>Novo</Botao>}
       </div>
 
+      <div className="relative">
+        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+        <input type="text" aria-label="Pesquisar regras" placeholder="Pesquisar por prefixo ou detalhamento..." value={busca} onChange={(e) => setBusca(e.target.value)} className={searchInputCls} />
+        {busca && <button aria-label="Limpar" onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X size={13} /></button>}
+      </div>
+
       <div className={tableCardCls}>
         {carregando ? (
           <EsqueletoTabela colunas={7} linhas={2} />
         ) : erroCarga ? (
           <ErroCarregamento oQue="as regras de pasta" aoTentarDeNovo={carregar} />
+        ) : regras.length > 0 && filtradas.length === 0 ? (
+          <ListaVazia filtro={{ termo: busca, aoLimpar: () => setBusca("") }} />
         ) : regras.length === 0 ? (
           <ListaVazia icone={<FolderCog size={36} strokeWidth={1.5} />} titulo="Nenhuma regra cadastrada" descricao="Crie uma regra para a pasta dos processos ser numerada sozinha." acao={pode.canCreate ? { rotulo: "Cadastrar regra", aoClicar: () => setJanela({ regra: null }) } : undefined} />
         ) : (

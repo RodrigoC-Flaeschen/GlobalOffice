@@ -39,6 +39,7 @@ import { JanelaParcelasAcordo } from "./JanelaParcelasAcordo";
 import { JanelaAndamentosAcordo } from "./JanelaAndamentosAcordo";
 import { dinheiro, TOM_PARCELAMENTO, useOpcoesAcordo, type Acordo } from "./financeiro";
 import { usePermission } from "../../../hooks/usePermission";
+import { DateInput } from "../../../components/ui/DateInput";
 
 const POR_PAGINA = 25;
 const FILTROS = ["processoId", "registroDe", "registroAte", "homologadoDe", "homologadoAte", "faseId", "situacaoId", "homologacao"] as const;
@@ -158,7 +159,7 @@ export default function AcordosPage({ modo }: { modo: "cadastro" | "consulta" })
   const data = (k: string, rotulo: string) => (
     <div>
       <label htmlFor={`acordos-${k}`} className={labelCls}>{rotulo}</label>
-      <input id={`acordos-${k}`} type="date" value={filtro(k)} onChange={(e) => mudar(k, e.target.value)} className={inputCls} />
+      <DateInput id={`acordos-${k}`} value={filtro(k)} onChange={(e) => mudar(k, e.target.value)} className={inputCls} />
     </div>
   );
 

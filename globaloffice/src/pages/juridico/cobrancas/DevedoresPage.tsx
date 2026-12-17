@@ -35,6 +35,7 @@ import { JanelaDevedor } from "./JanelaDevedor";
 import { JanelaAjuizamento } from "./JanelaAjuizamento";
 import { BASE_DEVEDORES, type DetalheDevedor, type Devedor } from "./devedores";
 import { usePermission } from "../../../hooks/usePermission";
+import { DateInput } from "../../../components/ui/DateInput";
 
 const POR_PAGINA = 25;
 const FILTROS = ["credorId", "cpf", "matricula", "uf", "grupoId", "vencimentoAte", "valorAte", "ajuizamento"] as const;
@@ -225,7 +226,7 @@ export default function DevedoresPage() {
           </div>
           <div>
             <label htmlFor="devedores-vencimento" className={labelCls}>Vencimento até</label>
-            <input id="devedores-vencimento" type="date" value={filtro("vencimentoAte")} onChange={(e) => mudar("vencimentoAte", e.target.value)} className={inputCls} />
+            <DateInput id="devedores-vencimento" value={filtro("vencimentoAte")} onChange={(e) => mudar("vencimentoAte", e.target.value)} className={inputCls} />
           </div>
           <div>
             <label htmlFor="devedores-valor" className={labelCls}>Valor original até</label>

@@ -91,7 +91,7 @@ export class TarefasProcessoController {
 
   @Get()
   listar() {
-    return this.service.listar('processo');
+    return this.service.listar();
   }
 
   @Get('fluxos')
@@ -119,7 +119,7 @@ export class TarefasProcessoController {
   @RequirePermission('tarefas-processo', 'delete')
   @Delete(':id')
   remover(@Param('id', ParseIntPipe) id: number) {
-    return this.service.remover('processo', id);
+    return this.service.remover(id);
   }
 }
 
@@ -134,7 +134,7 @@ export class TarefasPublicacaoController {
 
   @Get()
   listar() {
-    return this.service.listar('publicacao');
+    return this.service.listar();
   }
 
   @Get('fluxos')
@@ -162,6 +162,6 @@ export class TarefasPublicacaoController {
   @RequirePermission('diarios-tarefas', 'delete')
   @Delete(':id')
   remover(@Param('id', ParseIntPipe) id: number) {
-    return this.service.remover('publicacao', id);
+    return this.service.remover(id);
   }
 }

@@ -24,6 +24,7 @@ import { abrirArquivoDaApi } from "../../../utils/arquivoProtegido";
 import { buscarPessoas, hojeIso, mascaraValor, valorParaServidor, valorParaTela } from "../processos/processos";
 import { dinheiro, type Acordo, type OpcoesAcordo } from "./financeiro";
 import { usePermission } from "../../../hooks/usePermission";
+import { DateInput } from "../../../components/ui/DateInput";
 
 interface Props {
   processo: ProcessoEscolhido | null;
@@ -225,7 +226,7 @@ export function JanelaAcordo({ processo: processoTela, acordo: a, opcoes, devedo
                 </div>
                 <div>
                   <label htmlFor="acordo-data-registro" className={labelCls}>Data do registro</label>
-                  <input id="acordo-data-registro" type="date" value={form.dataRegistro} onChange={(e) => set("dataRegistro", e.target.value)} {...campos.props("dataRegistro")} className={campos.cls("dataRegistro", inputCls)} />
+                  <DateInput id="acordo-data-registro" value={form.dataRegistro} onChange={(e) => set("dataRegistro", e.target.value)} {...campos.props("dataRegistro")} className={campos.cls("dataRegistro", inputCls)} />
                   <MensagemCampo campos={campos} nome="dataRegistro" />
                 </div>
                 <div />
@@ -245,7 +246,7 @@ export function JanelaAcordo({ processo: processoTela, acordo: a, opcoes, devedo
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                 <div>
                   <label htmlFor="acordo-data-homologacao" className={labelCls}>Data</label>
-                  <input id="acordo-data-homologacao" type="date" value={form.dataHomologacao} onChange={(e) => set("dataHomologacao", e.target.value)} className={inputCls} />
+                  <DateInput id="acordo-data-homologacao" value={form.dataHomologacao} onChange={(e) => set("dataHomologacao", e.target.value)} className={inputCls} />
                 </div>
                 {valor("valorHomologado", "Valor homologado")}
                 {valor("valorIndenizacao", "Valor da indenização")}
@@ -309,7 +310,7 @@ export function JanelaAcordo({ processo: processoTela, acordo: a, opcoes, devedo
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                 <div>
                   <label htmlFor="acordo-entrada-data" className={labelCls}>Vencimento da entrada</label>
-                  <input id="acordo-entrada-data" type="date" disabled={temParcelaPaga} value={form.entradaData} onChange={(e) => set("entradaData", e.target.value)} {...campos.props("entradaData")} className={campos.cls("entradaData", inputCls)} />
+                  <DateInput id="acordo-entrada-data" disabled={temParcelaPaga} value={form.entradaData} onChange={(e) => set("entradaData", e.target.value)} {...campos.props("entradaData")} className={campos.cls("entradaData", inputCls)} />
                   <MensagemCampo campos={campos} nome="entradaData" />
                 </div>
                 {valor("entradaValor", "Valor da entrada", temParcelaPaga)}
@@ -328,7 +329,7 @@ export function JanelaAcordo({ processo: processoTela, acordo: a, opcoes, devedo
                     </div>
                     <div>
                       <label htmlFor={`acordo-parc-${i}-venc`} className={labelCls}>1º vencimento</label>
-                      <input id={`acordo-parc-${i}-venc`} type="date" disabled={temParcelaPaga} value={p.primeiroVencimento} onChange={(e) => mudarParcelamento(i, "primeiroVencimento", e.target.value)} className={inputCls} />
+                      <DateInput id={`acordo-parc-${i}-venc`} disabled={temParcelaPaga} value={p.primeiroVencimento} onChange={(e) => mudarParcelamento(i, "primeiroVencimento", e.target.value)} className={inputCls} />
                     </div>
                   </div>
                   <MensagemCampo campos={campos} nome={`parcelamento${i}`} />

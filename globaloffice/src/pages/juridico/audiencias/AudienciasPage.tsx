@@ -39,6 +39,7 @@ import { hexCorPrazo } from "../prazos/prazos";
 import { JanelaAudiencia } from "./JanelaAudiencia";
 import { situacaoAudiencia, useListasAudiencia, type Audiencia } from "./audiencias";
 import { usePermission } from "../../../hooks/usePermission";
+import { DateInput } from "../../../components/ui/DateInput";
 
 const POR_PAGINA = 25;
 const FILTROS = ["processoId", "de", "ate", "arDe", "arAte", "advogadoId", "prepostoId", "tipoId", "realizadaPorId", "situacao"] as const;
@@ -213,19 +214,19 @@ export default function AudienciasPage({ modo }: { modo: "registro" | "consulta"
           </div>
           <div>
             <label htmlFor="audiencias-de" className={labelCls}>Audiência de</label>
-            <input id="audiencias-de" type="date" value={filtro("de")} onChange={(e) => mudar("de", e.target.value)} className={inputCls} />
+            <DateInput id="audiencias-de" value={filtro("de")} onChange={(e) => mudar("de", e.target.value)} className={inputCls} />
           </div>
           <div>
             <label htmlFor="audiencias-ate" className={labelCls}>até</label>
-            <input id="audiencias-ate" type="date" value={filtro("ate")} onChange={(e) => mudar("ate", e.target.value)} className={inputCls} />
+            <DateInput id="audiencias-ate" value={filtro("ate")} onChange={(e) => mudar("ate", e.target.value)} className={inputCls} />
           </div>
           <div>
             <label htmlFor="audiencias-ar-de" className={labelCls}>AR de</label>
-            <input id="audiencias-ar-de" type="date" value={filtro("arDe")} onChange={(e) => mudar("arDe", e.target.value)} className={inputCls} />
+            <DateInput id="audiencias-ar-de" value={filtro("arDe")} onChange={(e) => mudar("arDe", e.target.value)} className={inputCls} />
           </div>
           <div>
             <label htmlFor="audiencias-ar-ate" className={labelCls}>até</label>
-            <input id="audiencias-ar-ate" type="date" value={filtro("arAte")} onChange={(e) => mudar("arAte", e.target.value)} className={inputCls} />
+            <DateInput id="audiencias-ar-ate" value={filtro("arAte")} onChange={(e) => mudar("arAte", e.target.value)} className={inputCls} />
           </div>
           <div>
             <label htmlFor="audiencias-advogado" className={labelCls}>Advogado designado</label>

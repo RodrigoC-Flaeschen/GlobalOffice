@@ -96,24 +96,32 @@ test.describe('Jurídico: cadastro de processos', () => {
     void cliente; void adverso; void advogado;
   });
 
-  test('administrador renomeia e esconde campos do cadastro', async ({ page, request }) => {
+  test('Novo abre o cadastro numa janela sobre a lista, com todos os campos visíveis', async ({ page, request }) => {
     const token = await tokenDaApi(request, 'juridico');
     const url = '/api/v1/juridico/processos/config-campos';
+    const campos = (await (await request.get(url, { headers: auth(token) })).json()).data as { campo: string }[];
+    // Mesmo com um campo escondido na configuração, a tela mostra todos por enquanto.
+    await request.put(url, {
+      headers: auth(token),
+      data: { campos: campos.map((c) => ({ campo: c.campo, rotulo: null, visivel: c.campo !== 'relator' })) },
+    });
     await loginPelaTela(page, 'juridico');
     await expect(page).toHaveURL(/\/dashboard/);
-    await page.goto('/juridico/processos/cadastro/novo');
-    await page.getByRole('button', { name: 'Configurar campos' }).click();
-    const janela = page.getByRole('dialog');
-    await janela.getByLabel('Nome do campo Ação', { exact: true }).fill('Natureza da ação');
-    await janela.getByLabel('Mostrar Relator').uncheck();
-    await expect(janela.getByLabel('Mostrar Pasta')).toBeDisabled();
-    await janela.getByRole('button', { name: 'Gravar' }).click();
-    await expect(page.getByText('Campos configurados.')).toBeVisible();
-    await expect(page.getByLabel('Natureza da ação')).toBeVisible();
-    await expect(page.getByLabel('Relator', { exact: true })).toHaveCount(0);
+    await page.goto('/juridico/processos/cadastro');
+    await page.getByRole('button', { name: 'Novo' }).click();
+    const janela = page.getByRole('dialog', { name: 'Novo processo' });
+    await expect(janela).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Cadastro de Processos' })).toBeVisible();
+    await expect(janela.getByLabel('Relator', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Configurar campos' })).toHaveCount(0);
+    await janela.getByRole('button', { name: 'Fechar' }).first().click();
+    await expect(janela).toHaveCount(0);
 
-    // Volta ao padrão para não afetar outros testes.
-    const campos = (await (await request.get(url, { headers: auth(token) })).json()).data as { campo: string }[];
+    // A Consulta não tem Novo.
+    await page.goto('/juridico/processos/consulta');
+    await expect(page.getByRole('heading', { name: 'Consulta Processos' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Novo' })).toHaveCount(0);
+
     await request.put(url, {
       headers: auth(token),
       data: { campos: campos.map((c) => ({ campo: c.campo, rotulo: null, visivel: true })) },
@@ -124,7 +132,7 @@ test.describe('Jurídico: cadastro de processos', () => {
 /** Digita no campo de procura e escolhe a sugestão. */
 async function escolher(page: Page, rotulo: string, texto: string) {
   const campo = page.getByRole('combobox', { name: rotulo, exact: true });
-  await campo.fill(texto.slice(0, 12));
+  await campo.fill(texto); // o nome inteiro: com muitos cadastros parecidos, a sugestão certa aparece
   await page.getByRole('option', { name: texto }).click();
   await expect(campo).toHaveValue(texto);
 }

@@ -20,8 +20,9 @@ import { AVISO_VAZIO, avisoParaServidor, type Aviso, type ResultadoAviso } from 
 import { EscolherProcesso } from "../../../components/juridico/EscolherProcesso";
 import { carregarProcessoEscolhido, nomeProcesso, type ProcessoEscolhido } from "../../../components/juridico/processoEscolhido";
 import { dados, hojeIso, type Usuario } from "../processos/processos";
-import { CORES_PRAZO, type Prazo } from "./prazos";
+import type { Prazo } from "./prazos";
 import { usePermission } from "../../../hooks/usePermission";
+import { DateInput } from "../../../components/ui/DateInput";
 
 interface Props {
   /** Processo já escolhido na tela (para um prazo novo). */
@@ -142,7 +143,7 @@ export function JanelaPrazo({ processo: processoTela, prazo, usuarios, publicaca
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div>
                 <label htmlFor="prazo-data-inicial" className={labelCls}>Data inicial</label>
-                <input id="prazo-data-inicial" type="date" value={form.dataInicial} onChange={set("dataInicial")} className={inputCls} />
+                <DateInput id="prazo-data-inicial" value={form.dataInicial} onChange={set("dataInicial")} className={inputCls} />
               </div>
               <div>
                 <label htmlFor="prazo-dias" className={labelCls}>Prazo (dias úteis)</label>
@@ -150,7 +151,7 @@ export function JanelaPrazo({ processo: processoTela, prazo, usuarios, publicaca
               </div>
               <div>
                 <label htmlFor="prazo-fatal" className={labelCls}>Prazo fatal{calculando ? " (calculando...)" : ""}</label>
-                <input id="prazo-fatal" type="date" value={form.prazoFatal} onChange={set("prazoFatal")} {...campos.props("prazoFatal")} className={campos.cls("prazoFatal", inputCls)} />
+                <DateInput id="prazo-fatal" value={form.prazoFatal} onChange={set("prazoFatal")} {...campos.props("prazoFatal")} className={campos.cls("prazoFatal", inputCls)} />
                 <MensagemCampo campos={campos} nome="prazoFatal" />
               </div>
               <div>
@@ -164,7 +165,7 @@ export function JanelaPrazo({ processo: processoTela, prazo, usuarios, publicaca
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div>
                 <label htmlFor="prazo-desejado" className={labelCls}>Prazo desejado</label>
-                <input id="prazo-desejado" type="date" value={form.prazoDesejado} onChange={set("prazoDesejado")} {...campos.props("prazoDesejado")} className={campos.cls("prazoDesejado", inputCls)} />
+                <DateInput id="prazo-desejado" value={form.prazoDesejado} onChange={set("prazoDesejado")} {...campos.props("prazoDesejado")} className={campos.cls("prazoDesejado", inputCls)} />
                 <MensagemCampo campos={campos} nome="prazoDesejado" />
               </div>
               <div>
@@ -179,17 +180,8 @@ export function JanelaPrazo({ processo: processoTela, prazo, usuarios, publicaca
                 </select>
               </div>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="sm:col-span-2">
-                <SelectTabela id="prazo-compromisso" rotulo="Compromisso" tipo="compromissos-prazos" nomeItem="compromisso" valor={form.compromissoId} aoMudar={(v) => setForm((f) => ({ ...f, compromissoId: v }))} />
-              </div>
-              <div>
-                <label htmlFor="prazo-cor" className={labelCls}>Cor de destaque</label>
-                <select id="prazo-cor" value={form.cor} onChange={set("cor")} className={selectCls}>
-                  <option value="">Sem destaque</option>
-                  {CORES_PRAZO.map((c) => <option key={c.valor} value={c.valor}>{c.rotulo}</option>)}
-                </select>
-              </div>
+            <div className="sm:w-2/3">
+              <SelectTabela id="prazo-compromisso" rotulo="Compromisso" tipo="compromissos-prazos" nomeItem="compromisso" valor={form.compromissoId} aoMudar={(v) => setForm((f) => ({ ...f, compromissoId: v }))} />
             </div>
             <div>
               <label htmlFor="prazo-detalhamento" className={labelCls}>Detalhamento</label>

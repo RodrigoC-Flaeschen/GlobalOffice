@@ -71,6 +71,15 @@ export class ListarJurisprudenciasDto extends PaginationDto {
   @MaxLength(100)
   publicacao?: string;
 
+  @ApiPropertyOptional({
+    description:
+      'Pesquisa rápida: classe, ramo, órgão, relator, publicação, ementa ou decisão',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  busca?: string;
+
   @palavras() ementaTodas?: string;
   @palavras() ementaQualquer?: string;
   @palavras() ementaSem?: string;

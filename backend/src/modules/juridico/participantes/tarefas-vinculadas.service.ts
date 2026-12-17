@@ -1,7 +1,9 @@
 /*
  * Tarefas vinculadas: texto que, ao aparecer numa publicação (menu Diários) ou num
  * andamento (menu Processual), cria as tarefas de um fluxo do Administrativo.
- * Cada menu tem o seu cadastro (coluna origem). Cada cliente tem o próprio banco.
+ * A coluna origem é a "Fonte" da regra (publicações ou andamentos). As duas telas
+ * (Diários e Processual) mostram e gravam regras das duas fontes; a fonte padrão de
+ * cada tela é a do seu menu. Cada cliente tem o próprio banco.
  */
 import {
   BadRequestException,
@@ -29,6 +31,7 @@ export interface LinhaTarefaVinculada {
   fluxoId: number;
   fluxo: string | null;
   pesquisa: TarefaVinculadaEntity['pesquisa'];
+  origem: OrigemTarefa;
 }
 
 /** Onde a regra combinou: o processo e o motivo que vai na tarefa. */
@@ -49,14 +52,14 @@ export class TarefasVinculadasService {
     private readonly modulos: TenantModulesService,
   ) {}
 
-  listar(origem: OrigemTarefa) {
+  /** Regras das duas fontes (publicações e andamentos). */
+  listar() {
     return consultar<LinhaTarefaVinculada>(
       this.repo.manager,
-      `SELECT t.id, t.texto, t.fluxo_id AS "fluxoId", f.titulo AS fluxo, t.pesquisa
+      `SELECT t.id, t.texto, t.fluxo_id AS "fluxoId", f.titulo AS fluxo, t.pesquisa, t.origem
          FROM jur_tarefas_vinculadas t LEFT JOIN fluxos_tarefas f ON f.id = t.fluxo_id
-        WHERE t.origem = $1 AND t.deleted_at IS NULL
+        WHERE t.deleted_at IS NULL
         ORDER BY t.texto, t.id`,
-      [origem],
     );
   }
 
@@ -68,21 +71,23 @@ export class TarefasVinculadasService {
     );
   }
 
-  private async item(origem: OrigemTarefa, id: number) {
-    const t = await this.repo.findOne({ where: { id, origem } });
+  private async item(id: number) {
+    const t = await this.repo.findOne({ where: { id } });
     if (!t) throw new NotFoundException('Tarefa vinculada não encontrada');
     return t;
   }
 
+  /** `padrao` é a fonte da tela que gravou, usada quando a requisição não traz a fonte. */
   async gravar(
-    origem: OrigemTarefa,
+    padrao: OrigemTarefa,
     dto: TarefaVinculadaDto,
     user: JwtPayload,
     id?: number,
   ) {
     const atual = id
-      ? await this.item(origem, id)
-      : this.repo.create({ origem, createdBy: user.sub });
+      ? await this.item(id)
+      : this.repo.create({ createdBy: user.sub });
+    atual.origem = dto.origem ?? (id ? atual.origem : padrao);
     const fluxo = await consultar(
       this.repo.manager,
       `SELECT 1 FROM fluxos_tarefas WHERE id = $1`,
@@ -95,7 +100,7 @@ export class TarefasVinculadasService {
     atual.pesquisa = dto.pesquisa;
     try {
       const salvo = await this.repo.save(atual);
-      return (await this.listar(origem)).find((t) => t.id === salvo.id);
+      return (await this.listar()).find((t) => t.id === salvo.id);
     } catch (e) {
       if (unico(e))
         throw new ConflictException(
@@ -105,13 +110,13 @@ export class TarefasVinculadasService {
     }
   }
 
-  async remover(origem: OrigemTarefa, id: number) {
-    await this.item(origem, id);
+  async remover(id: number) {
+    await this.item(id);
     await this.repo.softDelete({ id });
   }
 
   /**
-   * Procura as regras do menu que combinam com o texto e cria as tarefas de cada fluxo.
+   * Procura as regras da fonte que combinam com o texto e cria as tarefas de cada fluxo.
    * Só cria se o cliente tiver o Administrativo (onde as tarefas ficam). Uma falha aqui
    * não impede a gravação da publicação ou do andamento.
    */
@@ -122,8 +127,9 @@ export class TarefasVinculadasService {
     user: JwtPayload,
   ): Promise<{ fluxo: string | null; tarefas: number }[]> {
     try {
-      const regras = (await this.listar(origem)).filter((r) =>
-        textoCombina(conteudo, r.texto, r.pesquisa),
+      const regras = (await this.listar()).filter(
+        (r) =>
+          r.origem === origem && textoCombina(conteudo, r.texto, r.pesquisa),
       );
       if (!regras.length) return [];
       if (

@@ -18,6 +18,7 @@ import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
 import { dados, mascaraValor, valorParaServidor } from "../processos/processos";
 import { dinheiro } from "../financeiro/financeiro";
+import { DateInput } from "../../../components/ui/DateInput";
 
 type Linha = Record<string, string | number | null>;
 interface Resultado {
@@ -206,17 +207,17 @@ export default function ConsultaDevedoresPage() {
           {usaPeriodo && (
             <div>
               <label htmlFor="consulta-de" className={labelCls}>Período de</label>
-              <input id="consulta-de" type="date" value={filtro("de")} onChange={(e) => mudar("de", e.target.value)} className={inputCls} />
+              <DateInput id="consulta-de" value={filtro("de")} onChange={(e) => mudar("de", e.target.value)} className={inputCls} />
             </div>
           )}
           <div>
             <label htmlFor="consulta-ate" className={labelCls}>Período até</label>
-            <input id="consulta-ate" type="date" value={filtro("ate")} onChange={(e) => mudar("ate", e.target.value)} className={inputCls} />
+            <DateInput id="consulta-ate" value={filtro("ate")} onChange={(e) => mudar("ate", e.target.value)} className={inputCls} />
           </div>
           {tipo === "prescricoes" && (
             <div>
               <label htmlFor="consulta-limite" className={labelCls}>Limite de prescrição</label>
-              <input id="consulta-limite" type="date" value={filtro("limitePrescricao") || res?.limitePrescricao || ""} onChange={(e) => mudar("limitePrescricao", e.target.value)} className={inputCls} />
+              <DateInput id="consulta-limite" value={filtro("limitePrescricao") || res?.limitePrescricao || ""} onChange={(e) => mudar("limitePrescricao", e.target.value)} className={inputCls} />
             </div>
           )}
           <div>

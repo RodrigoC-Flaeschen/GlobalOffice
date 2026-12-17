@@ -3,10 +3,10 @@
  * com o valor previsto, o realizado e o saldo acumulado linha a linha.
  * O processo fica no endereço (?processoId=).
  */
-import { useCallback, useEffect, useState } from "react";
-import { Pencil, Plus, Printer, Trash2, Wallet } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Pencil, Plus, Printer, Search, Trash2, Wallet, X } from "lucide-react";
 import {
-  iconBtnCls, thCls, tdCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls, trRowCls, tableCardCls, fmtDate,
+  iconBtnCls, searchInputCls, thCls, tdCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls, trRowCls, tableCardCls, fmtDate,
 } from "../../../styles/form";
 import { api, getErrorMessage } from "../../../services/api";
 import { useToast } from "../../../hooks/useToast";
@@ -35,6 +35,7 @@ export default function FinanceiroJuridicoPage() {
   const [carregando, setCarregando] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
   const [janela, setJanela] = useState<{ lancamento: Lancamento | null } | null>(null);
+  const [busca, setBusca] = useState("");
   const usuarios = useUsuarios();
   const { toast, showToast } = useToast();
   const pode = usePermission("financeiro-juridico");
@@ -78,6 +79,14 @@ export default function FinanceiroJuridicoPage() {
   });
 
   const porTipo = (l: Lancamento, tipo: "D" | "C", v: number | null) => (l.tipo === tipo && v !== null ? dinheiro(v) : "");
+  // Pesquisa na lista já carregada do processo (tipo do movimento, observação, datas e quem autorizou).
+  const visiveis = useMemo(() => {
+    const q = busca.trim().toLowerCase();
+    if (!q) return linhas ?? [];
+    return (linhas ?? []).filter((l) =>
+      [l.tipoMovimento, l.observacoes, l.autorizadoPorNome, fmtDate(l.dataPrevista), l.dataRealizado && fmtDate(l.dataRealizado)]
+        .some((t) => t?.toLowerCase().includes(q)));
+  }, [linhas, busca]);
 
   return (
     <div className="space-y-4">
@@ -100,7 +109,7 @@ export default function FinanceiroJuridicoPage() {
         </div>
         <div className="flex gap-2 print:hidden">
           <Botao variante="secundario" icone={<Printer size={15} />} disabled={!linhas?.length} onClick={() => window.print()}>Imprimir</Botao>
-          {pode.canCreate && <Botao icone={<Plus size={16} />} disabled={!processo} title={processo ? undefined : "Escolha o processo"} onClick={() => setJanela({ lancamento: null })}>Novo</Botao>}
+          {pode.canCreate && <Botao icone={<Plus size={16} />} onClick={() => (processo ? setJanela({ lancamento: null }) : showToast("error", "Selecione um processo."))}>Novo</Botao>}
         </div>
       </div>
 
@@ -110,6 +119,14 @@ export default function FinanceiroJuridicoPage() {
         </div>
       </div>
 
+      <div className="relative print:hidden">
+        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+        <input type="text" aria-label="Pesquisar lançamentos" disabled={!processo}
+          placeholder={processo ? "Pesquisar por tipo do movimento, observação ou data..." : "Escolha um processo para pesquisar nos lançamentos"}
+          value={busca} onChange={(e) => setBusca(e.target.value)} className={`${searchInputCls} disabled:opacity-60`} />
+        {busca && <button aria-label="Limpar" onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X size={13} /></button>}
+      </div>
+
       <div className={tableCardCls}>
         {!processo ? (
           <ListaVazia icone={<Wallet size={36} strokeWidth={1.5} />} titulo="Escolha um processo" descricao="Os lançamentos aparecem depois de escolher o processo." />
@@ -117,6 +134,8 @@ export default function FinanceiroJuridicoPage() {
           <EsqueletoTabela colunas={9} />
         ) : erroCarga ? (
           <ErroCarregamento oQue="os lançamentos" aoTentarDeNovo={carregar} />
+        ) : linhas?.length && !visiveis.length ? (
+          <ListaVazia filtro={{ termo: busca, aoLimpar: () => setBusca("") }} />
         ) : !linhas?.length ? (
           <ListaVazia icone={<Wallet size={36} strokeWidth={1.5} />} titulo="Nenhum lançamento neste processo" acao={pode.canCreate ? { rotulo: "Incluir lançamento", aoClicar: () => setJanela({ lancamento: null }) } : undefined} />
         ) : (
@@ -137,7 +156,7 @@ export default function FinanceiroJuridicoPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-                {linhas.map((l) => (
+                {visiveis.map((l) => (
                   <tr key={l.id} className={trRowCls}>
                     <td className={`${tdCls} whitespace-nowrap font-medium text-gray-800 dark:text-white`}>
                       {fmtDate(l.dataPrevista)}

@@ -18,6 +18,7 @@ import { nomeProcesso, type ProcessoEscolhido } from "../../../components/juridi
 import { hojeIso, mascaraValor, valorParaServidor, valorParaTela, type Usuario } from "../processos/processos";
 import type { Lancamento } from "./financeiro";
 import { usePermission } from "../../../hooks/usePermission";
+import { DateInput } from "../../../components/ui/DateInput";
 
 interface Props {
   processo: ProcessoEscolhido;
@@ -115,7 +116,7 @@ export function JanelaLancamento({ processo, lancamento: l, usuarios, aoFechar, 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label htmlFor="lancamento-data-prevista" className={labelCls}>Data</label>
-                  <input id="lancamento-data-prevista" type="date" value={form.dataPrevista} onChange={(e) => set("dataPrevista", e.target.value)} {...campos.props("dataPrevista")} className={campos.cls("dataPrevista", inputCls)} />
+                  <DateInput id="lancamento-data-prevista" value={form.dataPrevista} onChange={(e) => set("dataPrevista", e.target.value)} {...campos.props("dataPrevista")} className={campos.cls("dataPrevista", inputCls)} />
                   <MensagemCampo campos={campos} nome="dataPrevista" />
                 </div>
                 {valor("valorPrevisto", "lancamento-valor-previsto", "Valor previsto")}
@@ -134,13 +135,13 @@ export function JanelaLancamento({ processo, lancamento: l, usuarios, aoFechar, 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label htmlFor="lancamento-data-realizado" className={labelCls}>Data</label>
-                  <input id="lancamento-data-realizado" type="date" value={form.dataRealizado} onChange={(e) => set("dataRealizado", e.target.value)} {...campos.props("dataRealizado")} className={campos.cls("dataRealizado", inputCls)} />
+                  <DateInput id="lancamento-data-realizado" value={form.dataRealizado} onChange={(e) => set("dataRealizado", e.target.value)} {...campos.props("dataRealizado")} className={campos.cls("dataRealizado", inputCls)} />
                   <MensagemCampo campos={campos} nome="dataRealizado" />
                 </div>
                 {valor("valorRealizado", "lancamento-valor-realizado", "Valor realizado")}
                 <div>
                   <label htmlFor="lancamento-data-autorizacao" className={labelCls}>Data da autorização</label>
-                  <input id="lancamento-data-autorizacao" type="date" value={form.dataAutorizacao} onChange={(e) => set("dataAutorizacao", e.target.value)} className={inputCls} />
+                  <DateInput id="lancamento-data-autorizacao" value={form.dataAutorizacao} onChange={(e) => set("dataAutorizacao", e.target.value)} className={inputCls} />
                 </div>
                 <div>
                   <label htmlFor="lancamento-autorizado-por" className={labelCls}>Autorizado por</label>

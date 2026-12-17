@@ -2,23 +2,25 @@
  * Cadastro e manutenção de um processo, em 5 abas:
  *   Cadastro do processo · Parte Cliente · Parte Contrária · Advogados · Valores do processo.
  * As abas de partes, advogados e valores abrem depois que o processo é gravado.
- * Nomes e visibilidade dos campos seguem a configuração do cliente ("Configurar campos").
+ * Abre numa janela centralizada por cima da tela de origem (Cadastro de processos,
+ * Andamentos...). Os nomes dos campos seguem a configuração do cliente; por ora todos
+ * os campos ficam sempre visíveis (o botão "Configurar campos" está oculto).
  */
 import { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
-import { ArrowLeft, Check, Settings2 } from "lucide-react";
+import { Check, X } from "lucide-react";
 import {
   inputCls, labelCls, selectCls, textareaCls, checkboxCls, checkLabelCls, formAlertCls, radioCls,
-  tabBarCls, tabCls, tabActiveCls, UF_ESTADOS,
+  tabBarCls, tabCls, tabActiveCls, UF_ESTADOS, iconBtnCls,
+  modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
 } from "../../../styles/form";
 import { api, getErrorMessage } from "../../../services/api";
-import { useAuth } from "../../../hooks/useAuth";
 import { useToast } from "../../../hooks/useToast";
 import { useConfirmDialog } from "../../../hooks/useConfirmDialog";
 import { useErrosCampos } from "../../../hooks/useErrosCampos";
 import { Toast } from "../../../components/common/Toast";
 import { ConfirmDialog } from "../../../components/common/ConfirmDialog";
 import { Botao } from "../../../components/ui/Botao";
+import { Janela } from "../../../components/ui/Janela";
 import { DateInput } from "../../../components/ui/DateInput";
 import { EsqueletoFormulario } from "../../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
@@ -28,7 +30,6 @@ import { CampoBusca, type OpcaoBusca } from "../../../components/juridico/CampoB
 import { SelectTabela } from "../../../components/juridico/SelectTabela";
 import { AbaPartes } from "./AbaPartes";
 import { AbaAdvogados } from "./AbaAdvogados";
-import { JanelaConfigCampos } from "./JanelaConfigCampos";
 import {
   buscarAdvogadosContrarios, buscarForos, dados, mascaraValor, useCamposProcesso,
   valorParaServidor, valorParaTela, type Processo,
@@ -75,13 +76,18 @@ const paraForm = (p: Processo, advContrario: OpcaoBusca | null): Form => {
   return f;
 };
 
-export default function ProcessoFormPage() {
-  const { id } = useParams();
-  const processoId = id && id !== "novo" ? Number(id) : null;
+interface Props {
+  /** Processo a alterar; null para um processo novo. */
+  id: number | null;
+  aoFechar: () => void;
+  /** Chamado quando um processo novo é gravado (a janela continua aberta nas abas seguintes). */
+  aoCriar?: (processo: Processo) => void;
+}
+
+export function JanelaProcesso({ id, aoFechar, aoCriar }: Props) {
+  const [processoId, setProcessoId] = useState<number | null>(id);
+  useEffect(() => { setProcessoId(id); }, [id]);
   const pode = usePermission("processos-cadastro");
-  const navigate = useNavigate();
-  const { user } = useAuth();
-  const administrador = !!user && (user.isMasterTenant || user.isController || user.userType === "gerente");
   const { toast, showToast } = useToast();
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
   const campos = useErrosCampos();
@@ -94,7 +100,6 @@ export default function ProcessoFormPage() {
   const [gravando, setGravando] = useState(false);
   const [erro, setErro] = useState("");
   const [usuarios, setUsuarios] = useState<{ id: string; nome: string }[]>([]);
-  const [configAberta, setConfigAberta] = useState(false);
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -151,7 +156,8 @@ export default function ProcessoFormPage() {
       } else {
         const novo = dados<Processo>(await api.post("/v1/juridico/processos", payloadCadastro()));
         showToast("success", `Processo cadastrado${novo.pasta ? ` na pasta ${novo.pasta}` : ""}. Agora inclua o cliente.`);
-        navigate(`/juridico/processos/cadastro/${novo.id}`, { replace: true });
+        setProcessoId(novo.id);
+        aoCriar?.(novo);
         setAba("cliente");
       }
     } catch (err) {
@@ -184,7 +190,7 @@ export default function ProcessoFormPage() {
 
   // ─── Campos com rótulo e visibilidade configuráveis ─────────────────────────
   const rot = cfg.rotulo;
-  const ver = cfg.visivel;
+  const ver: (campo: string) => boolean = () => true;
   const idDe = (c: string) => `processo-${c}`;
   const texto = (c: (typeof TEXTOS)[number], padrao: string, extra?: React.InputHTMLAttributes<HTMLInputElement>) => ver(c) && (
     <div>
@@ -205,30 +211,29 @@ export default function ProcessoFormPage() {
     );
   };
 
-  if (carregando) return <EsqueletoFormulario campos={12} colunas={3} />;
-  if (erroCarga) return <ErroCarregamento oQue="o processo" aoTentarDeNovo={() => carregar()} />;
-
-  const titulo = processoId ? `Processo ${processo?.pasta ?? ""}`.trim() : "Novo processo";
+  const titulo = processoId ? (processo ? `Processo ${processo.pasta ?? ""}`.trim() : "Processo") : "Novo processo";
 
   return (
-    <div className="space-y-4">
+    <Janela aoFechar={aoFechar}>
       {toast && <Toast type={toast.type} msg={toast.msg} />}
       <ConfirmDialog open={dialog.open} title={dialog.title} message={dialog.message} confirmLabel={dialog.confirmLabel} variant={dialog.variant} onConfirm={dialog.onConfirm} onCancel={closeDialog} />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <Link to="/juridico/processos/cadastro" className="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-brand-600"><ArrowLeft size={13} /> Voltar para a lista</Link>
-          <h1 className="text-xl font-bold text-gray-800 dark:text-white">{titulo}</h1>
-          {processo?.numero && <NumeroProcesso numero={processo.numero} className="text-sm text-gray-600 dark:text-gray-300" />}
-          {processo?.dataEncerramento && <p className="text-xs text-warning-600">Processo encerrado.</p>}
+      <div className={`${modalBoxCls.replace("max-w-3xl", "max-w-5xl")} my-auto`}>
+        <div className={modalHeaderCls}>
+          <div>
+            <h2 className={modalTitleCls}>{titulo}</h2>
+            {processo?.numero && <NumeroProcesso numero={processo.numero} className="text-sm text-gray-600 dark:text-gray-300" />}
+            {processo?.dataEncerramento && <p className="text-xs text-warning-600">Processo encerrado.</p>}
+          </div>
+          <button type="button" aria-label="Fechar" onClick={aoFechar} className={iconBtnCls}><X size={18} /></button>
         </div>
-        <div className="flex gap-2">
-          {administrador && <Botao variante="secundario" icone={<Settings2 size={15} />} onClick={() => setConfigAberta(true)}>Configurar campos</Botao>}
-          {aba === "cadastro" && (processoId ? pode.canEdit : pode.canCreate) && <Botao carregando={gravando} icone={<Check size={16} />} onClick={confirmar}>Confirmar operação</Botao>}
-        </div>
-      </div>
 
-      <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700">
+        {carregando ? (
+          <div className="p-6"><EsqueletoFormulario campos={12} colunas={3} /></div>
+        ) : erroCarga ? (
+          <div className="p-6"><ErroCarregamento oQue="o processo" aoTentarDeNovo={() => carregar()} /></div>
+        ) : (
+        <>
         <div className={tabBarCls} role="tablist">
           {ABAS.map((a) => {
             const bloqueada = a.id !== "cadastro" && !processoId;
@@ -417,12 +422,13 @@ export default function ProcessoFormPage() {
             </>
           )}
         </div>
+        <div className={modalFooterCls}>
+          <Botao type="button" variante="secundario" onClick={aoFechar}>Fechar</Botao>
+          {aba === "cadastro" && (processoId ? pode.canEdit : pode.canCreate) && <Botao carregando={gravando} icone={<Check size={16} />} onClick={confirmar}>Confirmar operação</Botao>}
+        </div>
+        </>
+        )}
       </div>
-
-      {configAberta && (
-        <JanelaConfigCampos campos={cfg.campos} aoFechar={() => setConfigAberta(false)}
-          aoGravar={(c) => { cfg.setCampos(c); setConfigAberta(false); showToast("success", "Campos configurados."); }} />
-      )}
-    </div>
+    </Janela>
   );
 }

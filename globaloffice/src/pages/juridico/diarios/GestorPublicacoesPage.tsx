@@ -43,6 +43,7 @@ import { useIas, type PrazoSugerido } from "../ia/ia";
 import { JanelaNovaPublicacao } from "./JanelaNovaPublicacao";
 import { FILAS, PROXIMA, STATUS, useDestaques, type Publicacao, type StatusPublicacao } from "./diarios";
 import { usePermission } from "../../../hooks/usePermission";
+import { DateInput } from "../../../components/ui/DateInput";
 
 const POR_PAGINA = 25;
 const FILTROS = ["processoId", "clienteId", "de", "ate", "diario", "orgao", "vara", "advogado", "destaque"] as const;
@@ -344,11 +345,11 @@ export default function GestorPublicacoesPage({ modo }: { modo: "gestor" | "cons
           </div>
           <div>
             <label htmlFor="publicacoes-de" className={labelCls}>Publicação de</label>
-            <input id="publicacoes-de" type="date" value={filtro("de")} onChange={(e) => mudar("de", e.target.value)} className={inputCls} />
+            <DateInput id="publicacoes-de" value={filtro("de")} onChange={(e) => mudar("de", e.target.value)} className={inputCls} />
           </div>
           <div>
             <label htmlFor="publicacoes-ate" className={labelCls}>até</label>
-            <input id="publicacoes-ate" type="date" value={filtro("ate")} onChange={(e) => mudar("ate", e.target.value)} className={inputCls} />
+            <DateInput id="publicacoes-ate" value={filtro("ate")} onChange={(e) => mudar("ate", e.target.value)} className={inputCls} />
           </div>
           {textoFiltro("diario", "Diário", opcoes.diarios)}
           {textoFiltro("orgao", "Órgão", opcoes.orgaos)}
