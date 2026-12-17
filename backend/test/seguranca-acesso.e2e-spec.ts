@@ -297,6 +297,23 @@ d('Segurança: permissões, configurações e uploads (e2e)', () => {
       expect(executor(aberta)).toBe('operador');
       expect(executor(concluida)).toBe('operador2');
     });
+
+    it('recusa usuário que não existe neste cliente, destino inativo e data inválida', async () => {
+      // Cada cliente tem o próprio banco: o id de um usuário de outro cliente não existe aqui.
+      await api()
+        .post('/api/v1/users/trocar-executor')
+        .set(auth('admin'))
+        .send({ deUserId: '00000000-0000-4000-8000-000000000000', paraUserId: ids.operador })
+        .expect(404);
+      await banco().query(`UPDATE users SET is_active = false WHERE id = $1`, [ids.operador2]);
+      await api()
+        .post('/api/v1/users/trocar-executor')
+        .set(auth('admin'))
+        .send({ deUserId: ids.operador, paraUserId: ids.operador2 })
+        .expect(400);
+      await banco().query(`UPDATE users SET is_active = true WHERE id = $1`, [ids.operador2]);
+      await api().get('/api/v1/users/acessos?de=ontem').set(auth('admin')).expect(400);
+    });
   });
 
   describe('login', () => {
