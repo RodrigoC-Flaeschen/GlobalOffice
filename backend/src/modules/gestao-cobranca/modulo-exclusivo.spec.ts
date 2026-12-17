@@ -16,6 +16,7 @@ describe('Gestão de Cobrança como módulo exclusivo', () => {
     .filter((f) => f.endsWith('.controller.ts'))
     .flatMap((f) =>
       Object.values(
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
         require(join(__dirname, f)) as Record<string, unknown>,
       ).filter(
         (v): v is new (...a: unknown[]) => unknown => typeof v === 'function',
