@@ -15,8 +15,9 @@ describe('Gestão de Cobrança como módulo exclusivo', () => {
   const controllers = readdirSync(__dirname)
     .filter((f) => f.endsWith('.controller.ts'))
     .flatMap((f) =>
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      Object.values(require(join(__dirname, f)) as Record<string, unknown>).filter(
+      Object.values(
+        require(join(__dirname, f)) as Record<string, unknown>,
+      ).filter(
         (v): v is new (...a: unknown[]) => unknown => typeof v === 'function',
       ),
     );
@@ -31,13 +32,18 @@ describe('Gestão de Cobrança como módulo exclusivo', () => {
       expect(Reflect.getMetadata(REQUIRE_MODULE_KEY, c)).toEqual(
         expect.arrayContaining(['financeiro']),
       );
-      expect(Reflect.getMetadata(REQUIRE_FEATURE_KEY, c)).toBe('gestao-cobranca');
+      expect(Reflect.getMetadata(REQUIRE_FEATURE_KEY, c)).toBe(
+        'gestao-cobranca',
+      );
     },
   );
 
   it('aparece em Módulos exclusivos, dentro do Financeiro', () => {
     expect(RECURSOS_EXCLUSIVOS).toContainEqual(
-      expect.objectContaining({ featureKey: 'gestao-cobranca', moduleCode: 'financeiro' }),
+      expect.objectContaining({
+        featureKey: 'gestao-cobranca',
+        moduleCode: 'financeiro',
+      }),
     );
   });
 });
