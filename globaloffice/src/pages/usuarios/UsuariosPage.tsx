@@ -77,7 +77,7 @@ const UserForm: React.FC<UserFormProps> = ({
   isOperadorSelf = false,
   profiles,
   lotacoes: _lotacoes,
-  gradesHorario: _gradesHorario,
+  gradesHorario,
   gruposClientes: _gruposClientes,
   coresDestaque: _coresDestaque,
   empresas,
@@ -459,6 +459,24 @@ const UserForm: React.FC<UserFormProps> = ({
       {/* Bloco bloqueado para Operador editando seu próprio cadastro */}
       <div className={isOperadorSelf ? 'opacity-50 pointer-events-none select-none' : ''}>
 
+      {/* ── Grade de horários (Controle de Ponto, módulo Administrativo) ── */}
+      {(gradesHorario.length > 0 || form.gradeHorario) && (
+        <div className="w-72 pt-1">
+          <label htmlFor="usuarios-grade-horario" className={labelCls}>Grade de horários (ponto)</label>
+          <select id="usuarios-grade-horario"
+            value={form.gradeHorario}
+            onChange={(e) => set('gradeHorario', e.target.value)}
+            className={selectCls}
+          >
+            <option value="">-- Sem grade --</option>
+            {form.gradeHorario && !gradesHorario.some((g) => g.descricao === form.gradeHorario) && (
+              <option value={form.gradeHorario}>{form.gradeHorario}</option>
+            )}
+            {gradesHorario.map((g) => <option key={g.id} value={g.descricao}>{g.descricao}</option>)}
+          </select>
+        </div>
+      )}
+
       {/* ── Tipo / Perfil ── */}
       <div className="flex items-start gap-8 pt-1">
         <div className="shrink-0">
@@ -828,7 +846,13 @@ export const UsuariosPage: React.FC = () => {
       const lista = Array.isArray(r.data) ? r.data : r.data?.data ?? [];
       setLotacoes(lista.map((s: any) => ({ id: s.id, descricao: s.sigla ? `${s.setor} (${s.sigla})` : s.setor })));
     }).catch(() => {});
-    api.get('/v1/tabelas/grades-horario').then((r) => setGradesHorario(Array.isArray(r.data) ? r.data : r.data?.data ?? [])).catch(() => {});
+    // Grades do Controle de Ponto: só existem para quem tem o módulo Administrativo.
+    api.get('/v1/ponto/grades')
+      .then((r) => {
+        const lista: { id: number; titulo: string }[] = Array.isArray(r.data) ? r.data : r.data?.data ?? [];
+        setGradesHorario(lista.map((g) => ({ id: g.id, descricao: g.titulo })));
+      })
+      .catch(() => setGradesHorario([]));
     api.get('/v1/tabelas/grupos-clientes').then((r) => setGruposClientes(Array.isArray(r.data) ? r.data : r.data?.data ?? [])).catch(() => {});
     api.get('/v1/tabelas/cores-destaque').then((r) => setCoresDestaque(Array.isArray(r.data) ? r.data : r.data?.data ?? [])).catch(() => {});
     api.get('/v1/empresas').then((r) => {

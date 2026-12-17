@@ -25,6 +25,8 @@ export const PRIVILEGED_USER_FIELDS = [
   'limitarGrupo',
   'pessoaId',
   'senha',
+  // A grade de horários decide se a batida de ponto está fora do horário.
+  'gradeHorario',
 ] as const;
 
 export interface ActingUser extends FullAccessSubject {

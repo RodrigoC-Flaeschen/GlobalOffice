@@ -17,6 +17,9 @@ describe('regras de acesso da tela de Usuários', () => {
     expect(() => assertCanUpdateUser(operador, eu, { perfilId: null }, eu, { perfilId: 5 })).toThrow();
     expect(() => assertCanUpdateUser(operador, eu, { senha: 'x' }, eu)).toThrow();
     expect(() => assertCanUpdateUser(operador, eu, { modulosAcesso: [] }, eu, { modulosAcesso: null })).toThrow();
+    // A grade de horários decide se a batida de ponto está fora do horário.
+    expect(() => assertCanUpdateUser(operador, eu, { gradeHorario: 'Noturno' }, eu, { gradeHorario: 'Comercial' })).toThrow();
+    expect(() => assertCanUpdateUser(operador, eu, { gradeHorario: 'Comercial' }, eu, { gradeHorario: 'Comercial' })).not.toThrow();
   });
 
   it('no próprio cadastro, reenviar os mesmos valores (formulário inteiro) é permitido', () => {
