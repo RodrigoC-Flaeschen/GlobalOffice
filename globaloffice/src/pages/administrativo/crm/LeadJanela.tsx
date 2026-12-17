@@ -352,6 +352,12 @@ export function LeadJanela(p: Props) {
                   <label htmlFor="lead-valor" className={`${labelCls} block mb-1`}>Valor estimado (R$)</label>
                   <input id="lead-valor" inputMode="decimal" value={form.valorEstimado} onChange={(e) => set("valorEstimado", e.target.value)} className={inputCls} placeholder="0,00" />
                 </div>
+                {lead?.dadosFormulario && (
+                  <div className="md:col-span-3">
+                    <p className={`${labelCls} block mb-1`}>Mensagem do formulário do site</p>
+                    <p className="whitespace-pre-wrap rounded-lg bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 p-2 text-sm text-gray-700 dark:text-gray-200">{lead.dadosFormulario}</p>
+                  </div>
+                )}
                 <div className="md:col-span-3">
                   <label htmlFor="lead-necessidade" className={`${labelCls} block mb-1`}>O que a pessoa precisa</label>
                   <textarea id="lead-necessidade" maxLength={5000} value={form.necessidade} onChange={(e) => set("necessidade", e.target.value)} className={textareaCls} />

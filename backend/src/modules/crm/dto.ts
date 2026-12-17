@@ -228,3 +228,60 @@ export class EnviarDto {
   @MaxLength(2000)
   assinatura?: string;
 }
+
+export class RedesConfigDto {
+  @IsIn(['fixo', 'rodizio'])
+  distribuicao: 'fixo' | 'rodizio';
+
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsUUID()
+  responsavelPadraoId?: string | null;
+
+  @IsArray()
+  @ArrayMaxSize(100)
+  @IsUUID('all', { each: true })
+  rodizio: string[];
+
+  @IsOptional()
+  @textoOuNulo()
+  @IsString()
+  @MaxLength(200)
+  siteUrl?: string | null;
+}
+
+/** O que o formulário do site manda (nomes de campo fixos, ver a tela Redes sociais). */
+export class EntradaSiteDto {
+  @IsString()
+  @MaxLength(200)
+  chave: string;
+
+  @IsString()
+  @IsNotEmpty({ message: 'Informe o nome.' })
+  @MaxLength(200)
+  nome: string;
+
+  @IsOptional()
+  @textoOuNulo()
+  @IsString()
+  @MaxLength(200)
+  email?: string | null;
+
+  @IsOptional()
+  @textoOuNulo()
+  @IsString()
+  @MaxLength(20)
+  celular?: string | null;
+
+  @IsOptional()
+  @textoOuNulo()
+  @IsString()
+  @MaxLength(200)
+  assunto?: string | null;
+
+  @IsOptional()
+  @textoOuNulo()
+  @IsString()
+  @MaxLength(5000)
+  mensagem?: string | null;
+}

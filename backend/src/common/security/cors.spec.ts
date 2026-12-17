@@ -1,4 +1,4 @@
-import { allowedCorsOrigins } from './cors';
+import { allowedCorsOrigins, rotaDeFormularioPublico } from './cors';
 
 describe('origens liberadas no CORS', () => {
   it('em produção aceita só FRONTEND_URL e CORS_ORIGINS exatos', () => {
@@ -17,6 +17,23 @@ describe('origens liberadas no CORS', () => {
   });
 
   it('fora de produção inclui o Vite local', () => {
-    expect(allowedCorsOrigins({ NODE_ENV: 'development' })).toContain('http://localhost:5173');
+    expect(allowedCorsOrigins({ NODE_ENV: 'development' })).toContain(
+      'http://localhost:5173',
+    );
+  });
+});
+
+describe('rotaDeFormularioPublico', () => {
+  it('só a entrada pública do CRM fica aberta a qualquer site', () => {
+    expect(rotaDeFormularioPublico('/api/v1/crm/entrada/site')).toBe(true);
+    expect(rotaDeFormularioPublico('/api/v1/crm/entrada/site?x=1')).toBe(true);
+    expect(rotaDeFormularioPublico('/api/v1/crm/leads')).toBe(false);
+    expect(
+      rotaDeFormularioPublico('/api/v1/crm/entrada/site/../../users'),
+    ).toBe(false);
+    expect(
+      rotaDeFormularioPublico('/api/v1/auth/login?/api/v1/crm/entrada/site'),
+    ).toBe(false);
+    expect(rotaDeFormularioPublico(undefined)).toBe(false);
   });
 });

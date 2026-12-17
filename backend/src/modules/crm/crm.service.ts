@@ -2,6 +2,7 @@
  * CRM (Administrativo, módulo exclusivo): leads, funil, histórico de contatos,
  * converter em cliente, estágios e mensagens padrão, e envio por WhatsApp ou e-mail.
  */
+import { decryptSecret } from '../../common/security/secret-box';
 import {
   BadRequestException,
   ConflictException,
@@ -178,7 +179,17 @@ export class CrmService {
           })
         : null,
     ]);
-    return { ...lead, responsavel: responsavel?.nome ?? null, historico };
+    const [form] = await this.dataSource.query<{ dados: string | null }[]>(
+      `SELECT dados_formulario AS dados FROM crm_leads WHERE id = $1`,
+      [id],
+    );
+    return {
+      ...lead,
+      responsavel: responsavel?.nome ?? null,
+      // O que a pessoa escreveu no formulário do site (guardado cifrado).
+      dadosFormulario: form?.dados ? decryptSecret(form.dados) : null,
+      historico,
+    };
   }
 
   async criar(user: JwtPayload, dto: LeadDto) {
@@ -574,6 +585,11 @@ export class CrmService {
         .orIgnore()
         .execute();
     }
+  }
+
+  /** Primeira coluna do funil: onde entram os leads que chegam sozinhos. */
+  primeiroEstagioDoFunil() {
+    return this.primeiroEstagio(null);
   }
 
   /** Primeiro estágio ativo do tipo pedido (null = do funil, sem encerrar). */

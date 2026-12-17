@@ -196,6 +196,7 @@ const MENU_INICIAL: MenuState = {
     { key: "registro-tarefas",      label: "Registro de Tarefas",        subgroup: "Controladoria" },
     // CRM (módulo exclusivo)
     { key: "crm-leads",             label: "Leads e CRM",                subgroup: "CRM" },
+    { key: "crm-redes",             label: "Redes Sociais",              subgroup: "CRM" },
     { key: "crm-mensagens",         label: "Mensagens Padrão",           subgroup: "CRM" },
     // Controle de Ponto
     { key: "ponto-consulta",        label: "Consulta Ponto",             subgroup: "Controle de Ponto" },

@@ -35,6 +35,7 @@ test.describe('CRM', () => {
       const grupo = menu.items.find((i: { children?: unknown[] }) => Array.isArray(i.children));
       grupo.children.push(
         { key: 'crm-leads', label: 'Leads e CRM', path: '/administrativo/crm/leads', permissions },
+        { key: 'crm-redes', label: 'Redes Sociais', path: '/administrativo/crm/redes-sociais', permissions },
         { key: 'crm-mensagens', label: 'Mensagens Padrão', path: '/administrativo/crm/mensagens', permissions },
       );
       await route.fulfill({ response: res, json: corpo });
@@ -201,5 +202,46 @@ test.describe('CRM', () => {
     await page.getByRole('button', { name: 'Gravar' }).click();
     await expect(page.getByText('Mensagem cadastrada.')).toBeVisible();
     expect(enviado).toEqual({ titulo: 'Retorno da proposta', texto: 'Oi {primeiro_nome}, conseguiu ver a proposta?', assinatura: '' });
+  });
+
+  test('Redes sociais: grava o site, gera a chave e escolhe o rodízio', async ({ page }) => {
+    let cfg = { distribuicao: 'fixo', responsavelPadraoId: null, rodizio: [] as string[], siteUrl: null as string | null, siteChave: false, siteChaveEm: null as string | null, siteRecebidos: 0 };
+    const gravados: unknown[] = [];
+    await page.route('**/api/v1/users?**', (route) =>
+      json(route, [{ id: 'u-ana', nome: 'Ana Gestora' }, { id: 'u-bia', nome: 'Bia Atendente' }]),
+    );
+    await page.route('**/api/v1/crm/redes', (route) => {
+      if (route.request().method() === 'PUT') {
+        const enviado = route.request().postDataJSON();
+        gravados.push(enviado);
+        cfg = { ...cfg, ...enviado };
+      }
+      return json(route, cfg);
+    });
+    await page.route('**/api/v1/crm/redes/chave-site', (route) => {
+      cfg = { ...cfg, siteChave: true, siteChaveEm: '2026-12-17T22:00:00Z' };
+      return json(route, { ...cfg, chave: 'abc.CHAVE-DE-TESTE' }, 201);
+    });
+
+    await page.goto('/administrativo/crm/redes-sociais');
+    await expect(page.getByRole('heading', { name: 'Redes sociais' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Facebook e Instagram' })).toContainText('Não conectada');
+    const site = page.getByRole('region', { name: 'Formulário do site' });
+    await expect(site).toContainText('Sem chave');
+    await expect(site).toContainText('/v1/crm/entrada/site');
+
+    await site.getByLabel('Endereço do site').fill('www.escritorio.com.br');
+    await site.getByRole('button', { name: 'Gerar chave do site' }).click();
+    await expect(site).toContainText('abc.CHAVE-DE-TESTE');
+    await expect(site).toContainText('Ativa');
+    expect(gravados[0]).toMatchObject({ siteUrl: 'www.escritorio.com.br' });
+
+    const quem = page.getByRole('region', { name: 'Quem recebe os leads que chegam' });
+    await quem.getByLabel('Como distribuir').selectOption('rodizio');
+    await quem.getByLabel('Ana Gestora').check();
+    await quem.getByLabel('Bia Atendente').check();
+    await quem.getByRole('button', { name: 'Gravar' }).click();
+    await expect(page.getByText('Configuração gravada.')).toBeVisible();
+    expect(gravados.at(-1)).toMatchObject({ distribuicao: 'rodizio', rodizio: ['u-ana', 'u-bia'] });
   });
 });

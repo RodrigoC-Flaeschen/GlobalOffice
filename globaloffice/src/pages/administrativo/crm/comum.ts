@@ -43,6 +43,8 @@ export interface Lead extends Omit<LeadDaLista, "fechamento" | "createdAt"> {
   cpfCnpj: string | null;
   indicadoPor: string | null;
   necessidade: string | null;
+  /** O que a pessoa escreveu no formulário do site. */
+  dadosFormulario: string | null;
   observacaoPerda: string | null;
   fechadoEm: string | null;
   historico: Contato[];

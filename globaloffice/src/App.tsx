@@ -151,6 +151,7 @@ const GradesHorarioPage = lazy(() => import("./pages/administrativo/ponto/Grades
 const ConfigPontoPage = lazy(() => import("./pages/administrativo/ponto/ConfigPontoPage"));
 const LeadsCrmPage = lazy(() => import("./pages/administrativo/crm/LeadsCrmPage"));
 const MensagensPadraoPage = lazy(() => import("./pages/administrativo/crm/MensagensPadraoPage"));
+const RedesSociaisPage = lazy(() => import("./pages/administrativo/crm/RedesSociaisPage"));
 
 // Financeiro — Receitas
 const ConsultaReceitasPage = lazy(() => import("./pages/financeiro/receitas/ConsultaReceitasPage"));
@@ -416,6 +417,7 @@ export default function App() {
             <Route path="/administrativo/ponto/configuracoes" element={<ConfigPontoPage />} />
             <Route path="/administrativo/crm/leads" element={<LeadsCrmPage />} />
             <Route path="/administrativo/crm/mensagens" element={<MensagensPadraoPage />} />
+            <Route path="/administrativo/crm/redes-sociais" element={<RedesSociaisPage />} />
             <Route path="/administrativo/documentos/digitalizados" element={<DocumentosDigitalizadosPage />} />
             <Route path="/administrativo/documentos/registrados" element={<DocumentosRegistradosPage />} />
             <Route path="/administrativo/documentos/editor" element={<EditorDocumentosPage />} />

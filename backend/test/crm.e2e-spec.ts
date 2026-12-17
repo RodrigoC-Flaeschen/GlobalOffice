@@ -347,6 +347,72 @@ d('CRM (e2e)', () => {
     });
   });
 
+  describe('Redes sociais: formulário do site', () => {
+    const SITE = 'https://www.escritorioteste.com.br';
+    let chave = '';
+    const entrada = (corpoEnvio: Record<string, unknown>, origem: string | null = SITE) => {
+      const r = api().post('/api/v1/crm/entrada/site');
+      if (origem) void r.set('Origin', origem);
+      return r.send(corpoEnvio);
+    };
+
+    it('só gera chave com o site gravado; quem só consulta leads não mexe', async () => {
+      await api().get('/api/v1/crm/redes').set(como('operador')).expect(403);
+      await api().post('/api/v1/crm/redes/chave-site').set(como('admin')).expect(400);
+      const operadorId = (await banco().query(`SELECT id FROM users WHERE login = 'operador'`)).rows[0].id as string;
+      await api()
+        .put('/api/v1/crm/redes')
+        .set(como('admin'))
+        .send({ distribuicao: 'rodizio', responsavelPadraoId: null, rodizio: [adminId, operadorId], siteUrl: 'escritorioteste.com.br' })
+        .expect(200);
+      const r = corpo<{ chave: string; siteChave: boolean }>(
+        await api().post('/api/v1/crm/redes/chave-site').set(como('admin')).expect(201),
+      );
+      expect(r.siteChave).toBe(true);
+      expect(r.chave.startsWith(`${ids.com}.`)).toBe(true);
+      chave = r.chave;
+      // O banco guarda só o hash.
+      const { rows } = await banco().query(`SELECT site_chave_hash FROM crm_config`);
+      expect(rows[0].site_chave_hash).not.toContain(chave.split('.')[1]);
+    });
+
+    it('recusa chave errada e site não autorizado', async () => {
+      await entrada({ chave: `${ids.com}.${'x'.repeat(32)}`, nome: 'A', email: 'a@b.com.br' }).expect(401);
+      await entrada({ chave: 'lixo', nome: 'A', email: 'a@b.com.br' }).expect(401);
+      await entrada({ chave, nome: 'A', email: 'a@b.com.br' }, 'https://golpe.com.br').expect(403);
+      await entrada({ chave, nome: 'Sem contato' }).expect(400);
+    });
+
+    it('cria o lead na primeira coluna, em rodízio, com a mensagem cifrada', async () => {
+      const r1 = await entrada({ chave, nome: 'Lead do Site 1', email: 'site1@exemplo.com.br', mensagem: 'Preciso de ajuda com rescisão' });
+      expect(r1.status).toBe(201);
+      await entrada({ chave, nome: 'Lead do Site 2', celular: '(51) 97777-0000' }, null).expect(201);
+      const { rows } = await banco().query(
+        `SELECT id, origem, responsavel_id, estagio_id, dados_formulario FROM crm_leads WHERE nome LIKE 'Lead do Site %' ORDER BY id`,
+      );
+      expect(rows).toHaveLength(2);
+      expect(rows.every((l: { origem: string }) => l.origem === 'Site')).toBe(true);
+      expect(rows.every((l: { estagio_id: number }) => l.estagio_id === estagio('Novo').id)).toBe(true);
+      expect(new Set(rows.map((l: { responsavel_id: string }) => l.responsavel_id)).size).toBe(2);
+      expect(rows[0].dados_formulario).not.toContain('rescisão');
+      const lead = corpo<{ dadosFormulario: string }>(await api().get(`/api/v1/crm/leads/${rows[0].id}`).set(como('admin')).expect(200));
+      expect(lead.dadosFormulario).toContain('Preciso de ajuda com rescisão');
+      const cfg = corpo<{ siteRecebidos: number }>(await api().get('/api/v1/crm/redes').set(como('admin')).expect(200));
+      expect(cfg.siteRecebidos).toBe(2);
+    });
+
+    it('sem o CRM ligado ou com a chave desativada, o site não cria lead', async () => {
+      await central.query(`UPDATE tenant_features SET is_active = false WHERE tenant_id = $1 AND feature_key = 'crm'`, [ids.com]);
+      try {
+        await entrada({ chave, nome: 'Bloqueado', email: 'b@b.com.br' }).expect(401);
+      } finally {
+        await central.query(`UPDATE tenant_features SET is_active = true WHERE tenant_id = $1 AND feature_key = 'crm'`, [ids.com]);
+      }
+      await api().delete('/api/v1/crm/redes/chave-site').set(como('admin')).expect(200);
+      await entrada({ chave, nome: 'Bloqueado', email: 'b@b.com.br' }).expect(401);
+    });
+  });
+
   it('mensagens padrão: título único', async () => {
     const msg = { titulo: 'Boas-vindas', texto: 'Olá {primeiro_nome}, tudo bem?', assinatura: 'Equipe' };
     await api().post('/api/v1/crm/mensagens').set(como('admin')).send(msg).expect(201);

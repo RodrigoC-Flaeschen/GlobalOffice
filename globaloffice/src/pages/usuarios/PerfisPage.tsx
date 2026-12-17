@@ -144,6 +144,7 @@ const MODULOS_SISTEMA = [
   { sistema: "administrativo", code: "ponto-config", label: "Ponto — Configurações" },
   { sistema: "administrativo", code: "ponto-consulta", label: "Ponto — Consulta" },
   { sistema: "administrativo", code: "crm-leads", label: "CRM — Leads e funil" },
+  { sistema: "administrativo", code: "crm-redes", label: "CRM — Redes sociais" },
   { sistema: "administrativo", code: "crm-mensagens", label: "CRM — Mensagens padrão" },
   { sistema: "administrativo", code: "tarefas-consulta", label: "Tarefas — Consulta" },
   { sistema: "administrativo", code: "controle-acesso", label: "Controle de Acesso" },

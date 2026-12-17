@@ -1,5 +1,9 @@
 import {
+  clienteDaChave,
   conferirEstagiosMinimos,
+  dominioDoSite,
+  origemPermitida,
+  proximoDoRodizio,
   emailValido,
   indicadores,
   montarMensagem,
@@ -129,5 +133,48 @@ describe('CRM — estágios', () => {
     expect(() => conferirEstagiosMinimos([e(true, null)])).toThrow(
       'um de contratado, um de perdido',
     );
+  });
+});
+
+describe('CRM — leads que chegam pelo site', () => {
+  it('rodízio passa para o próximo ativo e volta ao começo', () => {
+    const ativos = new Set(['a', 'b', 'd']);
+    expect(proximoDoRodizio(['a', 'b', 'c', 'd'], ativos, null)).toBe('a');
+    expect(proximoDoRodizio(['a', 'b', 'c', 'd'], ativos, 'a')).toBe('b');
+    expect(proximoDoRodizio(['a', 'b', 'c', 'd'], ativos, 'b')).toBe('d'); // c inativo
+    expect(proximoDoRodizio(['a', 'b', 'c', 'd'], ativos, 'd')).toBe('a');
+    expect(proximoDoRodizio(['a', 'b'], ativos, 'x')).toBe('a'); // último saiu da lista
+    expect(proximoDoRodizio(['c'], ativos, null)).toBeNull();
+  });
+
+  it('a chave do site diz o cliente; chave mal formada não vale', () => {
+    const id = '0f8fad5b-d9cb-469f-a165-70867728950e';
+    expect(clienteDaChave(`${id}.${'x'.repeat(40)}`)).toBe(id);
+    expect(clienteDaChave(`${id}.curta`)).toBeNull();
+    expect(clienteDaChave('qualquer-coisa')).toBeNull();
+    expect(clienteDaChave(undefined)).toBeNull();
+  });
+
+  it('só aceita envio do site autorizado (ou de um subdomínio dele)', () => {
+    expect(dominioDoSite('https://www.SuaEmpresa.com.br/contato')).toBe(
+      'suaempresa.com.br',
+    );
+    expect(
+      origemPermitida('https://suaempresa.com.br', 'www.suaempresa.com.br'),
+    ).toBe(true);
+    expect(
+      origemPermitida('https://blog.suaempresa.com.br', 'suaempresa.com.br'),
+    ).toBe(true);
+    expect(
+      origemPermitida(
+        'https://suaempresa.com.br.golpe.com',
+        'suaempresa.com.br',
+      ),
+    ).toBe(false);
+    expect(origemPermitida('https://outra.com.br', 'suaempresa.com.br')).toBe(
+      false,
+    );
+    expect(origemPermitida(undefined, 'suaempresa.com.br')).toBe(true);
+    expect(origemPermitida('https://suaempresa.com.br', null)).toBe(false);
   });
 });

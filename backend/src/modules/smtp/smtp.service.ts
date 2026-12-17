@@ -121,7 +121,7 @@ export class SmtpService {
    * central), como já faz o e-mail da agenda de atendimento. Usado pelo CRM.
    */
   async enviar(
-    user: JwtPayload,
+    user: Pick<JwtPayload, 'isMasterTenant'>,
     msg: {
       para: string;
       assunto: string;

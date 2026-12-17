@@ -9,11 +9,15 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  *   de perda e a pessoa criada ao converter em cliente.
  * - crm_contatos: histórico de contatos de cada lead.
  * - crm_mensagens: mensagens padrão para WhatsApp e e-mail.
+ * - crm_config (uma linha): chave do formulário do site e quem recebe os leads que
+ *   chegam sozinhos (responsável padrão ou rodízio). crm_leads.dados_formulario guarda,
+ *   cifrado, o que a pessoa escreveu no formulário.
  * Tabelas sem tenant_id: cada cliente tem o próprio banco. O recurso não nasce ligado:
  * a Qualidata liga em "Módulos exclusivos" para quem contratar.
  */
 const ITENS_MENU = JSON.stringify([
   { key: 'crm-leads', label: 'Leads e CRM', subgroup: 'CRM' },
+  { key: 'crm-redes', label: 'Redes Sociais', subgroup: 'CRM' },
   { key: 'crm-mensagens', label: 'Mensagens Padrão', subgroup: 'CRM' },
 ]);
 
@@ -52,6 +56,7 @@ export class EtapaDCrm1737000000162 implements MigrationInterface {
         observacao_perda TEXT NULL,
         fechado_em TIMESTAMPTZ NULL,
         pessoa_id INT NULL REFERENCES pessoas(id) ON DELETE SET NULL,
+        dados_formulario TEXT NULL,
         created_by UUID NULL REFERENCES users(id) ON DELETE SET NULL,
         created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -91,6 +96,20 @@ export class EtapaDCrm1737000000162 implements MigrationInterface {
       )
     `);
 
+    await queryRunner.query(`
+      CREATE TABLE IF NOT EXISTS crm_config (
+        id SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+        distribuicao VARCHAR(10) NOT NULL DEFAULT 'fixo' CHECK (distribuicao IN ('fixo', 'rodizio')),
+        responsavel_padrao_id UUID NULL REFERENCES users(id) ON DELETE SET NULL,
+        rodizio UUID[] NOT NULL DEFAULT '{}',
+        ultimo_rodizio_id UUID NULL,
+        site_url VARCHAR(200) NULL,
+        site_chave_hash VARCHAR(64) NULL,
+        site_chave_em TIMESTAMPTZ NULL,
+        site_recebidos INT NOT NULL DEFAULT 0,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `);
     // Menu do Sistema salvo (banco central; nos bancos dos clientes não há linha).
     await queryRunner.query(
       `UPDATE sistema_configs
@@ -106,7 +125,7 @@ export class EtapaDCrm1737000000162 implements MigrationInterface {
       `UPDATE sistema_configs
           SET valor = jsonb_set(valor, '{administrativo}',
                 COALESCE((SELECT jsonb_agg(i) FROM jsonb_array_elements(valor->'administrativo') i
-                           WHERE i->>'key' NOT IN ('crm-leads', 'crm-mensagens')),
+                           WHERE i->>'key' NOT IN ('crm-leads', 'crm-redes', 'crm-mensagens')),
                          '[]'::jsonb))
         WHERE chave = 'menu-sistema' AND jsonb_typeof(valor->'administrativo') = 'array'`,
     );
@@ -117,6 +136,7 @@ export class EtapaDCrm1737000000162 implements MigrationInterface {
           DELETE FROM tenant_features WHERE feature_key = 'crm';
         END IF;
       END $$`);
+    await queryRunner.query(`DROP TABLE IF EXISTS crm_config`);
     await queryRunner.query(`DROP TABLE IF EXISTS crm_mensagens`);
     await queryRunner.query(`DROP TABLE IF EXISTS crm_contatos`);
     await queryRunner.query(`DROP TABLE IF EXISTS crm_leads`);

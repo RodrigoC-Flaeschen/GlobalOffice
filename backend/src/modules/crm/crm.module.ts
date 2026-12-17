@@ -4,7 +4,9 @@ import { UserEntity } from '../users/entities/user.entity';
 import { PessoasModule } from '../pessoas/pessoas.module';
 import { WhatsappConfigModule } from '../whatsapp-config/whatsapp-config.module';
 import { SmtpModule } from '../smtp/smtp.module';
+import { TenantModulesModule } from '../tenant-modules/tenant-modules.module';
 import {
+  CrmConfigEntity,
   CrmContatoEntity,
   CrmEstagioEntity,
   CrmLeadEntity,
@@ -12,11 +14,17 @@ import {
 } from './crm.entity';
 import { CrmService } from './crm.service';
 import { CrmController } from './crm.controller';
+import {
+  CrmEntradaController,
+  CrmRedesController,
+} from './crm-redes.controller';
+import { CrmRedesService } from './crm-redes.service';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([
       CrmLeadEntity,
+      CrmConfigEntity,
       CrmEstagioEntity,
       CrmContatoEntity,
       CrmMensagemEntity,
@@ -25,8 +33,9 @@ import { CrmController } from './crm.controller';
     PessoasModule,
     WhatsappConfigModule,
     SmtpModule,
+    TenantModulesModule,
   ],
-  controllers: [CrmController],
-  providers: [CrmService],
+  controllers: [CrmController, CrmRedesController, CrmEntradaController],
+  providers: [CrmService, CrmRedesService],
 })
 export class CrmModule {}

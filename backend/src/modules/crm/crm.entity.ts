@@ -6,6 +6,7 @@ import {
   CreateDateColumn,
   DeleteDateColumn,
   Entity,
+  PrimaryColumn,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
@@ -126,6 +127,15 @@ export class CrmLeadEntity {
   @Column({ name: 'fechado_em', type: 'timestamptz', nullable: true })
   fechadoEm: Date | null;
 
+  /** O que a pessoa escreveu no formulário do site, cifrado (ver secret-box). */
+  @Column({
+    name: 'dados_formulario',
+    type: 'text',
+    nullable: true,
+    select: false,
+  })
+  dadosFormulario: string | null;
+
   @Column({ name: 'pessoa_id', type: 'int', nullable: true })
   pessoaId: number | null;
 
@@ -179,6 +189,45 @@ export class CrmMensagemEntity {
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
+
+  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
+  updatedAt: Date;
+}
+
+@Entity('crm_config')
+export class CrmConfigEntity {
+  @PrimaryColumn({ type: 'smallint', default: 1 })
+  id: number;
+
+  @Column({ type: 'varchar', length: 10, default: 'fixo' })
+  distribuicao: 'fixo' | 'rodizio';
+
+  @Column({ name: 'responsavel_padrao_id', type: 'uuid', nullable: true })
+  responsavelPadraoId: string | null;
+
+  @Column({ type: 'uuid', array: true, default: () => "'{}'" })
+  rodizio: string[];
+
+  @Column({ name: 'ultimo_rodizio_id', type: 'uuid', nullable: true })
+  ultimoRodizioId: string | null;
+
+  @Column({ name: 'site_url', type: 'varchar', length: 200, nullable: true })
+  siteUrl: string | null;
+
+  @Column({
+    name: 'site_chave_hash',
+    type: 'varchar',
+    length: 64,
+    nullable: true,
+    select: false,
+  })
+  siteChaveHash: string | null;
+
+  @Column({ name: 'site_chave_em', type: 'timestamptz', nullable: true })
+  siteChaveEm: Date | null;
+
+  @Column({ name: 'site_recebidos', type: 'int', default: 0 })
+  siteRecebidos: number;
 
   @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
   updatedAt: Date;

@@ -421,6 +421,7 @@ const MODULE_MENU: Record<string, ModuleDef> = {
         label: 'CRM',
         children: [
           { key: 'crm-leads', label: 'Leads e CRM', path: '/administrativo/crm/leads', featureKey: 'crm' },
+          { key: 'crm-redes', label: 'Redes Sociais', path: '/administrativo/crm/redes-sociais', featureKey: 'crm' },
           { key: 'crm-mensagens', label: 'Mensagens Padrão', path: '/administrativo/crm/mensagens', featureKey: 'crm' },
         ],
       },

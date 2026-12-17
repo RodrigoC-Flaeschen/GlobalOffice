@@ -4,6 +4,7 @@
  *   contatos vencidos e para hoje).
  * - Texto da mensagem padrão com os dados do lead.
  * - Número de WhatsApp no formato internacional.
+ * - Leads do formulário do site: rodízio, chave do site e site autorizado.
  */
 import { BadRequestException } from '@nestjs/common';
 
@@ -165,4 +166,65 @@ export function conferirEstagiosMinimos(
       `O funil precisa de pelo menos ${falta.join(', ')} ativo.`,
     );
   }
+}
+
+// ─── Leads que chegam sozinhos (formulário do site) ────────────────────────────
+
+/**
+ * Próximo usuário do rodízio: o que vem depois do último que recebeu, pulando quem
+ * não está mais ativo. Sem ninguém disponível, null.
+ */
+export function proximoDoRodizio(
+  rodizio: string[],
+  ativos: Set<string>,
+  ultimo: string | null,
+): string | null {
+  const disponiveis = rodizio.filter((id) => ativos.has(id));
+  if (!disponiveis.length) return null;
+  const pos = ultimo ? rodizio.indexOf(ultimo) : -1;
+  for (let i = 1; i <= rodizio.length; i++) {
+    const id = rodizio[(pos + i + rodizio.length) % rodizio.length];
+    if (ativos.has(id)) return id;
+  }
+  return disponiveis[0];
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** A chave do site é "<id do cliente>.<segredo>": o id diz em qual banco procurar. */
+export function clienteDaChave(
+  chave: string | null | undefined,
+): string | null {
+  const [cliente, segredo] = (chave ?? '').trim().split('.');
+  return UUID.test(cliente ?? '') && (segredo ?? '').length >= 32
+    ? cliente.toLowerCase()
+    : null;
+}
+
+/** Endereço do site sem protocolo, "www." e barra final: "suaempresa.com.br". */
+export function dominioDoSite(url: string | null | undefined): string | null {
+  const texto = (url ?? '').trim().toLowerCase();
+  if (!texto) return null;
+  try {
+    const u = new URL(/^https?:\/\//.test(texto) ? texto : `https://${texto}`);
+    return u.hostname.replace(/^www\./, '') || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * O envio pelo navegador traz o endereço da página (Origin). Ele precisa ser o site
+ * autorizado ou um subdomínio dele. Sem Origin (envio feito pelo servidor do site),
+ * vale só a chave.
+ */
+export function origemPermitida(
+  origin: string | null | undefined,
+  siteUrl: string | null | undefined,
+): boolean {
+  if (!origin) return true;
+  const site = dominioDoSite(siteUrl);
+  const de = dominioDoSite(origin);
+  if (!site || !de) return false;
+  return de === site || de.endsWith(`.${site}`);
 }
