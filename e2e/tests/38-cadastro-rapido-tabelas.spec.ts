@@ -76,7 +76,7 @@ test.describe('Cadastro rápido nas listas (botão +)', () => {
     await expect(page).toHaveURL(/\/dashboard/);
 
     await page.goto('/financeiro/receitas/lancamento');
-    await page.getByRole('button', { name: /^Novo/ }).first().click();
+    await page.getByRole('button', { name: 'Nova NFe' }).click();
     const receita = page.getByRole('dialog').first();
     await receita.getByRole('button', { name: 'Cadastrar centro de custos' }).click();
     const rapido = page.getByRole('dialog', { name: 'Cadastrar centro de custos' });
