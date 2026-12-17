@@ -22,6 +22,7 @@ import { carregarProcessoEscolhido, nomeProcesso, type ProcessoEscolhido } from 
 import { dados, hojeIso, type Usuario } from "../processos/processos";
 import { CORES_PRAZO } from "../prazos/prazos";
 import type { Audiencia, Opcao, Testemunha } from "./audiencias";
+import { usePermission } from "../../../hooks/usePermission";
 
 const EXTRAS_AVISO: ExtraAviso[] = ["advogadoDesignado", "cliente"];
 const TESTEMUNHA_VAZIA: Testemunha = { nome: "", email: "", telefone: "" };
@@ -38,6 +39,7 @@ interface Props {
 }
 
 export function JanelaAudiencia({ processo: processoTela, audiencia: a, usuarios, advogados, prepostos, aoFechar, aoGravar }: Props) {
+  const pode = usePermission("audiencias-registro");
   const [processo, setProcesso] = useState<ProcessoEscolhido | null>(
     a ? { id: a.processoId, pasta: a.pasta, numero: a.numero, cliente: a.cliente, adverso: a.adverso } : processoTela,
   );
@@ -241,7 +243,7 @@ export function JanelaAudiencia({ processo: processoTela, audiencia: a, usuarios
           </div>
           <div className={modalFooterCls}>
             <Botao type="button" variante="secundario" onClick={aoFechar}>Cancelar</Botao>
-            <Botao type="submit" carregando={gravando}>Gravar</Botao>
+            {(a ? pode.canEdit : pode.canCreate) && <Botao type="submit" carregando={gravando}>Gravar</Botao>}
           </div>
         </form>
       </div>

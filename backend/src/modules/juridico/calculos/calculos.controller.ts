@@ -20,6 +20,7 @@ import { CurrentUser } from 'src/modules/auth/decorators/current-user.decorator'
 import { JwtPayload } from 'src/modules/auth/interfaces/jwt-payload.interface';
 import { CalculosService } from './calculos.service';
 import { ProcessarCalculoDto, SalvarCalculoDto } from './dto/calculo.dto';
+import { RequirePermission } from 'src/modules/auth/decorators/require-permission.decorator';
 
 @ApiTags('Jurídico - Cálculos')
 @ApiBearerAuth()
@@ -52,12 +53,14 @@ export class CalculosController {
     return this.service.buscar(id);
   }
 
+  @RequirePermission('atualizacao-monetaria', 'create')
   @Post()
   @ApiOperation({ summary: 'Salvar os parâmetros do cálculo' })
   salvar(@Body() dto: SalvarCalculoDto, @CurrentUser() user: JwtPayload) {
     return this.service.salvar(dto, user);
   }
 
+  @RequirePermission('atualizacao-monetaria', 'edit')
   @Put(':id')
   atualizar(
     @Param('id', ParseIntPipe) id: number,
@@ -66,6 +69,7 @@ export class CalculosController {
     return this.service.atualizar(id, dto);
   }
 
+  @RequirePermission('atualizacao-monetaria', 'delete')
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   remover(@Param('id', ParseIntPipe) id: number) {

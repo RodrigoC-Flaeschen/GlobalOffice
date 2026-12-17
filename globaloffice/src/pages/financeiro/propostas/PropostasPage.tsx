@@ -37,6 +37,7 @@ import { Janela } from "../../../components/ui/Janela";
 import { cor } from "../../../styles/cores";
 import { useOrdenacao } from "../../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { usePermission } from "../../../hooks/usePermission";
 
 type PropostaStatus = "rascunho" | "enviada" | "aprovada" | "rejeitada";
 
@@ -96,6 +97,7 @@ const maskCurrencyInput = (raw: string) => {
 };
 
 export default function PropostasPage() {
+  const pode = usePermission("propostas");
   const [search, setSearch] = useState("");
   const [showModal, setShowModal] = useState(false);
   const [dataProposta, setDataProposta] = useState("");
@@ -623,10 +625,10 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
             <Hash className="w-4 h-4" />
             Numeração Atual
           </button>
-          <button className={btnPrimaryCls} onClick={openNovaProposta}>
+          {pode.canCreate && <button className={btnPrimaryCls} onClick={openNovaProposta}>
             <Plus size={16} />
             Novo
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -696,9 +698,9 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
                       <button className={iconBtnCls} onClick={() => handleGerarPdf(p)} title="Gerar PDF" disabled={gerandoPdfId === p.id}>
                         {gerandoPdfId === p.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
                       </button>
-                      <button className={iconBtnDangerCls} onClick={() => handleExcluir(p)} title="Excluir">
+                      {pode.canDelete && <button className={iconBtnDangerCls} onClick={() => handleExcluir(p)} title="Excluir">
                         <Trash2 className="w-4 h-4" />
-                      </button>
+                      </button>}
                     </div>
                   </td>
                 </tr>
@@ -753,10 +755,10 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
               <button className={btnSecondaryCls} onClick={() => setShowNumeracaoModal(false)}>
                 Cancelar
               </button>
-              <button className={btnPrimaryCls} onClick={handleSalvarNumeracao} disabled={salvandoNumeracao}>
+              {pode.canEdit && <button className={btnPrimaryCls} onClick={handleSalvarNumeracao} disabled={salvandoNumeracao}>
                 {salvandoNumeracao ? <Loader2 size={15} className="animate-spin" /> : null}
                 Gravar
-              </button>
+              </button>}
             </div>
           </div>
         </Janela>
@@ -1128,10 +1130,10 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
               <button className={btnSecondaryCls} onClick={() => setShowModal(false)}>
                 Cancelar
               </button>
-              <button className={btnPrimaryCls} onClick={handleSave} disabled={salvandoProposta}>
+              {(editingId ? pode.canEdit : pode.canCreate) && <button className={btnPrimaryCls} onClick={handleSave} disabled={salvandoProposta}>
                 {salvandoProposta ? <Loader2 size={15} className="animate-spin" /> : null}
                 Gravar
-              </button>
+              </button>}
             </div>
           </div>
         </Janela>
@@ -1164,10 +1166,10 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
               <button className={btnSecondaryCls} onClick={() => setRejeitarModal(null)}>
                 Cancelar
               </button>
-              <button className={btnPrimaryCls} onClick={confirmarRejeicao} disabled={salvandoRejeicao}>
+              {pode.canEdit && <button className={btnPrimaryCls} onClick={confirmarRejeicao} disabled={salvandoRejeicao}>
                 {salvandoRejeicao ? <Loader2 size={15} className="animate-spin" /> : null}
                 Confirmar
-              </button>
+              </button>}
             </div>
           </div>
         </Janela>

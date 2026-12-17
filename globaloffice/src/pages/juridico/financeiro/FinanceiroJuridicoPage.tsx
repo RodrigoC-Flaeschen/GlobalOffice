@@ -23,6 +23,7 @@ import { useProcessoDaUrl } from "../../../components/juridico/processoEscolhido
 import { dados, useUsuarios } from "../processos/processos";
 import { JanelaLancamento } from "./JanelaLancamento";
 import { dinheiro, type Lancamento, type TotaisLancamentos } from "./financeiro";
+import { usePermission } from "../../../hooks/usePermission";
 
 const valorCls = `${tdCls} text-right whitespace-nowrap tabular-nums`;
 const thValorCls = `${thCls} text-right`;
@@ -36,6 +37,7 @@ export default function FinanceiroJuridicoPage() {
   const [janela, setJanela] = useState<{ lancamento: Lancamento | null } | null>(null);
   const usuarios = useUsuarios();
   const { toast, showToast } = useToast();
+  const pode = usePermission("financeiro-juridico");
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
   const processoId = processo?.id ?? null;
 
@@ -98,7 +100,7 @@ export default function FinanceiroJuridicoPage() {
         </div>
         <div className="flex gap-2 print:hidden">
           <Botao variante="secundario" icone={<Printer size={15} />} disabled={!linhas?.length} onClick={() => window.print()}>Imprimir</Botao>
-          <Botao icone={<Plus size={16} />} disabled={!processo} title={processo ? undefined : "Escolha o processo"} onClick={() => setJanela({ lancamento: null })}>Novo</Botao>
+          {pode.canCreate && <Botao icone={<Plus size={16} />} disabled={!processo} title={processo ? undefined : "Escolha o processo"} onClick={() => setJanela({ lancamento: null })}>Novo</Botao>}
         </div>
       </div>
 
@@ -116,7 +118,7 @@ export default function FinanceiroJuridicoPage() {
         ) : erroCarga ? (
           <ErroCarregamento oQue="os lançamentos" aoTentarDeNovo={carregar} />
         ) : !linhas?.length ? (
-          <ListaVazia icone={<Wallet size={36} strokeWidth={1.5} />} titulo="Nenhum lançamento neste processo" acao={{ rotulo: "Incluir lançamento", aoClicar: () => setJanela({ lancamento: null }) }} />
+          <ListaVazia icone={<Wallet size={36} strokeWidth={1.5} />} titulo="Nenhum lançamento neste processo" acao={pode.canCreate ? { rotulo: "Incluir lançamento", aoClicar: () => setJanela({ lancamento: null }) } : undefined} />
         ) : (
           <div className="overflow-x-auto" aria-busy={carregando}>
             <table className="w-full text-sm">
@@ -155,7 +157,7 @@ export default function FinanceiroJuridicoPage() {
                     <td className={`${tdAcoesCls} print:hidden`}>
                       <div className="flex items-center justify-center gap-1">
                         <button onClick={() => setJanela({ lancamento: l })} className={iconBtnCls} title="Editar lançamento" aria-label={`Editar lançamento ${nome(l)}`}><Pencil size={15} /></button>
-                        <button onClick={() => excluir(l)} className={iconBtnCls} title="Excluir lançamento" aria-label={`Excluir lançamento ${nome(l)}`}><Trash2 size={15} /></button>
+                        {pode.canDelete && <button onClick={() => excluir(l)} className={iconBtnCls} title="Excluir lançamento" aria-label={`Excluir lançamento ${nome(l)}`}><Trash2 size={15} /></button>}
                       </div>
                     </td>
                   </tr>

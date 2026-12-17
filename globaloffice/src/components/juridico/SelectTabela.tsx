@@ -1,6 +1,7 @@
 /*
  * Lista de uma tabela auxiliar (Ação, Matéria, Situação...) com o botão "+" para
- * cadastrar um item novo sem sair da tela. O item criado já fica escolhido.
+ * cadastrar um item novo sem sair da tela (só se o perfil puder incluir na tela da
+ * tabela). O item criado já fica escolhido.
  */
 import { useCallback, useEffect, useState } from "react";
 import { Plus, X } from "lucide-react";
@@ -11,6 +12,7 @@ import {
 import { api, getErrorMessage } from "../../services/api";
 import { Janela } from "../ui/Janela";
 import { Botao } from "../ui/Botao";
+import { usePermissionDaTabela } from "../../hooks/usePermission";
 
 interface Item { id: number; descricao: string }
 
@@ -42,6 +44,7 @@ const carregar = (tipo: string, recarregar = false) => {
 export function SelectTabela({ id, rotulo, tipo, valor, aoMudar, nomeItem }: Props) {
   const [itens, setItens] = useState<Item[]>([]);
   const [novo, setNovo] = useState(false);
+  const pode = usePermissionDaTabela(tipo);
 
   const atualizar = useCallback((recarregar = false) => {
     carregar(tipo, recarregar).then(setItens).catch(() => setItens([]));
@@ -56,9 +59,11 @@ export function SelectTabela({ id, rotulo, tipo, valor, aoMudar, nomeItem }: Pro
           <option value="">— Selecione —</option>
           {itens.map((i) => <option key={i.id} value={i.id}>{i.descricao}</option>)}
         </select>
+        {pode.canCreate && (
         <button type="button" className={iconBtnCls} title={`Cadastrar ${nomeItem ?? rotulo.toLowerCase()}`} aria-label={`Cadastrar ${nomeItem ?? rotulo.toLowerCase()}`} onClick={() => setNovo(true)}>
           <Plus size={16} />
         </button>
+        )}
       </div>
       {novo && (
         <JanelaNovoItem

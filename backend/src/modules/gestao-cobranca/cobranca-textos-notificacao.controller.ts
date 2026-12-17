@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, Param, ParseIntPipe, Post, Put } from '@
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { GestaoCobrancaService } from './gestao-cobranca.service';
 import { RequireModule } from '../auth/decorators/require-module.decorator';
+import { RequirePermission } from 'src/modules/auth/decorators/require-permission.decorator';
 
 @ApiTags('Gestão de Cobrança')
 @ApiBearerAuth()
@@ -16,12 +17,14 @@ export class CobrancaTextosNotificacaoController {
     return this.service.findAllTextosNotificacao();
   }
 
+  @RequirePermission('cobranca-textos', 'create')
   @Post()
   @ApiOperation({ summary: 'Criar configuração de texto de notificação' })
   create(@Body() body: Record<string, unknown>) {
     return this.service.createTextoNotificacao(body);
   }
 
+  @RequirePermission('cobranca-textos', 'edit')
   @Put(':id')
   @ApiOperation({ summary: 'Atualizar configuração de texto de notificação' })
   update(
@@ -31,6 +34,7 @@ export class CobrancaTextosNotificacaoController {
     return this.service.updateTextoNotificacao(id, body);
   }
 
+  @RequirePermission('cobranca-textos', 'delete')
   @Delete(':id')
   @ApiOperation({ summary: 'Remover configuração de texto de notificação' })
   remove(@Param('id', ParseIntPipe) id: number) {

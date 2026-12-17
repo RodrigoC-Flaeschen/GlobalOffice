@@ -38,6 +38,7 @@ import { dados, hojeIso, useUsuarios, type Paginado } from "../processos/process
 import { hexCorPrazo } from "../prazos/prazos";
 import { JanelaAudiencia } from "./JanelaAudiencia";
 import { situacaoAudiencia, useListasAudiencia, type Audiencia } from "./audiencias";
+import { usePermission } from "../../../hooks/usePermission";
 
 const POR_PAGINA = 25;
 const FILTROS = ["processoId", "de", "ate", "arDe", "arAte", "advogadoId", "prepostoId", "tipoId", "realizadaPorId", "situacao"] as const;
@@ -58,6 +59,7 @@ export default function AudienciasPage({ modo }: { modo: "registro" | "consulta"
   const usuarios = useUsuarios();
   const { advogados, prepostos } = useListasAudiencia();
   const { toast, showToast } = useToast();
+  const pode = usePermission("audiencias-registro");
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
   const hoje = hojeIso();
 
@@ -191,7 +193,7 @@ export default function AudienciasPage({ modo }: { modo: "registro" | "consulta"
         </div>
         <div className="flex gap-2 print:hidden">
           {consulta && <Botao variante="secundario" icone={<Printer size={15} />} onClick={() => window.print()}>Imprimir</Botao>}
-          {!consulta && <Botao icone={<Plus size={16} />} onClick={() => setJanela({ audiencia: null })}>Nova</Botao>}
+          {!consulta && pode.canCreate && <Botao icone={<Plus size={16} />} onClick={() => setJanela({ audiencia: null })}>Nova</Botao>}
         </div>
       </div>
 
@@ -319,8 +321,8 @@ export default function AudienciasPage({ modo }: { modo: "registro" | "consulta"
                           <button onClick={() => abrir(a, (x) => setJanela({ audiencia: x }))} className={iconBtnCls} title="Editar audiência" aria-label={`Editar audiência ${nome(a)}`}><Pencil size={15} /></button>
                           {!consulta && (
                             <>
-                              <button onClick={() => setEnviar(a)} className={iconBtnCls} title="Enviar por e-mail" aria-label={`Enviar audiência ${nome(a)} por e-mail`}><Mail size={15} /></button>
-                              <button onClick={() => excluir(a)} className={iconBtnCls} title="Excluir audiência" aria-label={`Excluir audiência ${nome(a)}`}><Trash2 size={15} /></button>
+                              {pode.canEdit && <button onClick={() => setEnviar(a)} className={iconBtnCls} title="Enviar por e-mail" aria-label={`Enviar audiência ${nome(a)} por e-mail`}><Mail size={15} /></button>}
+                              {pode.canDelete && <button onClick={() => excluir(a)} className={iconBtnCls} title="Excluir audiência" aria-label={`Excluir audiência ${nome(a)}`}><Trash2 size={15} /></button>}
                             </>
                           )}
                         </div>

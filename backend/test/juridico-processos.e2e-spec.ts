@@ -29,6 +29,7 @@ d('Jurídico: cadastro de processos (e2e)', () => {
   let jur: string;
   let jur2: string;
   let fin: string;
+  let perfilOperador: number;
   const tokens: Record<string, string> = {};
   const ids: Record<string, number> = {};
 
@@ -98,7 +99,21 @@ d('Jurídico: cadastro de processos (e2e)', () => {
         )
       ).rows[0].id as string;
     await usuario(jur, 'admin', 'gerente');
-    await usuario(jur, 'operador', 'operador');
+    const operador = await usuario(jur, 'operador', 'operador');
+    // Perfil do operador: no começo só vê o Cadastro de processos.
+    perfilOperador = (
+      await bancos[jur].query(
+        `INSERT INTO profiles (nome) VALUES ('Operador de processos') RETURNING id`,
+      )
+    ).rows[0].id as number;
+    await bancos[jur].query(
+      `INSERT INTO permissions (profile_id, module_code, can_view) VALUES ($1, 'processos-cadastro', true)`,
+      [perfilOperador],
+    );
+    await bancos[jur].query(`UPDATE users SET perfil_id = $1 WHERE id = $2`, [
+      perfilOperador,
+      operador,
+    ]);
     await usuario(fin, 'admin', 'gerente');
     await usuario(jur2, 'admin', 'gerente');
 
@@ -413,7 +428,21 @@ d('Jurídico: cadastro de processos (e2e)', () => {
     expect(campo('pasta').visivel).toBe(true);
   });
 
-  it('operador cria, altera e exclui processo (perfil ainda sem restrição)', async () => {
+  it('perfil do operador: só grava processo com incluir, alterar e excluir liberados', async () => {
+    await api()
+      .post('/api/v1/juridico/processos')
+      .set(como('operador'))
+      .send({ pasta: 'OPER-1', tipo: 'judicial' })
+      .expect(403);
+    await api()
+      .get('/api/v1/juridico/processos')
+      .set(como('operador'))
+      .expect(200);
+    await bancos[jur].query(
+      `UPDATE permissions SET can_create = true, can_edit = true, can_delete = true
+        WHERE profile_id = $1 AND module_code = 'processos-cadastro'`,
+      [perfilOperador],
+    );
     const criado = corpo(
       await api()
         .post('/api/v1/juridico/processos')

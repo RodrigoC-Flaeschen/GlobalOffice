@@ -18,6 +18,7 @@ import {
   CreatePastaAutomaticaDto,
   UpdatePastaAutomaticaDto,
 } from './dto/pasta-automatica.dto';
+import { RequirePermission } from 'src/modules/auth/decorators/require-permission.decorator';
 
 @ApiTags('Jurídico - Pasta automática')
 @ApiBearerAuth()
@@ -40,12 +41,14 @@ export class PastasAutomaticasController {
     return this.service.previa();
   }
 
+  @RequirePermission('pasta-automatica', 'create')
   @Post()
   @ApiOperation({ summary: 'Cadastrar regra' })
   criar(@Body() dto: CreatePastaAutomaticaDto) {
     return this.service.criar(dto);
   }
 
+  @RequirePermission('pasta-automatica', 'edit')
   @Put(':id')
   @ApiOperation({ summary: 'Alterar regra' })
   atualizar(
@@ -55,6 +58,7 @@ export class PastasAutomaticasController {
     return this.service.atualizar(id, dto);
   }
 
+  @RequirePermission('pasta-automatica', 'delete')
   @Delete(':id')
   @ApiOperation({ summary: 'Excluir regra (exclusão lógica)' })
   remover(@Param('id', ParseIntPipe) id: number) {

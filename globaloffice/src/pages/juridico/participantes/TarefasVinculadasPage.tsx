@@ -26,6 +26,7 @@ import { ListaVazia } from "../../../components/ui/ListaVazia";
 import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 import { dados } from "../processos/processos";
 import { PESQUISAS, type Pesquisa, type TarefaVinculada } from "./participantes";
+import { usePermission } from "../../../hooks/usePermission";
 
 type Origem = "processo" | "publicacao";
 const TEXTOS: Record<Origem, { titulo: string; url: string; onde: string }> = {
@@ -38,11 +39,12 @@ interface JanelaProps {
   onde: string;
   item: TarefaVinculada | null;
   fluxos: { id: number; titulo: string | null }[];
+  podeGravar: boolean;
   aoFechar: () => void;
   aoGravar: (msg: string) => void;
 }
 
-function JanelaTarefaVinculada({ url, onde, item, fluxos, aoFechar, aoGravar }: JanelaProps) {
+function JanelaTarefaVinculada({ url, onde, item, fluxos, podeGravar, aoFechar, aoGravar }: JanelaProps) {
   const [texto, setTexto] = useState(item?.texto ?? "");
   const [fluxoId, setFluxoId] = useState(item ? String(item.fluxoId) : "");
   const [pesquisa, setPesquisa] = useState<Pesquisa>(item?.pesquisa ?? "parcial");
@@ -103,7 +105,7 @@ function JanelaTarefaVinculada({ url, onde, item, fluxos, aoFechar, aoGravar }: 
           </div>
           <div className={modalFooterCls}>
             <Botao type="button" variante="secundario" onClick={aoFechar}>Cancelar</Botao>
-            <Botao type="submit" carregando={gravando}>Gravar</Botao>
+            {podeGravar && <Botao type="submit" carregando={gravando}>Gravar</Botao>}
           </div>
         </form>
       </div>
@@ -119,6 +121,7 @@ export default function TarefasVinculadasPage({ origem }: { origem: Origem }) {
   const [busca, setBusca] = useState("");
   const [janela, setJanela] = useState<{ item: TarefaVinculada | null } | null>(null);
   const { toast, showToast } = useToast();
+  const pode = usePermission(origem === "processo" ? "tarefas-processo" : "diarios-tarefas");
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
   const carregar = useCallback(async () => {
@@ -158,14 +161,15 @@ export default function TarefasVinculadasPage({ origem }: { origem: Origem }) {
     <div className="space-y-4">
       {toast && <Toast type={toast.type} msg={toast.msg} />}
       <ConfirmDialog open={dialog.open} title={dialog.title} message={dialog.message} confirmLabel={dialog.confirmLabel} variant={dialog.variant} onConfirm={dialog.onConfirm} onCancel={closeDialog} />
-      {janela && <JanelaTarefaVinculada url={t.url} onde={t.onde} item={janela.item} fluxos={fluxos} aoFechar={() => setJanela(null)} aoGravar={(m) => { setJanela(null); showToast("success", m); carregar(); }} />}
+      {janela && <JanelaTarefaVinculada url={t.url} onde={t.onde} item={janela.item} fluxos={fluxos} podeGravar={janela.item ? pode.canEdit : pode.canCreate} aoFechar={() => setJanela(null)}
+ aoGravar={(m) => { setJanela(null); showToast("success", m); carregar(); }} />}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-gray-800 dark:text-white">{t.titulo}</h1>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Quando o texto aparece {t.onde}, as tarefas do fluxo são criadas no Administrativo.</p>
         </div>
-        <Botao icone={<Plus size={16} />} onClick={() => setJanela({ item: null })}>Novo</Botao>
+        {pode.canCreate && <Botao icone={<Plus size={16} />} onClick={() => setJanela({ item: null })}>Novo</Botao>}
       </div>
 
       <div className="relative">
@@ -181,7 +185,7 @@ export default function TarefasVinculadasPage({ origem }: { origem: Origem }) {
           <ErroCarregamento oQue="as tarefas vinculadas" aoTentarDeNovo={carregar} />
         ) : filtrados.length === 0 ? (
           termo ? <ListaVazia filtro={{ termo: busca, aoLimpar: () => setBusca("") }} /> : (
-            <ListaVazia icone={<ListTodo size={36} strokeWidth={1.5} />} titulo="Nenhuma tarefa vinculada" acao={{ rotulo: "Vincular tarefa", aoClicar: () => setJanela({ item: null }) }} />
+            <ListaVazia icone={<ListTodo size={36} strokeWidth={1.5} />} titulo="Nenhuma tarefa vinculada" acao={pode.canCreate ? { rotulo: "Vincular tarefa", aoClicar: () => setJanela({ item: null }) } : undefined} />
           )
         ) : (
           <div className="overflow-x-auto">
@@ -205,7 +209,7 @@ export default function TarefasVinculadasPage({ origem }: { origem: Origem }) {
                     <td className={tdAcoesCls}>
                       <div className="flex items-center justify-center gap-1">
                         <button onClick={() => setJanela({ item: i })} className={iconBtnCls} title="Editar" aria-label={`Editar tarefa vinculada ${i.texto}`}><Pencil size={15} /></button>
-                        <button onClick={() => excluir(i)} className={iconBtnCls} title="Excluir" aria-label={`Excluir tarefa vinculada ${i.texto}`}><Trash2 size={15} /></button>
+                        {pode.canDelete && <button onClick={() => excluir(i)} className={iconBtnCls} title="Excluir" aria-label={`Excluir tarefa vinculada ${i.texto}`}><Trash2 size={15} /></button>}
                       </div>
                     </td>
                   </tr>

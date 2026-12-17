@@ -534,6 +534,22 @@ for (const moduleDef of Object.values(MODULE_MENU)) {
   }
 }
 
+/** Tabelas cujo nome na API difere do endereço da tela. */
+const TABELA_ALIAS: Record<string, string> = {
+  'classificacoes-clientes': 'class-clientes',
+};
+
+/**
+ * Telas do menu que cuidam de uma tabela auxiliar (/tabelas/:tipo), para conferir o perfil.
+ * Procura a tela em /tabelas/<tipo> e em /cadastros/<tipo> (ex.: Grupos Econômicos e a
+ * Tabela de Honorários, que aparece nos dois). Tabela sem tela no menu devolve lista vazia.
+ */
+export function telasDaTabela(tipo: string): string[] {
+  const nome = TABELA_ALIAS[tipo] ?? tipo;
+  const caminhos = [`/tabelas/${nome}`, `/cadastros/${nome}`];
+  return [...ALL_PATHS].filter(([, v]) => caminhos.includes(v.path)).map(([k]) => k);
+}
+
 // Shared sections (shown to all contracted clients, items filtered by sistemas flags)
 const SHARED_SECTIONS = ['cadastros', 'configuracoes', 'tabelas'] as const;
 

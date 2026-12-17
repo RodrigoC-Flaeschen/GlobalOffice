@@ -8,6 +8,7 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { EmpresasService } from './empresas.service';
 import { CreateEmpresaDto } from './dto/create-empresa.dto';
 import { NoModuleRequired } from '../auth/decorators/require-module.decorator';
+import { RequirePermission } from 'src/modules/auth/decorators/require-permission.decorator';
 
 @ApiTags('Empresas')
 @ApiBearerAuth()
@@ -28,12 +29,14 @@ export class EmpresasController {
     return this.service.findOne(id);
   }
 
+  @RequirePermission('empresas', 'create')
   @Post()
   @ApiOperation({ summary: 'Criar empresa' })
   create(@Body() dto: CreateEmpresaDto) {
     return this.service.create(dto);
   }
 
+  @RequirePermission('empresas', 'edit')
   @Put(':id')
   @ApiOperation({ summary: 'Atualizar empresa' })
   update(
@@ -43,12 +46,14 @@ export class EmpresasController {
     return this.service.update(id, dto);
   }
 
+  @RequirePermission('empresas', 'delete')
   @Delete(':id')
   @ApiOperation({ summary: 'Remover empresa (soft delete)' })
   remove(@Param('id', ParseIntPipe) id: number) {
     return this.service.remove(id);
   }
 
+  @RequirePermission('empresas', 'edit')
   @Patch(':id/principal')
   @ApiOperation({ summary: 'Definir empresa como principal do tenant' })
   setPrincipal(@Param('id', ParseIntPipe) id: number) {

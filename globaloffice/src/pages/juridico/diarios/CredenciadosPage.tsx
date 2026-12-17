@@ -25,6 +25,7 @@ import { ListaVazia } from "../../../components/ui/ListaVazia";
 import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 import { CampoBusca, type OpcaoBusca } from "../../../components/juridico/CampoBusca";
 import { buscarAdvogados, dados } from "../processos/processos";
+import { usePermission } from "../../../hooks/usePermission";
 
 export interface Credenciado {
   id: number;
@@ -43,6 +44,7 @@ const paraLinhas = (l: string[]) => l.join("\n");
 const deLinhas = (t: string) => t.split("\n").map((x) => x.trim()).filter(Boolean);
 
 function JanelaCredenciado({ credenciado, aoFechar, aoGravar }: { credenciado: Credenciado | null; aoFechar: () => void; aoGravar: (msg: string) => void }) {
+  const pode = usePermission("diarios-nomes");
   const [advogado, setAdvogado] = useState<OpcaoBusca | null>(credenciado ? { id: credenciado.advogadoId, texto: credenciado.nome } : null);
   const [emailAlternativo, setEmailAlternativo] = useState(credenciado?.emailAlternativo ?? "");
   const [titular, setTitular] = useState(credenciado?.titular ?? false);
@@ -108,7 +110,8 @@ function JanelaCredenciado({ credenciado, aoFechar, aoGravar }: { credenciado: C
           </div>
           <div className={modalFooterCls}>
             <Botao type="button" variante="secundario" onClick={aoFechar}>Cancelar</Botao>
-            <Botao type="submit" carregando={gravando}>Gravar</Botao>
+            {(credenciado ? pode.canEdit : pode.canCreate) && <Botao type="submit" carregando={gravando}>Gravar</Botao>}
+
           </div>
         </form>
       </div>
@@ -122,6 +125,7 @@ export default function CredenciadosPage() {
   const [busca, setBusca] = useState("");
   const [janela, setJanela] = useState<{ credenciado: Credenciado | null } | null>(null);
   const { toast, showToast } = useToast();
+  const pode = usePermission("diarios-nomes");
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
   const carregar = useCallback(async () => {
@@ -164,7 +168,7 @@ export default function CredenciadosPage() {
           <h1 className="text-xl font-bold text-gray-800 dark:text-white">Nomes Credenciados</h1>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Advogados cujas publicações são capturadas nos Diários.</p>
         </div>
-        <Botao icone={<Plus size={16} />} onClick={() => setJanela({ credenciado: null })}>Novo</Botao>
+        {pode.canCreate && <Botao icone={<Plus size={16} />} onClick={() => setJanela({ credenciado: null })}>Novo</Botao>}
       </div>
 
       <div className="relative">
@@ -180,7 +184,7 @@ export default function CredenciadosPage() {
           <ErroCarregamento oQue="os nomes credenciados" aoTentarDeNovo={carregar} />
         ) : filtrados.length === 0 ? (
           termo ? <ListaVazia filtro={{ termo: busca, aoLimpar: () => setBusca("") }} /> : (
-            <ListaVazia icone={<UserCheck size={36} strokeWidth={1.5} />} titulo="Nenhum advogado credenciado" acao={{ rotulo: "Credenciar advogado", aoClicar: () => setJanela({ credenciado: null }) }} />
+            <ListaVazia icone={<UserCheck size={36} strokeWidth={1.5} />} titulo="Nenhum advogado credenciado" acao={pode.canCreate ? { rotulo: "Credenciar advogado", aoClicar: () => setJanela({ credenciado: null }) } : undefined} />
           )
         ) : (
           <div className="overflow-x-auto">
@@ -215,7 +219,7 @@ export default function CredenciadosPage() {
                     <td className={tdAcoesCls}>
                       <div className="flex items-center justify-center gap-1">
                         <button onClick={() => setJanela({ credenciado: c })} className={iconBtnCls} title="Editar" aria-label={`Editar credenciado ${c.nome}`}><Pencil size={15} /></button>
-                        <button onClick={() => excluir(c)} className={iconBtnCls} title="Excluir" aria-label={`Excluir credenciado ${c.nome}`}><Trash2 size={15} /></button>
+                        {pode.canDelete && <button onClick={() => excluir(c)} className={iconBtnCls} title="Excluir" aria-label={`Excluir credenciado ${c.nome}`}><Trash2 size={15} /></button>}
                       </div>
                     </td>
                   </tr>

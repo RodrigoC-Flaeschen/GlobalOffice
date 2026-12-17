@@ -11,6 +11,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
 import { NoModuleRequired } from '../auth/decorators/require-module.decorator';
 import { RequireMaster } from '../auth/decorators/require-master.decorator';
+import { RequirePermission } from 'src/modules/auth/decorators/require-permission.decorator';
 
 @ApiTags('Pessoas')
 @ApiBearerAuth()
@@ -60,24 +61,52 @@ export class PessoasController {
     return this.service.findOne(+id);
   }
 
+  @RequirePermission(
+    [
+      'pessoas',
+      'registro-atendimento',
+      'cobranca-registros',
+      'devedores-cadastro',
+    ],
+    'create',
+  )
   @Post()
   @ApiOperation({ summary: 'Cadastrar pessoa' })
   create(@CurrentUser() user: JwtPayload, @Body() body: any) {
     return this.service.create(user, body);
   }
 
+  @RequirePermission(
+    [
+      'pessoas',
+      'registro-atendimento',
+      'cobranca-registros',
+      'devedores-cadastro',
+    ],
+    'edit',
+  )
   @Put(':id')
   @ApiOperation({ summary: 'Atualizar pessoa' })
   update(@Param('id') id: string, @Body() body: any) {
     return this.service.update(+id, body);
   }
 
+  @RequirePermission(
+    [
+      'pessoas',
+      'registro-atendimento',
+      'cobranca-registros',
+      'devedores-cadastro',
+    ],
+    'delete',
+  )
   @Delete(':id')
   @ApiOperation({ summary: 'Desativar pessoa (soft delete)' })
   remove(@Param('id') id: string) {
     return this.service.remove(+id);
   }
 
+  @RequirePermission('pessoas', 'edit')
   @Patch(':id/reativar')
   @ApiOperation({ summary: 'Reativar pessoa desativada' })
   reactivate(@Param('id') id: string) {
@@ -92,12 +121,30 @@ export class PessoasController {
     return this.service.listGrupos(+id);
   }
 
+  @RequirePermission(
+    [
+      'pessoas',
+      'registro-atendimento',
+      'cobranca-registros',
+      'devedores-cadastro',
+    ],
+    'edit',
+  )
   @Post(':id/grupos/:grupoId')
   @ApiOperation({ summary: 'Adicionar pessoa a um grupo' })
   addGrupo(@Param('id') id: string, @Param('grupoId') grupoId: string) {
     return this.service.addGrupo(+id, +grupoId);
   }
 
+  @RequirePermission(
+    [
+      'pessoas',
+      'registro-atendimento',
+      'cobranca-registros',
+      'devedores-cadastro',
+    ],
+    'edit',
+  )
   @Delete(':id/grupos/:grupoId')
   @ApiOperation({ summary: 'Remover pessoa de um grupo' })
   removeGrupo(@Param('id') id: string, @Param('grupoId') grupoId: string) {
@@ -112,6 +159,15 @@ export class PessoasController {
     return this.service.listDocumentos(+id, categoria);
   }
 
+  @RequirePermission(
+    [
+      'pessoas',
+      'registro-atendimento',
+      'cobranca-registros',
+      'devedores-cadastro',
+    ],
+    'edit',
+  )
   @Post(':id/documentos')
   @ApiOperation({ summary: 'Adicionar documento à pessoa' })
   @ApiConsumes('multipart/form-data')
@@ -124,6 +180,15 @@ export class PessoasController {
     return this.service.addDocumento(+id, body, file);
   }
 
+  @RequirePermission(
+    [
+      'pessoas',
+      'registro-atendimento',
+      'cobranca-registros',
+      'devedores-cadastro',
+    ],
+    'edit',
+  )
   @Patch(':id/documentos/:docId')
   @ApiOperation({ summary: 'Editar documento da pessoa' })
   @ApiConsumes('multipart/form-data')
@@ -137,6 +202,15 @@ export class PessoasController {
     return this.service.updateDocumento(+id, +docId, body, file);
   }
 
+  @RequirePermission(
+    [
+      'pessoas',
+      'registro-atendimento',
+      'cobranca-registros',
+      'devedores-cadastro',
+    ],
+    'edit',
+  )
   @Delete(':id/documentos/:docId')
   @ApiOperation({ summary: 'Remover documento da pessoa' })
   removeDocumento(
@@ -165,6 +239,7 @@ export class PessoasController {
     return this.service.listContatos(+id);
   }
 
+  @RequirePermission('pessoas', 'edit')
   @Post(':id/contatos')
   @ApiOperation({ summary: 'Adicionar contato à pessoa' })
   addContato(
@@ -174,6 +249,7 @@ export class PessoasController {
     return this.service.addContato(+id, body);
   }
 
+  @RequirePermission('pessoas', 'edit')
   @Put(':id/contatos/:contatoId')
   @ApiOperation({ summary: 'Atualizar contato da pessoa' })
   updateContato(
@@ -184,6 +260,7 @@ export class PessoasController {
     return this.service.updateContato(+id, +contatoId, body);
   }
 
+  @RequirePermission('pessoas', 'edit')
   @Delete(':id/contatos/:contatoId')
   @ApiOperation({ summary: 'Remover contato da pessoa' })
   removeContato(

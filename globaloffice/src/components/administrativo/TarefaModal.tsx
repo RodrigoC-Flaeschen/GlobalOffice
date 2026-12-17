@@ -32,6 +32,7 @@ import { FileDropZone } from "../../components/ui/FileDropZone";
 import { Janela } from "../ui/Janela";
 import { useErrosCampos } from "../../hooks/useErrosCampos";
 import { MensagemCampo } from "../ui/MensagemCampo";
+import { usePermission } from "../../hooks/usePermission";
 
 // ─── Tipos ───────────────────────────────────────────────────────────────────
 
@@ -106,6 +107,7 @@ const pick = (res: { data: unknown }, field: string): string[] => {
 // ─── Componente ──────────────────────────────────────────────────────────────
 
 export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps) {
+  const pode = usePermission(["registro-tarefas", "tarefas-consulta", "quadro-atividades", "kanban", "agenda"]);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({ ...emptyForm, dataSolicitacao: today() });
   const [modalTab, setModalTab] = useState<"registro" | "ocorrencias" | "documentos">("registro");
@@ -597,7 +599,7 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
                               >
                                 <Pencil size={14} />
                               </button>
-                              <button
+                              {pode.canEdit && <button
                                 type="button"
                                 className={iconBtnCls}
                                 title="Excluir"
@@ -610,7 +612,7 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
                                 }}
                               >
                                 <Trash2 size={14} />
-                              </button>
+                              </button>}
                             </td>
                           </tr>
                         ))}
@@ -801,7 +803,7 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
                                 >
                                   <Pencil size={14} />
                                 </button>
-                                <button
+                                {pode.canEdit && <button
                                   type="button"
                                   className={iconBtnCls}
                                   title="Excluir"
@@ -814,7 +816,7 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
                                   }}
                                 >
                                   <Trash2 size={14} />
-                                </button>
+                                </button>}
                               </div>
                             </td>
                           </tr>
@@ -834,9 +836,9 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
           {modalTab === "registro" && (
             <div className={modalFooterCls}>
               <button onClick={handleClose} className={btnSecondaryCls}>Cancelar</button>
-              <button onClick={handleSave} disabled={saving} className={btnPrimaryCls}>
+              {(tarefa ? pode.canEdit : pode.canCreate) && <button onClick={handleSave} disabled={saving} className={btnPrimaryCls}>
                 {saving && <Loader2 size={14} className="animate-spin" />} Gravar
-              </button>
+              </button>}
             </div>
           )}
 

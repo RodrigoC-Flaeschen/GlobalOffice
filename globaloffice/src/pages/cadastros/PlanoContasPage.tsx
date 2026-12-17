@@ -28,6 +28,7 @@ import { MensagemCampo } from "../../components/ui/MensagemCampo";
 import { useOrdenacao } from "../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
+import { usePermission } from "../../hooks/usePermission";
 
 interface PlanoConta {
   id: number;
@@ -48,6 +49,7 @@ const TIPOS = ["Conta Título", "Conta Movimento"];
 const NIVEIS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
 export default function PlanoContasPage() {
+  const pode = usePermission("plano-contas");
   const [items, setItems] = useState<PlanoConta[]>([]);
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
@@ -171,7 +173,7 @@ export default function PlanoContasPage() {
             {filtered.length !== items.length ? ` de ${items.length}` : ""}
           </p>
         </div>
-        <button onClick={openNew} className={btnPrimaryCls}><Plus size={16} /> Novo</button>
+        {pode.canCreate && <button onClick={openNew} className={btnPrimaryCls}><Plus size={16} /> Novo</button>}
       </div>
 
       <div className="relative">
@@ -186,7 +188,7 @@ export default function PlanoContasPage() {
         ) : erroCarga ? (
           <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
-          <ListaVazia icone={<BookOpen size={36} strokeWidth={1.5} />} titulo="Nenhuma conta no plano" acao={{ rotulo: "Cadastrar conta", aoClicar: openNew }} />
+          <ListaVazia icone={<BookOpen size={36} strokeWidth={1.5} />} titulo="Nenhuma conta no plano" acao={pode.canCreate ? { rotulo: "Cadastrar conta", aoClicar: openNew } : undefined} />
         ) : filtered.length === 0 ? (
           <ListaVazia filtro={{ termo: busca, aoLimpar: () => setBusca("") }} />
         ) : (
@@ -225,7 +227,7 @@ export default function PlanoContasPage() {
                     <td className={tdAcoesCls}>
                       <div className="flex items-center justify-center gap-1">
                         <button onClick={() => openEdit(item)} className={iconBtnCls} title="Editar"><Pencil size={15} /></button>
-                        <button onClick={() => handleDelete(item)} className={iconBtnCls} title="Excluir"><Trash2 size={15} /></button>
+                        {pode.canDelete && <button onClick={() => handleDelete(item)} className={iconBtnCls} title="Excluir"><Trash2 size={15} /></button>}
                       </div>
                     </td>
                   </tr>
@@ -297,10 +299,10 @@ export default function PlanoContasPage() {
               </div>
               <div className={modalFooterCls}>
                 <button type="button" onClick={closeModal} className={btnSecondaryCls}>Cancelar</button>
-                <button type="submit" disabled={saving} className={btnPrimaryCls}>
+                {(editing ? pode.canEdit : pode.canCreate) && <button type="submit" disabled={saving} className={btnPrimaryCls}>
                   {saving ? <Loader2 size={15} className="animate-spin" /> : null}
                   Gravar
-                </button>
+                </button>}
               </div>
             </form>
           </div>

@@ -41,6 +41,7 @@ import { useOrdenacao } from "../../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
 import { cn } from "../../../utils";
+import { usePermission } from "../../../hooks/usePermission";
 
 interface Receita {
   id: number;
@@ -56,6 +57,7 @@ interface Receita {
 }
 
 export default function QuitacaoReceitasPage() {
+  const pode = usePermission("receitas-lancamento");
   const [items, setItems] = useState<Receita[]>([]);
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
@@ -209,13 +211,13 @@ export default function QuitacaoReceitasPage() {
                       <IdBadge id={item.id} />
                     </td>
                     <td className={tdAcoesCls}>
-                      <button
+                      {pode.canEdit && <button
                         className="p-1.5 text-gray-400 hover:text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20 rounded-lg transition"
                         title="Quitar receita"
                         onClick={() => openQuitar(item)}
                       >
                         <CheckCircle size={15} />
-                      </button>
+                      </button>}
                     </td>
                   </tr>
                 ))
@@ -293,14 +295,14 @@ export default function QuitacaoReceitasPage() {
               <button className={btnSecondaryCls} onClick={() => setQuitarOpen(false)} disabled={saving}>
                 Cancelar
               </button>
-              <button
+              {pode.canEdit && <button
                 className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 disabled:bg-green-400 text-white rounded-xl text-sm font-medium transition"
                 onClick={handleQuitar}
                 disabled={saving}
               >
                 {saving ? <Loader2 size={15} className="animate-spin" /> : <CheckCircle size={15} />}
                 {saving ? "Salvando..." : "Confirmar Quitação"}
-              </button>
+              </button>}
             </div>
           </div>
         </Janela>

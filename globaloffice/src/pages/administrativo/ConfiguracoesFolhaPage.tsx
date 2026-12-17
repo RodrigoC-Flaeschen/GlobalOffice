@@ -30,6 +30,7 @@ import { MensagemCampo } from "../../components/ui/MensagemCampo";
 import { useOrdenacao } from "../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
+import { usePermission } from "../../hooks/usePermission";
 
 interface ConfigFolha {
   id: number;
@@ -225,6 +226,7 @@ function PagePreview({ form, onCabecalhoChange, onRodapeChange, onMarcaChange }:
 }
 
 export default function ConfiguracoesFolhaPage() {
+  const pode = usePermission("conf-folha");
   const [items, setItems] = useState<ConfigFolha[]>([]);
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
@@ -345,7 +347,7 @@ export default function ConfiguracoesFolhaPage() {
             {total} configuração{total !== 1 ? "s" : ""} — cabeçalho, rodapé e marca d'água reutilizáveis nos templates
           </p>
         </div>
-        <button onClick={openNew} className={btnPrimaryCls}><Plus size={16} /> Novo</button>
+        {pode.canCreate && <button onClick={openNew} className={btnPrimaryCls}><Plus size={16} /> Novo</button>}
       </div>
 
       {/* Search */}
@@ -407,7 +409,7 @@ export default function ConfiguracoesFolhaPage() {
                     <td className={tdAcoesCls}>
                       <div className="flex items-center gap-1 flex-nowrap">
                         <button className={iconBtnCls} title="Editar" onClick={() => openEdit(item)}><Pencil size={14} /></button>
-                        <button className={iconBtnCls} title="Excluir" onClick={() => handleDelete(item.id)}><Trash2 size={14} /></button>
+                        {pode.canDelete && <button className={iconBtnCls} title="Excluir" onClick={() => handleDelete(item.id)}><Trash2 size={14} /></button>}
                       </div>
                     </td>
                   </tr>
@@ -564,9 +566,9 @@ export default function ConfiguracoesFolhaPage() {
 
             <div className={modalFooterCls}>
               <button onClick={closeModal} className={btnSecondaryCls}>Cancelar</button>
-              <button onClick={handleSave} disabled={saving} className={btnPrimaryCls}>
+              {(form.id ? pode.canEdit : pode.canCreate) && <button onClick={handleSave} disabled={saving} className={btnPrimaryCls}>
                 {saving && <Loader2 size={14} className="animate-spin" />} Gravar
-              </button>
+              </button>}
             </div>
           </div>
         </Janela>

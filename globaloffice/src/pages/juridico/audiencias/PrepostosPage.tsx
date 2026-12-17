@@ -26,6 +26,7 @@ import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 import { dados, type Paginado } from "../processos/processos";
 import { JanelaPreposto } from "./JanelaPreposto";
 import type { Preposto } from "./audiencias";
+import { usePermission } from "../../../hooks/usePermission";
 
 const POR_PAGINA = 25;
 
@@ -39,6 +40,7 @@ export default function PrepostosPage() {
   const [erroCarga, setErroCarga] = useState(false);
   const [janela, setJanela] = useState<{ preposto: Preposto | null } | null>(null);
   const { toast, showToast } = useToast();
+  const pode = usePermission("prepostos");
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
   useEffect(() => {
@@ -117,7 +119,7 @@ export default function PrepostosPage() {
           <h1 className="text-xl font-bold text-gray-800 dark:text-white">Cadastro de Prepostos</h1>
           {lista && <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{lista.pagination.total} {lista.pagination.total === 1 ? "preposto" : "prepostos"}</p>}
         </div>
-        <Botao icone={<Plus size={16} />} onClick={() => setJanela({ preposto: null })}>Novo</Botao>
+        {pode.canCreate && <Botao icone={<Plus size={16} />} onClick={() => setJanela({ preposto: null })}>Novo</Botao>}
       </div>
 
       <div className="relative">
@@ -135,7 +137,7 @@ export default function PrepostosPage() {
           buscaAplicada ? (
             <ListaVazia filtro={{ termo: buscaAplicada, aoLimpar: () => setBusca("") }} />
           ) : (
-            <ListaVazia icone={<UserRound size={36} strokeWidth={1.5} />} titulo="Nenhum preposto cadastrado" acao={{ rotulo: "Cadastrar preposto", aoClicar: () => setJanela({ preposto: null }) }} />
+            <ListaVazia icone={<UserRound size={36} strokeWidth={1.5} />} titulo="Nenhum preposto cadastrado" acao={pode.canCreate ? { rotulo: "Cadastrar preposto", aoClicar: () => setJanela({ preposto: null }) } : undefined} />
           )
         ) : (
           <div className="overflow-x-auto" aria-busy={carregando}>
@@ -163,7 +165,7 @@ export default function PrepostosPage() {
                     <td className={tdAcoesCls}>
                       <div className="flex items-center justify-center gap-1">
                         <button onClick={() => setJanela({ preposto: p })} className={iconBtnCls} title="Editar preposto" aria-label={`Editar preposto ${p.nome}`}><Pencil size={15} /></button>
-                        <button onClick={() => excluir(p)} className={iconBtnCls} title="Excluir preposto" aria-label={`Excluir preposto ${p.nome}`}><Trash2 size={15} /></button>
+                        {pode.canDelete && <button onClick={() => excluir(p)} className={iconBtnCls} title="Excluir preposto" aria-label={`Excluir preposto ${p.nome}`}><Trash2 size={15} /></button>}
                       </div>
                     </td>
                   </tr>

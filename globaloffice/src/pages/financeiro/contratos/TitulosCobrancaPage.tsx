@@ -40,6 +40,7 @@ import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 import { useOrdenacao } from "../../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { usePermission } from "../../../hooks/usePermission";
 
 interface OpcaoSelect {
   id: number;
@@ -81,6 +82,7 @@ const CONTRATO_STATUS_BADGE: Record<string, string> = {
 };
 
 export default function TitulosCobrancaPage() {
+  const pode = usePermission("titulos-cobranca");
   const { toast, showToast } = useToast();
 
   // Filtro — Cliente (autocomplete)
@@ -271,10 +273,10 @@ export default function TitulosCobrancaPage() {
           <button className={btnSecondaryCls} onClick={handleApagarFiltro}>
             <Eraser size={15} /> Apagar Filtros
           </button>
-          <button className={btnPrimaryCls} onClick={handleGerarFaturas} disabled={gerando}>
+          {pode.canCreate && <button className={btnPrimaryCls} onClick={handleGerarFaturas} disabled={gerando}>
             {gerando ? <Loader2 size={15} className="animate-spin" /> : <Receipt size={15} />}
             Gerar Faturas
-          </button>
+          </button>}
         </div>
       </div>
 

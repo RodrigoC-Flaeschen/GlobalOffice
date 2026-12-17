@@ -16,6 +16,7 @@ import { FileDropZone } from "../../../components/ui/FileDropZone";
 import { api, getErrorMessage } from "../../../services/api";
 import { formatarData as fmtDate, formatarMoeda as fmtMoney } from "../../../utils/formatar";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
+import { usePermission } from "../../../hooks/usePermission";
 
 interface OpcaoBusca {
   id: number;
@@ -79,6 +80,7 @@ const FORMATO_LABEL_UNIDADES: Record<ResultadoImportacaoUnidades["formatoDetecta
 };
 
 export default function ImportacaoExcelPage() {
+  const pode = usePermission("cobranca-importacao");
   const [modo, setModo] = useState<"inadimplencia" | "unidades">("inadimplencia");
   const [file, setFile] = useState<File | null>(null);
   const [carregando, setCarregando] = useState(false);
@@ -485,6 +487,7 @@ export default function ImportacaoExcelPage() {
         <button
           className={btnPrimaryCls}
           disabled={
+            !pode.canCreate ||
             importando ||
             (modo === "inadimplencia"
               ? !resultado || resultado.linhas.length === 0

@@ -36,6 +36,7 @@ import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 import { useOrdenacao } from "../../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { usePermission } from "../../../hooks/usePermission";
 
 const normalizar = (s: string) =>
   s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -77,6 +78,7 @@ const tipoLabel: Record<MovTipo, string> = {
 };
 
 export default function MovimentacaoEstoquePage() {
+  const pode = usePermission("estoque-movimentacao");
   const [items, setItems] = useState<Movimentacao[]>([]);
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
@@ -320,10 +322,10 @@ export default function MovimentacaoEstoquePage() {
           <button className={btnSecondaryCls} onClick={handleApagarFiltro}>
             <Eraser size={15} /> Apagar Filtros
           </button>
-          <button className={btnPrimaryCls} onClick={openNew}>
+          {pode.canCreate && <button className={btnPrimaryCls} onClick={openNew}>
             <Plus size={16} />
             Novo
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -487,9 +489,9 @@ export default function MovimentacaoEstoquePage() {
                     <button className={iconBtnCls} onClick={() => openEdit(m)} title="Editar">
                       <Pencil className="w-4 h-4" />
                     </button>
-                    <button className={iconBtnCls} onClick={() => handleRemover(m)} title="Excluir">
+                    {pode.canDelete && <button className={iconBtnCls} onClick={() => handleRemover(m)} title="Excluir">
                       <Trash2 className="w-4 h-4" />
-                    </button>
+                    </button>}
                   </div>
                 </td>
               </tr>
@@ -696,10 +698,10 @@ export default function MovimentacaoEstoquePage() {
               <button className={btnSecondaryCls} onClick={closeModal}>
                 Cancelar
               </button>
-              <button className={btnPrimaryCls} onClick={handleSave} disabled={saving}>
+              {(editingId ? pode.canEdit : pode.canCreate) && <button className={btnPrimaryCls} onClick={handleSave} disabled={saving}>
                 {saving && <Loader2 size={14} className="animate-spin" />}
                 Gravar
-              </button>
+              </button>}
             </div>
           </div>
         </Janela>

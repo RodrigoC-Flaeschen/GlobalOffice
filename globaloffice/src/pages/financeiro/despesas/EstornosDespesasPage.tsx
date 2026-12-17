@@ -34,6 +34,7 @@ import { useOrdenacao } from "../../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
 import { cn } from "../../../utils";
+import { usePermission } from "../../../hooks/usePermission";
 
 interface Despesa {
   id: number;
@@ -50,6 +51,7 @@ interface Despesa {
 const statusBadge = (s: string) => <EtiquetaStatus status={s} />;
 
 export default function EstornosDespesasPage() {
+  const pode = usePermission("despesas-lancamento");
   const [items, setItems] = useState<Despesa[]>([]);
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
@@ -185,13 +187,13 @@ export default function EstornosDespesasPage() {
                         </td>
                         <td className={tdAcoesCls}>
                           <div className="flex items-center justify-center gap-1">
-                            <button
+                            {pode.canEdit && <button
                               onClick={() => handleEstornar(item)}
                               className="p-1.5 text-gray-400 hover:text-orange-600 hover:bg-orange-50 dark:hover:bg-orange-900/20 rounded-lg transition"
                               title="Estornar"
                             >
                               <RotateCcw size={15} />
-                            </button>
+                            </button>}
                           </div>
                         </td>
                       </tr>

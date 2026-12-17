@@ -14,6 +14,7 @@ import { ListaVazia } from "../../components/ui/ListaVazia";
 import { useOrdenacao } from "../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
+import { usePermissionDaRota } from "../../hooks/usePermission";
 
 interface NaturezaItem {
   id: number;
@@ -23,6 +24,7 @@ interface NaturezaItem {
 }
 
 const NaturezaOperacaoPage: React.FC = () => {
+  const pode = usePermissionDaRota();
   const inputRef = useRef<HTMLInputElement>(null);
   const [items, setItems] = useState<NaturezaItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -120,7 +122,7 @@ const NaturezaOperacaoPage: React.FC = () => {
         </p>
       </div>
 
-      <form onSubmit={handleSave} className="mb-5">
+      {(pode.canCreate || isEditing) && <form onSubmit={handleSave} className="mb-5">
         {isEditing && (
           <p className="text-xs text-brand-600 dark:text-brand-400 mb-1.5 font-medium">
             Editando: <span className="font-semibold">#{editingItem.id}</span>
@@ -146,7 +148,7 @@ const NaturezaOperacaoPage: React.FC = () => {
           )}
         </div>
         {formError && <p className="text-xs text-red-500 mt-1.5">{formError}</p>}
-      </form>
+      </form>}
 
       <div className="mb-4 relative">
         <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
@@ -162,7 +164,7 @@ const NaturezaOperacaoPage: React.FC = () => {
         ) : erroCarga ? (
           <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
-          <ListaVazia icone={<List size={36} strokeWidth={1.5} />} titulo="Nenhum registro ainda" descricao={"Use o campo acima para adicionar a primeira Natureza da Operação"} acao={{ rotulo: "Cadastrar natureza da operação", aoClicar: () => inputRef.current?.focus() }} />
+          <ListaVazia icone={<List size={36} strokeWidth={1.5} />} titulo="Nenhum registro ainda" descricao={pode.canCreate ? "Use o campo acima para adicionar a primeira Natureza da Operação" : undefined} acao={pode.canCreate ? { rotulo: "Cadastrar natureza da operação", aoClicar: () => inputRef.current?.focus() } : undefined} />
         ) : itemsFiltrados.length === 0 ? (
           <ListaVazia icone={<Search size={36} strokeWidth={1.5} />} titulo={`Nenhum resultado para "${busca}"`} descricao="Confira a grafia ou tente outro termo." acao={{ rotulo: "Limpar busca", aoClicar: () => setBusca("") }} />
         ) : (
@@ -192,15 +194,15 @@ const NaturezaOperacaoPage: React.FC = () => {
                             </span>
                           ) : (
                             <>
-                              <button onClick={() => selected ? cancelEdit() : startEdit(item)}
+                              {pode.canEdit && <button onClick={() => selected ? cancelEdit() : startEdit(item)}
                                 className={`p-1.5 rounded-lg transition ${selected ? "text-brand-500 bg-brand-50 dark:bg-brand-900/30" : "text-gray-400 hover:text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-900/20"}`}
                                 title={selected ? "Cancelar edição" : "Editar"}>
                                 {selected ? <X size={15} /> : <Pencil size={15} />}
-                              </button>
-                              <button onClick={() => setConfirmDialog({ open: true, item })}
+                              </button>}
+                              {pode.canDelete && <button onClick={() => setConfirmDialog({ open: true, item })}
                                 className={iconBtnCls} title="Excluir">
                                 <Trash2 size={15} />
-                              </button>
+                              </button>}
                             </>
                           )}
                         </div>

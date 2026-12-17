@@ -7,6 +7,7 @@ import { Controller, Get, Post, Put, Delete, Body, Param, ParseIntPipe, Query } 
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { EscritoriosService } from './escritorios.service';
 import { NoModuleRequired } from '../auth/decorators/require-module.decorator';
+import { RequirePermission } from 'src/modules/auth/decorators/require-permission.decorator';
 
 @ApiTags('Escritorios')
 @ApiBearerAuth()
@@ -27,12 +28,14 @@ export class EscritoriosController {
     return this.service.findOne(id);
   }
 
+  @RequirePermission('escritorios', 'create')
   @Post()
   @ApiOperation({ summary: 'Criar escritório' })
   create(@Body() body: any) {
     return this.service.create(body);
   }
 
+  @RequirePermission('escritorios', 'edit')
   @Put(':id')
   @ApiOperation({ summary: 'Atualizar escritório' })
   update(
@@ -42,6 +45,7 @@ export class EscritoriosController {
     return this.service.update(id, body);
   }
 
+  @RequirePermission('escritorios', 'delete')
   @Delete(':id')
   @ApiOperation({ summary: 'Remover escritório (soft delete)' })
   remove(@Param('id', ParseIntPipe) id: number) {

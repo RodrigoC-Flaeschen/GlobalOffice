@@ -39,6 +39,7 @@ import {
   STATUS_CONTRATO, statusContrato, useOpcoesHonorarios,
   type ContratoHonorarios, type StatusContrato,
 } from "./honorarios";
+import { usePermission } from "../../../hooks/usePermission";
 
 const POR_PAGINA = 25;
 const FILTROS = ["status", "tipoContratoId", "processoId"] as const;
@@ -57,6 +58,7 @@ export default function ContratosHonorariosPage() {
   const [ocupado, setOcupado] = useState<number | null>(null);
   const opcoes = useOpcoesHonorarios();
   const { toast, showToast } = useToast();
+  const pode = usePermission("contratos-honor-cadastro");
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
   const filtro = (k: string) => params.get(k) ?? "";
@@ -195,7 +197,7 @@ export default function ContratosHonorariosPage() {
           <h1 className="text-xl font-bold text-gray-800 dark:text-white">Cadastro de Contratos de Honorários</h1>
           {lista && <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{lista.pagination.total} {lista.pagination.total === 1 ? "contrato" : "contratos"}</p>}
         </div>
-        <Botao icone={<Plus size={16} />} onClick={() => setJanela({ contrato: null })}>Novo</Botao>
+        {pode.canCreate && <Botao icone={<Plus size={16} />} onClick={() => setJanela({ contrato: null })}>Novo</Botao>}
       </div>
 
       <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 p-4 space-y-3">
@@ -232,7 +234,7 @@ export default function ContratosHonorariosPage() {
           temFiltro ? (
             <ListaVazia filtro={{ termo: buscaAplicada || undefined, aoLimpar: limpar }} />
           ) : (
-            <ListaVazia icone={<FileSignature size={36} strokeWidth={1.5} />} titulo="Nenhum contrato de honorários" acao={{ rotulo: "Registrar contrato", aoClicar: () => setJanela({ contrato: null }) }} />
+            <ListaVazia icone={<FileSignature size={36} strokeWidth={1.5} />} titulo="Nenhum contrato de honorários" acao={pode.canCreate ? { rotulo: "Registrar contrato", aoClicar: () => setJanela({ contrato: null }) } : undefined} />
           )
         ) : (
           <div className="overflow-x-auto" aria-busy={carregando}>
@@ -275,16 +277,16 @@ export default function ContratosHonorariosPage() {
                       <td className={tdAcoesCls}>
                         <div className="grid grid-cols-5 gap-0.5 w-max mx-auto">
                           {btn("Editar contrato", <Pencil size={15} />, () => editar(c))}
-                          {btn(ativo ? "Gerar parcelas" : SEM_GERAR, <CalendarPlus size={15} />, () => gerarParcelas(c), !ativo)}
-                          {btn(!opcoes.financeiro ? "Gerar boletos (exige o módulo Financeiro)" : ativo ? "Gerar boletos" : SEM_GERAR, <Barcode size={15} />, () => gerarBoletos(c), !ativo || !opcoes.financeiro)}
+                          {pode.canEdit && btn(ativo ? "Gerar parcelas" : SEM_GERAR, <CalendarPlus size={15} />, () => gerarParcelas(c), !ativo)}
+                          {pode.canEdit && btn(!opcoes.financeiro ? "Gerar boletos (exige o módulo Financeiro)" : ativo ? "Gerar boletos" : SEM_GERAR, <Barcode size={15} />, () => gerarBoletos(c), !ativo || !opcoes.financeiro)}
                           <Link to={`/juridico/contratos-honorarios/parcelas?contratoId=${c.id}&contrato=${encodeURIComponent(c.numero)}`} className={iconBtnCls} title="Ver parcelas" aria-label={`Ver parcelas: contrato ${nome}`}><ListChecks size={15} /></Link>
                           {btn(c.temDocumento ? "Ver documento" : "Documento inexistente", <FileText size={15} />, () => documento(c), !c.temDocumento)}
-                          {ativo
+                          {pode.canEdit && (ativo
                             ? btn("Suspender contrato", <PauseCircle size={15} />, () => mudarStatus(c, "suspenso", "Suspender", "Enquanto suspenso, não gera parcelas nem boletos."))
-                            : btn("Reativar contrato", <PlayCircle size={15} />, () => mudarStatus(c, "ativo", "Reativar", ""))}
-                          {btn("Encerrar contrato", <CheckCircle2 size={15} />, () => mudarStatus(c, "encerrado", "Encerrar", "As parcelas já geradas continuam no Financeiro."), c.status === "encerrado" || c.status === "cancelado")}
-                          {btn("Cancelar contrato", <Ban size={15} />, () => mudarStatus(c, "cancelado", "Cancelar", "As parcelas já geradas continuam no Financeiro; exclua as que não serão cobradas."), c.status === "cancelado")}
-                          {btn("Excluir contrato", <Trash2 size={15} />, () => excluir(c))}
+                            : btn("Reativar contrato", <PlayCircle size={15} />, () => mudarStatus(c, "ativo", "Reativar", "")))}
+                          {pode.canEdit && btn("Encerrar contrato", <CheckCircle2 size={15} />, () => mudarStatus(c, "encerrado", "Encerrar", "As parcelas já geradas continuam no Financeiro."), c.status === "encerrado" || c.status === "cancelado")}
+                          {pode.canEdit && btn("Cancelar contrato", <Ban size={15} />, () => mudarStatus(c, "cancelado", "Cancelar", "As parcelas já geradas continuam no Financeiro; exclua as que não serão cobradas."), c.status === "cancelado")}
+                          {pode.canDelete && btn("Excluir contrato", <Trash2 size={15} />, () => excluir(c))}
                         </div>
                       </td>
                     </tr>

@@ -19,6 +19,7 @@ import { SelectTabela } from "../../../components/juridico/SelectTabela";
 import { buscarPessoas, dados, mascaraValor, valorParaServidor, valorParaTela } from "../processos/processos";
 import { dinheiro } from "../financeiro/financeiro";
 import { BASE_DEVEDORES, competenciaTela, type DetalheDevedor, type Divida } from "./devedores";
+import { usePermission } from "../../../hooks/usePermission";
 
 interface Props {
   /** Devedor aberto, ou null para um novo. */
@@ -45,6 +46,7 @@ export function JanelaDevedor({ devedor: inicial, aoFechar }: Props) {
   const [mudou, setMudou] = useState(false);
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
+  const pode = usePermission("devedores-cadastro");
   const campos = useErrosCampos();
 
   const gravar = async (e: React.FormEvent) => {
@@ -180,7 +182,7 @@ export function JanelaDevedor({ devedor: inicial, aoFechar }: Props) {
               <textarea id="devedor-observacoes" rows={2} value={form.observacoes} onChange={(e) => setForm({ ...form, observacoes: e.target.value })} className={textareaCls} />
             </div>
             <div className="flex justify-end">
-              <Botao type="submit" carregando={gravando}>{d ? "Gravar alterações" : "Incluir devedor"}</Botao>
+              {(d ? pode.canEdit : pode.canCreate) && <Botao type="submit" carregando={gravando}>{d ? "Gravar alterações" : "Incluir devedor"}</Botao>}
             </div>
           </form>
 
@@ -210,7 +212,7 @@ export function JanelaDevedor({ devedor: inicial, aoFechar }: Props) {
                   <input id="divida-observacao" maxLength={200} value={divida.observacao} onChange={(e) => setDivida({ ...divida, observacao: e.target.value })} className={inputCls} />
                 </div>
                 <div className="flex gap-2">
-                  <Botao type="button" variante="secundario" icone={<Plus size={15} />} onClick={gravarDivida}>{editando ? "Atualizar parcela" : "Incluir parcela"}</Botao>
+                  {pode.canEdit && <Botao type="button" variante="secundario" icone={<Plus size={15} />} onClick={gravarDivida}>{editando ? "Atualizar parcela" : "Incluir parcela"}</Botao>}
                   {editando && <Botao type="button" variante="discreto" onClick={() => { setEditando(null); setDivida(DIVIDA_VAZIA); }}>Cancelar</Botao>}
                 </div>
               </div>
@@ -236,13 +238,14 @@ export function JanelaDevedor({ devedor: inicial, aoFechar }: Props) {
                           <td className={`${tdCls} text-right tabular-nums`}>{dinheiro(x.valor)}</td>
                           <td className={tdCls}>{x.observacao ?? "—"}</td>
                           <td className={tdAcoesCls}>
-                            <div className="flex justify-end gap-1">
+                            {pode.canEdit && <div className="flex justify-end gap-1">
                               <button type="button" className={iconBtnCls} title="Alterar parcela" aria-label={`Alterar parcela de ${fmtDate(x.vencimento)}`}
                                 onClick={() => { setEditando(x.id); setDivida({ competencia: x.competencia ?? "", vencimento: x.vencimento, valor: valorParaTela(x.valor), observacao: x.observacao ?? "" }); }}>
                                 <Pencil size={15} />
                               </button>
                               <button type="button" className={iconBtnCls} title="Excluir parcela" aria-label={`Excluir parcela de ${fmtDate(x.vencimento)}`} onClick={() => excluirDivida(x)}><Trash2 size={15} /></button>
-                            </div>
+                            </div>}
+
                           </td>
                         </tr>
                       ))}

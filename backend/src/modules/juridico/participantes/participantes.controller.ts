@@ -32,6 +32,7 @@ import {
 } from './dto/participantes.dto';
 import { PreParticipantesService } from './pre-participantes.service';
 import { TarefasVinculadasService } from './tarefas-vinculadas.service';
+import { RequirePermission } from 'src/modules/auth/decorators/require-permission.decorator';
 
 @ApiTags('Jurídico - Pré-participantes')
 @ApiBearerAuth()
@@ -48,12 +49,14 @@ export class PreParticipantesController {
     return this.service.listar(f);
   }
 
+  @RequirePermission('pre-participantes', 'create')
   @Post()
   @ApiOperation({ summary: 'Incluir participante encontrado numa publicação' })
   criar(@Body() dto: PreParticipanteDto) {
     return this.service.criar(dto);
   }
 
+  @RequirePermission('pre-participantes', 'edit')
   @Post(':id/resolver')
   @ApiOperation({
     summary:
@@ -67,6 +70,7 @@ export class PreParticipantesController {
     return this.service.resolver(id, dto, user);
   }
 
+  @RequirePermission('pre-participantes', 'edit')
   @Patch(':id/descartar')
   @ApiOperation({ summary: 'Descartar participante' })
   descartar(
@@ -96,11 +100,13 @@ export class TarefasProcessoController {
     return this.service.fluxos();
   }
 
+  @RequirePermission('tarefas-processo', 'create')
   @Post()
   criar(@Body() dto: TarefaVinculadaDto, @CurrentUser() user: JwtPayload) {
     return this.service.gravar('processo', dto, user);
   }
 
+  @RequirePermission('tarefas-processo', 'edit')
   @Put(':id')
   alterar(
     @Param('id', ParseIntPipe) id: number,
@@ -110,6 +116,7 @@ export class TarefasProcessoController {
     return this.service.gravar('processo', dto, user, id);
   }
 
+  @RequirePermission('tarefas-processo', 'delete')
   @Delete(':id')
   remover(@Param('id', ParseIntPipe) id: number) {
     return this.service.remover('processo', id);
@@ -136,11 +143,13 @@ export class TarefasPublicacaoController {
     return this.service.fluxos();
   }
 
+  @RequirePermission('diarios-tarefas', 'create')
   @Post()
   criar(@Body() dto: TarefaVinculadaDto, @CurrentUser() user: JwtPayload) {
     return this.service.gravar('publicacao', dto, user);
   }
 
+  @RequirePermission('diarios-tarefas', 'edit')
   @Put(':id')
   alterar(
     @Param('id', ParseIntPipe) id: number,
@@ -150,6 +159,7 @@ export class TarefasPublicacaoController {
     return this.service.gravar('publicacao', dto, user, id);
   }
 
+  @RequirePermission('diarios-tarefas', 'delete')
   @Delete(':id')
   remover(@Param('id', ParseIntPipe) id: number) {
     return this.service.remover('publicacao', id);

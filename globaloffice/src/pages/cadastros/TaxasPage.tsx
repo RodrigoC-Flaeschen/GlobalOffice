@@ -25,6 +25,7 @@ import { useOrdenacao } from "../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 import { cn } from "../../utils";
+import { usePermission } from "../../hooks/usePermission";
 
 interface Taxa {
   id: number;
@@ -48,6 +49,7 @@ const empty = (): Omit<Taxa, "id"> => ({
 });
 
 export default function TaxasPage() {
+  const pode = usePermission("taxas");
   const [items, setItems] = useState<Taxa[]>([]);
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
@@ -187,7 +189,7 @@ export default function TaxasPage() {
           <h1 className="text-xl font-bold text-gray-800 dark:text-white">Taxas</h1>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{items.length} {items.length === 1 ? "registro" : "registros"}</p>
         </div>
-        <button onClick={openNew} className={btnPrimaryCls}><Plus size={16} /> Novo</button>
+        {pode.canCreate && <button onClick={openNew} className={btnPrimaryCls}><Plus size={16} /> Novo</button>}
       </div>
 
       <div className="relative">
@@ -202,7 +204,7 @@ export default function TaxasPage() {
         ) : erroCarga ? (
           <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
-          <ListaVazia icone={<Tag size={36} strokeWidth={1.5} />} titulo="Nenhuma taxa cadastrada" acao={{ rotulo: "Cadastrar taxa", aoClicar: openNew }} />
+          <ListaVazia icone={<Tag size={36} strokeWidth={1.5} />} titulo="Nenhuma taxa cadastrada" acao={pode.canCreate ? { rotulo: "Cadastrar taxa", aoClicar: openNew } : undefined} />
         ) : filtered.length === 0 ? (
           <ListaVazia icone={<Search size={36} strokeWidth={1.5} />} titulo={`Nenhum resultado para "${busca}"`} descricao="Confira a grafia ou tente outro termo." acao={{ rotulo: "Limpar busca", aoClicar: () => setBusca("") }} />
         ) : (
@@ -229,7 +231,7 @@ export default function TaxasPage() {
                     <td className={tdAcoesCls}>
                       <div className="flex items-center justify-center gap-1">
                         <button onClick={() => openEdit(item)} className={iconBtnCls} title="Editar"><Pencil size={15} /></button>
-                        <button onClick={() => handleDelete(item)} className={iconBtnCls} title="Excluir"><Trash2 size={15} /></button>
+                        {pode.canDelete && <button onClick={() => handleDelete(item)} className={iconBtnCls} title="Excluir"><Trash2 size={15} /></button>}
                       </div>
                     </td>
                   </tr>
@@ -324,10 +326,10 @@ export default function TaxasPage() {
               </div>
               <div className={modalFooterCls}>
                 <button type="button" onClick={closeModal} className={btnSecondaryCls}>Cancelar</button>
-                <button type="submit" disabled={saving} className={btnPrimaryCls}>
+                {(editing ? pode.canEdit : pode.canCreate) && <button type="submit" disabled={saving} className={btnPrimaryCls}>
                   {saving ? <Loader2 size={15} className="animate-spin" /> : null}
                   Gravar
-                </button>
+                </button>}
               </div>
             </form>
           </div>

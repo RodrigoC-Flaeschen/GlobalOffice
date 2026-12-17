@@ -32,6 +32,7 @@ import {
   type CalculoNaLista, type CalculoSalvo, type IndiceDisponivel, type Lancamento, type ParametrosCalculo,
   type ResultadoCalculo, type TipoLancamento,
 } from "./calculos";
+import { usePermission } from "../../../hooks/usePermission";
 
 const PARAMETROS_INICIAIS = {
   dataAtualizacao: hojeIso(),
@@ -198,6 +199,7 @@ export default function AtualizacaoMonetariaPage() {
   };
 
   const abrirSalvar = () => { if (parametros()) setJanela("salvar"); };
+  const pode = usePermission("atualizacao-monetaria");
   const total = lancamentos.reduce((s, l) => s + l.valor, 0);
 
   return (
@@ -212,7 +214,7 @@ export default function AtualizacaoMonetariaPage() {
         <div className="flex flex-wrap gap-2">
           {aberto && <Botao variante="discreto" icone={<X size={15} />} onClick={novoCalculo}>Novo cálculo</Botao>}
           <Botao variante="secundario" icone={<FolderOpen size={15} />} onClick={() => setJanela("recuperar")}>Recuperar cálculos anteriores</Botao>
-          <Botao variante="secundario" icone={<Save size={15} />} onClick={abrirSalvar}>Salvar parâmetros do cálculo</Botao>
+          {(pode.canCreate || pode.canEdit) && <Botao variante="secundario" icone={<Save size={15} />} onClick={abrirSalvar}>Salvar parâmetros do cálculo</Botao>}
         </div>
       </div>
 
@@ -371,6 +373,7 @@ function JanelaSalvar({ aberto, corpo, aoFechar, aoSalvar }: {
   aoFechar: () => void;
   aoSalvar: (c: { id: number; referencia: string }) => void;
 }) {
+  const pode = usePermission("atualizacao-monetaria");
   const campos = useErrosCampos();
   const [referencia, setReferencia] = useState(aberto?.referencia ?? "");
   const [gravando, setGravando] = useState(false);
@@ -414,8 +417,8 @@ function JanelaSalvar({ aberto, corpo, aoFechar, aoSalvar }: {
         </div>
         <div className={modalFooterCls}>
           <Botao variante="secundario" onClick={aoFechar}>Cancelar</Botao>
-          {aberto && <Botao variante="secundario" onClick={() => salvar(true)} disabled={gravando}>Salvar como novo</Botao>}
-          <Botao icone={<Save size={15} />} onClick={() => salvar(false)} disabled={gravando}>{aberto ? "Atualizar" : "Salvar"}</Botao>
+          {aberto && pode.canCreate && <Botao variante="secundario" onClick={() => salvar(true)} disabled={gravando}>Salvar como novo</Botao>}
+          {(aberto ? pode.canEdit : pode.canCreate) && <Botao icone={<Save size={15} />} onClick={() => salvar(false)} disabled={gravando}>{aberto ? "Atualizar" : "Salvar"}</Botao>}
         </div>
       </div>
     </Janela>
@@ -423,6 +426,7 @@ function JanelaSalvar({ aberto, corpo, aoFechar, aoSalvar }: {
 }
 
 function JanelaRecuperar({ aoFechar, aoEscolher }: { aoFechar: () => void; aoEscolher: (id: number) => Promise<void> }) {
+  const pode = usePermission("atualizacao-monetaria");
   const [lista, setLista] = useState<CalculoNaLista[] | null>(null);
   const [excluir, setExcluir] = useState<number | null>(null);
   const [erro, setErro] = useState("");
@@ -485,9 +489,9 @@ function JanelaRecuperar({ aoFechar, aoEscolher }: { aoFechar: () => void; aoEsc
                                 onClick={() => aoEscolher(c.id).catch((e) => setErro(getErrorMessage(e)))}>
                                 <FolderOpen size={15} />
                               </button>
-                              <button type="button" className={iconBtnCls} aria-label={`Excluir ${c.referencia}`} title="Excluir" onClick={() => setExcluir(c.id)}>
+                              {pode.canDelete && <button type="button" className={iconBtnCls} aria-label={`Excluir ${c.referencia}`} title="Excluir" onClick={() => setExcluir(c.id)}>
                                 <Trash2 size={15} />
-                              </button>
+                              </button>}
                             </span>
                           )}
                         </td>

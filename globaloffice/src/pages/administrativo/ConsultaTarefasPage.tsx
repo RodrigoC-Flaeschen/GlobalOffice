@@ -33,6 +33,7 @@ import { useOrdenacao } from "../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 import { cn } from "../../utils";
+import { usePermission } from "../../hooks/usePermission";
 
 interface Tarefa {
   id: number;
@@ -84,6 +85,7 @@ const emptyFilters = {
 };
 
 export default function ConsultaTarefasPage() {
+  const pode = usePermission("tarefas-consulta");
   const [tarefas, setTarefas] = useState<Tarefa[]>([]);
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
@@ -568,7 +570,7 @@ td{padding:5px 8px;border:1px solid ${cor.gray200};vertical-align:top}tr:nth-chi
                     <td className={tdAcoesCls}>
                       <div className="flex items-center gap-1">
                         <button className={iconBtnCls} title="Editar" onClick={() => { setEditingTarefa(t); setModalOpen(true); }}><Pencil size={14} /></button>
-                        <button className={iconBtnCls} title="Excluir" onClick={() => handleDelete(t.id)}><Trash2 size={14} /></button>
+                        {pode.canDelete && <button className={iconBtnCls} title="Excluir" onClick={() => handleDelete(t.id)}><Trash2 size={14} /></button>}
                       </div>
                     </td>
                   </tr>

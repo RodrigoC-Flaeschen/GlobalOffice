@@ -39,6 +39,7 @@ import {
   GRUPOS, SITUACOES, TIPOS, processoDoRequisitorio,
   type DetalheRequisitorio, type GrupoRequisitorio, type Requisitorio, type SituacaoRequisitorio, type TipoRequisitorio,
 } from "./requisitorios";
+import { usePermission } from "../../../hooks/usePermission";
 
 const POR_PAGINA = 25;
 const BASE = "/v1/juridico/requisitorios";
@@ -63,6 +64,7 @@ export default function RequisitoriosPage() {
   const [ocupado, setOcupado] = useState<number | null>(null);
   const [baixando, setBaixando] = useState(false);
   const { toast, showToast } = useToast();
+  const pode = usePermission("rpv-precatorios");
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
   const filtro = (k: string) => params.get(k) ?? "";
@@ -209,11 +211,14 @@ export default function RequisitoriosPage() {
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Requisitórios de pagamento dos processos do escritório</p>
         </div>
         <div className="flex gap-2">
-          <Botao variante="secundario" icone={<Check size={15} />} disabled={!marcados.length}
-            onClick={() => setBaixa({ alvo: marcados, data: hojeIso(), valor: "", observacao: "" })}>
-            Baixar marcados{marcados.length ? ` (${marcados.length})` : ""}
-          </Botao>
-          <Botao icone={<Plus size={15} />} onClick={() => setJanela({ requisitorio: null })}>Novo</Botao>
+          {pode.canEdit && (
+            <Botao variante="secundario" icone={<Check size={15} />} disabled={!marcados.length}
+              onClick={() => setBaixa({ alvo: marcados, data: hojeIso(), valor: "", observacao: "" })}>
+              Baixar marcados{marcados.length ? ` (${marcados.length})` : ""}
+            </Botao>
+          )}
+
+          {pode.canCreate && <Botao icone={<Plus size={15} />} onClick={() => setJanela({ requisitorio: null })}>Novo</Botao>}
         </div>
       </div>
 
@@ -342,14 +347,14 @@ export default function RequisitoriosPage() {
                         <div className="flex items-center justify-center gap-0.5">
                           {btn("Detalhes e gestão", <Pencil size={15} />, () => abrir(r))}
                           {btn(r.alvaraPublicacaoId ? "Abrir o alvará" : "Sem alvará publicado", <FileCheck2 size={15} />, () => setAlvara(r.alvaraPublicacaoId), !r.alvaraPublicacaoId)}
-                          {btn(
+                          {pode.canEdit && btn(
                             r.executorId ? `Enviar e-mail ao executor${r.dataUltimoEmail ? ` (último em ${fmtDate(r.dataUltimoEmail.slice(0, 10))})` : ""}` : "Enviar e-mail ao executor (escolha o executor nos detalhes)",
                             <Mail size={15} />, () => avisarExecutor(r), !r.executorId,
                           )}
-                          {r.dataBaixa
+                          {pode.canEdit && (r.dataBaixa
                             ? btn("Desfazer a baixa", <Undo2 size={15} />, () => desfazerBaixa(r))
-                            : btn("Dar baixa: valor levantado", <Check size={15} />, () => setBaixa({ alvo: r, data: hojeIso(), valor: valorParaTela(r.valor), observacao: "" }))}
-                          {btn("Excluir", <Trash2 size={15} />, () => excluir(r))}
+                            : btn("Dar baixa: valor levantado", <Check size={15} />, () => setBaixa({ alvo: r, data: hojeIso(), valor: valorParaTela(r.valor), observacao: "" })))}
+                          {pode.canDelete && btn("Excluir", <Trash2 size={15} />, () => excluir(r))}
                         </div>
                       </td>
                     </tr>

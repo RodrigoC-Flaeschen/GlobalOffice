@@ -27,6 +27,7 @@ import {
   PrazoDto,
   UpdatePrazoDto,
 } from './dto/prazo.dto';
+import { RequirePermission } from 'src/modules/auth/decorators/require-permission.decorator';
 
 @ApiTags('Jurídico - Prazos')
 @ApiBearerAuth()
@@ -59,12 +60,14 @@ export class PrazosController {
     return this.service.buscar(id);
   }
 
+  @RequirePermission('prazos-cadastro', 'create')
   @Post()
   @ApiOperation({ summary: 'Incluir prazo (e avisar por e-mail, se pedido)' })
   criar(@Body() dto: PrazoDto, @CurrentUser() user: JwtPayload) {
     return this.service.criar(dto, user);
   }
 
+  @RequirePermission('prazos-cadastro', 'edit')
   @Put(':id')
   atualizar(
     @Param('id', ParseIntPipe) id: number,
@@ -74,6 +77,7 @@ export class PrazosController {
     return this.service.atualizar(id, dto, user);
   }
 
+  @RequirePermission(['prazos-cadastro', 'prazos-consulta'], 'edit')
   @Patch(':id/cumprimento')
   @ApiOperation({ summary: 'Marcar como cumprido, ou voltar para em aberto' })
   cumprimento(
@@ -83,11 +87,13 @@ export class PrazosController {
     return this.service.cumprimento(id, dto);
   }
 
+  @RequirePermission('prazos-cadastro', 'delete')
   @Delete(':id')
   remover(@Param('id', ParseIntPipe) id: number) {
     return this.service.remover(id);
   }
 
+  @RequirePermission('prazos-cadastro', 'edit')
   @Post(':id/aviso')
   @ApiOperation({ summary: 'Enviar o prazo por e-mail' })
   avisar(

@@ -20,6 +20,7 @@ import { FileDropZone } from "../../../components/ui/FileDropZone";
 import { formatarData as fmtDate, formatarMoeda as fmtMoney } from "../../../utils/formatar";
 import { Janela } from "../../../components/ui/Janela";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
+import { usePermission } from "../../../hooks/usePermission";
 
 interface ContaFinanceira {
   id: number;
@@ -53,6 +54,7 @@ function DetailField({ label, value }: { label: string; value: string | null }) 
 }
 
 export default function ConciliacaoBancariaPage() {
+  const pode = usePermission("conciliacao");
   const [contas, setContas] = useState<ContaFinanceira[]>([]);
   const [contaId, setContaId] = useState("");
   const [arquivo, setArquivo] = useState<File | null>(null);
@@ -241,10 +243,10 @@ export default function ConciliacaoBancariaPage() {
             </div>
           )}
           <div>
-            <button className={btnPrimaryCls} onClick={handleImportar} disabled={importando}>
+            {pode.canEdit && <button className={btnPrimaryCls} onClick={handleImportar} disabled={importando}>
               {importando ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />}
               Importar
-            </button>
+            </button>}
           </div>
         </div>
 
@@ -436,7 +438,7 @@ export default function ConciliacaoBancariaPage() {
             </span>
           </span>
         </div>
-        <button
+        {pode.canEdit && <button
           className={btnPrimaryCls}
           onClick={handleConciliar}
           disabled={conciliando || !contaId}
@@ -444,7 +446,7 @@ export default function ConciliacaoBancariaPage() {
         >
           {conciliando ? <Loader2 size={15} className="animate-spin" /> : null}
           Conciliar
-        </button>
+        </button>}
       </div>
 
       {pendentesModal.open && (
@@ -483,14 +485,14 @@ export default function ConciliacaoBancariaPage() {
                         <span className={"text-sm font-medium " + (p.valor < 0 ? "text-red-500" : "text-green-600")}>
                           {fmtMoney(p.valor)}
                         </span>
-                        <button
+                        {pode.canEdit && <button
                           className={btnSecondaryCls}
                           onClick={() => handleRegistrar(p.id)}
                           disabled={registrandoId === p.id}
                         >
                           {registrandoId === p.id ? <Loader2 size={14} className="animate-spin" /> : null}
                           Registrar
-                        </button>
+                        </button>}
                       </div>
                     </div>
                   ))}

@@ -25,6 +25,7 @@ import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
 
 import { useOrdenacao } from "../../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { usePermission } from "../../../hooks/usePermission";
 interface Empresa {
   id: number;
   razaoSocial: string;
@@ -55,6 +56,7 @@ interface Coordenador {
 }
 
 const EstruturaOrgPage: React.FC = () => {
+  const pode = usePermission("estrutura-org");
   const [items, setItems] = useState<Setor[]>([]);
   const [todasEscritorios, setTodasEscritorios] = useState<Escritorio[]>([]);
   const [coordenadores, setCoordenadores] = useState<Coordenador[]>([]);
@@ -249,13 +251,13 @@ const EstruturaOrgPage: React.FC = () => {
               </div>
             </div>
           )}
-          <button
+          {pode.canCreate && <button
             onClick={openCreate}
             className="flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl transition text-sm font-medium"
           >
             <Plus size={16} />
             Novo
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -282,7 +284,7 @@ const EstruturaOrgPage: React.FC = () => {
         ) : erroCarga ? (
           <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
-          <ListaVazia icone={<Network size={36} strokeWidth={1.5} />} titulo="Nenhum setor cadastrado" descricao={empresaSelecionada ? `Nenhum setor encontrado para ${empresaSelecionada.razaoSocial}` : undefined} acao={{ rotulo: "Cadastrar setor", aoClicar: openCreate }} />
+          <ListaVazia icone={<Network size={36} strokeWidth={1.5} />} titulo="Nenhum setor cadastrado" descricao={empresaSelecionada ? `Nenhum setor encontrado para ${empresaSelecionada.razaoSocial}` : undefined} acao={pode.canCreate ? { rotulo: "Cadastrar setor", aoClicar: openCreate } : undefined} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
@@ -308,9 +310,9 @@ const EstruturaOrgPage: React.FC = () => {
                         <button onClick={() => openEdit(item)} className={iconBtnCls} title="Editar">
                           <Pencil size={15} />
                         </button>
-                        <button onClick={() => handleDelete(item)} className={iconBtnCls} title="Excluir">
+                        {pode.canDelete && <button onClick={() => handleDelete(item)} className={iconBtnCls} title="Excluir">
                           <Trash2 size={15} />
-                        </button>
+                        </button>}
                       </div>
                     </td>
                   </tr>
@@ -380,10 +382,10 @@ const EstruturaOrgPage: React.FC = () => {
                 <button type="button" onClick={closeModal} className="flex-1 py-2 border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition text-sm font-medium">
                   Cancelar
                 </button>
-                <button type="submit" disabled={saving} className="flex-1 py-2 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium flex items-center justify-center gap-2">
+                {(editing ? pode.canEdit : pode.canCreate) && <button type="submit" disabled={saving} className="flex-1 py-2 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white rounded-xl transition text-sm font-medium flex items-center justify-center gap-2">
                   {saving && <Loader2 size={16} className="animate-spin" />}
                   Gravar
-                </button>
+                </button>}
               </div>
             </form>
           </div>

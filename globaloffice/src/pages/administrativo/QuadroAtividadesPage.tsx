@@ -34,6 +34,7 @@ import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 import { cn } from "../../utils";
 
 import { SemaforoPrazo } from "../../components/ui/SemaforoPrazo";
+import { usePermission } from "../../hooks/usePermission";
 const getRowCls = (situacao: string) => {
   if (situacao === "atrasada")
     return "bg-red-50 dark:bg-red-900/20 hover:bg-red-100 dark:hover:bg-red-900/30 transition";
@@ -52,6 +53,7 @@ const SITUACAO_OPTIONS = [
 const emptyFilters = { prazoDe: "", prazoAte: "", executor: "", situacao: "" };
 
 export default function QuadroAtividadesPage() {
+  const pode = usePermission("quadro-atividades");
   const [tarefas, setTarefas] = useState<Tarefa[]>([]);
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
@@ -239,7 +241,7 @@ export default function QuadroAtividadesPage() {
                     <td className={tdAcoesCls}>
                       <div className="flex items-center gap-1">
                         <button className={iconBtnCls} title="Editar" onClick={() => { setEditingTarefa(t); setModalOpen(true); }}><Pencil size={14} /></button>
-                        <button className={iconBtnCls} title="Excluir" onClick={() => handleDelete(t.id)}><Trash2 size={14} /></button>
+                        {pode.canDelete && <button className={iconBtnCls} title="Excluir" onClick={() => handleDelete(t.id)}><Trash2 size={14} /></button>}
                       </div>
                     </td>
                   </tr>

@@ -16,6 +16,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { RequireModule } from 'src/modules/auth/decorators/require-module.decorator';
 import { ForosService } from './foros.service';
 import { CreateForoDto, ListarForosDto, UpdateForoDto } from './dto/foro.dto';
+import { RequirePermission } from 'src/modules/auth/decorators/require-permission.decorator';
 
 @ApiTags('Jurídico - Foros')
 @ApiBearerAuth()
@@ -36,18 +37,21 @@ export class ForosController {
     return this.service.buscar(id);
   }
 
+  @RequirePermission('foros-cadastro', 'create')
   @Post()
   @ApiOperation({ summary: 'Cadastrar foro' })
   criar(@Body() dto: CreateForoDto) {
     return this.service.criar(dto);
   }
 
+  @RequirePermission('foros-cadastro', 'edit')
   @Put(':id')
   @ApiOperation({ summary: 'Alterar foro' })
   atualizar(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateForoDto) {
     return this.service.atualizar(id, dto);
   }
 
+  @RequirePermission('foros-cadastro', 'delete')
   @Delete(':id')
   @ApiOperation({ summary: 'Excluir foro (exclusão lógica)' })
   remover(@Param('id', ParseIntPipe) id: number) {

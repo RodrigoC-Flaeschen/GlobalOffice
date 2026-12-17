@@ -51,6 +51,7 @@ import { ListaVazia } from "../../../components/ui/ListaVazia";
 import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
 import { useOrdenacao } from "../../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { usePermission } from "../../../hooks/usePermission";
 
 const TABS = ["Clientes", "Cobrança", "Tarefas"] as const;
 type Tab = (typeof TABS)[number];
@@ -219,6 +220,7 @@ const parseCurrencyBR = (v: string): number => {
 const situacaoBadge = (situacao: string) => <EtiquetaStatus status={situacao} />;
 
 export default function RegistrosCobrancaPage() {
+  const pode = usePermission("cobranca-registros");
   const [activeTab, setActiveTab] = useState<Tab>("Clientes");
   const [clienteSelecionado, setClienteSelecionado] = useState<Cliente | null>(null);
   const { toast, showToast } = useToast();
@@ -1010,9 +1012,9 @@ export default function RegistrosCobrancaPage() {
               <p className="text-lg font-bold text-brand-600 dark:text-brand-400">
                 Cobranças do cliente: {clienteSelecionado.nome}
               </p>
-              <button className={btnPrimaryCls} onClick={() => abrirNovaCobranca()}>
+              {pode.canCreate && <button className={btnPrimaryCls} onClick={() => abrirNovaCobranca()}>
                 <Plus size={16} /> Nova Cobrança
-              </button>
+              </button>}
             </div>
 
             <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4 space-y-4">
@@ -1147,9 +1149,9 @@ export default function RegistrosCobrancaPage() {
                               <button className={iconBtnCls} title="Editar" onClick={() => setDetalheCobranca(c)}>
                                 <Pencil size={15} />
                               </button>
-                              <button className={iconBtnCls} title="Nova Cobrança" onClick={() => abrirNovaCobranca(c.unidadeCobrancaId)}>
+                              {pode.canCreate && <button className={iconBtnCls} title="Nova Cobrança" onClick={() => abrirNovaCobranca(c.unidadeCobrancaId)}>
                                 <Plus size={15} />
-                              </button>
+                              </button>}
                               <button className={iconBtnCls} title="Encerrar cobrança" onClick={() => encerrarCobranca(c)}>
                                 <Ban size={15} />
                               </button>
@@ -1198,18 +1200,18 @@ export default function RegistrosCobrancaPage() {
               </p>
               <div className="flex flex-wrap items-center gap-2">
                 <button className={btnSecondaryCls} onClick={marcarTodasTarefas}>Marcar Todas</button>
-                <button className={btnSecondaryCls} onClick={excluirTarefasMarcadas}>
+                {pode.canDelete && <button className={btnSecondaryCls} onClick={excluirTarefasMarcadas}>
                   <Trash2 size={14} /> Excluir Marcadas
-                </button>
-                <button className={btnSecondaryCls} onClick={excluirTodasTarefas}>
+                </button>}
+                {pode.canDelete && <button className={btnSecondaryCls} onClick={excluirTodasTarefas}>
                   <Trash2 size={14} /> Excluir Todas
-                </button>
+                </button>}
                 <button className={btnSecondaryCls} onClick={limparFiltrosTarefas}>
                   <Eraser size={15} /> Apagar Filtros
                 </button>
-                <button className={btnPrimaryCls} onClick={abrirNovaTarefa}>
+                {pode.canCreate && <button className={btnPrimaryCls} onClick={abrirNovaTarefa}>
                   <Plus size={16} /> Nova
-                </button>
+                </button>}
               </div>
             </div>
 
@@ -1264,9 +1266,9 @@ export default function RegistrosCobrancaPage() {
                   <button className={btnSecondaryCls} onClick={() => { setShowNovaTarefa(false); setTarefaEmEdicaoId(null); }}>
                     Cancelar
                   </button>
-                  <button className={btnPrimaryCls} onClick={salvarTarefa} disabled={salvandoTarefa}>
+                  {(pode.canCreate || pode.canEdit) && <button className={btnPrimaryCls} onClick={salvarTarefa} disabled={salvandoTarefa}>
                     {salvandoTarefa && <Loader2 size={15} className="animate-spin" />} Gravar Tarefa
-                  </button>
+                  </button>}
                 </div>
               </div>
             )}
@@ -1399,9 +1401,9 @@ export default function RegistrosCobrancaPage() {
                               <button title={t.status === "concluida" ? "Reabrir" : "Marcar como concluída"} onClick={() => alternarConclusao(t)} className={iconBtnCls}>
                                 {t.status === "concluida" ? <CheckCircle2 size={15} /> : <Circle size={15} />}
                               </button>
-                              <button className={iconBtnCls} title="Excluir" onClick={() => excluirTarefa(t)}>
+                              {pode.canDelete && <button className={iconBtnCls} title="Excluir" onClick={() => excluirTarefa(t)}>
                                 <Trash2 size={15} />
-                              </button>
+                              </button>}
                             </div>
                           </td>
                         </tr>
@@ -1583,9 +1585,9 @@ export default function RegistrosCobrancaPage() {
               <button className={btnSecondaryCls} onClick={fecharCobrancaModal}>
                 Cancelar
               </button>
-              <button className={btnPrimaryCls} onClick={salvarCobranca} disabled={savingCobranca}>
+              {(pode.canCreate || pode.canEdit) && <button className={btnPrimaryCls} onClick={salvarCobranca} disabled={savingCobranca}>
                 {savingCobranca && <Loader2 size={15} className="animate-spin" />} Gravar
-              </button>
+              </button>}
             </div>
           </div>
         </Janela>
@@ -1639,9 +1641,9 @@ export default function RegistrosCobrancaPage() {
               <button className={btnSecondaryCls} onClick={() => setTipoCobrancaModalCobranca(null)}>
                 Cancelar
               </button>
-              <button className={btnPrimaryCls} onClick={salvarMudarStatus} disabled={savingStatus}>
+              {pode.canEdit && <button className={btnPrimaryCls} onClick={salvarMudarStatus} disabled={savingStatus}>
                 {savingStatus && <Loader2 size={15} className="animate-spin" />} Gravar
-              </button>
+              </button>}
             </div>
           </div>
         </Janela>
@@ -1660,9 +1662,9 @@ export default function RegistrosCobrancaPage() {
             <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Contatos cadastrados</p>
-                <button onClick={openNovoContatoForm} className={btnPrimaryCls}>
+                {pode.canEdit && <button onClick={openNovoContatoForm} className={btnPrimaryCls}>
                   <Plus size={16} /> Novo Contato
-                </button>
+                </button>}
               </div>
 
               <div className="overflow-x-auto rounded-xl border border-gray-100 dark:border-gray-700">
@@ -1703,9 +1705,9 @@ export default function RegistrosCobrancaPage() {
                               <button onClick={() => handleEditContato(c)} className={iconBtnCls} title="Editar contato">
                                 <Pencil size={13} />
                               </button>
-                              <button onClick={() => handleRemoveContato(c)} className={iconBtnCls} title="Excluir contato">
+                              {pode.canEdit && <button onClick={() => handleRemoveContato(c)} className={iconBtnCls} title="Excluir contato">
                                 <Trash2 size={13} />
-                              </button>
+                              </button>}
                             </div>
                           </td>
                         </tr>
@@ -1899,10 +1901,10 @@ export default function RegistrosCobrancaPage() {
               <button type="button" onClick={handleCancelEditContato} className={btnSecondaryCls}>
                 Cancelar
               </button>
-              <button type="submit" onClick={handleSaveContato} disabled={contatoSaving || !contatoForm.nomeContato.trim()} className={btnPrimaryCls}>
+              {pode.canEdit && <button type="submit" onClick={handleSaveContato} disabled={contatoSaving || !contatoForm.nomeContato.trim()} className={btnPrimaryCls}>
                 {contatoSaving ? <Loader2 size={14} className="animate-spin" /> : editingContatoId == null ? <Plus size={14} /> : <Pencil size={14} />}
                 {editingContatoId == null ? "Gravar" : "Atualizar"}
-              </button>
+              </button>}
             </div>
           </div>
         </Janela>

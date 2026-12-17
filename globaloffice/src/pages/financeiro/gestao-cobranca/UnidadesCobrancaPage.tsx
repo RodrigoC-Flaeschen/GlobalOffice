@@ -39,6 +39,7 @@ import { EsqueletoTabela } from "../../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 import { useOrdenacao } from "../../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
+import { usePermission } from "../../../hooks/usePermission";
 
 const UF_ESTADOS = [
   "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG",
@@ -129,6 +130,7 @@ const emptyContatoForm = () => ({
 });
 
 export default function UnidadesCobrancaPage() {
+  const pode = usePermission("cobranca-unidades");
   const [unidades, setUnidades] = useState<Unidade[]>([]);
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
@@ -500,9 +502,9 @@ export default function UnidadesCobrancaPage() {
           <button className={btnSecondaryCls} onClick={handleApagarFiltro}>
             <Eraser size={15} /> Apagar Filtros
           </button>
-          <button className={btnPrimaryCls} onClick={openNew}>
+          {pode.canCreate && <button className={btnPrimaryCls} onClick={openNew}>
             <Plus size={16} /> Novo
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -600,13 +602,13 @@ export default function UnidadesCobrancaPage() {
                         >
                           <Pencil size={15} />
                         </button>
-                        <button
+                        {pode.canDelete && <button
                           className={iconBtnCls}
                           title="Excluir"
                           onClick={() => handleExcluir(u)}
                         >
                           <Trash2 size={15} />
-                        </button>
+                        </button>}
                         <button
                           className={iconBtnCls}
                           title="Lista de Contatos"
@@ -826,10 +828,10 @@ export default function UnidadesCobrancaPage() {
               <button className={btnSecondaryCls} onClick={handleCancel}>
                 Cancelar
               </button>
-              <button className={btnPrimaryCls} onClick={handleSave} disabled={saving}>
+              {(editingId ? pode.canEdit : pode.canCreate) && <button className={btnPrimaryCls} onClick={handleSave} disabled={saving}>
                 {saving ? <Loader2 size={15} className="animate-spin" /> : null}
                 Gravar Dados
-              </button>
+              </button>}
             </div>
           </div>
         </Janela>
@@ -848,9 +850,9 @@ export default function UnidadesCobrancaPage() {
             <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Contatos cadastrados</p>
-                <button onClick={openNovoContatoForm} className={btnPrimaryCls}>
+                {pode.canEdit && <button onClick={openNovoContatoForm} className={btnPrimaryCls}>
                   <Plus size={16} /> Novo Contato
-                </button>
+                </button>}
               </div>
 
               <div className="overflow-x-auto rounded-xl border border-gray-100 dark:border-gray-700">
@@ -891,9 +893,9 @@ export default function UnidadesCobrancaPage() {
                               <button onClick={() => handleEditContato(c)} className={iconBtnCls} title="Editar contato">
                                 <Pencil size={13} />
                               </button>
-                              <button onClick={() => handleRemoveContato(c)} className={iconBtnCls} title="Excluir contato">
+                              {pode.canEdit && <button onClick={() => handleRemoveContato(c)} className={iconBtnCls} title="Excluir contato">
                                 <Trash2 size={13} />
-                              </button>
+                              </button>}
                             </div>
                           </td>
                         </tr>
@@ -1088,10 +1090,10 @@ export default function UnidadesCobrancaPage() {
               <button type="button" onClick={handleCancelEditContato} className={btnSecondaryCls}>
                 Cancelar
               </button>
-              <button type="submit" onClick={handleSaveContato} disabled={contatoSaving || !contatoForm.nomeContato.trim()} className={btnPrimaryCls}>
+              {pode.canEdit && <button type="submit" onClick={handleSaveContato} disabled={contatoSaving || !contatoForm.nomeContato.trim()} className={btnPrimaryCls}>
                 {contatoSaving ? <Loader2 size={14} className="animate-spin" /> : editingContatoId == null ? <Plus size={14} /> : <Save size={14} />}
                 {editingContatoId == null ? "Gravar" : "Atualizar"}
-              </button>
+              </button>}
             </div>
           </div>
         </Janela>

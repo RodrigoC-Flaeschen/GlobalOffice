@@ -4,6 +4,7 @@ import { GestaoCobrancaService } from './gestao-cobranca.service';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
 import { RequireModule } from '../auth/decorators/require-module.decorator';
+import { RequirePermission } from 'src/modules/auth/decorators/require-permission.decorator';
 
 @ApiTags('Gestão de Cobrança')
 @ApiBearerAuth()
@@ -18,12 +19,14 @@ export class CobrancaHistoricoContatosController {
     return this.service.findAllHistoricoContatos(cobrancaId);
   }
 
+  @RequirePermission('cobranca-registros', 'create')
   @Post()
   @ApiOperation({ summary: 'Registrar um contato no histórico da cobrança' })
   create(@CurrentUser() user: JwtPayload, @Body() body: Record<string, unknown>) {
     return this.service.createHistoricoContato(body, user);
   }
 
+  @RequirePermission('cobranca-registros', 'edit')
   @Put(':id')
   @ApiOperation({ summary: 'Atualizar um registro do histórico de contatos' })
   update(
@@ -33,6 +36,7 @@ export class CobrancaHistoricoContatosController {
     return this.service.updateHistoricoContato(id, body);
   }
 
+  @RequirePermission('cobranca-registros', 'delete')
   @Delete(':id')
   @ApiOperation({ summary: 'Remover um registro do histórico de contatos' })
   remove(@Param('id', ParseIntPipe) id: number) {

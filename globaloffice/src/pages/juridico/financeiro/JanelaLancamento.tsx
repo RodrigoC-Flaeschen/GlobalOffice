@@ -17,6 +17,7 @@ import { SelectTabela } from "../../../components/juridico/SelectTabela";
 import { nomeProcesso, type ProcessoEscolhido } from "../../../components/juridico/processoEscolhido";
 import { hojeIso, mascaraValor, valorParaServidor, valorParaTela, type Usuario } from "../processos/processos";
 import type { Lancamento } from "./financeiro";
+import { usePermission } from "../../../hooks/usePermission";
 
 interface Props {
   processo: ProcessoEscolhido;
@@ -27,6 +28,7 @@ interface Props {
 }
 
 export function JanelaLancamento({ processo, lancamento: l, usuarios, aoFechar, aoGravar }: Props) {
+  const pode = usePermission("financeiro-juridico");
   const [form, setForm] = useState({
     tipo: l?.tipo ?? "D",
     dataPrevista: l?.dataPrevista ?? hojeIso(),
@@ -153,7 +155,7 @@ export function JanelaLancamento({ processo, lancamento: l, usuarios, aoFechar, 
           </div>
           <div className={modalFooterCls}>
             <Botao type="button" variante="secundario" onClick={aoFechar}>Cancelar</Botao>
-            <Botao type="submit" carregando={gravando}>Gravar</Botao>
+            {(l ? pode.canEdit : pode.canCreate) && <Botao type="submit" carregando={gravando}>Gravar</Botao>}
           </div>
         </form>
       </div>

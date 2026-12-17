@@ -14,6 +14,7 @@ import { useAuth } from "../../../hooks/useAuth";
 import { formatarMoeda as fmtMoney } from "../../../utils/formatar";
 import { Janela } from "../../../components/ui/Janela";
 import { ListaVazia } from "../../../components/ui/ListaVazia";
+import { usePermission } from "../../../hooks/usePermission";
 
 const parseCurrencyBR = (v: string): number => {
   const d = v.replace(/\D/g, "");
@@ -150,6 +151,7 @@ interface DetalheCobrancaModalProps {
 export function DetalheCobrancaModal({
   cobranca, clienteNome, onClose, onSaved, showToast, askConfirm, closeDialog,
 }: DetalheCobrancaModalProps) {
+  const pode = usePermission("cobranca-registros");
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<DetalheTab>("Cobrança");
   // ─── Aba Cobrança ─────────────────────────────────────────────────────────
@@ -854,9 +856,9 @@ export function DetalheCobrancaModal({
               <div className="flex flex-wrap items-center justify-end gap-2">
                 <button className={btnSecondaryCls} onClick={marcarTodos}>Marcar Todos</button>
                 <button className={btnSecondaryCls} onClick={desmarcarTodos}>Desmarcar Todos</button>
-                <button className={btnSecondaryCls} onClick={excluirMarcados}>
+                {pode.canDelete && <button className={btnSecondaryCls} onClick={excluirMarcados}>
                   <Trash2 size={14} /> Excluir Marcados
-                </button>
+                </button>}
                 <button className={btnPrimaryCls} onClick={abrirNegociarParcelamento}>
                   <Handshake size={14} /> Negociar Parcelamento
                 </button>
@@ -958,14 +960,14 @@ export function DetalheCobrancaModal({
                                   checked={selecionados.has(it.id)}
                                   onChange={() => alternarSelecionado(it.id)}
                                 />
-                                <button
+                                {pode.canDelete && <button
                                   className={iconBtnCls + " disabled:opacity-30 disabled:hover:bg-transparent disabled:cursor-not-allowed"}
                                   title="Excluir"
                                   onClick={() => excluirItem(it)}
                                   disabled={it.negociacaoId != null}
                                 >
                                   <Trash2 size={14} />
-                                </button>
+                                </button>}
                                 {it.negociacaoId != null && (
                                   <button className={iconBtnCls} title="Desfazer Negociação" onClick={() => desfazerNegociacaoItem(it.negociacaoId as number)}>
                                     <Undo2 size={14} />
@@ -1051,9 +1053,9 @@ export function DetalheCobrancaModal({
 
                     <div className="flex items-center justify-end gap-2 pt-1">
                       <button className={btnSecondaryCls} onClick={() => setDefinicaoParcelas(emptyDefinicaoParcelas())}><Eraser size={15} /> Apagar Campos</button>
-                      <button className={btnPrimaryCls} onClick={confirmarDefinicaoParcelas} disabled={negociando || !negociacaoPendente}>
+                      {(pode.canCreate || pode.canEdit) && <button className={btnPrimaryCls} onClick={confirmarDefinicaoParcelas} disabled={negociando || !negociacaoPendente}>
                         {negociando && <Loader2 size={14} className="animate-spin" />} Gravar Parcelas
-                      </button>
+                      </button>}
                     </div>
                     </div>
                 </div>
@@ -1091,9 +1093,9 @@ export function DetalheCobrancaModal({
                       {lancandoTarefasFluxo && <Loader2 size={14} className="animate-spin" />} Fluxo de Tarefas
                     </button>
                     <button className={btnSecondaryCls} onClick={() => setEditarParcelaForm({ valor: "", vencimento: "", observacoes: "" })}><Eraser size={15} /> Apagar Campos</button>
-                    <button className={btnPrimaryCls} onClick={gravarEdicaoParcela} disabled={salvandoEdicaoParcela || !parcelaSelecionada}>
+                    {pode.canEdit && <button className={btnPrimaryCls} onClick={gravarEdicaoParcela} disabled={salvandoEdicaoParcela || !parcelaSelecionada}>
                       {salvandoEdicaoParcela && <Loader2 size={14} className="animate-spin" />} Gravar Edição
-                    </button>
+                    </button>}
                   </div>
                 </div>
                 </div>
@@ -1136,9 +1138,9 @@ export function DetalheCobrancaModal({
                   </div>
                   <div className="flex items-center justify-end gap-2 pt-1">
                     <button className={btnSecondaryCls} onClick={() => setQuitarParcelaForm({ pagamento: "", valorPago: "", formaPagamento: "" })}><Eraser size={15} /> Apagar Campos</button>
-                    <button className={btnPrimaryCls} onClick={gravarQuitacaoParcela} disabled={salvandoQuitacaoParcela || !parcelaSelecionada}>
+                    {pode.canEdit && <button className={btnPrimaryCls} onClick={gravarQuitacaoParcela} disabled={salvandoQuitacaoParcela || !parcelaSelecionada}>
                       {salvandoQuitacaoParcela && <Loader2 size={14} className="animate-spin" />} Gravar Quitação
-                    </button>
+                    </button>}
                   </div>
                 </div>
                 </div>
@@ -1256,10 +1258,10 @@ export function DetalheCobrancaModal({
                 </div>
                 <div className="ml-auto flex items-center gap-2">
                   <button className={btnSecondaryCls} onClick={() => { setHistForm(emptyHistForm()); setContatoEmEdicaoId(null); }}><Eraser size={15} /> Apagar Campos</button>
-                  <button className={btnPrimaryCls} onClick={salvarContato} disabled={savingHist}>
+                  {(pode.canCreate || pode.canEdit) && <button className={btnPrimaryCls} onClick={salvarContato} disabled={savingHist}>
                     {savingHist && <Loader2 size={14} className="animate-spin" />}
                     {contatoEmEdicaoId != null ? "Salvar Edição" : (<><Plus size={14} /> Registrar contato</>)}
-                  </button>
+                  </button>}
                 </div>
               </div>
               <div>
@@ -1315,9 +1317,9 @@ export function DetalheCobrancaModal({
                                 <button className={iconBtnCls} title="Editar" onClick={() => editarContato(h)}>
                                   <Pencil size={14} />
                                 </button>
-                                <button className={iconBtnCls} title="Remover" onClick={() => excluirContato(h)}>
+                                {pode.canDelete && <button className={iconBtnCls} title="Remover" onClick={() => excluirContato(h)}>
                                   <Trash2 size={14} />
-                                </button>
+                                </button>}
                               </div>
                             </td>
                           </tr>
@@ -1335,9 +1337,9 @@ export function DetalheCobrancaModal({
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-end gap-2">
                 <button className={btnSecondaryCls} onClick={marcarTodasTarefas}>Marcar Todas</button>
-                <button className={btnSecondaryCls} onClick={excluirTarefasMarcadas}>
+                {pode.canDelete && <button className={btnSecondaryCls} onClick={excluirTarefasMarcadas}>
                   <Trash2 size={14} /> Excluir Marcadas
-                </button>
+                </button>}
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
@@ -1426,9 +1428,9 @@ export function DetalheCobrancaModal({
                                 <button title={t.status === "concluida" ? "Reabrir" : "Concluir"} onClick={() => alternarConclusaoTarefa(t)} className={iconBtnCls}>
                                   {t.status === "concluida" ? <CheckCircle2 size={15} /> : <Circle size={15} />}
                                 </button>
-                                <button className={iconBtnCls} title="Excluir" onClick={() => excluirTarefaCobranca(t)}>
+                                {pode.canDelete && <button className={iconBtnCls} title="Excluir" onClick={() => excluirTarefaCobranca(t)}>
                                   <Trash2 size={15} />
-                                </button>
+                                </button>}
                               </div>
                             </td>
                           </tr>

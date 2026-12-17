@@ -30,6 +30,7 @@ import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 import { cn } from "../../utils";
 
 import { SemaforoPrazo } from "../../components/ui/SemaforoPrazo";
+import { usePermission } from "../../hooks/usePermission";
 const getRowCls = (situacao: string) => {
   if (situacao === "atrasada")
     return "bg-red-50 dark:bg-red-900/20 hover:bg-red-100 dark:hover:bg-red-900/30 transition";
@@ -48,6 +49,7 @@ const SITUACAO_FILTER = [
 const emptyFilters = { prazoDe: "", prazoAte: "", executor: "", situacao: "em-andamento" };
 
 export default function RegistroTarefasPage() {
+  const pode = usePermission("registro-tarefas");
   const location = useLocation();
   const [tarefas, setTarefas] = useState<Tarefa[]>([]);
   const [loading, setLoading] = useState(false);
@@ -158,7 +160,7 @@ export default function RegistroTarefasPage() {
         <div className="flex items-center gap-2 flex-wrap">
           <button onClick={clearFilters} className={btnSecondaryCls}><Eraser size={15} /> Apagar Filtros</button>
           <button className={btnSecondaryCls}>Redistribuir tarefas</button>
-          <button onClick={() => { setEditing(null); setModalOpen(true); }} className={btnPrimaryCls}><Plus size={16} /> Novo</button>
+          {pode.canCreate && <button onClick={() => { setEditing(null); setModalOpen(true); }} className={btnPrimaryCls}><Plus size={16} /> Novo</button>}
         </div>
       </div>
 
@@ -262,7 +264,7 @@ export default function RegistroTarefasPage() {
                     <td className={tdAcoesCls}>
                       <div className="flex items-center gap-1">
                         <button className={iconBtnCls} title="Editar" onClick={() => { setEditing(t); setModalOpen(true); }}><Pencil size={14} /></button>
-                        <button className={iconBtnCls} title="Excluir" onClick={() => handleDelete(t.id)}><Trash2 size={14} /></button>
+                        {pode.canDelete && <button className={iconBtnCls} title="Excluir" onClick={() => handleDelete(t.id)}><Trash2 size={14} /></button>}
                       </div>
                     </td>
                   </tr>

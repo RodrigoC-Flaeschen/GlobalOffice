@@ -32,6 +32,7 @@ import { useOrdenacao } from "../../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
 import { cn } from "../../../utils";
+import { usePermission } from "../../../hooks/usePermission";
 
 interface Receita {
   id: number;
@@ -51,6 +52,7 @@ interface Receita {
 const statusBadge = (s: string) => <EtiquetaStatus status={s} />;
 
 export default function EstornosReceitasPage() {
+  const pode = usePermission("receitas-lancamento");
   const [items, setItems] = useState<Receita[]>([]);
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
@@ -189,13 +191,13 @@ export default function EstornosReceitasPage() {
                       <IdBadge id={item.id} />
                     </td>
                     <td className={tdAcoesCls}>
-                      <button
+                      {pode.canEdit && <button
                         className="p-1.5 text-gray-400 hover:text-orange-600 hover:bg-orange-50 dark:hover:bg-orange-900/20 rounded-lg transition"
                         title="Estornar"
                         onClick={() => handleEstornar(item)}
                       >
                         <RotateCcw size={15} />
-                      </button>
+                      </button>}
                     </td>
                   </tr>
                 ))

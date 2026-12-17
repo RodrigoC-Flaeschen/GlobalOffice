@@ -33,6 +33,7 @@ import { SelectTabela } from "../../../components/juridico/SelectTabela";
 import { JanelaIa } from "../ia/JanelaIa";
 import { useIas } from "../ia/ia";
 import { buscarAdvogados, buscarForos, buscarPessoas, dados, type LinhaProcesso, type Paginado } from "./processos";
+import { usePermission } from "../../../hooks/usePermission";
 
 const POR_PAGINA = 25;
 
@@ -58,6 +59,7 @@ export default function ProcessosPage({ modo }: { modo: "cadastro" | "consulta" 
   /** Processo aberto na janela "Situação do processo pela IA". */
   const [situacao, setSituacao] = useState<LinhaProcesso | null>(null);
   const ias = useIas();
+  const pode = usePermission("processos-cadastro");
   const { toast, showToast } = useToast();
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
@@ -206,7 +208,7 @@ export default function ProcessosPage({ modo }: { modo: "cadastro" | "consulta" 
         </div>
         <div className="flex gap-2 print:hidden">
           {consulta && <Botao variante="secundario" icone={<Printer size={15} />} onClick={() => window.print()}>Imprimir</Botao>}
-          <Botao icone={<Plus size={16} />} onClick={() => navigate("/juridico/processos/cadastro/novo")}>Novo</Botao>
+          {pode.canCreate && <Botao icone={<Plus size={16} />} onClick={() => navigate("/juridico/processos/cadastro/novo")}>Novo</Botao>}
         </div>
       </div>
 
@@ -266,7 +268,7 @@ export default function ProcessosPage({ modo }: { modo: "cadastro" | "consulta" 
           temFiltro ? (
             <ListaVazia filtro={{ termo: buscaAplicada || undefined, aoLimpar: limpar }} />
           ) : (
-            <ListaVazia icone={<Gavel size={36} strokeWidth={1.5} />} titulo="Nenhum processo cadastrado" acao={{ rotulo: "Cadastrar processo", aoClicar: () => navigate("/juridico/processos/cadastro/novo") }} />
+            <ListaVazia icone={<Gavel size={36} strokeWidth={1.5} />} titulo="Nenhum processo cadastrado" acao={pode.canCreate ? { rotulo: "Cadastrar processo", aoClicar: () => navigate("/juridico/processos/cadastro/novo") } : undefined} />
           )
         ) : (
           <div className="overflow-x-auto" aria-busy={carregando}>
@@ -309,7 +311,7 @@ export default function ProcessosPage({ modo }: { modo: "cadastro" | "consulta" 
                           <button onClick={() => navigate(`/juridico/prazos/cadastro?processoId=${p.id}`)} className={iconBtnCls} title="Prazos do processo" aria-label={`Prazos do processo ${nome(p)}`}><AlarmClock size={15} /></button>
                           <button onClick={() => navigate(`/juridico/audiencias/registro?processoId=${p.id}&situacao=todas`)} className={iconBtnCls} title="Audiências do processo" aria-label={`Audiências do processo ${nome(p)}`}><CalendarClock size={15} /></button>
                           {ias && <button onClick={() => setSituacao(p)} className={iconBtnCls} title="Situação do processo pela IA" aria-label={`Situação do processo ${nome(p)} pela IA`}><Sparkles size={15} /></button>}
-                          {!consulta && (
+                          {!consulta && pode.canEdit && (
                             <>
                               <button onClick={() => captura(p)} className={iconBtnCls} title={p.capturaRobo ? "Desmarcar atualização pelo robô" : "Marcar atualização pelo robô"} aria-label={`${p.capturaRobo ? "Desmarcar" : "Marcar"} robô no processo ${nome(p)}`}>
                                 {p.capturaRobo ? <Bot size={15} /> : <BotOff size={15} />}
@@ -317,9 +319,10 @@ export default function ProcessosPage({ modo }: { modo: "cadastro" | "consulta" 
                               <button onClick={() => encerrar(p)} className={iconBtnCls} title={p.dataEncerramento ? "Reabrir processo" : "Encerrar processo"} aria-label={`${p.dataEncerramento ? "Reabrir" : "Encerrar"} processo ${nome(p)}`}>
                                 {p.dataEncerramento ? <LockOpen size={15} /> : <Lock size={15} />}
                               </button>
-                              <button onClick={() => excluir(p)} className={iconBtnCls} title="Excluir processo" aria-label={`Excluir processo ${nome(p)}`}><Trash2 size={15} /></button>
                             </>
                           )}
+                          {!consulta && pode.canDelete && <button onClick={() => excluir(p)} className={iconBtnCls} title="Excluir processo" aria-label={`Excluir processo ${nome(p)}`}><Trash2 size={15} /></button>}
+
                         </div>
                       )}
                     </td>

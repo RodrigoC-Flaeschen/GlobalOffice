@@ -47,6 +47,7 @@ import { useOrdenacao } from "../../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
 import { cn } from "../../../utils";
+import { usePermission } from "../../../hooks/usePermission";
 
 interface Boleto {
   id: string;
@@ -83,6 +84,7 @@ const FORM_VAZIO = {
 };
 
 export default function CadastroBoletosPage() {
+  const pode = usePermission("boletos-cadastro");
   const [boletos, setBoletos] = useState<Boleto[]>([]);
   const [loadingBoletos, setLoadingBoletos] = useState(false);
   const [selecionados, setSelecionados] = useState<Set<string>>(new Set());
@@ -625,9 +627,9 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
           <button className={btnSecondaryCls} onClick={handleImprimir}>
             <Printer size={13} /> Imprimir
           </button>
-          <button className={btnPrimaryCls} onClick={openNew}>
+          {pode.canCreate && <button className={btnPrimaryCls} onClick={openNew}>
             <Plus size={16} /> Novo
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -1015,10 +1017,10 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
               <button className={btnSecondaryCls} onClick={handleCancel}>
                 Cancelar
               </button>
-              <button className={btnPrimaryCls} onClick={handleSave} disabled={saving}>
+              {(editingId ? pode.canEdit : pode.canCreate) && <button className={btnPrimaryCls} onClick={handleSave} disabled={saving}>
                 {saving && <Loader2 size={14} className="animate-spin" />}
                 Gravar
-              </button>
+              </button>}
             </div>
           </div>
         </Janela>
@@ -1101,9 +1103,9 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
 
             <div className={modalFooterCls}>
               <button className={btnSecondaryCls} onClick={() => setAcoesMassaOpen(false)}>Cancelar</button>
-              <button className={btnPrimaryCls} onClick={handleAcoesMassaConfirmar} disabled={!acaoSelecionada}>
+              {pode.canEdit && <button className={btnPrimaryCls} onClick={handleAcoesMassaConfirmar} disabled={!acaoSelecionada}>
                 Confirmar Ações em Massa
-              </button>
+              </button>}
             </div>
           </div>
         </Janela>

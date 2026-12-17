@@ -26,6 +26,7 @@ import { erroDocumento } from "../../utils/documento";
 import { useOrdenacao } from "../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
+import { usePermission } from "../../hooks/usePermission";
 
 interface Advogado {
   id: number;
@@ -95,6 +96,7 @@ const parseEspecialidades = (v: string | null): string[] => {
 };
 
 export default function AdvogadosPage() {
+  const pode = usePermission("advogados");
   const [items, setItems] = useState<Advogado[]>([]);
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
@@ -328,7 +330,7 @@ export default function AdvogadosPage() {
           <h1 className="text-xl font-bold text-gray-800 dark:text-white">Advogados</h1>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{items.length} {items.length === 1 ? "registro" : "registros"}</p>
         </div>
-        <button onClick={openNew} className={btnPrimaryCls}><Plus size={16} /> Novo</button>
+        {pode.canCreate && <button onClick={openNew} className={btnPrimaryCls}><Plus size={16} /> Novo</button>}
       </div>
 
       <div className="relative">
@@ -343,7 +345,7 @@ export default function AdvogadosPage() {
         ) : erroCarga ? (
           <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
-          <ListaVazia icone={<Users size={36} strokeWidth={1.5} />} titulo="Nenhum advogado cadastrado" acao={{ rotulo: "Cadastrar advogado", aoClicar: openNew }} />
+          <ListaVazia icone={<Users size={36} strokeWidth={1.5} />} titulo="Nenhum advogado cadastrado" acao={pode.canCreate ? { rotulo: "Cadastrar advogado", aoClicar: openNew } : undefined} />
         ) : filtered.length === 0 ? (
           <ListaVazia icone={<Search size={36} strokeWidth={1.5} />} titulo={`Nenhum resultado para "${busca}"`} descricao="Confira a grafia ou tente outro termo." acao={{ rotulo: "Limpar busca", aoClicar: () => setBusca("") }} />
         ) : (
@@ -370,7 +372,7 @@ export default function AdvogadosPage() {
                     <td className={tdAcoesCls}>
                       <div className="flex items-center justify-center gap-1">
                         <button onClick={() => openEdit(item)} className={iconBtnCls} title="Editar"><Pencil size={15} /></button>
-                        <button onClick={() => handleDelete(item)} className={iconBtnCls} title="Excluir"><Trash2 size={15} /></button>
+                        {pode.canDelete && <button onClick={() => handleDelete(item)} className={iconBtnCls} title="Excluir"><Trash2 size={15} /></button>}
                         <button className={iconBtnCls} title="Definir Grade de Horário para Atendimento"><CalendarClock size={15} /></button>
                         <button className={iconBtnCls} title="Captura e Cadastro de Processos do Advogado"><FileSearch size={15} /></button>
                         <button className="whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white transition-colors">Adesão QualiJUR</button>
@@ -724,10 +726,10 @@ export default function AdvogadosPage() {
 
               <div className={modalFooterCls}>
                 <button type="button" onClick={closeModal} className={btnSecondaryCls}>Cancelar</button>
-                <button type="submit" disabled={saving} className={btnPrimaryCls}>
+                {(editing ? pode.canEdit : pode.canCreate) && <button type="submit" disabled={saving} className={btnPrimaryCls}>
                   {saving && <Loader2 size={15} className="animate-spin" />}
                   Gravar
-                </button>
+                </button>}
               </div>
             </form>
           </div>

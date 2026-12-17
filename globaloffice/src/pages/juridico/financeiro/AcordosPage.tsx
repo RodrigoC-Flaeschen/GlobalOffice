@@ -38,6 +38,7 @@ import { JanelaAcordo } from "./JanelaAcordo";
 import { JanelaParcelasAcordo } from "./JanelaParcelasAcordo";
 import { JanelaAndamentosAcordo } from "./JanelaAndamentosAcordo";
 import { dinheiro, TOM_PARCELAMENTO, useOpcoesAcordo, type Acordo } from "./financeiro";
+import { usePermission } from "../../../hooks/usePermission";
 
 const POR_PAGINA = 25;
 const FILTROS = ["processoId", "registroDe", "registroAte", "homologadoDe", "homologadoAte", "faseId", "situacaoId", "homologacao"] as const;
@@ -58,6 +59,7 @@ export default function AcordosPage({ modo }: { modo: "cadastro" | "consulta" })
   const [andamentos, setAndamentos] = useState<Acordo | null>(null);
   const opcoes = useOpcoesAcordo();
   const { toast, showToast } = useToast();
+  const pode = usePermission("acordos-cadastro");
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
   const filtro = (k: string) => params.get(k) ?? "";
@@ -184,7 +186,7 @@ export default function AcordosPage({ modo }: { modo: "cadastro" | "consulta" })
         </div>
         <div className="flex gap-2 print:hidden">
           {consulta && <Botao variante="secundario" icone={<Printer size={15} />} onClick={() => window.print()}>Imprimir</Botao>}
-          {!consulta && <Botao icone={<Plus size={16} />} onClick={() => setJanela({ acordo: null })}>Novo</Botao>}
+          {!consulta && pode.canCreate && <Botao icone={<Plus size={16} />} onClick={() => setJanela({ acordo: null })}>Novo</Botao>}
         </div>
       </div>
 
@@ -285,7 +287,7 @@ export default function AcordosPage({ modo }: { modo: "cadastro" | "consulta" })
                             <button onClick={() => setParcelas(a)} className={iconBtnCls} title="Parcelas do acordo" aria-label={`Parcelas do acordo ${nome(a)}`}><ListChecks size={15} /></button>
                             <button onClick={() => setAndamentos(a)} className={iconBtnCls} title="Andamentos do acordo" aria-label={`Andamentos do acordo ${nome(a)}`}><MessageSquareText size={15} /></button>
                             <button onClick={() => sentenca(a)} disabled={!a.temSentenca} className={`${iconBtnCls} disabled:opacity-30`} title={a.temSentenca ? "Sentença de homologação" : "Documento inexistente"} aria-label={`Sentença do acordo ${nome(a)}`}><FileText size={15} /></button>
-                            <button onClick={() => excluir(a)} className={iconBtnCls} title="Excluir acordo" aria-label={`Excluir acordo ${nome(a)}`}><Trash2 size={15} /></button>
+                            {pode.canDelete && <button onClick={() => excluir(a)} className={iconBtnCls} title="Excluir acordo" aria-label={`Excluir acordo ${nome(a)}`}><Trash2 size={15} /></button>}
                           </>
                         )}
                       </div>

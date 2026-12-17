@@ -20,6 +20,7 @@ import {
   PrepostoDto,
   UpdatePrepostoDto,
 } from './dto/preposto.dto';
+import { RequirePermission } from 'src/modules/auth/decorators/require-permission.decorator';
 
 @ApiTags('Jurídico - Prepostos')
 @ApiBearerAuth()
@@ -38,11 +39,13 @@ export class PrepostosController {
     return this.service.buscar(id);
   }
 
+  @RequirePermission('prepostos', 'create')
   @Post()
   criar(@Body() dto: PrepostoDto) {
     return this.service.criar(dto);
   }
 
+  @RequirePermission('prepostos', 'edit')
   @Put(':id')
   atualizar(
     @Param('id', ParseIntPipe) id: number,
@@ -51,6 +54,7 @@ export class PrepostosController {
     return this.service.atualizar(id, dto);
   }
 
+  @RequirePermission('prepostos', 'delete')
   @Delete(':id')
   remover(@Param('id', ParseIntPipe) id: number) {
     return this.service.remover(id);

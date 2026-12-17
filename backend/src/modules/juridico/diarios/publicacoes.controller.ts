@@ -31,6 +31,7 @@ import {
   StatusEmBlocoDto,
   VincularProcessoDto,
 } from './dto/diarios.dto';
+import { RequirePermission } from 'src/modules/auth/decorators/require-permission.decorator';
 
 @ApiTags('Jurídico - Publicações')
 @ApiBearerAuth()
@@ -65,6 +66,7 @@ export class PublicacoesController {
     return this.service.opcoes();
   }
 
+  @RequirePermission(['diarios-gestor', 'diarios-publicacoes'], 'edit')
   @Post('status')
   @ApiOperation({
     summary: 'Marcação em bloco (analisadas, conferidas ou baixadas)',
@@ -82,12 +84,14 @@ export class PublicacoesController {
     return this.service.buscar(id);
   }
 
+  @RequirePermission(['diarios-gestor', 'diarios-publicacoes'], 'create')
   @Post()
   @ApiOperation({ summary: 'Incluir publicação à mão' })
   criar(@Body() dto: PublicacaoDto, @CurrentUser() user: JwtPayload) {
     return this.service.criar(dto, user);
   }
 
+  @RequirePermission(['diarios-gestor', 'diarios-publicacoes'], 'edit')
   @Patch(':id/status')
   status(
     @Param('id', ParseIntPipe) id: number,
@@ -97,6 +101,7 @@ export class PublicacoesController {
     return this.service.status(id, dto.status, user);
   }
 
+  @RequirePermission(['diarios-gestor', 'diarios-publicacoes'], 'edit')
   @Patch(':id/lida')
   lida(
     @Param('id', ParseIntPipe) id: number,
@@ -106,6 +111,7 @@ export class PublicacoesController {
     return this.service.lida(id, dto.lida, user);
   }
 
+  @RequirePermission(['diarios-gestor', 'diarios-publicacoes'], 'edit')
   @Patch(':id/processo')
   @ApiOperation({ summary: 'Vincular a publicação a um processo cadastrado' })
   vincular(
@@ -116,6 +122,7 @@ export class PublicacoesController {
     return this.service.vincular(id, dto.processoId, user);
   }
 
+  @RequirePermission(['diarios-gestor', 'diarios-publicacoes'], 'edit')
   @Post(':id/encaminhar')
   @ApiOperation({ summary: 'Encaminhar a publicação por e-mail' })
   encaminhar(
@@ -126,6 +133,7 @@ export class PublicacoesController {
     return this.service.encaminhar(id, dto, user);
   }
 
+  @RequirePermission(['diarios-gestor', 'diarios-publicacoes'], 'delete')
   @Delete(':id')
   @ApiOperation({ summary: 'Excluir publicação incluída à mão' })
   remover(@Param('id', ParseIntPipe) id: number) {

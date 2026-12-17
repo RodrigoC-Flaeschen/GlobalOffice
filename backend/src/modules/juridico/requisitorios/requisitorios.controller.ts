@@ -43,6 +43,7 @@ import {
   TotaisRequisitoriosDto,
   UpdateRequisitorioDto,
 } from './dto/requisitorio.dto';
+import { RequirePermission } from 'src/modules/auth/decorators/require-permission.decorator';
 
 @ApiTags('Jurídico - RPV / Precatórios')
 @ApiBearerAuth()
@@ -62,6 +63,7 @@ export class RequisitoriosController {
     return this.service.totais(q);
   }
 
+  @RequirePermission('rpv-precatorios', 'edit')
   @Post('baixa-em-lote')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Baixar os requisitórios marcados' })
@@ -74,11 +76,13 @@ export class RequisitoriosController {
     return this.service.buscar(id);
   }
 
+  @RequirePermission('rpv-precatorios', 'create')
   @Post()
   criar(@Body() dto: RequisitorioDto, @CurrentUser() user: JwtPayload) {
     return this.service.criar(dto, user);
   }
 
+  @RequirePermission('rpv-precatorios', 'edit')
   @Put(':id')
   atualizar(
     @Param('id', ParseIntPipe) id: number,
@@ -88,12 +92,14 @@ export class RequisitoriosController {
     return this.service.atualizar(id, dto, user);
   }
 
+  @RequirePermission('rpv-precatorios', 'delete')
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   remover(@Param('id', ParseIntPipe) id: number) {
     return this.service.remover(id);
   }
 
+  @RequirePermission('rpv-precatorios', 'edit')
   @Post(':id/baixa')
   @ApiOperation({ summary: 'Dar baixa: valor levantado' })
   baixar(
@@ -104,6 +110,7 @@ export class RequisitoriosController {
     return this.service.baixar(id, dto, user);
   }
 
+  @RequirePermission('rpv-precatorios', 'edit')
   @Delete(':id/baixa')
   @ApiOperation({ summary: 'Desfazer a baixa' })
   desfazerBaixa(
@@ -113,6 +120,7 @@ export class RequisitoriosController {
     return this.service.desfazerBaixa(id, user);
   }
 
+  @RequirePermission('rpv-precatorios', 'edit')
   @Post(':id/email-executor')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Enviar e-mail ao executor' })
@@ -123,6 +131,7 @@ export class RequisitoriosController {
     return this.service.avisarExecutor(id, user);
   }
 
+  @RequirePermission('rpv-precatorios', 'edit')
   @Post(':id/documento')
   @ApiConsumes('multipart/form-data')
   @ApiOperation({ summary: 'Anexar o documento vinculado' })
@@ -143,6 +152,7 @@ export class RequisitoriosController {
     sendUploadedFile(res, path, { nome, mime, inline: true });
   }
 
+  @RequirePermission('rpv-precatorios', 'edit')
   @Delete(':id/documento')
   @HttpCode(HttpStatus.NO_CONTENT)
   removerDocumento(@Param('id', ParseIntPipe) id: number) {

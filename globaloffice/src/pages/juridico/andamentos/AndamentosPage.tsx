@@ -28,6 +28,7 @@ import { mensagemAviso, type ResultadoAviso } from "../../../components/juridico
 import { dados, type Paginado } from "../processos/processos";
 import { JanelaAndamento } from "./JanelaAndamento";
 import { ORIGEM_ANDAMENTO, clsCorAndamento, type Andamento } from "./andamentos";
+import { usePermission } from "../../../hooks/usePermission";
 
 const POR_PAGINA = 25;
 
@@ -42,6 +43,7 @@ export default function AndamentosPage() {
   const [janela, setJanela] = useState<{ andamento: Andamento | null } | null>(null);
   const [enviar, setEnviar] = useState<Andamento | null>(null);
   const { toast, showToast } = useToast();
+  const pode = usePermission("andamentos");
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
 
   useEffect(() => {
@@ -119,7 +121,7 @@ export default function AndamentosPage() {
           <h1 className="text-xl font-bold text-gray-800 dark:text-white">Cadastro de Andamentos</h1>
           {lista && <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{lista.pagination.total} {lista.pagination.total === 1 ? "andamento" : "andamentos"}</p>}
         </div>
-        <Botao icone={<Plus size={16} />} onClick={novo}>Novo</Botao>
+        {pode.canCreate && <Botao icone={<Plus size={16} />} onClick={novo}>Novo</Botao>}
       </div>
 
       <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 p-4 space-y-2">
@@ -155,7 +157,7 @@ export default function AndamentosPage() {
         ) : andamentos.length === 0 ? (
           buscaAplicada
             ? <ListaVazia filtro={{ termo: buscaAplicada, aoLimpar: () => setBusca("") }} />
-            : <ListaVazia icone={<ListChecks size={36} strokeWidth={1.5} />} titulo="Nenhum andamento neste processo" acao={{ rotulo: "Incluir andamento", aoClicar: novo }} />
+            : <ListaVazia icone={<ListChecks size={36} strokeWidth={1.5} />} titulo="Nenhum andamento neste processo" acao={pode.canCreate ? { rotulo: "Incluir andamento", aoClicar: novo } : undefined} />
         ) : (
           <div className="overflow-x-auto" aria-busy={carregando}>
             <table className="w-full text-sm">
@@ -183,7 +185,7 @@ export default function AndamentosPage() {
                       <div className="flex items-center justify-center gap-1">
                         <button onClick={() => setJanela({ andamento: a })} className={iconBtnCls} title="Editar andamento" aria-label={`Editar andamento de ${fmtDate(a.data)}`}><Pencil size={15} /></button>
                         <button onClick={() => setEnviar(a)} className={iconBtnCls} title="Enviar por e-mail" aria-label={`Enviar andamento de ${fmtDate(a.data)} por e-mail`}><Mail size={15} /></button>
-                        <button onClick={() => excluir(a)} className={iconBtnCls} title="Excluir andamento" aria-label={`Excluir andamento de ${fmtDate(a.data)}`}><Trash2 size={15} /></button>
+                        {pode.canDelete && <button onClick={() => excluir(a)} className={iconBtnCls} title="Excluir andamento" aria-label={`Excluir andamento de ${fmtDate(a.data)}`}><Trash2 size={15} /></button>}
                       </div>
                     </td>
                   </tr>

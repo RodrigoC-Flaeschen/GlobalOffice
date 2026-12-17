@@ -30,6 +30,7 @@ import { useOrdenacao } from "../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 import { cn } from "../../utils";
+import { usePermission } from "../../hooks/usePermission";
 
 interface ContaFinanceira {
   id: number;
@@ -65,6 +66,7 @@ const TIPOS = ["Banco", "Caixa"];
 const CLASSIFICACOES = ["Conta Título", "Conta Movimento"];
 
 export default function ContasFinanceirasPage() {
+  const pode = usePermission("contas-financeiras");
   const [items, setItems] = useState<ContaFinanceira[]>([]);
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
@@ -194,7 +196,7 @@ export default function ContasFinanceirasPage() {
           <h1 className="text-xl font-bold text-gray-800 dark:text-white">Contas Financeiras</h1>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{items.length} {items.length === 1 ? "registro" : "registros"}</p>
         </div>
-        <button onClick={openNew} className={btnPrimaryCls}><Plus size={16} /> Novo</button>
+        {pode.canCreate && <button onClick={openNew} className={btnPrimaryCls}><Plus size={16} /> Novo</button>}
       </div>
 
       <div className="relative">
@@ -209,7 +211,7 @@ export default function ContasFinanceirasPage() {
         ) : erroCarga ? (
           <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
-          <ListaVazia icone={<Wallet size={36} strokeWidth={1.5} />} titulo="Nenhuma conta cadastrada" acao={{ rotulo: "Cadastrar conta", aoClicar: openNew }} />
+          <ListaVazia icone={<Wallet size={36} strokeWidth={1.5} />} titulo="Nenhuma conta cadastrada" acao={pode.canCreate ? { rotulo: "Cadastrar conta", aoClicar: openNew } : undefined} />
         ) : filtered.length === 0 ? (
           <ListaVazia icone={<Search size={36} strokeWidth={1.5} />} titulo={`Nenhum resultado para "${busca}"`} descricao="Confira a grafia ou tente outro termo." acao={{ rotulo: "Limpar busca", aoClicar: () => setBusca("") }} />
         ) : (
@@ -242,7 +244,7 @@ export default function ContasFinanceirasPage() {
                     <td className={tdAcoesCls}>
                       <div className="flex items-center justify-center gap-1">
                         <button onClick={() => openEdit(item)} className={iconBtnCls} title="Editar"><Pencil size={15} /></button>
-                        <button onClick={() => handleDelete(item)} className={iconBtnCls} title="Excluir"><Trash2 size={15} /></button>
+                        {pode.canDelete && <button onClick={() => handleDelete(item)} className={iconBtnCls} title="Excluir"><Trash2 size={15} /></button>}
                       </div>
                     </td>
                   </tr>
@@ -340,10 +342,10 @@ export default function ContasFinanceirasPage() {
               </div>
               <div className={modalFooterCls}>
                 <button type="button" onClick={closeModal} className={btnSecondaryCls}>Cancelar</button>
-                <button type="submit" disabled={saving} className={btnPrimaryCls}>
+                {(editing ? pode.canEdit : pode.canCreate) && <button type="submit" disabled={saving} className={btnPrimaryCls}>
                   {saving ? <Loader2 size={15} className="animate-spin" /> : null}
                   Gravar
-                </button>
+                </button>}
               </div>
             </form>
           </div>

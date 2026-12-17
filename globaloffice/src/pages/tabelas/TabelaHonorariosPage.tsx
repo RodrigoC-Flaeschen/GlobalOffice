@@ -14,6 +14,7 @@ import { ListaVazia } from "../../components/ui/ListaVazia";
 import { useOrdenacao } from "../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
+import { usePermissionDaRota } from "../../hooks/usePermission";
 
 interface HonorariosItem {
   id: number;
@@ -24,6 +25,7 @@ interface HonorariosItem {
 }
 
 const TabelaHonorariosPage: React.FC = () => {
+  const pode = usePermissionDaRota();
   const codigoRef = useRef<HTMLInputElement>(null);
   const descRef = useRef<HTMLInputElement>(null);
   const [items, setItems] = useState<HonorariosItem[]>([]);
@@ -134,7 +136,7 @@ const TabelaHonorariosPage: React.FC = () => {
         </p>
       </div>
 
-      <form onSubmit={handleSave} className="mb-5">
+      {(pode.canCreate || isEditing) && <form onSubmit={handleSave} className="mb-5">
         {isEditing && (
           <p className="text-xs text-brand-600 dark:text-brand-400 mb-1.5 font-medium">
             Editando: <span className="font-semibold">#{editingItem.id}</span>
@@ -166,7 +168,7 @@ const TabelaHonorariosPage: React.FC = () => {
           )}
         </div>
         {formError && <p className="text-xs text-red-500 mt-1.5">{formError}</p>}
-      </form>
+      </form>}
 
       <div className="mb-4 relative">
         <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
@@ -182,7 +184,7 @@ const TabelaHonorariosPage: React.FC = () => {
         ) : erroCarga ? (
           <ErroCarregamento aoTentarDeNovo={() => load()} />
         ) : items.length === 0 ? (
-          <ListaVazia icone={<List size={36} strokeWidth={1.5} />} titulo="Nenhum registro ainda" descricao={"Use os campos acima para adicionar a primeira tabela"} acao={{ rotulo: "Cadastrar tabela de honorários", aoClicar: () => codigoRef.current?.focus() }} />
+          <ListaVazia icone={<List size={36} strokeWidth={1.5} />} titulo="Nenhum registro ainda" descricao={pode.canCreate ? "Use os campos acima para adicionar a primeira tabela" : undefined} acao={pode.canCreate ? { rotulo: "Cadastrar tabela de honorários", aoClicar: () => codigoRef.current?.focus() } : undefined} />
         ) : itemsFiltrados.length === 0 ? (
           <ListaVazia icone={<Search size={36} strokeWidth={1.5} />} titulo={`Nenhum resultado para "${busca}"`} descricao="Confira a grafia ou tente outro termo." acao={{ rotulo: "Limpar busca", aoClicar: () => setBusca("") }} />
         ) : (
@@ -214,15 +216,15 @@ const TabelaHonorariosPage: React.FC = () => {
                             </span>
                           ) : (
                             <>
-                              <button onClick={() => selected ? cancelEdit() : startEdit(item)}
+                              {pode.canEdit && <button onClick={() => selected ? cancelEdit() : startEdit(item)}
                                 className={`p-1.5 rounded-lg transition ${selected ? "text-brand-500 bg-brand-50 dark:bg-brand-900/30" : "text-gray-400 hover:text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-900/20"}`}
                                 title={selected ? "Cancelar edição" : "Editar"}>
                                 {selected ? <X size={15} /> : <Pencil size={15} />}
-                              </button>
-                              <button onClick={() => setConfirmDialog({ open: true, item })}
+                              </button>}
+                              {pode.canDelete && <button onClick={() => setConfirmDialog({ open: true, item })}
                                 className={iconBtnCls} title="Excluir">
                                 <Trash2 size={15} />
-                              </button>
+                              </button>}
                             </>
                           )}
                         </div>

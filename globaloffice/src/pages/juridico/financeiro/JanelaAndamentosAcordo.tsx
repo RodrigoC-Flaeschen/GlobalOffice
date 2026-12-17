@@ -10,12 +10,14 @@ import { Janela } from "../../../components/ui/Janela";
 import { Botao } from "../../../components/ui/Botao";
 import { dados, hojeIso } from "../processos/processos";
 import type { Acordo, AndamentoAcordo } from "./financeiro";
+import { usePermission } from "../../../hooks/usePermission";
 
 export function JanelaAndamentosAcordo({ acordo, aoFechar }: { acordo: Acordo; aoFechar: () => void }) {
   const [lista, setLista] = useState<AndamentoAcordo[] | null>(null);
   const [data, setData] = useState(hojeIso());
   const [texto, setTexto] = useState("");
   const [gravando, setGravando] = useState(false);
+  const pode = usePermission("acordos-cadastro");
   const [erro, setErro] = useState("");
   const base = `/v1/juridico/acordos/${acordo.id}/andamentos`;
 
@@ -59,7 +61,7 @@ export function JanelaAndamentosAcordo({ acordo, aoFechar }: { acordo: Acordo; a
           <button type="button" aria-label="Fechar" onClick={aoFechar} className={iconBtnCls}><X size={18} /></button>
         </div>
         <div className="p-6 space-y-4">
-          <form onSubmit={incluir} className="grid grid-cols-1 sm:grid-cols-[10rem_1fr] gap-3" noValidate>
+          {pode.canEdit && <form onSubmit={incluir} className="grid grid-cols-1 sm:grid-cols-[10rem_1fr] gap-3" noValidate>
             <div>
               <label htmlFor="andamento-acordo-data" className={labelCls}>Data</label>
               <input id="andamento-acordo-data" type="date" value={data} onChange={(e) => setData(e.target.value)} className={inputCls} />
@@ -71,7 +73,7 @@ export function JanelaAndamentosAcordo({ acordo, aoFechar }: { acordo: Acordo; a
             <div className="sm:col-span-2 flex justify-end">
               <Botao type="submit" carregando={gravando}>Incluir andamento</Botao>
             </div>
-          </form>
+          </form>}
           {erro && <p className={formAlertCls} role="alert">{erro}</p>}
           {lista === null ? (
             <p className="text-sm text-gray-500">Carregando...</p>
@@ -85,7 +87,7 @@ export function JanelaAndamentosAcordo({ acordo, aoFechar }: { acordo: Acordo; a
                     <p className="text-xs text-gray-500 dark:text-gray-400">{fmtDate(n.data)}{n.usuario ? ` · ${n.usuario}` : ""}</p>
                     <p className="text-sm text-gray-800 dark:text-gray-100 whitespace-pre-wrap">{n.texto}</p>
                   </div>
-                  <button type="button" onClick={() => excluir(n)} className={iconBtnCls} title="Excluir andamento" aria-label={`Excluir andamento de ${fmtDate(n.data)}`}><Trash2 size={15} /></button>
+                  {pode.canEdit && <button type="button" onClick={() => excluir(n)} className={iconBtnCls} title="Excluir andamento" aria-label={`Excluir andamento de ${fmtDate(n.data)}`}><Trash2 size={15} /></button>}
                 </li>
               ))}
             </ul>
