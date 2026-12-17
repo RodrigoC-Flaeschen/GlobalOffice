@@ -116,6 +116,10 @@ export class FiltroLeadsDto {
   meus?: boolean;
 
   @IsOptional()
+  @IsUUID()
+  responsavelId?: string;
+
+  @IsOptional()
   @IsString()
   @MaxLength(100)
   busca?: string;

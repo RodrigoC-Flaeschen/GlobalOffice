@@ -69,12 +69,16 @@ export interface LeadResumo {
   fechadoEm: string | null;
   /** AAAA-MM-DD do próximo contato combinado. */
   proximoContato: string | null;
+  /** Já virou cadastro de cliente (pessoa)? */
+  convertido?: boolean;
 }
 
 export interface Indicadores {
   emAndamento: number;
   novosNoMes: number;
   contratadosNoMes: number;
+  /** Dos contratados no mês, quantos já viraram cadastro de cliente. */
+  convertidosNoMes: number;
   perdidosNoMes: number;
   /** % dos fechados no mês que viraram contrato (sem fechados, 0). */
   conversao: number;
@@ -86,16 +90,17 @@ export interface Indicadores {
 export function indicadores(leads: LeadResumo[], hoje: string): Indicadores {
   const mes = hoje.slice(0, 7);
   const abertos = leads.filter((l) => !l.fechamento);
-  const fechadoNoMes = (f: Fechamento) =>
-    leads.filter((l) => l.fechamento === f && l.fechadoEm?.slice(0, 7) === mes)
-      .length;
-  const contratados = fechadoNoMes('contratado');
-  const perdidos = fechadoNoMes('perdido');
+  const fechadosNoMes = (f: Fechamento) =>
+    leads.filter((l) => l.fechamento === f && l.fechadoEm?.slice(0, 7) === mes);
+  const contratadosMes = fechadosNoMes('contratado');
+  const contratados = contratadosMes.length;
+  const perdidos = fechadosNoMes('perdido').length;
   const fechados = contratados + perdidos;
   return {
     emAndamento: abertos.length,
     novosNoMes: leads.filter((l) => l.criadoEm.slice(0, 7) === mes).length,
     contratadosNoMes: contratados,
+    convertidosNoMes: contratadosMes.filter((l) => l.convertido).length,
     perdidosNoMes: perdidos,
     conversao: fechados ? Math.round((contratados / fechados) * 1000) / 10 : 0,
     contatosVencidos: abertos.filter(

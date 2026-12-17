@@ -107,8 +107,9 @@ export class CrmService {
     if (situacao === 'andamento') where.push('e.fechamento IS NULL');
     if (situacao === 'contratados') where.push(`e.fechamento = 'contratado'`);
     if (situacao === 'perdidos') where.push(`e.fechamento = 'perdido'`);
-    if (filtro.meus) {
-      params.push(user.sub);
+    const responsavel = filtro.meus ? user.sub : filtro.responsavelId;
+    if (responsavel) {
+      params.push(responsavel);
       where.push(`l.responsavel_id = $${params.length}`);
     }
     const busca = filtro.busca?.trim();
@@ -148,11 +149,13 @@ export class CrmService {
         fechamento: Fechamento;
         fechadoEm: string | null;
         proximoContato: string | null;
+        convertido: boolean;
       }[]
     >(
       `SELECT to_char(l.created_at AT TIME ZONE '${FUSO}', 'YYYY-MM-DD') AS "criadoEm", e.fechamento,
               to_char(l.fechado_em AT TIME ZONE '${FUSO}', 'YYYY-MM-DD') AS "fechadoEm",
-              to_char(l.proximo_contato, 'YYYY-MM-DD') AS "proximoContato"
+              to_char(l.proximo_contato, 'YYYY-MM-DD') AS "proximoContato",
+              (l.pessoa_id IS NOT NULL) AS convertido
          FROM crm_leads l JOIN crm_estagios e ON e.id = l.estagio_id
         WHERE l.deleted_at IS NULL`,
     );

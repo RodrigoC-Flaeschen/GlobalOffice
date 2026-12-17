@@ -7,8 +7,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { DndProvider, useDrag, useDrop } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
-import { ArrowRightLeft, Mail, MessageCircle, Plus, Search, Settings2 } from "lucide-react";
-import { checkboxCls, checkLabelCls, labelCls, searchInputCls, selectCls } from "../../../styles/form";
+import { ArrowRightLeft, Info, Mail, MessageCircle, Plus, Search, Settings2 } from "lucide-react";
+import { labelCls, searchInputCls, selectCls } from "../../../styles/form";
 import { api, getErrorMessage } from "../../../services/api";
 import { useToast } from "../../../hooks/useToast";
 import { useConfirmDialog } from "../../../hooks/useConfirmDialog";
@@ -33,14 +33,17 @@ import {
 } from "./comum";
 
 type Situacao = "andamento" | "contratados" | "perdidos" | "todos";
+type Canal = "whatsapp" | "email";
 
 const dataBr = (iso: string) => iso.split("-").reverse().join("/");
 
-function Cartao({ lead, estagios, aoAbrir, aoMover }: {
+function Cartao({ lead, estagios, aoAbrir, aoMover, aoEnviar }: {
   lead: LeadDaLista;
   estagios: Estagio[];
   aoAbrir: () => void;
   aoMover: (id: number, estagioId: number) => void;
+  /** Só na primeira coluna: ícones para mandar mensagem ao lead. */
+  aoEnviar?: (canal: Canal) => void;
 }) {
   const [{ arrastando }, drag] = useDrag(() => ({
     type: "LEAD",
@@ -87,7 +90,13 @@ function Cartao({ lead, estagios, aoAbrir, aoMover }: {
         </div>
       )}
       {/* Alternativa ao arrastar: funciona no celular, no tablet e pelo teclado. */}
-      <div className="mt-2 flex justify-end" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+      <div className="mt-2 flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+        {aoEnviar && (
+          <>
+            <button type="button" title="Mandar WhatsApp" aria-label={`WhatsApp para ${lead.nome}`} onClick={() => aoEnviar("whatsapp")} className="p-1 text-gray-500 hover:text-brand-600"><MessageCircle size={13} /></button>
+            <button type="button" title="Mandar e-mail" aria-label={`E-mail para ${lead.nome}`} onClick={() => aoEnviar("email")} className="p-1 text-gray-500 hover:text-brand-600 mr-auto"><Mail size={13} /></button>
+          </>
+        )}
         <label className="relative inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-2xs font-medium text-gray-500 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-600 focus-within:outline-2 focus-within:outline-brand-500">
           <ArrowRightLeft size={11} aria-hidden="true" />
           <span aria-hidden="true">Mover para…</span>
@@ -106,22 +115,35 @@ function Cartao({ lead, estagios, aoAbrir, aoMover }: {
   );
 }
 
-function Coluna({ estagio, leads, estagios, podeEditar, podeCriar, aoSoltar, aoAbrir, aoNovo, aoEnviar }: {
+function Coluna({ estagio, leads, estagios, primeira, soAndamento, podeEditar, podeCriar, aoSoltar, aoReordenar, aoAbrir, aoNovo, aoEnviar, aoEnviarLead }: {
   estagio: Estagio;
   leads: LeadDaLista[];
   estagios: Estagio[];
+  primeira: boolean;
+  soAndamento: boolean;
   podeEditar: boolean;
   podeCriar: boolean;
   aoSoltar: (id: number, estagioId: number) => void;
+  aoReordenar: (estagioId: number, antesDe: number) => void;
   aoAbrir: (id: number) => void;
   aoNovo: (estagioId: number) => void;
-  aoEnviar: (canal: "whatsapp" | "email") => void;
+  aoEnviar: (canal: Canal) => void;
+  aoEnviarLead: (lead: LeadDaLista, canal: Canal) => void;
 }) {
   const [{ sobre }, drop] = useDrop(() => ({
-    accept: "LEAD",
-    drop: (item: { id: number }) => aoSoltar(item.id, estagio.id),
+    accept: ["LEAD", "ESTAGIO"],
+    drop: (item: { id: number }, m) => {
+      if (m.getItemType() === "ESTAGIO") aoReordenar(item.id, estagio.id);
+      else aoSoltar(item.id, estagio.id);
+    },
     collect: (m) => ({ sobre: m.isOver() }),
-  }), [estagio.id, aoSoltar]);
+  }), [estagio.id, aoSoltar, aoReordenar]);
+  // O gestor muda a ordem do funil arrastando a coluna pelo título.
+  const [, dragTitulo] = useDrag(() => ({
+    type: "ESTAGIO",
+    item: { id: estagio.id },
+    canDrag: podeEditar,
+  }), [estagio.id, podeEditar]);
   const total = leads.reduce((s, l) => s + (l.valorEstimado ?? 0), 0);
   return (
     <div
@@ -132,7 +154,13 @@ function Coluna({ estagio, leads, estagios, podeEditar, podeCriar, aoSoltar, aoA
     >
       <div className="mb-2 border-t-4 rounded-sm pt-2" style={{ borderColor: estagio.cor }}>
         <div className="flex items-center justify-between gap-2">
-          <span className="text-sm font-semibold text-gray-700 dark:text-gray-200 truncate">{estagio.nome}</span>
+          <span
+            ref={dragTitulo as unknown as React.Ref<HTMLSpanElement>}
+            title={podeEditar ? "Arraste para mudar a ordem do funil" : undefined}
+            className={cn("text-sm font-semibold text-gray-700 dark:text-gray-200 truncate", podeEditar && "cursor-move")}
+          >
+            {estagio.nome}
+          </span>
           <span className="text-xs bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-full px-2 py-0.5">{leads.length}</span>
         </div>
         <div className="mt-1 flex items-center justify-between text-2xs text-gray-500">
@@ -151,10 +179,20 @@ function Coluna({ estagio, leads, estagios, podeEditar, podeCriar, aoSoltar, aoA
         </div>
       </div>
       <div className="space-y-2 min-h-[80px]">
-        {leads.map((l) => <Cartao key={l.id} lead={l} estagios={estagios} aoAbrir={() => aoAbrir(l.id)} aoMover={aoSoltar} />)}
+        {leads.map((l) => (
+          <Cartao
+            key={l.id}
+            lead={l}
+            estagios={estagios}
+            aoAbrir={() => aoAbrir(l.id)}
+            aoMover={aoSoltar}
+            aoEnviar={primeira && podeEditar ? (canal) => aoEnviarLead(l, canal) : undefined}
+          />
+        ))}
         {leads.length === 0 && (
           <div className="text-center text-2xs text-gray-400 py-6 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-xl px-2">
-            {estagio.fechamento === "contratado" ? "Solte aqui para converter em cliente" : estagio.fechamento === "perdido" ? "Solte aqui para marcar como perdido" : "Solte aqui"}
+            {estagio.fechamento === "contratado" ? "Solte aqui para marcar como contratado." : estagio.fechamento === "perdido" ? "Solte aqui para marcar como perdido." : "Nenhum lead"}
+            {estagio.fechamento && soAndamento && <span className="block mt-1">Para ver os leads fechados, mude o filtro Situação.</span>}
           </div>
         )}
       </div>
@@ -167,7 +205,8 @@ export default function LeadsCrmPage() {
   const { toast, showToast } = useToast();
   const { dialog, askConfirm, closeDialog } = useConfirmDialog();
   const [situacao, setSituacao] = useEstadoNaUrl<Situacao>("situacao", "andamento");
-  const [meus, setMeus] = useEstadoNaUrl<boolean>("meus", false);
+  // "" = todos; "meus" = do usuário logado; ou o id de um usuário.
+  const [responsavel, setResponsavel] = useEstadoNaUrl<string>("responsavel", "");
   const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
 
   const [estagios, setEstagios] = useState<Estagio[]>([]);
@@ -195,7 +234,14 @@ export default function LeadsCrmPage() {
     try {
       const [re, rl, ri] = await Promise.all([
         api.get("/v1/crm/estagios"),
-        api.get("/v1/crm/leads", { params: { situacao, meus: meus || undefined, busca: busca.trim() || undefined } }),
+        api.get("/v1/crm/leads", {
+          params: {
+            situacao,
+            meus: responsavel === "meus" || undefined,
+            responsavelId: responsavel && responsavel !== "meus" ? responsavel : undefined,
+            busca: busca.trim() || undefined,
+          },
+        }),
         api.get("/v1/crm/indicadores"),
       ]);
       setEstagios(corpo<Estagio[]>(re) ?? []);
@@ -206,11 +252,20 @@ export default function LeadsCrmPage() {
     } finally {
       setCarregando(false);
     }
-  }, [situacao, meus, busca]);
+  }, [situacao, responsavel, busca]);
 
   useEffect(() => { void carregar(); }, [carregar]);
 
   const colunas = useMemo(() => estagios.filter((e) => e.ativo), [estagios]);
+
+  const reordenar = useCallback((id: number, antesDe: number) => {
+    if (id === antesDe || !pode.canEdit) return;
+    const ordem = estagios.map((e) => e.id).filter((x) => x !== id);
+    ordem.splice(ordem.indexOf(antesDe), 0, id);
+    api.put("/v1/crm/estagios/ordem", { ids: ordem })
+      .then(() => void carregar())
+      .catch((err) => showToast("error", getErrorMessage(err)));
+  }, [estagios, pode.canEdit, carregar, showToast]);
 
   const soltar = useCallback((id: number, estagioId: number) => {
     const lead = leads.find((l) => l.id === id);
@@ -262,15 +317,14 @@ export default function LeadsCrmPage() {
       },
     });
 
-  const cartoes: { rotulo: string; valor: string; tom?: string }[] = ind
+  const cartoes: { rotulo: string; valor: string; detalhe?: string; tom?: string }[] = ind
     ? [
         { rotulo: "Em andamento", valor: String(ind.emAndamento) },
         { rotulo: "Novos no mês", valor: String(ind.novosNoMes) },
-        { rotulo: "Contratados no mês", valor: String(ind.contratadosNoMes), tom: "text-green-700 dark:text-green-400" },
+        { rotulo: "Contratados no mês", valor: String(ind.contratadosNoMes), detalhe: `${ind.convertidosNoMes} convertido(s)`, tom: "text-green-700 dark:text-green-400" },
         { rotulo: "Perdidos no mês", valor: String(ind.perdidosNoMes), tom: "text-red-600" },
-        { rotulo: "Conversão no mês", valor: `${ind.conversao.toLocaleString("pt-BR")}%` },
-        { rotulo: "Contatos vencidos", valor: String(ind.contatosVencidos), tom: ind.contatosVencidos ? "text-red-600" : undefined },
-        { rotulo: "Contatos para hoje", valor: String(ind.contatosHoje), tom: ind.contatosHoje ? "text-amber-700" : undefined },
+        { rotulo: "Conversão no mês", valor: `${ind.conversao.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`, detalhe: "contratos fechados" },
+        { rotulo: "Contatos vencidos", valor: String(ind.contatosVencidos), detalhe: `${ind.contatosHoje} para hoje`, tom: ind.contatosVencidos ? "text-red-600" : undefined },
       ]
     : [];
 
@@ -283,20 +337,21 @@ export default function LeadsCrmPage() {
         <div>
           <h1 className="text-xl font-semibold text-gray-800 dark:text-white">Leads e CRM</h1>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
-            Potenciais clientes, do primeiro contato até o contrato.
+            O funil de potenciais clientes da empresa.
           </p>
         </div>
         <div className="flex gap-2">
-          {pode.canEdit && <Botao variante="secundario" icone={<Settings2 size={16} />} onClick={() => setVerEstagios(true)}>Estágios</Botao>}
+          {pode.canEdit && <Botao variante="secundario" icone={<Settings2 size={16} />} onClick={() => setVerEstagios(true)}>Estágios do funil</Botao>}
           {pode.canCreate && <Botao icone={<Plus size={16} />} onClick={() => setJanela({ leadId: null })}>Novo lead</Botao>}
         </div>
       </div>
 
-      <section aria-label="Indicadores do mês" className="grid gap-3 grid-cols-2 md:grid-cols-4 xl:grid-cols-7">
+      <section aria-label="Indicadores do mês" className="grid gap-3 grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
         {cartoes.map((c) => (
           <div key={c.rotulo} className="bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 px-4 py-3 shadow-sm">
             <p className="text-xs text-gray-500 dark:text-gray-400">{c.rotulo}</p>
             <p className={cn("mt-0.5 text-lg font-semibold tabular-nums text-gray-800 dark:text-white", c.tom)}>{c.valor}</p>
+            {c.detalhe && <p className="text-2xs text-gray-400">{c.detalhe}</p>}
           </div>
         ))}
       </section>
@@ -312,14 +367,20 @@ export default function LeadsCrmPage() {
               <option value="todos">Todos</option>
             </select>
           </div>
-          <label className={cn(checkLabelCls, "pb-2")}>
-            <input type="checkbox" checked={meus} onChange={(e) => setMeus(e.target.checked)} className={checkboxCls} />
-            Só os meus
-          </label>
-          <div className="relative w-72">
-            <label htmlFor="crm-busca" className="sr-only">Buscar lead</label>
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true" />
-            <input id="crm-busca" type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Nome, celular, e-mail ou CPF/CNPJ" className={searchInputCls} />
+          <div className="w-56">
+            <label htmlFor="crm-responsavel" className={`${labelCls} block mb-1`}>Responsável</label>
+            <select id="crm-responsavel" value={responsavel} onChange={(e) => setResponsavel(e.target.value)} className={selectCls}>
+              <option value="">Todos os responsáveis</option>
+              <option value="meus">Só os meus</option>
+              {usuarios.map((u) => <option key={u.id} value={String(u.id)}>{u.nome}</option>)}
+            </select>
+          </div>
+          <div className="w-72">
+            <label htmlFor="crm-busca" className={`${labelCls} block mb-1`}>Nome</label>
+            <div className="relative">
+              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true" />
+              <input id="crm-busca" type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Nome, celular, e-mail ou CPF/CNPJ" className={cn(searchInputCls, "py-1.5")} />
+            </div>
           </div>
         </div>
       </div>
@@ -331,11 +392,15 @@ export default function LeadsCrmPage() {
       ) : (
         <DndProvider backend={HTML5Backend}>
           <div className="flex gap-3 overflow-x-auto pb-3">
-            {colunas.map((e) => (
+            {colunas.map((e, i) => (
               <Coluna
                 key={e.id}
                 estagio={e}
                 estagios={colunas}
+                primeira={i === 0}
+                soAndamento={situacao === "andamento"}
+                aoReordenar={reordenar}
+                aoEnviarLead={(lead, canal) => setEnvio({ canal, lead })}
                 leads={leads.filter((l) => l.estagioId === e.id)}
                 podeEditar={pode.canEdit}
                 podeCriar={pode.canCreate}
@@ -348,6 +413,17 @@ export default function LeadsCrmPage() {
           </div>
         </DndProvider>
       )}
+
+      <p className="flex gap-1.5 text-xs text-gray-500 dark:text-gray-400">
+        <Info size={14} className="shrink-0 mt-0.5" aria-hidden="true" />
+        <span>
+          Clique no cartão para abrir o lead; arraste-o para outra coluna para mudar o estágio. O gestor pode arrastar
+          uma coluna pelo título para mudar a ordem do funil. Na primeira coluna, os ícones de WhatsApp e e-mail mandam
+          uma mensagem ao lead. Os mesmos ícones no topo de uma coluna mandam a mensagem a todos os leads daquela coluna,
+          um a um. Ao contratar, use <strong>Converter em cliente</strong> no lead: o cadastro vai para Clientes (ou é
+          ligado ao cliente que já tiver o mesmo CPF/CNPJ).
+        </span>
+      </p>
 
       {janela && (
         <LeadJanela

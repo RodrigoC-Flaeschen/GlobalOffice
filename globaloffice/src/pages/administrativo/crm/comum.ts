@@ -52,6 +52,7 @@ export interface Indicadores {
   emAndamento: number;
   novosNoMes: number;
   contratadosNoMes: number;
+  convertidosNoMes: number;
   perdidosNoMes: number;
   conversao: number;
   contatosVencidos: number;

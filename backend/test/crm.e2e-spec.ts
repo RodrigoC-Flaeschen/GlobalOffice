@@ -177,6 +177,16 @@ d('CRM (e2e)', () => {
     expect(achados.map((l) => l.id)).toEqual([lead.id]);
   });
 
+  it('filtro por responsável traz só os leads daquele usuário', async () => {
+    const operadorId = (await banco().query(`SELECT id FROM users WHERE login = 'operador'`)).rows[0].id as string;
+    const doOperador = await novoLead({ nome: 'Lead do Operador', responsavelId: operadorId });
+    const ids = corpo<{ id: number }[]>(
+      await api().get('/api/v1/crm/leads').query({ responsavelId: operadorId }).set(como('admin')).expect(200),
+    ).map((l) => l.id);
+    expect(ids).toEqual([doOperador.id]);
+    await api().get('/api/v1/crm/leads').query({ responsavelId: 'x' }).set(como('admin')).expect(400);
+  });
+
   it('mover, perder (com motivo) e reabrir; tudo vai para o histórico', async () => {
     const lead = await novoLead({ nome: 'João Funil' });
     await api()
@@ -245,8 +255,11 @@ d('CRM (e2e)', () => {
     expect(r.jaExistia).toBe(false);
     const { rows } = await banco().query(`SELECT tipo, tipo_cliente, email FROM pessoas WHERE id = $1`, [r.pessoa.id]);
     expect(rows[0]).toEqual({ tipo: 'pj', tipo_cliente: true, email: 'contato@empresanova.com.br' });
-    const ind = corpo<{ contratadosNoMes: number }>(await api().get('/api/v1/crm/indicadores').set(como('admin')).expect(200));
+    const ind = corpo<{ contratadosNoMes: number; convertidosNoMes: number }>(
+      await api().get('/api/v1/crm/indicadores').set(como('admin')).expect(200),
+    );
     expect(ind.contratadosNoMes).toBe(2);
+    expect(ind.convertidosNoMes).toBe(2);
   });
 
   it('envio sem WhatsApp configurado ou sem celular não quebra: diz quem não recebeu', async () => {

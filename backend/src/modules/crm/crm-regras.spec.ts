@@ -26,6 +26,7 @@ describe('CRM — indicadores do funil', () => {
           criadoEm: '2026-12-05',
           fechamento: 'contratado',
           fechadoEm: '2026-12-10',
+          convertido: true,
         }),
         lead({ fechamento: 'contratado', fechadoEm: '2026-12-12' }),
         lead({ fechamento: 'perdido', fechadoEm: '2026-12-15' }),
@@ -38,6 +39,7 @@ describe('CRM — indicadores do funil', () => {
       emAndamento: 2,
       novosNoMes: 2,
       contratadosNoMes: 2,
+      convertidosNoMes: 1,
       perdidosNoMes: 1,
     });
     expect(r.conversao).toBe(66.7);

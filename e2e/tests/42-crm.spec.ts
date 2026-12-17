@@ -43,7 +43,7 @@ test.describe('CRM', () => {
     await expect(page).toHaveURL(/\/dashboard/);
     await page.route('**/api/v1/crm/estagios', (route) => json(route, ESTAGIOS));
     await page.route('**/api/v1/crm/indicadores', (route) =>
-      json(route, { emAndamento: 2, novosNoMes: 2, contratadosNoMes: 1, perdidosNoMes: 1, conversao: 50, contatosVencidos: 1, contatosHoje: 0 }),
+      json(route, { emAndamento: 2, novosNoMes: 2, contratadosNoMes: 1, convertidosNoMes: 1, perdidosNoMes: 1, conversao: 50, contatosVencidos: 1, contatosHoje: 0 }),
     );
     await page.route('**/api/v1/crm/mensagens', (route) =>
       route.request().method() === 'GET'
@@ -77,7 +77,10 @@ test.describe('CRM', () => {
     await expect(page.getByRole('heading', { name: 'Leads e CRM' })).toBeVisible();
     const indicadores = page.getByRole('region', { name: 'Indicadores do mês' });
     await expect(indicadores).toContainText('Conversão no mês');
-    await expect(indicadores).toContainText('50%');
+    await expect(indicadores).toContainText('50,0%');
+    await expect(indicadores).toContainText('1 convertido(s)');
+    await expect(indicadores).toContainText('0 para hoje');
+    await expect(page.getByRole('region', { name: 'Coluna Perdido' })).toContainText('Para ver os leads fechados, mude o filtro Situação.');
 
     const novo = page.getByRole('region', { name: 'Coluna Novo' });
     await expect(novo.getByRole('button', { name: 'Abrir lead Maria Lead' })).toContainText('Contato vencido: 01/01/2020');
@@ -93,6 +96,34 @@ test.describe('CRM', () => {
     await janela.getByRole('button', { name: 'Confirmar perda' }).click();
     await expect(page.getByText('Lead marcado como perdido.')).toBeVisible();
     expect(perda).toEqual({ motivo: 'Fechou com outro escritório', observacao: 'Preferiu escritório da cidade' });
+  });
+
+  test('Filtro por responsável e ordem do funil arrastando a coluna pelo título', async ({ page }) => {
+    const buscas: string[] = [];
+    let ordem: unknown = null;
+    await page.route('**/api/v1/users?**', (route) =>
+      json(route, [{ id: 'u-ana', nome: 'Ana Gestora' }, { id: 'u-bia', nome: 'Bia Atendente' }]),
+    );
+    await page.route('**/api/v1/crm/leads?**', (route) => {
+      buscas.push(route.request().url());
+      return json(route, [lead(10, 'Maria Lead', 1)]);
+    });
+    await page.route('**/api/v1/crm/estagios/ordem', (route) => {
+      ordem = route.request().postDataJSON();
+      return json(route, ESTAGIOS);
+    });
+
+    await page.goto('/administrativo/crm/leads');
+    // Na primeira coluna o cartão tem os atalhos de WhatsApp e e-mail.
+    await expect(page.getByRole('button', { name: 'WhatsApp para Maria Lead' })).toBeVisible();
+    await page.getByLabel('Responsável').selectOption({ label: 'Bia Atendente' });
+    await expect.poll(() => buscas.some((u) => u.includes('responsavelId=u-bia'))).toBe(true);
+    await page.getByLabel('Responsável').selectOption({ label: 'Só os meus' });
+    await expect.poll(() => buscas.some((u) => u.includes('meus=true'))).toBe(true);
+
+    await page.getByTitle('Arraste para mudar a ordem do funil').filter({ hasText: 'Em contato' })
+      .dragTo(page.getByRole('region', { name: 'Coluna Novo' }));
+    await expect.poll(() => (ordem as { ids?: number[] } | null)?.ids?.slice(0, 2)).toEqual([2, 1]);
   });
 
   test('Novo lead: indicação pede quem indicou e grava os dados', async ({ page }) => {
