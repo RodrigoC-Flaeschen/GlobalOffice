@@ -9,6 +9,7 @@ import { ThemeToggleButton } from "../components/common/ThemeToggleButton";
 import { useAuth } from "../hooks/useAuth";
 import { User2, LogOut, Building2 } from "lucide-react";
 import BuscaRapida from "./BuscaRapida";
+import RegistrarPonto from "./RegistrarPonto";
 
 const API_BASE = (import.meta.env.VITE_API_URL ?? "http://localhost:3000/api").replace(/\/api$/, "");
 
@@ -79,6 +80,7 @@ const AppHeader: React.FC = () => {
               <span className="text-xs font-medium text-gray-700 dark:text-gray-200 truncate">{user.clienteNome}</span>
             </div>
           )}
+          <RegistrarPonto />
           <ThemeToggleButton />
 
           {user && (

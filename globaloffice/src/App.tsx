@@ -145,6 +145,10 @@ const DocumentosRegistradosPage = lazy(() => import("./pages/administrativo/Docu
 const EditorDocumentosPage = lazy(() => import("./pages/administrativo/EditorDocumentosPage"));
 const GeracaoImpressaoPage = lazy(() => import("./pages/administrativo/GeracaoImpressaoPage"));
 const ConfiguracoesFolhaPage = lazy(() => import("./pages/administrativo/ConfiguracoesFolhaPage"));
+const ConsultaPontoPage = lazy(() => import("./pages/administrativo/ponto/ConsultaPontoPage"));
+const AjustesPontoPage = lazy(() => import("./pages/administrativo/ponto/AjustesPontoPage"));
+const GradesHorarioPage = lazy(() => import("./pages/administrativo/ponto/GradesHorarioPage"));
+const ConfigPontoPage = lazy(() => import("./pages/administrativo/ponto/ConfigPontoPage"));
 
 // Financeiro — Receitas
 const ConsultaReceitasPage = lazy(() => import("./pages/financeiro/receitas/ConsultaReceitasPage"));
@@ -404,6 +408,10 @@ export default function App() {
             <Route path="/administrativo/controladoria/kanban" element={<QuadroKanbanPage />} />
             <Route path="/administrativo/controladoria/tarefas" element={<RegistroTarefasPage />} />
             <Route path="/administrativo/controladoria/acesso" element={<ControleAcessoPage />} />
+            <Route path="/administrativo/ponto/consulta" element={<ConsultaPontoPage />} />
+            <Route path="/administrativo/ponto/ajustes" element={<AjustesPontoPage />} />
+            <Route path="/administrativo/ponto/grades" element={<GradesHorarioPage />} />
+            <Route path="/administrativo/ponto/configuracoes" element={<ConfigPontoPage />} />
             <Route path="/administrativo/documentos/digitalizados" element={<DocumentosDigitalizadosPage />} />
             <Route path="/administrativo/documentos/registrados" element={<DocumentosRegistradosPage />} />
             <Route path="/administrativo/documentos/editor" element={<EditorDocumentosPage />} />

@@ -194,6 +194,11 @@ const MENU_INICIAL: MenuState = {
     { key: "quadro-atividades",     label: "Quadro de Atividades",       subgroup: "Controladoria" },
     { key: "kanban",                label: "Quadro Kanban",              subgroup: "Controladoria" },
     { key: "registro-tarefas",      label: "Registro de Tarefas",        subgroup: "Controladoria" },
+    // Controle de Ponto
+    { key: "ponto-consulta",        label: "Consulta Ponto",             subgroup: "Controle de Ponto" },
+    { key: "ponto-ajustes",         label: "Ajustes e Abonos",           subgroup: "Controle de Ponto" },
+    { key: "grade-horarios",        label: "Grade de Horários",          subgroup: "Controle de Ponto" },
+    { key: "ponto-config",          label: "Configurações de Ponto",     subgroup: "Controle de Ponto" },
     // Documentos
     { key: "docs-digitalizados",    label: "Documentos Digitalizados",   subgroup: "Documentos" },
     { key: "docs-registrados",      label: "Documentos Registrados",     subgroup: "Documentos" },

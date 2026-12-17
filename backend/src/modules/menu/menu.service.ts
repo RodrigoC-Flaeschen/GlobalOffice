@@ -416,6 +416,16 @@ const MODULE_MENU: Record<string, ModuleDef> = {
           { key: 'conf-folha', label: 'Configurações de Folha', path: '/administrativo/documentos/configuracoes-folha' },
         ],
       },
+      {
+        key: 'controle-ponto',
+        label: 'Controle de Ponto',
+        children: [
+          { key: 'ponto-consulta', label: 'Consulta Ponto', path: '/administrativo/ponto/consulta' },
+          { key: 'ponto-ajustes', label: 'Ajustes e Abonos', path: '/administrativo/ponto/ajustes' },
+          { key: 'grade-horarios', label: 'Grade de Horários', path: '/administrativo/ponto/grades' },
+          { key: 'ponto-config', label: 'Configurações de Ponto', path: '/administrativo/ponto/configuracoes' },
+        ],
+      },
     ],
   },
 
