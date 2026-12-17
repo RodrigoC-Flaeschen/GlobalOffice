@@ -51,6 +51,8 @@ import { useOrdenacao } from "../../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
 import { usePermission } from "../../../hooks/usePermission";
+import { ComCadastroRapido } from "../../../components/common/CadastroRapidoTabela";
+import { comItemNovo } from "../../../components/common/cadastroRapido";
 
 interface Contrato {
   id: number;
@@ -882,16 +884,18 @@ export default function CadastroContratosPage() {
                       </div>
                       <div>
                         <label htmlFor="cadastro-contratos-tipo-de-documento" className={labelCls}>Tipo de Documento</label>
-                        <select id="cadastro-contratos-tipo-de-documento"
-                          className={selectCls}
-                          value={docForm.tipoDocumento}
-                          onChange={(e) => setDocForm((p) => ({ ...p, tipoDocumento: e.target.value }))}
-                        >
-                          <option value="">-- Selecione --</option>
-                          {tiposDocumento.map((t) => (
-                            <option key={t.id} value={t.descricao}>{t.descricao}</option>
-                          ))}
-                        </select>
+                        <ComCadastroRapido tipo="tipos-documentos" nomeItem="tipo de documento" aoCriar={(i) => { setTiposDocumento((l) => comItemNovo(l, i)); setDocForm((p) => ({ ...p, tipoDocumento: i.descricao })); }}>
+                          <select id="cadastro-contratos-tipo-de-documento"
+                            className={selectCls}
+                            value={docForm.tipoDocumento}
+                            onChange={(e) => setDocForm((p) => ({ ...p, tipoDocumento: e.target.value }))}
+                          >
+                            <option value="">-- Selecione --</option>
+                            {tiposDocumento.map((t) => (
+                              <option key={t.id} value={t.descricao}>{t.descricao}</option>
+                            ))}
+                          </select>
+                        </ComCadastroRapido>
                       </div>
                     </div>
                     {/* Linha 2: Documento */}

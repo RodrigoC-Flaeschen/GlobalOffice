@@ -11,6 +11,8 @@ import { EsqueletoFormulario } from "../ui/Esqueleto";
 
 import { DateInput } from "../ui/DateInput";
 import { usePermission } from "../../hooks/usePermission";
+import { ComCadastroRapido } from "./CadastroRapidoTabela";
+import { comItemNovo } from "./cadastroRapido";
 interface PfForm {
   tipoCliente: boolean; tipoFornecedor: boolean; tipoVendedor: boolean;
   tipoAuxiliar: boolean; tipoFuncionario: boolean; tipoParteAdversa: boolean;
@@ -336,10 +338,12 @@ export function NovaPessoaModal({ open, onClose, onSaved, pessoaId }: NovaPessoa
                 </div>
                 <div className="w-52">
                   <label htmlFor="nova-pessoa-classificacao" className={labelCls}>Classificação</label>
-                  <select id="nova-pessoa-classificacao" value={pf.classificacao} onChange={(e) => setPf((p) => ({ ...p, classificacao: e.target.value }))} className={selectCls}>
-                    <option value="">— Selecione —</option>
-                    {classificacoes.map(c => <option key={c.id} value={c.descricao}>{c.descricao}</option>)}
-                  </select>
+                  <ComCadastroRapido tipo="classificacoes-clientes" nomeItem="classificação de cliente" aoCriar={(i) => { setClassificacoes((l) => comItemNovo(l, i)); setPf((p) => ({ ...p, classificacao: i.descricao })); }}>
+                    <select id="nova-pessoa-classificacao" value={pf.classificacao} onChange={(e) => setPf((p) => ({ ...p, classificacao: e.target.value }))} className={selectCls}>
+                      <option value="">— Selecione —</option>
+                      {classificacoes.map(c => <option key={c.id} value={c.descricao}>{c.descricao}</option>)}
+                    </select>
+                  </ComCadastroRapido>
                 </div>
                 <div className="ml-auto flex items-center gap-4 pb-1">
                   <label className="flex items-center gap-1.5 cursor-pointer">
@@ -425,10 +429,12 @@ export function NovaPessoaModal({ open, onClose, onSaved, pessoaId }: NovaPessoa
               <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label htmlFor="nova-pessoa-profissao" className={labelCls}>Profissão</label>
-                  <select id="nova-pessoa-profissao" value={pf.profissao} onChange={(e) => setPf((p) => ({ ...p, profissao: e.target.value }))} className={selectCls}>
-                    <option value="">— Selecione —</option>
-                    {profissoes.map(p => <option key={p.id} value={p.descricao}>{p.descricao}</option>)}
-                  </select>
+                  <ComCadastroRapido tipo="profissoes" nomeItem="profissão" aoCriar={(i) => { setProfissoes((l) => comItemNovo(l, i)); setPf((p) => ({ ...p, profissao: i.descricao })); }}>
+                    <select id="nova-pessoa-profissao" value={pf.profissao} onChange={(e) => setPf((p) => ({ ...p, profissao: e.target.value }))} className={selectCls}>
+                      <option value="">— Selecione —</option>
+                      {profissoes.map(p => <option key={p.id} value={p.descricao}>{p.descricao}</option>)}
+                    </select>
+                  </ComCadastroRapido>
                 </div>
                 <div><label htmlFor="nova-pessoa-naturalidade" className={labelCls}>Naturalidade</label><input id="nova-pessoa-naturalidade" value={pf.naturalidade} onChange={(e) => setPf((p) => ({ ...p, naturalidade: e.target.value }))} className={inputCls} /></div>
                 <div><label htmlFor="nova-pessoa-nacionalidade" className={labelCls}>Nacionalidade</label><input id="nova-pessoa-nacionalidade" value={pf.nacionalidade} onChange={(e) => setPf((p) => ({ ...p, nacionalidade: e.target.value }))} placeholder="Brasileiro(a)" className={inputCls} /></div>
@@ -444,18 +450,22 @@ export function NovaPessoaModal({ open, onClose, onSaved, pessoaId }: NovaPessoa
               <div className="flex flex-wrap gap-3">
                 <div className="flex-1">
                   <label htmlFor="nova-pessoa-ramo-da-atividade" className={labelCls}>Ramo da Atividade</label>
-                  <select id="nova-pessoa-ramo-da-atividade" value={pf.ramoAtividade} onChange={(e) => setPf((p) => ({ ...p, ramoAtividade: e.target.value }))} className={selectCls}>
-                    <option value="">— Selecione —</option>
-                    {ramosAtividade.map(r => <option key={r.id} value={r.descricao}>{r.descricao}</option>)}
-                  </select>
+                  <ComCadastroRapido tipo="ramos-atividade" nomeItem="ramo da atividade" aoCriar={(i) => { setRamosAtividade((l) => comItemNovo(l, i)); setPf((p) => ({ ...p, ramoAtividade: i.descricao })); }}>
+                    <select id="nova-pessoa-ramo-da-atividade" value={pf.ramoAtividade} onChange={(e) => setPf((p) => ({ ...p, ramoAtividade: e.target.value }))} className={selectCls}>
+                      <option value="">— Selecione —</option>
+                      {ramosAtividade.map(r => <option key={r.id} value={r.descricao}>{r.descricao}</option>)}
+                    </select>
+                  </ComCadastroRapido>
                 </div>
                 {(user?.isMasterTenant || user?.modules?.includes("juridico")) && (
                   <div className="flex-1">
                     <label htmlFor="nova-pessoa-tabela-de-honorarios" className={labelCls}>Tabela de Honorários</label>
-                    <select id="nova-pessoa-tabela-de-honorarios" value={pf.tabelaHonorarios} onChange={(e) => setPf((p) => ({ ...p, tabelaHonorarios: e.target.value }))} className={selectCls}>
-                      <option value="">— Selecione —</option>
-                      {tabelasHonorarios.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
-                    </select>
+                    <ComCadastroRapido tipo="tabela-honorarios" nomeItem="tabela de honorários" aoCriar={(i) => { setTabelasHonorarios((l) => comItemNovo(l, i)); setPf((p) => ({ ...p, tabelaHonorarios: i.descricao })); }}>
+                      <select id="nova-pessoa-tabela-de-honorarios" value={pf.tabelaHonorarios} onChange={(e) => setPf((p) => ({ ...p, tabelaHonorarios: e.target.value }))} className={selectCls}>
+                        <option value="">— Selecione —</option>
+                        {tabelasHonorarios.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
+                      </select>
+                    </ComCadastroRapido>
                   </div>
                 )}
                 <div className="w-32"><label htmlFor="nova-pessoa-valor-hora" className={labelCls}>Valor-hora</label><input id="nova-pessoa-valor-hora" value={pf.valorHora} onChange={(e) => setPf((p) => ({ ...p, valorHora: e.target.value }))} placeholder="R$ 0,00" className={inputCls} /></div>
@@ -504,10 +514,12 @@ export function NovaPessoaModal({ open, onClose, onSaved, pessoaId }: NovaPessoa
                 </div>
                 <div className="w-40">
                   <label htmlFor="nova-pessoa-classificacao-2" className={labelCls}>Classificação</label>
-                  <select id="nova-pessoa-classificacao-2" value={pj.classificacao} onChange={(e) => setPj((p) => ({ ...p, classificacao: e.target.value }))} className={selectCls}>
-                    <option value="">— Selecione —</option>
-                    {classificacoes.map(c => <option key={c.id} value={c.descricao}>{c.descricao}</option>)}
-                  </select>
+                  <ComCadastroRapido tipo="classificacoes-clientes" nomeItem="classificação de cliente" aoCriar={(i) => { setClassificacoes((l) => comItemNovo(l, i)); setPj((p) => ({ ...p, classificacao: i.descricao })); }}>
+                    <select id="nova-pessoa-classificacao-2" value={pj.classificacao} onChange={(e) => setPj((p) => ({ ...p, classificacao: e.target.value }))} className={selectCls}>
+                      <option value="">— Selecione —</option>
+                      {classificacoes.map(c => <option key={c.id} value={c.descricao}>{c.descricao}</option>)}
+                    </select>
+                  </ComCadastroRapido>
                 </div>
                 <div className="w-32"><label htmlFor="nova-pessoa-pasta-arq-fisico-2" className={labelCls}>Pasta Arq. Físico</label><input id="nova-pessoa-pasta-arq-fisico-2" value={pj.pastaArqFisico} onChange={(e) => setPj((p) => ({ ...p, pastaArqFisico: e.target.value }))} className={inputCls} /></div>
               </div>
@@ -565,18 +577,22 @@ export function NovaPessoaModal({ open, onClose, onSaved, pessoaId }: NovaPessoa
               <div className="flex flex-wrap gap-3">
                 <div className="flex-1">
                   <label htmlFor="nova-pessoa-ramo-da-atividade-2" className={labelCls}>Ramo da Atividade</label>
-                  <select id="nova-pessoa-ramo-da-atividade-2" value={pj.ramoAtividade} onChange={(e) => setPj((p) => ({ ...p, ramoAtividade: e.target.value }))} className={selectCls}>
-                    <option value="">— Selecione —</option>
-                    {ramosAtividade.map(r => <option key={r.id} value={r.descricao}>{r.descricao}</option>)}
-                  </select>
+                  <ComCadastroRapido tipo="ramos-atividade" nomeItem="ramo da atividade" aoCriar={(i) => { setRamosAtividade((l) => comItemNovo(l, i)); setPj((p) => ({ ...p, ramoAtividade: i.descricao })); }}>
+                    <select id="nova-pessoa-ramo-da-atividade-2" value={pj.ramoAtividade} onChange={(e) => setPj((p) => ({ ...p, ramoAtividade: e.target.value }))} className={selectCls}>
+                      <option value="">— Selecione —</option>
+                      {ramosAtividade.map(r => <option key={r.id} value={r.descricao}>{r.descricao}</option>)}
+                    </select>
+                  </ComCadastroRapido>
                 </div>
                 {(user?.isMasterTenant || user?.modules?.includes("juridico")) && (
                   <div className="flex-1">
                     <label htmlFor="nova-pessoa-tabela-de-honorarios-2" className={labelCls}>Tabela de Honorários</label>
-                    <select id="nova-pessoa-tabela-de-honorarios-2" value={pj.tabelaHonorarios} onChange={(e) => setPj((p) => ({ ...p, tabelaHonorarios: e.target.value }))} className={selectCls}>
-                      <option value="">— Selecione —</option>
-                      {tabelasHonorarios.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
-                    </select>
+                    <ComCadastroRapido tipo="tabela-honorarios" nomeItem="tabela de honorários" aoCriar={(i) => { setTabelasHonorarios((l) => comItemNovo(l, i)); setPj((p) => ({ ...p, tabelaHonorarios: i.descricao })); }}>
+                      <select id="nova-pessoa-tabela-de-honorarios-2" value={pj.tabelaHonorarios} onChange={(e) => setPj((p) => ({ ...p, tabelaHonorarios: e.target.value }))} className={selectCls}>
+                        <option value="">— Selecione —</option>
+                        {tabelasHonorarios.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
+                      </select>
+                    </ComCadastroRapido>
                   </div>
                 )}
                 <div className="w-32"><label htmlFor="nova-pessoa-valor-hora-2" className={labelCls}>Valor-hora</label><input id="nova-pessoa-valor-hora-2" value={pj.valorHora} onChange={(e) => setPj((p) => ({ ...p, valorHora: e.target.value }))} placeholder="R$ 0,00" className={inputCls} /></div>

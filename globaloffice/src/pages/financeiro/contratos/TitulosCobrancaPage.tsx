@@ -41,6 +41,8 @@ import { ErroCarregamento } from "../../../components/ui/ErroCarregamento";
 import { useOrdenacao } from "../../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 import { usePermission } from "../../../hooks/usePermission";
+import { ComCadastroRapido } from "../../../components/common/CadastroRapidoTabela";
+import { comItemNovo } from "../../../components/common/cadastroRapido";
 
 interface OpcaoSelect {
   id: number;
@@ -320,32 +322,38 @@ export default function TitulosCobrancaPage() {
 
           <div>
             <label htmlFor="titulos-cobranca-tipo-de-cobranca" className={labelCls}>Tipo de Cobrança</label>
-            <select id="titulos-cobranca-tipo-de-cobranca" className={selectCls} value={tipoCobrancaId} onChange={(e) => setTipoCobrancaId(e.target.value)}>
-              <option value="">--Selecione--</option>
-              {tiposCobranca.map((o) => (
-                <option key={o.id} value={String(o.id)}>{o.descricao}</option>
-              ))}
-            </select>
+            <ComCadastroRapido tipo="tipos-cobranca" nomeItem="tipo de cobrança" aoCriar={(i) => { setTiposCobranca((l) => comItemNovo(l, i)); setTipoCobrancaId(String(i.id)); }}>
+              <select id="titulos-cobranca-tipo-de-cobranca" className={selectCls} value={tipoCobrancaId} onChange={(e) => setTipoCobrancaId(e.target.value)}>
+                <option value="">--Selecione--</option>
+                {tiposCobranca.map((o) => (
+                  <option key={o.id} value={String(o.id)}>{o.descricao}</option>
+                ))}
+              </select>
+            </ComCadastroRapido>
           </div>
 
           <div>
             <label htmlFor="titulos-cobranca-serie-nfe" className={labelCls}>Série NFe</label>
-            <select id="titulos-cobranca-serie-nfe" className={selectCls} value={serieNfeId} onChange={(e) => setSerieNfeId(e.target.value)}>
-              <option value="">--Selecione--</option>
-              {seriesNfe.map((o) => (
-                <option key={o.id} value={String(o.id)}>{o.descricao}</option>
-              ))}
-            </select>
+            <ComCadastroRapido tipo="series-nfe" nomeItem="série de NF-e" aoCriar={(i) => { setSeriesNfe((l) => comItemNovo(l, i)); setSerieNfeId(String(i.id)); }}>
+              <select id="titulos-cobranca-serie-nfe" className={selectCls} value={serieNfeId} onChange={(e) => setSerieNfeId(e.target.value)}>
+                <option value="">--Selecione--</option>
+                {seriesNfe.map((o) => (
+                  <option key={o.id} value={String(o.id)}>{o.descricao}</option>
+                ))}
+              </select>
+            </ComCadastroRapido>
           </div>
 
           <div>
             <label htmlFor="titulos-cobranca-centro-de-custo" className={labelCls}>Centro de Custo</label>
-            <select id="titulos-cobranca-centro-de-custo" className={selectCls} value={centroCustoId} onChange={(e) => setCentroCustoId(e.target.value)}>
-              <option value="">--Selecione--</option>
-              {centrosCusto.map((o) => (
-                <option key={o.id} value={String(o.id)}>{o.descricao}</option>
-              ))}
-            </select>
+            <ComCadastroRapido tipo="centros-custos" nomeItem="centro de custos" aoCriar={(i) => { setCentrosCusto((l) => comItemNovo(l, i)); setCentroCustoId(String(i.id)); }}>
+              <select id="titulos-cobranca-centro-de-custo" className={selectCls} value={centroCustoId} onChange={(e) => setCentroCustoId(e.target.value)}>
+                <option value="">--Selecione--</option>
+                {centrosCusto.map((o) => (
+                  <option key={o.id} value={String(o.id)}>{o.descricao}</option>
+                ))}
+              </select>
+            </ComCadastroRapido>
           </div>
 
           <div>

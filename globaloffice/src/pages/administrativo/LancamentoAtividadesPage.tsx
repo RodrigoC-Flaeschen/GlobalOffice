@@ -51,6 +51,8 @@ import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 import { cn } from "../../utils";
 import { usePermission } from "../../hooks/usePermission";
+import { ComCadastroRapido } from "../../components/common/CadastroRapidoTabela";
+import { comTextoNovo } from "../../components/common/cadastroRapido";
 
 interface LancamentoBH {
   id: number;
@@ -475,10 +477,12 @@ export default function LancamentoAtividadesPage() {
               {/* Linha 2: Área | Executor Responsável */}
               <div>
                 <label htmlFor="lancamento-atividades-area" className={labelCls}>Área</label>
-                <select id="lancamento-atividades-area" className={inputCls} value={form.area ?? ""} onChange={e => setField("area", e.target.value)}>
-                  <option value="">— Selecione —</option>
-                  {areasOpts.map(o => <option key={o} value={o}>{o}</option>)}
-                </select>
+                <ComCadastroRapido tipo="areas" nomeItem="área" aoCriar={(i) => { setAreasOpts((l) => comTextoNovo(l, i.descricao)); setField("area", i.descricao); }}>
+                  <select id="lancamento-atividades-area" className={inputCls} value={form.area ?? ""} onChange={e => setField("area", e.target.value)}>
+                    <option value="">— Selecione —</option>
+                    {areasOpts.map(o => <option key={o} value={o}>{o}</option>)}
+                  </select>
+                </ComCadastroRapido>
               </div>
 
               <div>
@@ -492,10 +496,12 @@ export default function LancamentoAtividadesPage() {
               {/* Linha 3: Tarefa | Setor */}
               <div>
                 <label htmlFor="lancamento-atividades-tarefa" className={labelCls}>Tarefa</label>
-                <select id="lancamento-atividades-tarefa" className={inputCls} value={form.tarefa ?? ""} onChange={e => setField("tarefa", e.target.value)}>
-                  <option value="">— Selecione —</option>
-                  {tarefasOpts.map(o => <option key={o} value={o}>{o}</option>)}
-                </select>
+                <ComCadastroRapido tipo="tipos-tarefa" nomeItem="tipo de tarefa" aoCriar={(i) => { setTarefasOpts((l) => comTextoNovo(l, i.descricao)); setField("tarefa", i.descricao); }}>
+                  <select id="lancamento-atividades-tarefa" className={inputCls} value={form.tarefa ?? ""} onChange={e => setField("tarefa", e.target.value)}>
+                    <option value="">— Selecione —</option>
+                    {tarefasOpts.map(o => <option key={o} value={o}>{o}</option>)}
+                  </select>
+                </ComCadastroRapido>
               </div>
 
               <div>
@@ -509,19 +515,23 @@ export default function LancamentoAtividadesPage() {
               {/* Linha 4: Tipo Cobrança | Tabela Honorários */}
               <div>
                 <label htmlFor="lancamento-atividades-tipo-de-cobranca" className={labelCls}>Tipo de Cobrança</label>
-                <select id="lancamento-atividades-tipo-de-cobranca" className={inputCls} value={form.tipoCobranca ?? ""} onChange={e => setField("tipoCobranca", e.target.value)}>
-                  <option value="">— Selecione —</option>
-                  {tiposCobrancaOpts.map(o => <option key={o} value={o}>{o}</option>)}
-                </select>
+                <ComCadastroRapido tipo="tipos-cobranca" nomeItem="tipo de cobrança" aoCriar={(i) => { setTiposCobrancaOpts((l) => comTextoNovo(l, i.descricao)); setField("tipoCobranca", i.descricao); }}>
+                  <select id="lancamento-atividades-tipo-de-cobranca" className={inputCls} value={form.tipoCobranca ?? ""} onChange={e => setField("tipoCobranca", e.target.value)}>
+                    <option value="">— Selecione —</option>
+                    {tiposCobrancaOpts.map(o => <option key={o} value={o}>{o}</option>)}
+                  </select>
+                </ComCadastroRapido>
               </div>
 
               {hasJuridico && (
                 <div>
                   <label htmlFor="lancamento-atividades-tabela-de-honorarios" className={labelCls}>Tabela de Honorários</label>
-                  <select id="lancamento-atividades-tabela-de-honorarios" className={inputCls} value={form.tabelaHonorarios ?? ""} onChange={e => setField("tabelaHonorarios", e.target.value)}>
-                    <option value="">— Selecione —</option>
-                    {tabelasHonorariosOpts.map(o => <option key={o} value={o}>{o}</option>)}
-                  </select>
+                  <ComCadastroRapido tipo="tabela-honorarios" nomeItem="tabela de honorários" aoCriar={(i) => { setTabelasHonorariosOpts((l) => comTextoNovo(l, i.descricao)); setField("tabelaHonorarios", i.descricao); }}>
+                    <select id="lancamento-atividades-tabela-de-honorarios" className={inputCls} value={form.tabelaHonorarios ?? ""} onChange={e => setField("tabelaHonorarios", e.target.value)}>
+                      <option value="">— Selecione —</option>
+                      {tabelasHonorariosOpts.map(o => <option key={o} value={o}>{o}</option>)}
+                    </select>
+                  </ComCadastroRapido>
                 </div>
               )}
 

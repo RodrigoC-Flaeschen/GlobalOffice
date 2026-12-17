@@ -69,6 +69,8 @@ import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
 import { cn } from "../../../utils";
 import { usePermission } from "../../../hooks/usePermission";
+import { ComCadastroRapido } from "../../../components/common/CadastroRapidoTabela";
+import { comOpcaoNova } from "../../../components/common/cadastroRapido";
 
 interface Receita {
   id: number;
@@ -1562,39 +1564,47 @@ export default function LancamentoReceitasPage() {
                   <div className="flex items-end gap-3">
                     <div>
                       <label htmlFor="lancamento-receitas-tipo-de-operacao" className={labelCls}>Tipo de operação</label>
-                      <select id="lancamento-receitas-tipo-de-operacao" className={selectCls + " !w-56"} value={form.tipoOperacaoId} onChange={(e) => set("tipoOperacaoId", e.target.value)}>
-                        <option value="">-- Selecione --</option>
-                        {tiposOperacao.map((t) => (
-                          <option key={t.id} value={t.id}>{t.nome}</option>
-                        ))}
-                      </select>
+                      <ComCadastroRapido tipo="tipo-operacao" nomeItem="tipo de operação" aoCriar={(i) => { setTiposOperacao((l) => comOpcaoNova(l, i)); set("tipoOperacaoId", i.id); }}>
+                        <select id="lancamento-receitas-tipo-de-operacao" className={selectCls + " !w-56"} value={form.tipoOperacaoId} onChange={(e) => set("tipoOperacaoId", e.target.value)}>
+                          <option value="">-- Selecione --</option>
+                          {tiposOperacao.map((t) => (
+                            <option key={t.id} value={t.id}>{t.nome}</option>
+                          ))}
+                        </select>
+                      </ComCadastroRapido>
                     </div>
                     <div>
                       <label htmlFor="lancamento-receitas-serie" className={labelCls}>Série</label>
-                      <select id="lancamento-receitas-serie" className={selectCls + " !w-40"} value={form.serieId} onChange={(e) => set("serieId", e.target.value)}>
-                        <option value="">-- Selecione --</option>
-                        {series.map((s) => (
-                          <option key={s.id} value={s.id}>{s.nome}</option>
-                        ))}
-                      </select>
+                      <ComCadastroRapido tipo="series-nfe" nomeItem="série de NF-e" aoCriar={(i) => { setSeries((l) => comOpcaoNova(l, i)); set("serieId", i.id); }}>
+                        <select id="lancamento-receitas-serie" className={selectCls + " !w-40"} value={form.serieId} onChange={(e) => set("serieId", e.target.value)}>
+                          <option value="">-- Selecione --</option>
+                          {series.map((s) => (
+                            <option key={s.id} value={s.id}>{s.nome}</option>
+                          ))}
+                        </select>
+                      </ComCadastroRapido>
                     </div>
                     <div>
                       <label htmlFor="lancamento-receitas-natureza-da-operacao" className={labelCls}>Natureza da operação</label>
-                      <select id="lancamento-receitas-natureza-da-operacao" className={selectCls + " !w-56"} value={form.naturezaOperacaoId} onChange={(e) => set("naturezaOperacaoId", e.target.value)}>
-                        <option value="">-- Selecione --</option>
-                        {naturezasOperacao.map((n) => (
-                          <option key={n.id} value={n.id}>{n.nome}</option>
-                        ))}
-                      </select>
+                      <ComCadastroRapido tipo="natureza-operacao" nomeItem="natureza da operação" aoCriar={(i) => { setNaturezasOperacao((l) => comOpcaoNova(l, i)); set("naturezaOperacaoId", i.id); }}>
+                        <select id="lancamento-receitas-natureza-da-operacao" className={selectCls + " !w-56"} value={form.naturezaOperacaoId} onChange={(e) => set("naturezaOperacaoId", e.target.value)}>
+                          <option value="">-- Selecione --</option>
+                          {naturezasOperacao.map((n) => (
+                            <option key={n.id} value={n.id}>{n.nome}</option>
+                          ))}
+                        </select>
+                      </ComCadastroRapido>
                     </div>
                     <div>
                       <label htmlFor="lancamento-receitas-centro-de-custos" className={labelCls}>Centro de custos</label>
-                      <select id="lancamento-receitas-centro-de-custos" className={selectCls + " !w-56"} value={form.centroCustoId} onChange={(e) => set("centroCustoId", e.target.value)}>
-                        <option value="">-- Selecione --</option>
-                        {centrosCusto.map((c) => (
-                          <option key={c.id} value={c.id}>{c.nome}</option>
-                        ))}
-                      </select>
+                      <ComCadastroRapido tipo="centros-custos" nomeItem="centro de custos" aoCriar={(i) => { setCentrosCusto((l) => comOpcaoNova(l, i)); set("centroCustoId", i.id); }}>
+                        <select id="lancamento-receitas-centro-de-custos" className={selectCls + " !w-56"} value={form.centroCustoId} onChange={(e) => set("centroCustoId", e.target.value)}>
+                          <option value="">-- Selecione --</option>
+                          {centrosCusto.map((c) => (
+                            <option key={c.id} value={c.id}>{c.nome}</option>
+                          ))}
+                        </select>
+                      </ComCadastroRapido>
                     </div>
                   </div>
 
@@ -1870,12 +1880,14 @@ export default function LancamentoReceitasPage() {
                       <div className="grid grid-cols-5 gap-3 items-end">
                         <div>
                           <label htmlFor="lancamento-receitas-opcao-de-recebimento" className={labelCls}>Opção de recebimento</label>
-                          <select id="lancamento-receitas-opcao-de-recebimento" disabled={!quitacaoHabilitada} className={selectCls + " disabled:opacity-50 disabled:cursor-not-allowed"} value={quitacaoForm.opcaoPagamento} onChange={(e) => setQuitacaoForm((p) => ({ ...p, opcaoPagamento: e.target.value }))}>
-                            <option value="">-- Selecione --</option>
-                            {opcoesPagamento.map((o) => (
-                              <option key={o.id} value={o.id}>{o.nome}</option>
-                            ))}
-                          </select>
+                          <ComCadastroRapido tipo="opcoes-pagamento" nomeItem="opção de recebimento" aoCriar={(i) => { setOpcoesPagamento((l) => comOpcaoNova(l, i)); setQuitacaoForm((p) => ({ ...p, opcaoPagamento: String(i.id) })); }}>
+                            <select id="lancamento-receitas-opcao-de-recebimento" disabled={!quitacaoHabilitada} className={selectCls + " disabled:opacity-50 disabled:cursor-not-allowed"} value={quitacaoForm.opcaoPagamento} onChange={(e) => setQuitacaoForm((p) => ({ ...p, opcaoPagamento: e.target.value }))}>
+                              <option value="">-- Selecione --</option>
+                              {opcoesPagamento.map((o) => (
+                                <option key={o.id} value={o.id}>{o.nome}</option>
+                              ))}
+                            </select>
+                          </ComCadastroRapido>
                         </div>
                         <div>
                           <label htmlFor="lancamento-receitas-valor-recebido" className={labelCls}>Valor recebido</label>

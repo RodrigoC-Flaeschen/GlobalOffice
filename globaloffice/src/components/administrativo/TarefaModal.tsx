@@ -33,6 +33,8 @@ import { Janela } from "../ui/Janela";
 import { useErrosCampos } from "../../hooks/useErrosCampos";
 import { MensagemCampo } from "../ui/MensagemCampo";
 import { usePermission } from "../../hooks/usePermission";
+import { ComCadastroRapido } from "../common/CadastroRapidoTabela";
+import { comItemNovo, comTextoNovo } from "../common/cadastroRapido";
 
 // ─── Tipos ───────────────────────────────────────────────────────────────────
 
@@ -342,24 +344,30 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
                 <div className="grid grid-cols-3 gap-4">
                   <div>
                     <label htmlFor="tarefa-classificacao" className={labelCls}>Classificação</label>
-                    <select id="tarefa-classificacao" className={selectCls} value={form.classificacao} onChange={(e) => setFrm("classificacao", e.target.value)}>
-                      <option value="">-- Selecione --</option>
-                      {optsClassificacao.map((o) => <option key={o} value={o}>{o}</option>)}
-                    </select>
+                    <ComCadastroRapido tipo="class-tarefas" nomeItem="classificação de tarefa" aoCriar={(i) => { setOptsClassificacao((l) => comTextoNovo(l, i.descricao)); setFrm("classificacao", i.descricao); }}>
+                      <select id="tarefa-classificacao" className={selectCls} value={form.classificacao} onChange={(e) => setFrm("classificacao", e.target.value)}>
+                        <option value="">-- Selecione --</option>
+                        {optsClassificacao.map((o) => <option key={o} value={o}>{o}</option>)}
+                      </select>
+                    </ComCadastroRapido>
                   </div>
                   <div>
                     <label htmlFor="tarefa-tipo-de-tarefa" className={labelCls}>Tipo de Tarefa</label>
-                    <select id="tarefa-tipo-de-tarefa" className={selectCls} value={form.tipoTarefa} onChange={(e) => setFrm("tipoTarefa", e.target.value)}>
-                      <option value="">-- Selecione --</option>
-                      {optsTipoTarefa.map((o) => <option key={o} value={o}>{o}</option>)}
-                    </select>
+                    <ComCadastroRapido tipo="tipos-tarefa" nomeItem="tipo de tarefa" aoCriar={(i) => { setOptsTipoTarefa((l) => comTextoNovo(l, i.descricao)); setFrm("tipoTarefa", i.descricao); }}>
+                      <select id="tarefa-tipo-de-tarefa" className={selectCls} value={form.tipoTarefa} onChange={(e) => setFrm("tipoTarefa", e.target.value)}>
+                        <option value="">-- Selecione --</option>
+                        {optsTipoTarefa.map((o) => <option key={o} value={o}>{o}</option>)}
+                      </select>
+                    </ComCadastroRapido>
                   </div>
                   <div>
                     <label htmlFor="tarefa-materia" className={labelCls}>Matéria</label>
-                    <select id="tarefa-materia" className={selectCls} value={form.materia} onChange={(e) => setFrm("materia", e.target.value)}>
-                      <option value="">-- Selecione --</option>
-                      {optsMateria.map((o) => <option key={o} value={o}>{o}</option>)}
-                    </select>
+                    <ComCadastroRapido tipo="materias" nomeItem="matéria" aoCriar={(i) => { setOptsMateria((l) => comTextoNovo(l, i.descricao)); setFrm("materia", i.descricao); }}>
+                      <select id="tarefa-materia" className={selectCls} value={form.materia} onChange={(e) => setFrm("materia", e.target.value)}>
+                        <option value="">-- Selecione --</option>
+                        {optsMateria.map((o) => <option key={o} value={o}>{o}</option>)}
+                      </select>
+                    </ComCadastroRapido>
                   </div>
                 </div>
 
@@ -367,10 +375,12 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
                 <div className="grid grid-cols-3 gap-4">
                   <div>
                     <label htmlFor="tarefa-assunto" className={labelCls}>Assunto</label>
-                    <select id="tarefa-assunto" className={selectCls} value={form.assunto} onChange={(e) => setFrm("assunto", e.target.value)}>
-                      <option value="">-- Selecione --</option>
-                      {optsAssunto.map((o) => <option key={o} value={o}>{o}</option>)}
-                    </select>
+                    <ComCadastroRapido tipo="assuntos-tarefas" nomeItem="assunto de tarefa" aoCriar={(i) => { setOptsAssunto((l) => comTextoNovo(l, i.descricao)); setFrm("assunto", i.descricao); }}>
+                      <select id="tarefa-assunto" className={selectCls} value={form.assunto} onChange={(e) => setFrm("assunto", e.target.value)}>
+                        <option value="">-- Selecione --</option>
+                        {optsAssunto.map((o) => <option key={o} value={o}>{o}</option>)}
+                      </select>
+                    </ComCadastroRapido>
                   </div>
                   <div>
                     <label htmlFor="tarefa-executor" className={labelCls}>Executor</label>
@@ -642,14 +652,16 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
                     </div>
                     <div className="w-[280px] shrink-0">
                       <label htmlFor="tarefa-tipo-de-documento" className={labelCls}>Tipo de Documento</label>
-                      <select id="tarefa-tipo-de-documento"
-                        className={selectCls + " w-full"}
-                        value={documentoForm.tipoDocumento}
-                        onChange={(e) => setDocumentoForm((p) => ({ ...p, tipoDocumento: e.target.value }))}
-                      >
-                        <option value="">-- Selecione --</option>
-                        {tiposDocumentoOpts.map((t) => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
-                      </select>
+                      <ComCadastroRapido tipo="tipos-documentos" nomeItem="tipo de documento" aoCriar={(i) => { setTiposDocumentoOpts((l) => comItemNovo(l, i)); setDocumentoForm((p) => ({ ...p, tipoDocumento: i.descricao })); }}>
+                        <select id="tarefa-tipo-de-documento"
+                          className={selectCls + " w-full"}
+                          value={documentoForm.tipoDocumento}
+                          onChange={(e) => setDocumentoForm((p) => ({ ...p, tipoDocumento: e.target.value }))}
+                        >
+                          <option value="">-- Selecione --</option>
+                          {tiposDocumentoOpts.map((t) => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
+                        </select>
+                      </ComCadastroRapido>
                     </div>
                     <div className="flex-1" />
                     <div className="flex items-center gap-2 shrink-0">

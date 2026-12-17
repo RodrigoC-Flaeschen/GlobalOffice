@@ -26,6 +26,8 @@ import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 import { cn } from "../../utils";
 import { usePermission } from "../../hooks/usePermission";
+import { ComCadastroRapido } from "../../components/common/CadastroRapidoTabela";
+import { comItemNovo } from "../../components/common/cadastroRapido";
 
 interface Imposto {
   id: number;
@@ -314,12 +316,14 @@ export default function ImpostosPage() {
                   </div>
                   <div className="flex-1">
                     <label htmlFor="impostos-historico-padrao" className={labelCls}>Histórico Padrão</label>
-                    <select id="impostos-historico-padrao" value={form.historicoPadrao ?? ""} onChange={setF("historicoPadrao")} className={inputCls}>
-                      <option value="">— Selecione —</option>
-                      {historicosOpts.map(h => (
-                        <option key={h.id} value={h.descricao}>{h.descricao}</option>
-                      ))}
-                    </select>
+                    <ComCadastroRapido tipo="historico-padrao" nomeItem="histórico padrão" aoCriar={(i) => { setHistoricosOpts((l) => comItemNovo(l, i)); setForm((prev) => ({ ...prev, historicoPadrao: i.descricao })); }}>
+                      <select id="impostos-historico-padrao" value={form.historicoPadrao ?? ""} onChange={setF("historicoPadrao")} className={inputCls}>
+                        <option value="">— Selecione —</option>
+                        {historicosOpts.map(h => (
+                          <option key={h.id} value={h.descricao}>{h.descricao}</option>
+                        ))}
+                      </select>
+                    </ComCadastroRapido>
                   </div>
                 </div>
 

@@ -53,6 +53,8 @@ import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
 import { cn } from "../../../utils";
 import { usePermission } from "../../../hooks/usePermission";
+import { ComCadastroRapido } from "../../../components/common/CadastroRapidoTabela";
+import { comOpcaoNova } from "../../../components/common/cadastroRapido";
 
 interface Rascunho {
   id: number;
@@ -829,12 +831,14 @@ export default function LancamentoRascunhosPage() {
                   </div>
                   <div>
                     <label htmlFor="lancamento-rascunhos-centro-de-custos" className={labelCls}>Centro de custos</label>
-                    <select id="lancamento-rascunhos-centro-de-custos" className={selectCls} style={{ width: 192 }} value={form.centroCustoId} onChange={(e) => set("centroCustoId", e.target.value ? Number(e.target.value) : "")}>
-                      <option value="">-- Selecione --</option>
-                      {centrosCusto.map((o) => (
-                        <option key={o.id} value={o.id}>{o.nome}</option>
-                      ))}
-                    </select>
+                    <ComCadastroRapido tipo="centros-custos" nomeItem="centro de custos" aoCriar={(i) => { setCentrosCusto((l) => comOpcaoNova(l, i)); set("centroCustoId", i.id); }}>
+                      <select id="lancamento-rascunhos-centro-de-custos" className={selectCls} style={{ width: 192 }} value={form.centroCustoId} onChange={(e) => set("centroCustoId", e.target.value ? Number(e.target.value) : "")}>
+                        <option value="">-- Selecione --</option>
+                        {centrosCusto.map((o) => (
+                          <option key={o.id} value={o.id}>{o.nome}</option>
+                        ))}
+                      </select>
+                    </ComCadastroRapido>
                   </div>
                 </div>
 
