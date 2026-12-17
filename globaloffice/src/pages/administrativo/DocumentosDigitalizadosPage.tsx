@@ -36,6 +36,8 @@ import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 import { cn } from "../../utils";
 import { usePermission } from "../../hooks/usePermission";
+import { ComCadastroRapido } from "../../components/common/CadastroRapidoTabela";
+import { comItemNovo } from "../../components/common/cadastroRapido";
 
 const API_BASE = (import.meta.env.VITE_API_URL ?? "http://localhost:3000/api").replace(/\/api$/, "");
 
@@ -511,11 +513,13 @@ export default function DocumentosDigitalizadosPage() {
                 </div>
                 <div>
                   <label htmlFor="documentos-digitalizados-tipo-de-documento" className={labelCls}>Tipo de Documento</label>
-                  <select id="documentos-digitalizados-tipo-de-documento" className={selectCls} value={docForm.tipoDocumento}
-                    onChange={e => setDocForm(f => ({ ...f, tipoDocumento: e.target.value }))}>
-                    <option value="">— Selecionar —</option>
-                    {tiposDocumento.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
-                  </select>
+                  <ComCadastroRapido tipo="tipos-documentos" nomeItem="tipo de documento" aoCriar={(i) => { setTiposDocumento((l) => comItemNovo(l, i)); setDocForm(f => ({ ...f, tipoDocumento: i.descricao })); }}>
+                    <select id="documentos-digitalizados-tipo-de-documento" className={selectCls} value={docForm.tipoDocumento}
+                      onChange={e => setDocForm(f => ({ ...f, tipoDocumento: e.target.value }))}>
+                      <option value="">— Selecionar —</option>
+                      {tiposDocumento.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
+                    </select>
+                  </ComCadastroRapido>
                 </div>
                 <div>
                   <label htmlFor="documentos-digitalizados-data-do-registro" className={labelCls}>Data do Registro</label>

@@ -31,6 +31,8 @@ import { useOrdenacao } from "../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 import { usePermission } from "../../hooks/usePermission";
+import { ComCadastroRapido } from "../../components/common/CadastroRapidoTabela";
+import { comTextoNovo } from "../../components/common/cadastroRapido";
 
 interface TarefaVinculada {
   localId: number;
@@ -350,17 +352,21 @@ export default function FluxoTarefasPage() {
                   </div>
                   <div>
                     <label htmlFor="fluxo-tarefas-classificacao" className={labelCls}>Classificação</label>
-                    <select id="fluxo-tarefas-classificacao" className={selectCls} value={form.classificacao} onChange={(e) => setF("classificacao", e.target.value)}>
-                      <option value="">-- Selecione --</option>
-                      {optsClassificacao.map((o) => <option key={o} value={o}>{o}</option>)}
-                    </select>
+                    <ComCadastroRapido tipo="class-tarefas" nomeItem="classificação de tarefa" aoCriar={(i) => { setOptsClassificacao((l) => comTextoNovo(l, i.descricao)); setF("classificacao", i.descricao); }}>
+                      <select id="fluxo-tarefas-classificacao" className={selectCls} value={form.classificacao} onChange={(e) => setF("classificacao", e.target.value)}>
+                        <option value="">-- Selecione --</option>
+                        {optsClassificacao.map((o) => <option key={o} value={o}>{o}</option>)}
+                      </select>
+                    </ComCadastroRapido>
                   </div>
                   <div>
                     <label htmlFor="fluxo-tarefas-materia" className={labelCls}>Matéria</label>
-                    <select id="fluxo-tarefas-materia" className={selectCls} value={form.materia} onChange={(e) => setF("materia", e.target.value)}>
-                      <option value="">-- Selecione --</option>
-                      {optsMateria.map((o) => <option key={o} value={o}>{o}</option>)}
-                    </select>
+                    <ComCadastroRapido tipo="materias" nomeItem="matéria" aoCriar={(i) => { setOptsMateria((l) => comTextoNovo(l, i.descricao)); setF("materia", i.descricao); }}>
+                      <select id="fluxo-tarefas-materia" className={selectCls} value={form.materia} onChange={(e) => setF("materia", e.target.value)}>
+                        <option value="">-- Selecione --</option>
+                        {optsMateria.map((o) => <option key={o} value={o}>{o}</option>)}
+                      </select>
+                    </ComCadastroRapido>
                   </div>
                   <div>
                     <label htmlFor="fluxo-tarefas-gestor" className={labelCls}>Gestor</label>
@@ -382,17 +388,21 @@ export default function FluxoTarefasPage() {
                     <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
                       <div>
                         <label htmlFor="fluxo-tarefas-tarefa" className={labelCls}>Tarefa</label>
-                        <select id="fluxo-tarefas-tarefa" className={selectCls} value={tarefaForm.tarefa} onChange={(e) => setTF("tarefa", e.target.value)}>
-                          <option value="">-- Selecione --</option>
-                          {optsTipoTarefa.map((o) => <option key={o} value={o}>{o}</option>)}
-                        </select>
+                        <ComCadastroRapido tipo="tipos-tarefa" nomeItem="tipo de tarefa" aoCriar={(i) => { setOptsTipoTarefa((l) => comTextoNovo(l, i.descricao)); setTF("tarefa", i.descricao); }}>
+                          <select id="fluxo-tarefas-tarefa" className={selectCls} value={tarefaForm.tarefa} onChange={(e) => setTF("tarefa", e.target.value)}>
+                            <option value="">-- Selecione --</option>
+                            {optsTipoTarefa.map((o) => <option key={o} value={o}>{o}</option>)}
+                          </select>
+                        </ComCadastroRapido>
                       </div>
                       <div>
                         <label htmlFor="fluxo-tarefas-assunto" className={labelCls}>Assunto</label>
-                        <select id="fluxo-tarefas-assunto" className={selectCls} value={tarefaForm.assunto} onChange={(e) => setTF("assunto", e.target.value)}>
-                          <option value="">-- Selecione --</option>
-                          {optsAssunto.map((o) => <option key={o} value={o}>{o}</option>)}
-                        </select>
+                        <ComCadastroRapido tipo="assuntos-tarefas" nomeItem="assunto de tarefa" aoCriar={(i) => { setOptsAssunto((l) => comTextoNovo(l, i.descricao)); setTF("assunto", i.descricao); }}>
+                          <select id="fluxo-tarefas-assunto" className={selectCls} value={tarefaForm.assunto} onChange={(e) => setTF("assunto", e.target.value)}>
+                            <option value="">-- Selecione --</option>
+                            {optsAssunto.map((o) => <option key={o} value={o}>{o}</option>)}
+                          </select>
+                        </ComCadastroRapido>
                       </div>
                       <div>
                         <label htmlFor="fluxo-tarefas-executor" className={labelCls}>Executor</label>

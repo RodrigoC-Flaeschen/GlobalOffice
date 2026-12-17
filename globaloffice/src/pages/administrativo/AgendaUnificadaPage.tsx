@@ -30,6 +30,8 @@ import { ListaVazia } from "../../components/ui/ListaVazia";
 import { cor } from "../../styles/cores";
 import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
 import { usePermission } from "../../hooks/usePermission";
+import { ComCadastroRapido } from "../../components/common/CadastroRapidoTabela";
+import { comItemNovo, comTextoNovo } from "../../components/common/cadastroRapido";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -392,6 +394,9 @@ const NovoAtendimentoModal: React.FC<{
   escritorios: string[];
   tipos: string[];
   assuntos: string[];
+  /** Põem na lista o item cadastrado pelo "+". */
+  setTipos: React.Dispatch<React.SetStateAction<string[]>>;
+  setAssuntos: React.Dispatch<React.SetStateAction<string[]>>;
   executores: string[];
   datasAdicionais: string[];
   setDatasAdicionais: React.Dispatch<React.SetStateAction<string[]>>;
@@ -404,7 +409,7 @@ const NovoAtendimentoModal: React.FC<{
   editing?: boolean;
 }> = ({
   form, setField, saving, onSave, onClose, onConfirmar,
-  escritorios, tipos, assuntos, executores,
+  escritorios, tipos, assuntos, setTipos, setAssuntos, executores,
   datasAdicionais, setDatasAdicionais,
   clienteSug, clienteSugOpen, onClienteChange, onClienteSelect, setClienteSugOpen,
   atividades, editing = false,
@@ -572,17 +577,21 @@ const NovoAtendimentoModal: React.FC<{
             </div>
             <div>
               <label htmlFor="agenda-unificada-tipo-atendimento" className={labelCls}>Tipo Atendimento</label>
-              <select id="agenda-unificada-tipo-atendimento" value={form.tipoAtendimento} onChange={e => setField("tipoAtendimento", e.target.value)} className={selectCls}>
-                <option value="">— Selecione —</option>
-                {tipos.map(t => <option key={t} value={t}>{t}</option>)}
-              </select>
+              <ComCadastroRapido tipo="tipos-atendimento" nomeItem="tipo de atendimento" aoCriar={(i) => { setTipos((l) => comTextoNovo(l, i.descricao)); setField("tipoAtendimento", i.descricao); }}>
+                <select id="agenda-unificada-tipo-atendimento" value={form.tipoAtendimento} onChange={e => setField("tipoAtendimento", e.target.value)} className={selectCls}>
+                  <option value="">— Selecione —</option>
+                  {tipos.map(t => <option key={t} value={t}>{t}</option>)}
+                </select>
+              </ComCadastroRapido>
             </div>
             <div>
               <label htmlFor="agenda-unificada-assunto" className={labelCls}>Assunto</label>
-              <select id="agenda-unificada-assunto" value={form.assunto} onChange={e => setField("assunto", e.target.value)} className={selectCls}>
-                <option value="">— Selecione —</option>
-                {assuntos.map(a => <option key={a} value={a}>{a}</option>)}
-              </select>
+              <ComCadastroRapido tipo="assuntos-atendimento" nomeItem="assunto do atendimento" aoCriar={(i) => { setAssuntos((l) => comTextoNovo(l, i.descricao)); setField("assunto", i.descricao); }}>
+                <select id="agenda-unificada-assunto" value={form.assunto} onChange={e => setField("assunto", e.target.value)} className={selectCls}>
+                  <option value="">— Selecione —</option>
+                  {assuntos.map(a => <option key={a} value={a}>{a}</option>)}
+                </select>
+              </ComCadastroRapido>
             </div>
           </div>
 
@@ -772,7 +781,9 @@ const CompromissoModal: React.FC<{
   onClose: () => void;
   usuariosList: string[];
   tiposCompromisso: string[];
-}> = ({ form, setForm, editing, saving, onSave, onClose, usuariosList, tiposCompromisso }) => {
+  /** Põe na lista o tipo cadastrado pelo "+". */
+  setTiposCompromisso: React.Dispatch<React.SetStateAction<string[]>>;
+}> = ({ form, setForm, editing, saving, onSave, onClose, usuariosList, tiposCompromisso, setTiposCompromisso }) => {
   const F = <K extends keyof typeof emptyComp>(k: K, v: (typeof emptyComp)[K]) =>
     setForm(p => ({ ...p, [k]: v }));
 
@@ -795,12 +806,14 @@ const CompromissoModal: React.FC<{
           </div>
           <div>
             <label htmlFor="agenda-unificada-compromisso" className={labelCls}>Compromisso</label>
-            <select id="agenda-unificada-compromisso" value={form.compromisso} onChange={e => F("compromisso", e.target.value)} className={selectCls}>
-              <option value="">-- Selecione --</option>
-              {tiposCompromisso.map(tipo => (
-                <option key={tipo} value={tipo}>{tipo}</option>
-              ))}
-            </select>
+            <ComCadastroRapido tipo="tipos-compromisso" nomeItem="tipo de compromisso" aoCriar={(i) => { setTiposCompromisso((l) => comTextoNovo(l, i.descricao)); F("compromisso", i.descricao); }}>
+              <select id="agenda-unificada-compromisso" value={form.compromisso} onChange={e => F("compromisso", e.target.value)} className={selectCls}>
+                <option value="">-- Selecione --</option>
+                {tiposCompromisso.map(tipo => (
+                  <option key={tipo} value={tipo}>{tipo}</option>
+                ))}
+              </select>
+            </ComCadastroRapido>
           </div>
           <div>
             <label htmlFor="agenda-unificada-local" className={labelCls}>Local</label>
@@ -1813,6 +1826,8 @@ const AgendaUnificadaPage: React.FC = () => {
           escritorios={atendEscritorios}
           tipos={atendTipos}
           assuntos={atendAssuntos}
+          setTipos={setAtendTipos}
+          setAssuntos={setAtendAssuntos}
           executores={usuariosList}
           datasAdicionais={novoAtendDatas}
           setDatasAdicionais={setNovoAtendDatas}
@@ -1892,28 +1907,36 @@ const AgendaUnificadaPage: React.FC = () => {
                 {/* Linha 2: Classificação | Tipo | Matéria */}
                 <div className="grid grid-cols-3 gap-4">
                   <div><label htmlFor="agenda-unificada-classificacao" className={labelCls}>Classificação</label>
-                    <select id="agenda-unificada-classificacao" className={selectCls} value={novaTarefaForm.classificacao} onChange={e => setNovaTarefaForm(p => ({ ...p, classificacao: e.target.value }))}>
-                      <option value="">-- Selecione --</option>
-                      {tarefaOptsClassificacao.map(o => <option key={o} value={o}>{o}</option>)}
-                    </select></div>
+                    <ComCadastroRapido tipo="class-tarefas" nomeItem="classificação de tarefa" aoCriar={(i) => { setTarefaOptsClassificacao((l) => comTextoNovo(l, i.descricao)); setNovaTarefaForm(p => ({ ...p, classificacao: i.descricao })); }}>
+                      <select id="agenda-unificada-classificacao" className={selectCls} value={novaTarefaForm.classificacao} onChange={e => setNovaTarefaForm(p => ({ ...p, classificacao: e.target.value }))}>
+                        <option value="">-- Selecione --</option>
+                        {tarefaOptsClassificacao.map(o => <option key={o} value={o}>{o}</option>)}
+                      </select>
+                    </ComCadastroRapido></div>
                   <div><label htmlFor="agenda-unificada-tipo-de-tarefa" className={labelCls}>Tipo de Tarefa</label>
-                    <select id="agenda-unificada-tipo-de-tarefa" className={selectCls} value={novaTarefaForm.tipoTarefa} onChange={e => setNovaTarefaForm(p => ({ ...p, tipoTarefa: e.target.value }))}>
-                      <option value="">-- Selecione --</option>
-                      {tarefaOptsTipoTarefa.map(o => <option key={o} value={o}>{o}</option>)}
-                    </select></div>
+                    <ComCadastroRapido tipo="tipos-tarefa" nomeItem="tipo de tarefa" aoCriar={(i) => { setTarefaOptsTipoTarefa((l) => comTextoNovo(l, i.descricao)); setNovaTarefaForm(p => ({ ...p, tipoTarefa: i.descricao })); }}>
+                      <select id="agenda-unificada-tipo-de-tarefa" className={selectCls} value={novaTarefaForm.tipoTarefa} onChange={e => setNovaTarefaForm(p => ({ ...p, tipoTarefa: e.target.value }))}>
+                        <option value="">-- Selecione --</option>
+                        {tarefaOptsTipoTarefa.map(o => <option key={o} value={o}>{o}</option>)}
+                      </select>
+                    </ComCadastroRapido></div>
                   <div><label htmlFor="agenda-unificada-materia" className={labelCls}>Matéria</label>
-                    <select id="agenda-unificada-materia" className={selectCls} value={novaTarefaForm.materia} onChange={e => setNovaTarefaForm(p => ({ ...p, materia: e.target.value }))}>
-                      <option value="">-- Selecione --</option>
-                      {tarefaOptsMateria.map(o => <option key={o} value={o}>{o}</option>)}
-                    </select></div>
+                    <ComCadastroRapido tipo="materias" nomeItem="matéria" aoCriar={(i) => { setTarefaOptsMateria((l) => comTextoNovo(l, i.descricao)); setNovaTarefaForm(p => ({ ...p, materia: i.descricao })); }}>
+                      <select id="agenda-unificada-materia" className={selectCls} value={novaTarefaForm.materia} onChange={e => setNovaTarefaForm(p => ({ ...p, materia: e.target.value }))}>
+                        <option value="">-- Selecione --</option>
+                        {tarefaOptsMateria.map(o => <option key={o} value={o}>{o}</option>)}
+                      </select>
+                    </ComCadastroRapido></div>
                 </div>
                 {/* Linha 3: Assunto | Executor | Setor */}
                 <div className="grid grid-cols-3 gap-4">
                   <div><label htmlFor="agenda-unificada-assunto-2" className={labelCls}>Assunto</label>
-                    <select id="agenda-unificada-assunto-2" className={selectCls} value={novaTarefaForm.assunto} onChange={e => setNovaTarefaForm(p => ({ ...p, assunto: e.target.value }))}>
-                      <option value="">-- Selecione --</option>
-                      {tarefaOptsAssunto.map(o => <option key={o} value={o}>{o}</option>)}
-                    </select></div>
+                    <ComCadastroRapido tipo="assuntos-tarefas" nomeItem="assunto de tarefa" aoCriar={(i) => { setTarefaOptsAssunto((l) => comTextoNovo(l, i.descricao)); setNovaTarefaForm(p => ({ ...p, assunto: i.descricao })); }}>
+                      <select id="agenda-unificada-assunto-2" className={selectCls} value={novaTarefaForm.assunto} onChange={e => setNovaTarefaForm(p => ({ ...p, assunto: e.target.value }))}>
+                        <option value="">-- Selecione --</option>
+                        {tarefaOptsAssunto.map(o => <option key={o} value={o}>{o}</option>)}
+                      </select>
+                    </ComCadastroRapido></div>
                   <div><label htmlFor="agenda-unificada-executor-3" className={labelCls}>Executor</label>
                     <select id="agenda-unificada-executor-3" className={selectCls} value={novaTarefaForm.executor} onChange={e => setNovaTarefaForm(p => ({ ...p, executor: e.target.value }))}>
                       <option value="">-- Selecione --</option>
@@ -2060,10 +2083,12 @@ const AgendaUnificadaPage: React.FC = () => {
                       </div>
                       <div className="w-[220px] shrink-0">
                         <label htmlFor="agenda-unificada-tipo-de-documento" className={labelCls}>Tipo de Documento</label>
-                        <select id="agenda-unificada-tipo-de-documento" className={selectCls + " w-full"} value={tarefaDocumentoForm.tipoDocumento} onChange={e => setTarefaDocumentoForm(p => ({ ...p, tipoDocumento: e.target.value }))}>
-                          <option value="">-- Selecione --</option>
-                          {tarefaTiposDocumento.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
-                        </select>
+                        <ComCadastroRapido tipo="tipos-documentos" nomeItem="tipo de documento" aoCriar={(i) => { setTarefaTiposDocumento((l) => comItemNovo(l, i)); setTarefaDocumentoForm(p => ({ ...p, tipoDocumento: i.descricao })); }}>
+                          <select id="agenda-unificada-tipo-de-documento" className={selectCls + " w-full"} value={tarefaDocumentoForm.tipoDocumento} onChange={e => setTarefaDocumentoForm(p => ({ ...p, tipoDocumento: e.target.value }))}>
+                            <option value="">-- Selecione --</option>
+                            {tarefaTiposDocumento.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
+                          </select>
+                        </ComCadastroRapido>
                       </div>
                       <div className="flex-1" />
                       <div className="flex items-center gap-2 shrink-0">
@@ -2186,6 +2211,7 @@ const AgendaUnificadaPage: React.FC = () => {
           onClose={() => setModalOpen(false)}
           usuariosList={usuariosList}
           tiposCompromisso={tiposCompromisso}
+          setTiposCompromisso={setTiposCompromisso}
         />
       )}
     </div>

@@ -38,6 +38,8 @@ import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 import { cn } from "../../utils";
 import { usePermission } from "../../hooks/usePermission";
+import { ComCadastroRapido } from "../../components/common/CadastroRapidoTabela";
+import { comTextoNovo } from "../../components/common/cadastroRapido";
 
 interface AgendaAtendimento {
   id: number;
@@ -1014,17 +1016,21 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
                 </div>
                 <div>
                   <label htmlFor="agenda-atendimento-tipo-atendimento" className={labelCls}>Tipo Atendimento</label>
-                  <select id="agenda-atendimento-tipo-atendimento" value={form.tipoAtendimento} onChange={e => setField("tipoAtendimento", e.target.value)} className={inputCls}>
-                    <option value="">— Selecione —</option>
-                    {tiposAtendimento.map(t => <option key={t} value={t}>{t}</option>)}
-                  </select>
+                  <ComCadastroRapido tipo="tipos-atendimento" nomeItem="tipo de atendimento" aoCriar={(i) => { setTiposAtendimento((l) => comTextoNovo(l, i.descricao)); setField("tipoAtendimento", i.descricao); }}>
+                    <select id="agenda-atendimento-tipo-atendimento" value={form.tipoAtendimento} onChange={e => setField("tipoAtendimento", e.target.value)} className={inputCls}>
+                      <option value="">— Selecione —</option>
+                      {tiposAtendimento.map(t => <option key={t} value={t}>{t}</option>)}
+                    </select>
+                  </ComCadastroRapido>
                 </div>
                 <div>
                   <label htmlFor="agenda-atendimento-assunto" className={labelCls}>Assunto</label>
-                  <select id="agenda-atendimento-assunto" value={form.assunto} onChange={e => setField("assunto", e.target.value)} className={inputCls}>
-                    <option value="">— Selecione —</option>
-                    {assuntosAtendimento.map(a => <option key={a} value={a}>{a}</option>)}
-                  </select>
+                  <ComCadastroRapido tipo="assuntos-atendimento" nomeItem="assunto do atendimento" aoCriar={(i) => { setAssuntosAtendimento((l) => comTextoNovo(l, i.descricao)); setField("assunto", i.descricao); }}>
+                    <select id="agenda-atendimento-assunto" value={form.assunto} onChange={e => setField("assunto", e.target.value)} className={inputCls}>
+                      <option value="">— Selecione —</option>
+                      {assuntosAtendimento.map(a => <option key={a} value={a}>{a}</option>)}
+                    </select>
+                  </ComCadastroRapido>
                 </div>
               </div>
 

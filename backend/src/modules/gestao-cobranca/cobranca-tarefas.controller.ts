@@ -3,12 +3,13 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { GestaoCobrancaService } from './gestao-cobranca.service';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
-import { RequireModule } from '../auth/decorators/require-module.decorator';
+import { RequireModule, RequireFeature } from '../auth/decorators/require-module.decorator';
 import { RequirePermission } from 'src/modules/auth/decorators/require-permission.decorator';
 
 @ApiTags('Gestão de Cobrança')
 @ApiBearerAuth()
 @RequireModule('financeiro')
+@RequireFeature('gestao-cobranca')
 @Controller({ path: 'gestao-cobranca/tarefas', version: '1' })
 export class CobrancaTarefasController {
   constructor(private readonly service: GestaoCobrancaService) {}

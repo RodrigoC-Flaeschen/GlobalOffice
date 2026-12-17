@@ -466,6 +466,7 @@ export class PessoasService {
     );
     return RECURSOS_EXCLUSIVOS.map((r) => ({
       featureKey: r.featureKey,
+      moduleCode: r.moduleCode,
       nome: r.nome,
       descricao: r.descricao,
       ativo: ligados.has(r.featureKey),
@@ -503,7 +504,7 @@ export class PessoasService {
     const clienteTenantId = await this.provisionarAcessoCliente(pessoa);
     await this.provisioning.syncContrato(clienteTenantId, saved);
 
-    // Recursos exclusivos (hoje só Cobranças/Execuções): só os da lista conhecida.
+    // Recursos exclusivos (Cobranças/Execuções e Gestão de Cobrança): só os da lista conhecida.
     if (Array.isArray(body.recursos)) {
       const ligados = new Set(
         body.recursos.filter((k: unknown) => typeof k === 'string'),

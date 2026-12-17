@@ -27,6 +27,8 @@ import { useOrdenacao } from "../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 import { usePermission } from "../../hooks/usePermission";
+import { ComCadastroRapido } from "../../components/common/CadastroRapidoTabela";
+import { comItemNovo } from "../../components/common/cadastroRapido";
 
 interface AdvContrario {
   id: number;
@@ -397,12 +399,14 @@ export default function AdvogadoContrarioPage() {
                     </div>
                     <div className="w-80">
                       <label htmlFor="advogado-contrario-especialidade" className={labelCls}>Especialidade</label>
-                      <select id="advogado-contrario-especialidade" value={form.especialidade ?? ""} onChange={setF("especialidade")} className={inputCls}>
-                        <option value="">— Selecione —</option>
-                        {especialidadesOpts.map(e => (
-                          <option key={e.id} value={e.descricao}>{e.descricao}</option>
-                        ))}
-                      </select>
+                      <ComCadastroRapido tipo="especialidades-advogados" nomeItem="especialidade de advogado" aoCriar={(i) => { setEspecialidadesOpts((l) => comItemNovo(l, i)); setForm((prev) => ({ ...prev, especialidade: i.descricao })); }}>
+                        <select id="advogado-contrario-especialidade" value={form.especialidade ?? ""} onChange={setF("especialidade")} className={inputCls}>
+                          <option value="">— Selecione —</option>
+                          {especialidadesOpts.map(e => (
+                            <option key={e.id} value={e.descricao}>{e.descricao}</option>
+                          ))}
+                        </select>
+                      </ComCadastroRapido>
                     </div>
                   </div>
                 )}

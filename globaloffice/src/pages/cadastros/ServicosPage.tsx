@@ -26,6 +26,8 @@ import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 import { cn } from "../../utils";
 import { usePermission } from "../../hooks/usePermission";
+import { ComCadastroRapido } from "../../components/common/CadastroRapidoTabela";
+import { comItemNovo } from "../../components/common/cadastroRapido";
 
 interface Servico {
   id: number;
@@ -322,15 +324,28 @@ export default function ServicosPage() {
     </div>
   );
 
-  const sel = (field: keyof ReturnType<typeof emptyForm>, label: string, opts: TabelaItem[]) => (
-    <div>
-      <label htmlFor="servicos-campo-2" className={labelCls}>{label}</label>
+  /** Lista de uma tabela. Com `cadastro`, ganha o "+" para cadastrar o item na hora. */
+  const sel = (
+    field: keyof ReturnType<typeof emptyForm>, label: string, opts: TabelaItem[],
+    cadastro?: { tipo: string; nomeItem: string; setOpts: React.Dispatch<React.SetStateAction<TabelaItem[]>> },
+  ) => {
+    const lista = (
       <select id="servicos-campo-2" value={(form as any)[field] ?? ""} onChange={setF(field)} className={inputCls}>
         <option value="">— Selecione —</option>
         {opts.map(o => <option key={o.id} value={o.descricao}>{o.codigo ? `${o.codigo} — ` : ""}{o.descricao}</option>)}
       </select>
-    </div>
-  );
+    );
+    return (
+      <div>
+        <label htmlFor="servicos-campo-2" className={labelCls}>{label}</label>
+        {cadastro ? (
+          <ComCadastroRapido tipo={cadastro.tipo} nomeItem={cadastro.nomeItem} aoCriar={(i) => { cadastro.setOpts((l) => comItemNovo(l, i)); setForm((prev) => ({ ...prev, [field]: i.descricao })); }}>
+            {lista}
+          </ComCadastroRapido>
+        ) : lista}
+      </div>
+    );
+  };
 
   return (
     <div className="space-y-4">
@@ -585,7 +600,7 @@ export default function ServicosPage() {
                     <input id="servicos-codigo-contabil" value={form.codigoContabil} onChange={setF("codigoContabil")} placeholder="Código contábil" className={inputCls} />
                   </div>
                   <div className="flex-1">
-                    {sel("historicoPadrao", "Histórico Padrão", historicosOpts)}
+                    {sel("historicoPadrao", "Histórico Padrão", historicosOpts, { tipo: "historico-padrao", nomeItem: "histórico padrão", setOpts: setHistoricosOpts })}
                   </div>
                 </div>
 

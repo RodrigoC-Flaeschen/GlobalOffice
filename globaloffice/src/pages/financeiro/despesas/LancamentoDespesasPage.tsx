@@ -68,6 +68,8 @@ import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
 import { cn } from "../../../utils";
 import { usePermission } from "../../../hooks/usePermission";
+import { ComCadastroRapido } from "../../../components/common/CadastroRapidoTabela";
+import { comOpcaoNova } from "../../../components/common/cadastroRapido";
 
 interface Despesa {
   id: number;
@@ -1386,12 +1388,14 @@ export default function LancamentoDespesasPage() {
                     </div>
                     <div>
                       <label htmlFor="lancamento-despesas-centro-de-custos" className={labelCls}>Centro de custos</label>
-                      <select id="lancamento-despesas-centro-de-custos" className={selectCls + " !w-56"} value={form.centroCustoId} onChange={(e) => set("centroCustoId", e.target.value)}>
-                        <option value="">-- Selecione --</option>
-                        {centrosCusto.map((c) => (
-                          <option key={c.id} value={c.id}>{c.nome}</option>
-                        ))}
-                      </select>
+                      <ComCadastroRapido tipo="centros-custos" nomeItem="centro de custos" aoCriar={(i) => { setCentrosCusto((l) => comOpcaoNova(l, i)); set("centroCustoId", i.id); }}>
+                        <select id="lancamento-despesas-centro-de-custos" className={selectCls + " !w-56"} value={form.centroCustoId} onChange={(e) => set("centroCustoId", e.target.value)}>
+                          <option value="">-- Selecione --</option>
+                          {centrosCusto.map((c) => (
+                            <option key={c.id} value={c.id}>{c.nome}</option>
+                          ))}
+                        </select>
+                      </ComCadastroRapido>
                     </div>
                   </div>
 
@@ -1630,12 +1634,14 @@ export default function LancamentoDespesasPage() {
                       <div className="grid grid-cols-5 gap-3 items-end">
                         <div>
                           <label htmlFor="lancamento-despesas-opcao-de-pagamento" className={labelCls}>Opção de pagamento</label>
-                          <select id="lancamento-despesas-opcao-de-pagamento" disabled={!quitacaoHabilitada} className={selectCls + " disabled:opacity-50 disabled:cursor-not-allowed"} value={quitacaoForm.opcaoPagamento} onChange={(e) => setQuitacaoForm((p) => ({ ...p, opcaoPagamento: e.target.value }))}>
-                            <option value="">-- Selecione --</option>
-                            {opcoesPagamento.map((o) => (
-                              <option key={o.id} value={o.id}>{o.nome}</option>
-                            ))}
-                          </select>
+                          <ComCadastroRapido tipo="opcoes-pagamento" nomeItem="opção de pagamento" aoCriar={(i) => { setOpcoesPagamento((l) => comOpcaoNova(l, i)); setQuitacaoForm((p) => ({ ...p, opcaoPagamento: String(i.id) })); }}>
+                            <select id="lancamento-despesas-opcao-de-pagamento" disabled={!quitacaoHabilitada} className={selectCls + " disabled:opacity-50 disabled:cursor-not-allowed"} value={quitacaoForm.opcaoPagamento} onChange={(e) => setQuitacaoForm((p) => ({ ...p, opcaoPagamento: e.target.value }))}>
+                              <option value="">-- Selecione --</option>
+                              {opcoesPagamento.map((o) => (
+                                <option key={o.id} value={o.id}>{o.nome}</option>
+                              ))}
+                            </select>
+                          </ComCadastroRapido>
                         </div>
                         <div>
                           <label htmlFor="lancamento-despesas-valor-pago" className={labelCls}>Valor pago</label>

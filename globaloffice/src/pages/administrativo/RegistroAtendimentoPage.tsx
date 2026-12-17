@@ -33,6 +33,8 @@ import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 import { cn } from "../../utils";
 import { usePermission } from "../../hooks/usePermission";
+import { ComCadastroRapido } from "../../components/common/CadastroRapidoTabela";
+import { comItemNovo } from "../../components/common/cadastroRapido";
 
 interface ProcessoRow {
   id: number;
@@ -989,17 +991,21 @@ export default function RegistroAtendimentoPage() {
                   </div>
                   <div className="w-52">
                     <label htmlFor="registro-atendimento-tipo-de-atendimento" className={labelCls}>Tipo de Atendimento</label>
-                    <select id="registro-atendimento-tipo-de-atendimento" value={atendForm.tipoAtendimento} onChange={(e) => setAtendForm(f => ({ ...f, tipoAtendimento: e.target.value }))} className={selectCls}>
-                      <option value="">-- Selecione --</option>
-                      {tiposAtendimento.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
-                    </select>
+                    <ComCadastroRapido tipo="tipos-atendimento" nomeItem="tipo de atendimento" aoCriar={(i) => { setTiposAtendimento((l) => comItemNovo(l, i)); setAtendForm(f => ({ ...f, tipoAtendimento: i.descricao })); }}>
+                      <select id="registro-atendimento-tipo-de-atendimento" value={atendForm.tipoAtendimento} onChange={(e) => setAtendForm(f => ({ ...f, tipoAtendimento: e.target.value }))} className={selectCls}>
+                        <option value="">-- Selecione --</option>
+                        {tiposAtendimento.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
+                      </select>
+                    </ComCadastroRapido>
                   </div>
                   <div className="w-52">
                     <label htmlFor="registro-atendimento-assunto-do-atendimento" className={labelCls}>Assunto do Atendimento</label>
-                    <select id="registro-atendimento-assunto-do-atendimento" value={atendForm.assunto} onChange={(e) => setAtendForm(f => ({ ...f, assunto: e.target.value }))} className={selectCls}>
-                      <option value="">-- Selecione --</option>
-                      {assuntosAtendimento.map(a => <option key={a.id} value={a.descricao}>{a.descricao}</option>)}
-                    </select>
+                    <ComCadastroRapido tipo="assuntos-atendimento" nomeItem="assunto do atendimento" aoCriar={(i) => { setAssuntosAtendimento((l) => comItemNovo(l, i)); setAtendForm(f => ({ ...f, assunto: i.descricao })); }}>
+                      <select id="registro-atendimento-assunto-do-atendimento" value={atendForm.assunto} onChange={(e) => setAtendForm(f => ({ ...f, assunto: e.target.value }))} className={selectCls}>
+                        <option value="">-- Selecione --</option>
+                        {assuntosAtendimento.map(a => <option key={a.id} value={a.descricao}>{a.descricao}</option>)}
+                      </select>
+                    </ComCadastroRapido>
                   </div>
                   <div>
                     <label className={labelCls}>Forma de Atendimento</label>
@@ -1586,17 +1592,21 @@ export default function RegistroAtendimentoPage() {
                   </div>
                   <div className="w-52">
                     <label htmlFor="registro-atendimento-tipo-de-atendimento-2" className={labelCls}>Tipo de Atendimento</label>
-                    <select id="registro-atendimento-tipo-de-atendimento-2" value={atendFinanForm.tipoAtendimento} onChange={(e) => setAtendFinanForm(f => ({ ...f, tipoAtendimento: e.target.value }))} className={selectCls}>
-                      <option value="">-- Selecione --</option>
-                      {tiposAtendimento.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
-                    </select>
+                    <ComCadastroRapido tipo="tipos-atendimento" nomeItem="tipo de atendimento" aoCriar={(i) => { setTiposAtendimento((l) => comItemNovo(l, i)); setAtendFinanForm(f => ({ ...f, tipoAtendimento: i.descricao })); }}>
+                      <select id="registro-atendimento-tipo-de-atendimento-2" value={atendFinanForm.tipoAtendimento} onChange={(e) => setAtendFinanForm(f => ({ ...f, tipoAtendimento: e.target.value }))} className={selectCls}>
+                        <option value="">-- Selecione --</option>
+                        {tiposAtendimento.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
+                      </select>
+                    </ComCadastroRapido>
                   </div>
                   <div className="w-52">
                     <label htmlFor="registro-atendimento-assunto-do-atendimento-2" className={labelCls}>Assunto do Atendimento</label>
-                    <select id="registro-atendimento-assunto-do-atendimento-2" value={atendFinanForm.assunto} onChange={(e) => setAtendFinanForm(f => ({ ...f, assunto: e.target.value }))} className={selectCls}>
-                      <option value="">-- Selecione --</option>
-                      {assuntosAtendimento.map(a => <option key={a.id} value={a.descricao}>{a.descricao}</option>)}
-                    </select>
+                    <ComCadastroRapido tipo="assuntos-atendimento" nomeItem="assunto do atendimento" aoCriar={(i) => { setAssuntosAtendimento((l) => comItemNovo(l, i)); setAtendFinanForm(f => ({ ...f, assunto: i.descricao })); }}>
+                      <select id="registro-atendimento-assunto-do-atendimento-2" value={atendFinanForm.assunto} onChange={(e) => setAtendFinanForm(f => ({ ...f, assunto: e.target.value }))} className={selectCls}>
+                        <option value="">-- Selecione --</option>
+                        {assuntosAtendimento.map(a => <option key={a.id} value={a.descricao}>{a.descricao}</option>)}
+                      </select>
+                    </ComCadastroRapido>
                   </div>
                   <div>
                     <label className={labelCls}>Forma de Atendimento</label>
@@ -1804,17 +1814,21 @@ export default function RegistroAtendimentoPage() {
                 </div>
                 <div>
                   <label htmlFor="registro-atendimento-tipo-atendimento" className={labelCls}>Tipo Atendimento</label>
-                  <select id="registro-atendimento-tipo-atendimento" value={agendaForm.tipoAtendimento} onChange={e => setAgendaField("tipoAtendimento", e.target.value)} className={inputCls}>
-                    <option value="">— Selecione —</option>
-                    {tiposAtendimento.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
-                  </select>
+                  <ComCadastroRapido tipo="tipos-atendimento" nomeItem="tipo de atendimento" aoCriar={(i) => { setTiposAtendimento((l) => comItemNovo(l, i)); setAgendaField("tipoAtendimento", i.descricao); }}>
+                    <select id="registro-atendimento-tipo-atendimento" value={agendaForm.tipoAtendimento} onChange={e => setAgendaField("tipoAtendimento", e.target.value)} className={inputCls}>
+                      <option value="">— Selecione —</option>
+                      {tiposAtendimento.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
+                    </select>
+                  </ComCadastroRapido>
                 </div>
                 <div>
                   <label htmlFor="registro-atendimento-assunto" className={labelCls}>Assunto</label>
-                  <select id="registro-atendimento-assunto" value={agendaForm.assunto} onChange={e => setAgendaField("assunto", e.target.value)} className={inputCls}>
-                    <option value="">— Selecione —</option>
-                    {assuntosAtendimento.map(a => <option key={a.id} value={a.descricao}>{a.descricao}</option>)}
-                  </select>
+                  <ComCadastroRapido tipo="assuntos-atendimento" nomeItem="assunto do atendimento" aoCriar={(i) => { setAssuntosAtendimento((l) => comItemNovo(l, i)); setAgendaField("assunto", i.descricao); }}>
+                    <select id="registro-atendimento-assunto" value={agendaForm.assunto} onChange={e => setAgendaField("assunto", e.target.value)} className={inputCls}>
+                      <option value="">— Selecione —</option>
+                      {assuntosAtendimento.map(a => <option key={a.id} value={a.descricao}>{a.descricao}</option>)}
+                    </select>
+                  </ComCadastroRapido>
                 </div>
               </div>
 
@@ -1954,10 +1968,12 @@ export default function RegistroAtendimentoPage() {
                 </div>
                 <div>
                   <label htmlFor="registro-atendimento-tipo-de-documento" className={labelCls}>Tipo de Documento</label>
-                  <select id="registro-atendimento-tipo-de-documento" value={docForm.tipoDocumento} onChange={e => setDocForm(f => ({ ...f, tipoDocumento: e.target.value }))} className={selectCls}>
-                    <option value="">— Selecionar —</option>
-                    {tiposDocumento.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
-                  </select>
+                  <ComCadastroRapido tipo="tipos-documentos" nomeItem="tipo de documento" aoCriar={(i) => { setTiposDocumento((l) => comItemNovo(l, i)); setDocForm(f => ({ ...f, tipoDocumento: i.descricao })); }}>
+                    <select id="registro-atendimento-tipo-de-documento" value={docForm.tipoDocumento} onChange={e => setDocForm(f => ({ ...f, tipoDocumento: e.target.value }))} className={selectCls}>
+                      <option value="">— Selecionar —</option>
+                      {tiposDocumento.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
+                    </select>
+                  </ComCadastroRapido>
                 </div>
                 <div>
                   <label htmlFor="registro-atendimento-data-do-registro" className={labelCls}>Data do Registro</label>

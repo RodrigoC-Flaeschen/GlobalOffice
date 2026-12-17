@@ -33,6 +33,8 @@ import { emailValido } from "../../../utils/formatar";
 import { useOrdenacao } from "../../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 import { usePermission } from "../../../hooks/usePermission";
+import { ComCadastroRapido } from "../../../components/common/CadastroRapidoTabela";
+import { comItemNovo } from "../../../components/common/cadastroRapido";
 
 interface Pessoa {
   id: number | string;
@@ -233,7 +235,8 @@ const defaultContatoForm: ContatoForm = {
 
 interface ModuloExclusivo { id: number; nome: string; descricao?: string | null; }
 /** Recurso que a Qualidata liga para o cliente (Diários, Anamnese IA, Cobranças...). */
-interface RecursoExclusivo { featureKey: string; nome: string; descricao: string; ativo: boolean; }
+interface RecursoExclusivo { featureKey: string; moduleCode?: string; nome: string; descricao: string; ativo: boolean; }
+const NOME_MODULO: Record<string, string> = { juridico: "Jurídico", financeiro: "Financeiro", administrativo: "Administrativo" };
 interface ContratoForm {
   statusContrato: string;
   diasTrial: string;
@@ -1344,14 +1347,16 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                 </div>
                 <div>
                   <label htmlFor="cadastro-pessoas-tipo-de-documento" className={labelCls}>Tipo de Documento</label>
-                  <select id="cadastro-pessoas-tipo-de-documento"
-                    value={docForm.tipoDocumento}
-                    onChange={e => setDocForm(f => ({ ...f, tipoDocumento: e.target.value }))}
-                    className={selectCls}
-                  >
-                    <option value="">— Selecionar —</option>
-                    {tiposDocumento.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
-                  </select>
+                  <ComCadastroRapido tipo="tipos-documentos" nomeItem="tipo de documento" aoCriar={(i) => { setTiposDocumento((l) => comItemNovo(l, i)); setDocForm(f => ({ ...f, tipoDocumento: i.descricao })); }}>
+                    <select id="cadastro-pessoas-tipo-de-documento"
+                      value={docForm.tipoDocumento}
+                      onChange={e => setDocForm(f => ({ ...f, tipoDocumento: e.target.value }))}
+                      className={selectCls}
+                    >
+                      <option value="">— Selecionar —</option>
+                      {tiposDocumento.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
+                    </select>
+                  </ComCadastroRapido>
                 </div>
                 <div>
                   <label htmlFor="cadastro-pessoas-data-do-registro" className={labelCls}>Data do Registro</label>
@@ -1491,14 +1496,16 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
               <div className="grid grid-cols-2 gap-3 mb-3">
                 <div>
                   <label htmlFor="cadastro-pessoas-tipo-de-contato" className={labelCls}>Tipo de Contato</label>
-                  <select id="cadastro-pessoas-tipo-de-contato"
-                    value={contatoForm.tipoContato}
-                    onChange={e => setContatoForm(f => ({ ...f, tipoContato: e.target.value }))}
-                    className={inputCls}
-                  >
-                    <option value="">— Selecionar —</option>
-                    {tiposContato.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
-                  </select>
+                  <ComCadastroRapido tipo="tipos-contato" nomeItem="tipo de contato" aoCriar={(i) => { setTiposContato((l) => comItemNovo(l, i)); setContatoForm(f => ({ ...f, tipoContato: i.descricao })); }}>
+                    <select id="cadastro-pessoas-tipo-de-contato"
+                      value={contatoForm.tipoContato}
+                      onChange={e => setContatoForm(f => ({ ...f, tipoContato: e.target.value }))}
+                      className={inputCls}
+                    >
+                      <option value="">— Selecionar —</option>
+                      {tiposContato.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
+                    </select>
+                  </ComCadastroRapido>
                 </div>
                 <div>
                   <label htmlFor="cadastro-pessoas-financeiro" className={labelCls}>Financeiro</label>
@@ -1809,10 +1816,12 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                     </div>
                     <div className="w-52">
                       <label htmlFor="cadastro-pessoas-classificacao" className={labelCls}>Classificação</label>
-                      <select id="cadastro-pessoas-classificacao" value={pf.classificacao} onChange={(e) => setPf((p) => ({ ...p, classificacao: e.target.value }))} className={selectCls}>
-                        <option value="">— Selecione —</option>
-                        {classificacoes.map(c => <option key={c.id} value={c.descricao}>{c.descricao}</option>)}
-                      </select>
+                      <ComCadastroRapido tipo="classificacoes-clientes" nomeItem="classificação de cliente" aoCriar={(i) => { setClassificacoes((l) => comItemNovo(l, i)); setPf((p) => ({ ...p, classificacao: i.descricao })); }}>
+                        <select id="cadastro-pessoas-classificacao" value={pf.classificacao} onChange={(e) => setPf((p) => ({ ...p, classificacao: e.target.value }))} className={selectCls}>
+                          <option value="">— Selecione —</option>
+                          {classificacoes.map(c => <option key={c.id} value={c.descricao}>{c.descricao}</option>)}
+                        </select>
+                      </ComCadastroRapido>
                     </div>
                     <div className="ml-auto flex items-center gap-4 pb-1">
                       <label className="flex items-center gap-1.5 cursor-pointer">
@@ -1977,10 +1986,12 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                   <div className="grid grid-cols-3 gap-3">
                     <div>
                       <label htmlFor="cadastro-pessoas-profissao" className={labelCls}>Profissão</label>
-                      <select id="cadastro-pessoas-profissao" value={pf.profissao} onChange={(e) => setPf((p) => ({ ...p, profissao: e.target.value }))} className={selectCls}>
-                        <option value="">— Selecione —</option>
-                        {profissoes.map(p => <option key={p.id} value={p.descricao}>{p.descricao}</option>)}
-                      </select>
+                      <ComCadastroRapido tipo="profissoes" nomeItem="profissão" aoCriar={(i) => { setProfissoes((l) => comItemNovo(l, i)); setPf((p) => ({ ...p, profissao: i.descricao })); }}>
+                        <select id="cadastro-pessoas-profissao" value={pf.profissao} onChange={(e) => setPf((p) => ({ ...p, profissao: e.target.value }))} className={selectCls}>
+                          <option value="">— Selecione —</option>
+                          {profissoes.map(p => <option key={p.id} value={p.descricao}>{p.descricao}</option>)}
+                        </select>
+                      </ComCadastroRapido>
                     </div>
                     <div>
                       <label htmlFor="cadastro-pessoas-naturalidade" className={labelCls}>Naturalidade</label>
@@ -2020,18 +2031,22 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                   <div className="flex flex-wrap gap-3">
                     <div className="flex-1">
                       <label htmlFor="cadastro-pessoas-ramo-da-atividade" className={labelCls}>Ramo da Atividade</label>
-                      <select id="cadastro-pessoas-ramo-da-atividade" value={pf.ramoAtividade} onChange={(e) => setPf((p) => ({ ...p, ramoAtividade: e.target.value }))} className={selectCls}>
-                        <option value="">— Selecione —</option>
-                        {ramosAtividade.map(r => <option key={r.id} value={r.descricao}>{r.descricao}</option>)}
-                      </select>
+                      <ComCadastroRapido tipo="ramos-atividade" nomeItem="ramo da atividade" aoCriar={(i) => { setRamosAtividade((l) => comItemNovo(l, i)); setPf((p) => ({ ...p, ramoAtividade: i.descricao })); }}>
+                        <select id="cadastro-pessoas-ramo-da-atividade" value={pf.ramoAtividade} onChange={(e) => setPf((p) => ({ ...p, ramoAtividade: e.target.value }))} className={selectCls}>
+                          <option value="">— Selecione —</option>
+                          {ramosAtividade.map(r => <option key={r.id} value={r.descricao}>{r.descricao}</option>)}
+                        </select>
+                      </ComCadastroRapido>
                     </div>
                     {(user?.isMasterTenant || user?.modules?.includes('juridico')) && (
                     <div className="flex-1">
                       <label htmlFor="cadastro-pessoas-tabela-de-honorarios" className={labelCls}>Tabela de Honorários</label>
-                      <select id="cadastro-pessoas-tabela-de-honorarios" value={pf.tabelaHonorarios} onChange={(e) => setPf((p) => ({ ...p, tabelaHonorarios: e.target.value }))} className={selectCls}>
-                        <option value="">— Selecione —</option>
-                        {tabelasHonorarios.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
-                      </select>
+                      <ComCadastroRapido tipo="tabela-honorarios" nomeItem="tabela de honorários" aoCriar={(i) => { setTabelasHonorarios((l) => comItemNovo(l, i)); setPf((p) => ({ ...p, tabelaHonorarios: i.descricao })); }}>
+                        <select id="cadastro-pessoas-tabela-de-honorarios" value={pf.tabelaHonorarios} onChange={(e) => setPf((p) => ({ ...p, tabelaHonorarios: e.target.value }))} className={selectCls}>
+                          <option value="">— Selecione —</option>
+                          {tabelasHonorarios.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
+                        </select>
+                      </ComCadastroRapido>
                     </div>
                     )}
                     <div className="w-32">
@@ -2118,10 +2133,12 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                     </div>
                     <div className="w-40">
                       <label htmlFor="cadastro-pessoas-classificacao-2" className={labelCls}>Classificação</label>
-                      <select id="cadastro-pessoas-classificacao-2" value={pj.classificacao} onChange={(e) => setPj((p) => ({ ...p, classificacao: e.target.value }))} className={selectCls}>
-                        <option value="">— Selecione —</option>
-                        {classificacoes.map(c => <option key={c.id} value={c.descricao}>{c.descricao}</option>)}
-                      </select>
+                      <ComCadastroRapido tipo="classificacoes-clientes" nomeItem="classificação de cliente" aoCriar={(i) => { setClassificacoes((l) => comItemNovo(l, i)); setPj((p) => ({ ...p, classificacao: i.descricao })); }}>
+                        <select id="cadastro-pessoas-classificacao-2" value={pj.classificacao} onChange={(e) => setPj((p) => ({ ...p, classificacao: e.target.value }))} className={selectCls}>
+                          <option value="">— Selecione —</option>
+                          {classificacoes.map(c => <option key={c.id} value={c.descricao}>{c.descricao}</option>)}
+                        </select>
+                      </ComCadastroRapido>
                     </div>
                     <div className="w-32">
                       <label htmlFor="cadastro-pessoas-pasta-arq-fisico-2" className={labelCls}>Pasta Arq. Físico</label>
@@ -2256,18 +2273,22 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                   <div className="flex flex-wrap gap-3">
                     <div className="flex-1">
                       <label htmlFor="cadastro-pessoas-ramo-da-atividade-2" className={labelCls}>Ramo da Atividade</label>
-                      <select id="cadastro-pessoas-ramo-da-atividade-2" value={pj.ramoAtividade} onChange={(e) => setPj((p) => ({ ...p, ramoAtividade: e.target.value }))} className={selectCls}>
-                        <option value="">— Selecione —</option>
-                        {ramosAtividade.map(r => <option key={r.id} value={r.descricao}>{r.descricao}</option>)}
-                      </select>
+                      <ComCadastroRapido tipo="ramos-atividade" nomeItem="ramo da atividade" aoCriar={(i) => { setRamosAtividade((l) => comItemNovo(l, i)); setPj((p) => ({ ...p, ramoAtividade: i.descricao })); }}>
+                        <select id="cadastro-pessoas-ramo-da-atividade-2" value={pj.ramoAtividade} onChange={(e) => setPj((p) => ({ ...p, ramoAtividade: e.target.value }))} className={selectCls}>
+                          <option value="">— Selecione —</option>
+                          {ramosAtividade.map(r => <option key={r.id} value={r.descricao}>{r.descricao}</option>)}
+                        </select>
+                      </ComCadastroRapido>
                     </div>
                     {(user?.isMasterTenant || user?.modules?.includes('juridico')) && (
                     <div className="flex-1">
                       <label htmlFor="cadastro-pessoas-tabela-de-honorarios-2" className={labelCls}>Tabela de Honorários</label>
-                      <select id="cadastro-pessoas-tabela-de-honorarios-2" value={pj.tabelaHonorarios} onChange={(e) => setPj((p) => ({ ...p, tabelaHonorarios: e.target.value }))} className={selectCls}>
-                        <option value="">— Selecione —</option>
-                        {tabelasHonorarios.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
-                      </select>
+                      <ComCadastroRapido tipo="tabela-honorarios" nomeItem="tabela de honorários" aoCriar={(i) => { setTabelasHonorarios((l) => comItemNovo(l, i)); setPj((p) => ({ ...p, tabelaHonorarios: i.descricao })); }}>
+                        <select id="cadastro-pessoas-tabela-de-honorarios-2" value={pj.tabelaHonorarios} onChange={(e) => setPj((p) => ({ ...p, tabelaHonorarios: e.target.value }))} className={selectCls}>
+                          <option value="">— Selecione —</option>
+                          {tabelasHonorarios.map(t => <option key={t.id} value={t.descricao}>{t.descricao}</option>)}
+                        </select>
+                      </ComCadastroRapido>
                     </div>
                     )}
                     <div className="w-32">
@@ -2612,8 +2633,8 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                       <div className="flex-1 h-px bg-gray-100 dark:bg-gray-700" />
                     </div>
                     {recursosList.length > 0 && (
-                      <div className="space-y-2 mb-4" role="group" aria-label="Recursos do Jurídico">
-                        {!contratoForm.modJuridico && <p className="text-xs text-gray-500">Estes recursos ficam no Jurídico: só aparecem para o cliente com o Jurídico contratado.</p>}
+                      <div className="space-y-2 mb-4" role="group" aria-label="Recursos exclusivos">
+                        <p className="text-xs text-gray-500">Cada recurso fica dentro de um módulo: só aparece para o cliente que contratou esse módulo.</p>
                         {recursosList.map(r => (
                           <label key={r.featureKey} className="flex items-center justify-between p-3 border border-gray-100 dark:border-gray-700 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-pointer transition">
                             <div className="flex items-center gap-3">
@@ -2621,7 +2642,7 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                                 <Scale size={15} className="text-purple-600" />
                               </div>
                               <div>
-                                <p className="text-sm font-medium text-gray-800 dark:text-white">{r.nome}</p>
+                                <p className="text-sm font-medium text-gray-800 dark:text-white">{r.nome}{r.moduleCode && <span className="ml-1.5 text-xs font-normal text-gray-400">({NOME_MODULO[r.moduleCode] ?? r.moduleCode})</span>}</p>
                                 <p className="text-xs text-gray-500">{r.descricao}</p>
                               </div>
                             </div>

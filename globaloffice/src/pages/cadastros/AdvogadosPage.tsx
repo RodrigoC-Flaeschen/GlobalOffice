@@ -27,6 +27,8 @@ import { useOrdenacao } from "../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../components/ui/ThOrdenavel";
 import { useEstadoNaUrl } from "../../hooks/useEstadoNaUrl";
 import { usePermission } from "../../hooks/usePermission";
+import { ComCadastroRapido } from "../../components/common/CadastroRapidoTabela";
+import { comItemNovo } from "../../components/common/cadastroRapido";
 
 interface Advogado {
   id: number;
@@ -487,17 +489,21 @@ export default function AdvogadosPage() {
                       <div className="flex-1 grid grid-cols-2 gap-4">
                         <div>
                           <label htmlFor="advogados-area" className={labelCls}>Área</label>
-                          <select id="advogados-area" value={form.area ?? ""} onChange={setF("area")} className={inputCls}>
-                            <option value="">— Selecione —</option>
-                            {areas.map(a => <option key={a.id} value={a.descricao}>{a.descricao}</option>)}
-                          </select>
+                          <ComCadastroRapido tipo="areas" nomeItem="área" aoCriar={(i) => { setAreas((l) => comItemNovo(l, i)); setForm((prev) => ({ ...prev, area: i.descricao })); }}>
+                            <select id="advogados-area" value={form.area ?? ""} onChange={setF("area")} className={inputCls}>
+                              <option value="">— Selecione —</option>
+                              {areas.map(a => <option key={a.id} value={a.descricao}>{a.descricao}</option>)}
+                            </select>
+                          </ComCadastroRapido>
                         </div>
                         <div>
                           <label htmlFor="advogados-classificacao" className={labelCls}>Classificação</label>
-                          <select id="advogados-classificacao" value={form.classificacao ?? ""} onChange={setF("classificacao")} className={inputCls}>
-                            <option value="">— Selecione —</option>
-                            {classificacoes.map(c => <option key={c.id} value={c.descricao}>{c.descricao}</option>)}
-                          </select>
+                          <ComCadastroRapido tipo="class-advogados" nomeItem="classificação de advogado" aoCriar={(i) => { setClassificacoes((l) => comItemNovo(l, i)); setForm((prev) => ({ ...prev, classificacao: i.descricao })); }}>
+                            <select id="advogados-classificacao" value={form.classificacao ?? ""} onChange={setF("classificacao")} className={inputCls}>
+                              <option value="">— Selecione —</option>
+                              {classificacoes.map(c => <option key={c.id} value={c.descricao}>{c.descricao}</option>)}
+                            </select>
+                          </ComCadastroRapido>
                         </div>
                         <div>
                           <label htmlFor="advogados-vinculado-ao-usuario" className={labelCls}>Vinculado ao usuário</label>

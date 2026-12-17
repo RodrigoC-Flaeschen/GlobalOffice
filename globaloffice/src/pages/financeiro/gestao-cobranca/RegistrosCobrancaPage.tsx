@@ -52,6 +52,8 @@ import { useEstadoNaUrl } from "../../../hooks/useEstadoNaUrl";
 import { useOrdenacao } from "../../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
 import { usePermission } from "../../../hooks/usePermission";
+import { ComCadastroRapido } from "../../../components/common/CadastroRapidoTabela";
+import { comTextoNovo } from "../../../components/common/cadastroRapido";
 
 const TABS = ["Clientes", "Cobrança", "Tarefas"] as const;
 type Tab = (typeof TABS)[number];
@@ -1230,12 +1232,14 @@ export default function RegistrosCobrancaPage() {
                   </div>
                   <div>
                     <label htmlFor="registros-cobranca-tipo-de-tarefa" className={labelCls}>Tipo de tarefa</label>
-                    <select id="registros-cobranca-tipo-de-tarefa" className={selectCls} value={novoTipo} onChange={(e) => setNovoTipo(e.target.value)}>
-                      <option value="">-- Selecione --</option>
-                      {tiposTarefaOpts.map((t) => (
-                        <option key={t} value={t}>{t}</option>
-                      ))}
-                    </select>
+                    <ComCadastroRapido tipo="tipos-tarefa" nomeItem="tipo de tarefa" aoCriar={(i) => { setTiposTarefaOpts((l) => comTextoNovo(l, i.descricao)); setNovoTipo(i.descricao); }}>
+                      <select id="registros-cobranca-tipo-de-tarefa" className={selectCls} value={novoTipo} onChange={(e) => setNovoTipo(e.target.value)}>
+                        <option value="">-- Selecione --</option>
+                        {tiposTarefaOpts.map((t) => (
+                          <option key={t} value={t}>{t}</option>
+                        ))}
+                      </select>
+                    </ComCadastroRapido>
                   </div>
                   <div>
                     <label htmlFor="registros-cobranca-executor" className={labelCls}>Executor</label>
