@@ -8,10 +8,8 @@ import { auth, loginPelaTela, tokenDaApi } from './helpers';
  * pela tela, filtrando pela UF, e apaga tudo no fim.
  */
 const marca = `CD${Date.now().toString(36)}`;
-const hoje = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
+// Data de hoje no fuso do navegador dos testes (Brasília), não no do servidor do CI (UTC).
+const hoje = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
 
 test.describe('Jurídico: consulta devedores', () => {
   test('prescrições, totalizações, ajuizamentos, acordos e extrato por UF', async ({ page, request }) => {
