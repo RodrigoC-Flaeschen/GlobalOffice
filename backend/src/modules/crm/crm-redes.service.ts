@@ -23,6 +23,7 @@ import { TenantContext } from '../../common/tenant/tenant-context';
 import { encryptSecret } from '../../common/security/secret-box';
 import { TenantModulesService } from '../tenant-modules/tenant-modules.service';
 import { SmtpService } from '../smtp/smtp.service';
+import { NotificacoesService } from '../notificacoes/notificacoes.service';
 import { UserEntity, UserType } from '../users/entities/user.entity';
 import { CrmConfigEntity, CrmContatoEntity, CrmLeadEntity } from './crm.entity';
 import { CrmService } from './crm.service';
@@ -55,6 +56,7 @@ export class CrmRedesService {
     private readonly crm: CrmService,
     private readonly tenantModules: TenantModulesService,
     private readonly smtp: SmtpService,
+    private readonly notificacoes: NotificacoesService,
     private readonly dataSource: DataSource,
   ) {}
 
@@ -210,7 +212,7 @@ export class CrmRedesService {
         }),
       );
       await this.configs.increment({ id: 1 }, 'siteRecebidos', 1);
-      void this.avisar(lead.nome, 'Site', responsavelId).catch((e: Error) =>
+      await this.avisar(lead.nome, 'Site', responsavelId).catch((e: Error) =>
         this.logger.warn(`Aviso de lead novo não enviado: ${e.message}`),
       );
       return { recebido: true };
@@ -256,24 +258,39 @@ export class CrmRedesService {
       where: responsavelId
         ? { id: responsavelId, isActive: true }
         : { tipo: UserType.GERENTE, isActive: true },
-      select: { email: true },
+      select: { id: true, email: true },
     });
+    // Sininho (no banco do cliente) e e-mail; os dois só com o nome e a origem.
+    await this.notificacoes.avisar(
+      destino.map((u) => u.id),
+      {
+        origem: 'crm',
+        titulo: 'Novo lead no CRM',
+        texto: `${nome} (origem: ${origem})${responsavelId ? '' : ', sem responsável'}`,
+        link: '/administrativo/crm/leads',
+      },
+    );
     const emails = destino
       .map((u) => u.email)
       .filter((e) => e && emailValido(e));
     const escapar = (t: string) =>
       t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
-    for (const para of emails)
-      await this.smtp.enviar(
-        { isMasterTenant: false },
-        {
-          para,
-          assunto: 'Novo lead no CRM',
-          html:
-            `<p>Chegou um lead novo no CRM: <strong>${escapar(nome)}</strong> (origem: ${origem}).</p>` +
-            `<p>${responsavelId ? 'Ele está com você.' : 'Ele está sem responsável no funil.'}</p>`,
-        },
-      );
+    void Promise.all(
+      emails.map((para) =>
+        this.smtp.enviar(
+          { isMasterTenant: false },
+          {
+            para,
+            assunto: 'Novo lead no CRM',
+            html:
+              `<p>Chegou um lead novo no CRM: <strong>${escapar(nome)}</strong> (origem: ${origem}).</p>` +
+              `<p>${responsavelId ? 'Ele está com você.' : 'Ele está sem responsável no funil.'}</p>`,
+          },
+        ),
+      ),
+    ).catch((e: Error) =>
+      this.logger.warn(`E-mail de lead novo não enviado: ${e.message}`),
+    );
   }
 
   private async temChave() {

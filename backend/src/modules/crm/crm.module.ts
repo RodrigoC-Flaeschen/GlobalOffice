@@ -4,6 +4,7 @@ import { UserEntity } from '../users/entities/user.entity';
 import { PessoasModule } from '../pessoas/pessoas.module';
 import { WhatsappConfigModule } from '../whatsapp-config/whatsapp-config.module';
 import { SmtpModule } from '../smtp/smtp.module';
+import { NotificacoesModule } from '../notificacoes/notificacoes.module';
 import { TenantModulesModule } from '../tenant-modules/tenant-modules.module';
 import {
   CrmConfigEntity,
@@ -34,6 +35,7 @@ import { CrmRedesService } from './crm-redes.service';
     WhatsappConfigModule,
     SmtpModule,
     TenantModulesModule,
+    NotificacoesModule,
   ],
   controllers: [CrmController, CrmRedesController, CrmEntradaController],
   providers: [CrmService, CrmRedesService],

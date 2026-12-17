@@ -270,7 +270,7 @@ export default function RedesSociaisPage() {
                 </div>
                 <p className="text-xs text-gray-500 dark:text-gray-400">
                   No rodízio, cada lead novo vai para o próximo usuário marcado. Sem ninguém disponível, vai para o responsável
-                  padrão; sem responsável padrão, todos os gerentes são avisados por e-mail e o lead fica sem responsável no funil.
+                  padrão; sem responsável padrão, todos os gerentes são avisados no sininho e por e-mail, e o lead fica sem responsável no funil.
                 </p>
               </div>
               <fieldset>
@@ -316,7 +316,7 @@ export default function RedesSociaisPage() {
             <h2 className="flex items-center gap-2 text-base font-semibold"><Lock size={18} aria-hidden="true" /> Proteção de dados (LGPD)</h2>
             <p className="text-sm">
               Os dados dos leads são pessoais e a empresa é a controladora: o formulário precisa apontar a política de
-              privacidade da empresa. O que a pessoa escreveu no formulário fica cifrado no Global Office, e o aviso por e-mail
+              privacidade da empresa. O que a pessoa escreveu no formulário fica cifrado no Global Office, e o aviso (sininho e e-mail)
               mostra só o nome e a origem do lead.
             </p>
           </section>

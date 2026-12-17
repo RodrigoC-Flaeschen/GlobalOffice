@@ -401,6 +401,27 @@ d('CRM (e2e)', () => {
       expect(cfg.siteRecebidos).toBe(2);
     });
 
+    it('o sininho avisa cada responsável só do que é dele', async () => {
+      type Lista = { naoLidas: number; itens: { id: number; titulo: string; texto: string; link: string }[] };
+      const doAdmin = corpo<Lista>(await api().get('/api/v1/notificacoes').set(como('admin')).expect(200));
+      const doOperador = corpo<Lista>(await api().get('/api/v1/notificacoes').set(como('operador')).expect(200));
+      // Rodízio entre os dois: um lead para cada.
+      expect(doAdmin.naoLidas).toBe(1);
+      expect(doOperador.naoLidas).toBe(1);
+      expect(doAdmin.itens[0]).toMatchObject({ titulo: 'Novo lead no CRM', link: '/administrativo/crm/leads' });
+      expect(doAdmin.itens[0].texto).not.toContain('rescisão'); // só nome e origem
+      // Ninguém marca como lido o aviso de outro usuário.
+      await api().post(`/api/v1/notificacoes/${doOperador.itens[0].id}/lida`).set(como('admin')).expect(404);
+      const lida = corpo<{ naoLidas: number }>(
+        await api().post(`/api/v1/notificacoes/${doAdmin.itens[0].id}/lida`).set(como('admin')).expect(201),
+      );
+      expect(lida.naoLidas).toBe(0);
+      await api().post('/api/v1/notificacoes/todas/lidas').set(como('operador')).expect(201);
+      expect(corpo<{ naoLidas: number }>(await api().get('/api/v1/notificacoes/nao-lidas').set(como('operador')).expect(200)).naoLidas).toBe(0);
+      // O cliente sem o Administrativo também tem o sininho (é comum a todos).
+      await api().get('/api/v1/notificacoes').set(como('semAdm')).expect(200);
+    });
+
     it('sem o CRM ligado ou com a chave desativada, o site não cria lead', async () => {
       await central.query(`UPDATE tenant_features SET is_active = false WHERE tenant_id = $1 AND feature_key = 'crm'`, [ids.com]);
       try {
