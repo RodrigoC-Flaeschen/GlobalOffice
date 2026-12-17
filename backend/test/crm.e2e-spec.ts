@@ -41,7 +41,7 @@ d('CRM (e2e)', () => {
   let app: INestApplication;
   let central: Client;
   let bancos: Record<string, Client> = {};
-  const docs = { com: randomDoc(), sem: randomDoc() };
+  const docs = { com: randomDoc(), sem: randomDoc(), outro: randomDoc(), semAdm: randomDoc() };
   const ids: Record<string, string> = {};
   const tokens: Record<string, string> = {};
   let estagios: Estagio[] = [];
@@ -75,7 +75,15 @@ d('CRM (e2e)', () => {
       database: DB,
     });
     await central.connect();
-    for (const [quem, comRecurso] of [['com', true], ['sem', false]] as const) {
+    // com: Administrativo + CRM; sem: Administrativo sem o CRM; outro: outro cliente com CRM;
+    // semAdm: só o Jurídico (não contratou o Administrativo).
+    const clientes = [
+      ['com', 'administrativo', true],
+      ['sem', 'administrativo', false],
+      ['outro', 'administrativo', true],
+      ['semAdm', 'juridico', false],
+    ] as const;
+    for (const [quem, modulo, comRecurso] of clientes) {
       const id = (
         await central.query(
           `INSERT INTO tenants (nome, cnpj, status) VALUES ($1, $2, 'ativo') RETURNING id`,
@@ -83,8 +91,8 @@ d('CRM (e2e)', () => {
         )
       ).rows[0].id as string;
       await central.query(
-        `INSERT INTO tenant_modules (tenant_id, module_code, is_active) VALUES ($1, 'administrativo', true)`,
-        [id],
+        `INSERT INTO tenant_modules (tenant_id, module_code, is_active) VALUES ($1, $2, true)`,
+        [id, modulo],
       );
       if (comRecurso)
         await central.query(
@@ -122,6 +130,8 @@ d('CRM (e2e)', () => {
     tokens.admin = await login(docs.com, 'admin');
     tokens.operador = await login(docs.com, 'operador');
     tokens.semRecurso = await login(docs.sem, 'admin');
+    tokens.outro = await login(docs.outro, 'admin');
+    tokens.semAdm = await login(docs.semAdm, 'admin');
     estagios = corpo<Estagio[]>(await api().get('/api/v1/crm/estagios').set(como('admin')).expect(200));
   }, 300_000);
 
@@ -155,9 +165,35 @@ d('CRM (e2e)', () => {
     ]);
   });
 
+  it('cliente sem o Administrativo contratado não acessa o CRM', async () => {
+    await api().get('/api/v1/crm/leads').set(como('semAdm')).expect(403);
+    await api().get('/api/v1/crm/mensagens').set(como('semAdm')).expect(403);
+  });
+
+  it('um cliente não vê nem mexe nos leads de outro', async () => {
+    const meu = await novoLead({ nome: 'Lead Só do Cliente A' });
+    const doOutro = corpo<{ id: number }[]>(await api().get('/api/v1/crm/leads').query({ situacao: 'todos' }).set(como('outro')).expect(200));
+    expect(doOutro.map((l) => l.id)).not.toContain(meu.id);
+    // O id pode até existir no banco do outro cliente; o lead do cliente A nunca aparece lá.
+    const r = await api().get(`/api/v1/crm/leads/${meu.id}`).set(como('outro'));
+    if (r.status === 200) expect(corpo<Lead>(r).nome).not.toBe('Lead Só do Cliente A');
+    else expect(r.status).toBe(404);
+    // Mandar tenantId no corpo é recusado: o cliente vem sempre do token.
+    await api().post('/api/v1/crm/leads').set(como('outro')).send({ tipo: 'pf', nome: 'Tentativa', tenantId: ids.com }).expect(400);
+    const { rows } = await banco().query(`SELECT 1 FROM crm_leads WHERE nome = 'Tentativa'`);
+    expect(rows).toHaveLength(0);
+  });
+
   it('o operador só consulta: não cadastra lead', async () => {
     await api().get('/api/v1/crm/leads').set(como('operador')).expect(200);
     await api().post('/api/v1/crm/leads').set(como('operador')).send({ nome: 'X', tipo: 'pf' }).expect(403);
+    const lead = await novoLead({ nome: 'Lead Protegido' });
+    await api().put(`/api/v1/crm/leads/${lead.id}/estagio`).set(como('operador')).send({ estagioId: estagio('Em contato').id }).expect(403);
+    await api().post(`/api/v1/crm/leads/${lead.id}/perder`).set(como('operador')).send({ motivo: 'Sem interesse' }).expect(403);
+    await api().delete(`/api/v1/crm/leads/${lead.id}`).set(como('operador')).expect(403);
+    await api().post('/api/v1/crm/estagios').set(como('operador')).send({ nome: 'Novo estágio', cor: '#123456' }).expect(403);
+    await api().post('/api/v1/crm/mensagens').set(como('operador')).send({ titulo: 'X', texto: 'Y' }).expect(403);
+    await api().delete(`/api/v1/crm/leads/${lead.id}`).set(como('admin')).expect(204);
   });
 
   it('lead novo entra no primeiro estágio, com quem cadastrou de responsável', async () => {
