@@ -2,8 +2,7 @@
  * Pré-participantes e tarefas vinculadas.
  *   - juridico/pre-participantes    partes encontradas nas publicações (menu Processual)
  *   - juridico/tarefas-processo     tarefas disparadas por andamentos (menu Processual)
- *   - juridico/diarios/tarefas      tarefas disparadas por publicações (menu Diários,
- *                                   exige o recurso "Diários")
+ *   - juridico/diarios/tarefas      tarefas disparadas por publicações (menu Diários)
  */
 import {
   Body,
@@ -18,10 +17,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import {
-  RequireFeature,
-  RequireModule,
-} from 'src/modules/auth/decorators/require-module.decorator';
+import { RequireModule } from 'src/modules/auth/decorators/require-module.decorator';
 import { CurrentUser } from 'src/modules/auth/decorators/current-user.decorator';
 import { JwtPayload } from 'src/modules/auth/interfaces/jwt-payload.interface';
 import {
@@ -127,7 +123,6 @@ export class TarefasProcessoController {
 @ApiTags('Jurídico - Tarefas vinculadas')
 @ApiBearerAuth()
 @RequireModule('juridico')
-@RequireFeature('diarios')
 @Controller({ path: 'juridico/diarios/tarefas', version: '1' })
 export class TarefasPublicacaoController {
   constructor(private readonly service: TarefasVinculadasService) {}

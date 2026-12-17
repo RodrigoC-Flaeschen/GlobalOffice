@@ -34,7 +34,7 @@ O sistema tem três partes principais:
 
 ### Regras de acesso importantes
 - O menu muda conforme os **módulos contratados** pelo cliente (ex.: quem não contratou o Financeiro não vê o Financeiro).
-- Alguns recursos dentro de um módulo podem ser liberados ou bloqueados individualmente (ex.: Diários, Anamnese com IA).
+- Alguns recursos dentro de um módulo podem ser liberados ou bloqueados individualmente (hoje só Cobranças/Execuções, no Jurídico).
 - Cada cliente enxerga somente seus próprios dados.
 - Login com senha, renovação automática de sessão, **recuperação de senha por e-mail** e **autenticação em 2 fatores** (opcional, por cliente).
 - Exclusões são "suaves": o registro some da tela, mas pode ser recuperado no banco.

@@ -1,6 +1,6 @@
 /*
  * PublicacoesController — Gestor e Consulta de publicações (Jurídico, Diários).
- * Exige o módulo Jurídico e o recurso "Diários" ligado no cadastro do cliente.
+ * Faz parte do módulo Jurídico.
  */
 import {
   Body,
@@ -14,10 +14,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import {
-  RequireFeature,
-  RequireModule,
-} from 'src/modules/auth/decorators/require-module.decorator';
+import { RequireModule } from 'src/modules/auth/decorators/require-module.decorator';
 import { CurrentUser } from 'src/modules/auth/decorators/current-user.decorator';
 import { JwtPayload } from 'src/modules/auth/interfaces/jwt-payload.interface';
 import { PublicacoesService } from './publicacoes.service';
@@ -36,7 +33,6 @@ import { RequirePermission } from 'src/modules/auth/decorators/require-permissio
 @ApiTags('Jurídico - Publicações')
 @ApiBearerAuth()
 @RequireModule('juridico')
-@RequireFeature('diarios')
 @Controller({ path: 'juridico/publicacoes', version: '1' })
 export class PublicacoesController {
   constructor(private readonly service: PublicacoesService) {}

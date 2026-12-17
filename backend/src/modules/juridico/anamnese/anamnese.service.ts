@@ -1,5 +1,5 @@
 /*
- * Anamnese Jurídica (Jurídico › IA, recurso anamnese_ia): guarda e recupera as consultas
+ * Anamnese Jurídica (Jurídico › IA): guarda e recupera as consultas
  * (campos das abas por referência). Os campos são conferidos por conferirDados (campos.ts).
  */
 import {

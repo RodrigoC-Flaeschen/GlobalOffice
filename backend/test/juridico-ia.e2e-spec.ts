@@ -151,7 +151,7 @@ d('Jurídico: IA em publicações e processos (e2e)', () => {
     }
   });
 
-  it('sem o Jurídico ou sem o recurso de IA recebe 403', async () => {
+  it('sem o Jurídico recebe 403; com o Jurídico entra sem liberar recurso', async () => {
     for (const quem of ['fin', 'sem'])
       for (const url of [
         `${BASE}/publicacoes/1/consultar`,
@@ -162,7 +162,12 @@ d('Jurídico: IA em publicações e processos (e2e)', () => {
           .post(url)
           .set(como(quem))
           .send({ provedor: 'claude' })
-          .expect(403);
+          // A IA faz parte do Jurídico: o cliente sem recurso ligado passa pela
+          // proteção de módulo e para na conferência da requisição (400) ou do
+          // registro, que não existe no banco dele (404), antes de perguntar à IA.
+          .expect((r) =>
+            expect(quem === 'fin' ? [403] : [400, 404]).toContain(r.status),
+          );
     expect(perguntar).not.toHaveBeenCalled();
   });
 

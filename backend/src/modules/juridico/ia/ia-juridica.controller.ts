@@ -1,6 +1,6 @@
 /*
  * IA no dia a dia do Jurídico: análise de publicação, prazos sugeridos e situação do
- * processo. Exige o módulo Jurídico e o recurso anamnese_ia.
+ * processo. Faz parte do módulo Jurídico.
  * Controller explícito (sem herança) para o teste module-coverage enxergar as rotas.
  */
 import {
@@ -13,17 +13,13 @@ import {
   Post,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import {
-  RequireFeature,
-  RequireModule,
-} from 'src/modules/auth/decorators/require-module.decorator';
+import { RequireModule } from 'src/modules/auth/decorators/require-module.decorator';
 import { IaJuridicaService } from './ia-juridica.service';
 import { AnalisarPublicacaoDto, EscolherIaDto } from './dto/ia-juridica.dto';
 
 @ApiTags('Jurídico - IA')
 @ApiBearerAuth()
 @RequireModule('juridico')
-@RequireFeature('anamnese_ia')
 @Controller({ path: 'juridico/ia', version: '1' })
 export class IaJuridicaController {
   constructor(private readonly service: IaJuridicaService) {}

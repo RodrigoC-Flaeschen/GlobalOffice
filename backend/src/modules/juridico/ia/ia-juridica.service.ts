@@ -1,5 +1,5 @@
 /*
- * IA no dia a dia do Jurídico (recurso anamnese_ia): análise de uma publicação,
+ * IA no dia a dia do Jurídico : análise de uma publicação,
  * situação de um processo e prazos sugeridos a partir de uma publicação.
  * A pessoa escolhe a IA a cada pergunta; as chaves são as cadastradas pela Qualidata.
  * Nada do que vai ou volta da IA é gravado em log.

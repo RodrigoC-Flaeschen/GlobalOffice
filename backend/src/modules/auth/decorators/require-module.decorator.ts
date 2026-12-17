@@ -22,7 +22,7 @@ export const REQUIRE_FEATURE_KEY = 'requireFeature';
 
 /**
  * Exige, além do módulo, um recurso ligado no cadastro do cliente (tenant_features),
- * ex.: 'diarios'. É o mesmo controle que esconde os itens do menu com featureKey.
+ * ex.: 'cobrancas'. É o mesmo controle que esconde os itens do menu com featureKey.
  */
 export const RequireFeature = (feature: string) =>
   SetMetadata(REQUIRE_FEATURE_KEY, feature);
