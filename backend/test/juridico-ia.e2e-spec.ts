@@ -163,11 +163,10 @@ d('Jurídico: IA em publicações e processos (e2e)', () => {
           .set(como(quem))
           .send({ provedor: 'claude' })
           // A IA faz parte do Jurídico: o cliente sem recurso ligado passa pela
-          // proteção de módulo (a requisição incompleta para antes de perguntar à IA).
+          // proteção de módulo e para na conferência da requisição (400) ou do
+          // registro, que não existe no banco dele (404), antes de perguntar à IA.
           .expect((r) =>
-            quem === 'fin'
-              ? expect(r.status).toBe(403)
-              : expect(r.status).not.toBe(403),
+            expect(quem === 'fin' ? [403] : [400, 404]).toContain(r.status),
           );
     expect(perguntar).not.toHaveBeenCalled();
   });

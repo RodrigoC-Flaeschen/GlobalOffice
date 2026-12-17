@@ -191,6 +191,15 @@ d('Jurídico: Cobranças/Execuções (e2e)', () => {
     // O menu segue o mesmo recurso: quem não tem não vê o Cadastro de devedores.
     expect(await temNoMenu('sem')).toBe(false);
     expect(await temNoMenu('jur')).toBe(true);
+    // Diários e Anamnese fazem parte do Jurídico: aparecem sem recurso ligado.
+    const menu = async (quem: string) =>
+      JSON.stringify(
+        (await api().get('/api/v1/me/menu').set(como(quem)).expect(200)).body,
+      );
+    for (const caminho of ['/juridico/diarios/gestor', '/juridico/anamnese']) {
+      expect(await menu('sem')).toContain(caminho);
+      expect(await menu('fin')).not.toContain(caminho);
+    }
   });
 
   it('a Qualidata liga o recurso no contrato do cliente e ele passa a ter acesso', async () => {
