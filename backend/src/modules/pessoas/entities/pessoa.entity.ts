@@ -153,6 +153,24 @@ export class PessoaEntity extends SuperEntity {
   @Column({ name: 'domicilio_exterior', type: 'boolean', default: false })
   domicilioExterior: boolean;
 
+  // Reforma tributária (IBS/CBS) na NFS-e — códigos em src/common/fiscal/reforma-tributaria.ts
+  @Column({ name: 'operacao_ente_gov', type: 'smallint', nullable: true })
+  operacaoEnteGov: number | null;
+
+  @Column({ name: 'ente_gov', type: 'smallint', nullable: true })
+  enteGov: number | null;
+
+  @Column({
+    name: 'ente_gov_descricao',
+    type: 'varchar',
+    length: 100,
+    nullable: true,
+  })
+  enteGovDescricao: string | null;
+
+  @Column({ name: 'destinatario_servico', type: 'smallint', default: 0 })
+  destinatarioServico: number;
+
   @Column({ name: 'tipo_cliente', type: 'boolean', default: false })
   tipoCliente: boolean;
 

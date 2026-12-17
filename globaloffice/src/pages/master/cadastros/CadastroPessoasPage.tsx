@@ -116,6 +116,11 @@ interface PfForm {
 interface PjForm {
   receberEmailNf: boolean;
   domicilioExterior: boolean;
+  /** Reforma tributária (NFS-e): códigos do leiaute nacional, "" = não informado. */
+  operacaoEnteGov: string;
+  enteGov: string;
+  enteGovDescricao: string;
+  destinatarioServico: string;
   retencaoIss: boolean;
   cnpj: string;
   contribuinte: string;
@@ -166,6 +171,7 @@ const emptyPf: PfForm = {
 
 const emptyPj: PjForm = {
   receberEmailNf: false, domicilioExterior: false, retencaoIss: false,
+  operacaoEnteGov: "", enteGov: "", enteGovDescricao: "", destinatarioServico: "0",
   cnpj: "", contribuinte: "", classificacao: "", razaoSocial: "", fantasia: "",
   pastaArqFisico: "", cep: "", endereco: "", numero: "", codMunicipio: "",
   complemento: "", bairro: "", cidade: "", uf: "", cnae: "", email: "",
@@ -258,6 +264,23 @@ interface Filtros {
   mostrarDesativados: boolean;
   comContratoAtivo: boolean;
 }
+
+/** Reforma tributária na NFS-e: mesmos códigos de backend/src/common/fiscal/reforma-tributaria.ts. */
+const OPERACOES_ENTE_GOV = [
+  ["1", "Fornecimento com pagamento posterior"],
+  ["2", "Recebimento do pagamento com fornecimento já realizado"],
+  ["3", "Fornecimento com pagamento já realizado"],
+  ["4", "Recebimento do pagamento com fornecimento posterior"],
+  ["5", "Fornecimento e recebimento do pagamento ao mesmo tempo"],
+] as const;
+const ENTES_GOV = [["1", "União"], ["2", "Estado"], ["3", "Distrito Federal"], ["4", "Município"], ["9", "Outro"]] as const;
+const DESTINATARIOS_SERVICO = [
+  ["0", "O próprio tomador"],
+  ["1", "Outra pessoa, diferente do tomador e do adquirente"],
+  ["2", "O adquirente, diferente do tomador"],
+  ["3", "O tomador, diferente do adquirente"],
+  ["4", "Tomador, adquirente e destinatário são pessoas diferentes"],
+] as const;
 
 const UF_ESTADOS = [
   "AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG",
@@ -567,6 +590,10 @@ const CadastroPessoasPage: React.FC = () => {
         setPj({
           receberEmailNf: d.receberEmailNf ?? false,
           domicilioExterior: d.domicilioExterior ?? false,
+          operacaoEnteGov: String(d.operacaoEnteGov ?? ""),
+          enteGov: String(d.enteGov ?? ""),
+          enteGovDescricao: str(d.enteGovDescricao),
+          destinatarioServico: String(d.destinatarioServico ?? 0),
           retencaoIss: d.retencaoIss ?? false,
           cnpj: str(d.cpfCnpj),
           contribuinte: str(d.contribuinte),
@@ -630,6 +657,14 @@ const CadastroPessoasPage: React.FC = () => {
       ? campos.validar({ cpf: cpfError || undefined, nome: !pf.nome.trim() && "Informe o nome.", email: !emailValido(pf.email) && "E-mail inválido. Ex.: nome@dominio.com" })
       : campos.validar({ cnpj: cnpjError || undefined, razaoSocial: !pj.razaoSocial.trim() && "Informe a razão social.", email: !emailValido(pj.email) && "E-mail inválido. Ex.: contato@empresa.com" });
     if (!tudoCerto) return;
+    if (activeTab === "pj" && pj.operacaoEnteGov && !pj.enteGov) {
+      setFormError("Informe o ente governamental da operação.");
+      return;
+    }
+    if (activeTab === "pj" && pj.enteGov === "9" && !pj.enteGovDescricao.trim()) {
+      setFormError("Descreva o ente governamental.");
+      return;
+    }
     salvandoRef.current = true;
     setSaving(true);
     setFormError("");
@@ -2230,6 +2265,41 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                       <input id="cadastro-pessoas-cnae" value={pj.cnae} onChange={(e) => setPj((p) => ({ ...p, cnae: e.target.value }))} placeholder="0000-0/00" className={inputCls} />
                     </div>
                   </div>
+
+                  {/* Reforma tributária (IBS/CBS) na NFS-e */}
+                  <fieldset className="border border-gray-200 dark:border-gray-700 rounded-lg p-3 space-y-3">
+                    <legend className={labelCls + " px-1"}>Reforma tributária na NFS-e (IBS/CBS)</legend>
+                    <div className="flex flex-wrap gap-3">
+                      <div className="flex-[2] min-w-[300px]">
+                        <label htmlFor="cadastro-pessoas-operacao-ente-gov" className={labelCls}>Operação com ente governamental</label>
+                        <select id="cadastro-pessoas-operacao-ente-gov" value={pj.operacaoEnteGov} onChange={(e) => setPj((p) => ({ ...p, operacaoEnteGov: e.target.value, ...(e.target.value ? {} : { enteGov: "", enteGovDescricao: "" }) }))} className={selectCls}>
+                          <option value="">Não é ente governamental</option>
+                          {OPERACOES_ENTE_GOV.map(([v, r]) => <option key={v} value={v}>{r}</option>)}
+                        </select>
+                      </div>
+                      {pj.operacaoEnteGov && (
+                        <div className="w-48">
+                          <label htmlFor="cadastro-pessoas-ente-gov" className={labelCls}>Ente governamental</label>
+                          <select id="cadastro-pessoas-ente-gov" value={pj.enteGov} onChange={(e) => setPj((p) => ({ ...p, enteGov: e.target.value }))} className={selectCls}>
+                            <option value="">Selecione</option>
+                            {ENTES_GOV.map(([v, r]) => <option key={v} value={v}>{r}</option>)}
+                          </select>
+                        </div>
+                      )}
+                      {pj.operacaoEnteGov && pj.enteGov === "9" && (
+                        <div className="flex-1 min-w-[200px]">
+                          <label htmlFor="cadastro-pessoas-ente-gov-descricao" className={labelCls}>Qual ente</label>
+                          <input id="cadastro-pessoas-ente-gov-descricao" maxLength={100} value={pj.enteGovDescricao} onChange={(e) => setPj((p) => ({ ...p, enteGovDescricao: e.target.value }))} placeholder="Ex: Comitê Gestor do IBS" className={inputCls} />
+                        </div>
+                      )}
+                    </div>
+                    <div className="max-w-md">
+                      <label htmlFor="cadastro-pessoas-destinatario-servico" className={labelCls}>Destinatário do serviço</label>
+                      <select id="cadastro-pessoas-destinatario-servico" value={pj.destinatarioServico} onChange={(e) => setPj((p) => ({ ...p, destinatarioServico: e.target.value }))} className={selectCls}>
+                        {DESTINATARIOS_SERVICO.map(([v, r]) => <option key={v} value={v}>{r}</option>)}
+                      </select>
+                    </div>
+                  </fieldset>
 
                   {/* Linha 6: eMail | Site */}
                   <div className="flex flex-wrap gap-3">
