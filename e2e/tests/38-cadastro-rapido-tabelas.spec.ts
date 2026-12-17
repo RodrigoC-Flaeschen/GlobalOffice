@@ -41,7 +41,7 @@ test.describe('Cadastro rápido nas listas (botão +)', () => {
     await rapido.getByLabel('Descrição').press('Enter');
     await expect(rapido).toHaveCount(0);
     await expect(taxa).toBeVisible();
-    await expect(taxa.getByLabel('Histórico Padrão')).toHaveValue(nome);
+    await expect(taxa.getByLabel('Histórico Padrão', { exact: true })).toHaveValue(nome);
 
     await page.keyboard.press('Escape');
     await excluirItem(request, await tokenDaApi(request, 'financeiro'), 'historico-padrao', nome);
@@ -62,7 +62,7 @@ test.describe('Cadastro rápido nas listas (botão +)', () => {
     await rapido.getByLabel('Descrição').fill(nome);
     await rapido.getByRole('button', { name: 'Gravar' }).click();
     await expect(rapido).toHaveCount(0);
-    await expect(tarefa.getByLabel('Tipo de Tarefa')).toHaveValue(nome);
+    await expect(tarefa.getByLabel('Tipo de Tarefa', { exact: true })).toHaveValue(nome);
 
     await page.keyboard.press('Escape');
     await excluirItem(request, await tokenDaApi(request, 'juridico'), 'tipos-tarefa', nome);
