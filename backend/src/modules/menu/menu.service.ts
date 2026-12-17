@@ -399,6 +399,7 @@ const MODULE_MENU: Record<string, ModuleDef> = {
         label: 'Controladoria',
         children: [
           { key: 'tarefas-consulta', label: 'Consulta Tarefas', path: '/administrativo/controladoria/tarefas-consulta' },
+          { key: 'painel-gestor', label: 'Painel do Gestor', path: '/administrativo/controladoria/painel-gestor' },
           { key: 'fluxo-tarefas', label: 'Fluxo de Tarefas', path: '/administrativo/controladoria/fluxo-tarefas' },
           { key: 'quadro-atividades', label: 'Quadro de Atividades', path: '/administrativo/controladoria/quadro-atividades' },
           { key: 'kanban', label: 'Quadro Kanban', path: '/administrativo/controladoria/kanban' },
