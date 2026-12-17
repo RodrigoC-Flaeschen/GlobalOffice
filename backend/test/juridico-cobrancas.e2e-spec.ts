@@ -211,11 +211,12 @@ d('Jurídico: Cobranças/Execuções (e2e)', () => {
         .set(como('master'))
         .expect(200),
     );
-    // Diários e Anamnese fazem parte do Jurídico; são exclusivos Cobranças (Jurídico)
-    // e Gestão de Cobrança (Financeiro).
+    // Diários e Anamnese fazem parte do Jurídico; são exclusivos Cobranças (Jurídico),
+    // Gestão de Cobrança (Financeiro) e CRM (Administrativo).
     expect(antes.recursos.map((r) => r.featureKey)).toEqual([
       'cobrancas',
       'gestao-cobranca',
+      'crm',
     ]);
     expect(antes.recursos.every((r) => !r.ativo)).toBe(true);
     // O cliente não pode ligar o recurso para si mesmo.
@@ -240,6 +241,7 @@ d('Jurídico: Cobranças/Execuções (e2e)', () => {
     );
     expect(r.rows).toEqual([
       { feature_key: 'cobrancas', is_active: true },
+      { feature_key: 'crm', is_active: false },
       { feature_key: 'gestao-cobranca', is_active: false },
     ]);
     await api().get(BASE).set(como('sem')).expect(200);
