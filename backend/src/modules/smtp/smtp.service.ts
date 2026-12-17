@@ -9,6 +9,7 @@ import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
 import { maskSecret, nextSecretValue } from 'src/common/security/secret-box';
 import { assertAdministrador } from '../auth/full-access';
 import { assertHostSmtpPermitido } from './smtp-host';
+import { TenantContext } from 'src/common/tenant';
 
 function esc(v: unknown): string {
   return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -112,6 +113,63 @@ export class SmtpService {
       return { success: true, message: `E-mail de teste enviado para ${dto.destinatario}` };
     } catch (err: any) {
       throw new BadRequestException(`Falha ao enviar e-mail de teste: ${String(err?.message ?? 'erro desconhecido').slice(0, 300)}`);
+    }
+  }
+
+  /**
+   * Envia um e-mail pelo SMTP do cliente; sem SMTP próprio, usa o da Qualidata (banco
+   * central), como já faz o e-mail da agenda de atendimento. Usado pelo CRM.
+   */
+  async enviar(
+    user: JwtPayload,
+    msg: {
+      para: string;
+      assunto: string;
+      html: string;
+      nomeRemetente?: string;
+      responderPara?: string;
+    },
+  ): Promise<void> {
+    const umRegistro = { where: {}, order: { id: 'ASC' as const } };
+    let cfg = await this.repo.findOne(umRegistro);
+    if (!cfg?.host && !user.isMasterTenant) {
+      cfg =
+        (await TenantContext.runCentral(() => this.repo.findOne(umRegistro))) ??
+        cfg;
+    }
+    if (!cfg?.host) {
+      throw new BadRequestException(
+        'Nenhuma configuração de e-mail (SMTP). Configure em "Config. de SMTP" antes de enviar.',
+      );
+    }
+    await assertHostSmtpPermitido(cfg.host, Number(cfg.porta) || 587);
+    const transporter = nodemailer.createTransport({
+      host: cfg.host,
+      port: Number(cfg.porta) || 587,
+      secure: Number(cfg.porta) === 465,
+      auth: cfg.usuario ? { user: cfg.usuario, pass: cfg.senha } : undefined,
+      tls: smtpTls(cfg),
+      requireTLS: Number(cfg.porta || 587) !== 465,
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+    });
+    const nome = (
+      msg.nomeRemetente ||
+      cfg.nomePadrao ||
+      'Global Office'
+    ).replace(/"/g, '');
+    try {
+      await transporter.sendMail({
+        from: `"${nome}" <${cfg.remetente || 'noreply@globaloffice.com.br'}>`,
+        replyTo: msg.responderPara || undefined,
+        to: msg.para,
+        subject: msg.assunto,
+        html: msg.html,
+      });
+    } catch (err) {
+      throw new BadRequestException(
+        `Falha ao enviar o e-mail: ${String((err as Error)?.message ?? 'erro desconhecido').slice(0, 300)}`,
+      );
     }
   }
 }

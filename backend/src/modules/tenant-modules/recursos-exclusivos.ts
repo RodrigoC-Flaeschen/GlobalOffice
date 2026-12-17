@@ -25,4 +25,10 @@ export const RECURSOS_EXCLUSIVOS: readonly RecursoExclusivo[] = [
     nome: 'Gestão de Cobrança',
     descricao: 'Unidades, importação Excel, registros, relatórios e textos de notificação da cobrança',
   },
+  {
+    featureKey: 'crm',
+    moduleCode: ModuleCode.ADMINISTRATIVO,
+    nome: 'CRM',
+    descricao: 'Leads, funil de vendas, histórico de contatos e mensagens padrão por WhatsApp e e-mail',
+  },
 ];
