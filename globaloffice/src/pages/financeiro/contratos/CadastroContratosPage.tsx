@@ -40,7 +40,7 @@ import { ConfirmDialog } from "../../../components/common/ConfirmDialog";
 import { Pagination } from "../../../components/common/Pagination";
 import { IdBadge } from "../../../components/common/IdBadge";
 import { DateInput } from "../../../components/ui/DateInput";
-import { Loader2, Plus, Search, X, Eye, Pencil, Trash2 } from "lucide-react";
+import { Loader2, Plus, Search, X, Eye, Pencil, Trash2, CircleStop } from "lucide-react";
 import { formatarData as fmtDate, formatarMoeda as fmtMoney } from "../../../utils/formatar";
 import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
 import { Janela } from "../../../components/ui/Janela";
@@ -321,6 +321,24 @@ export default function CadastroContratosPage() {
     });
   };
 
+  const handleEncerrar = (c: Contrato) => {
+    askConfirm({
+      title: "Encerrar Contrato",
+      message: `Deseja encerrar o contrato${c.cliente ? ` de "${c.cliente}"` : ""}? Ele deixa de aparecer entre os ativos.`,
+      confirmLabel: "Encerrar",
+      variant: "warning",
+      onConfirm: async () => {
+        try {
+          await api.put(`/v1/financeiro/contratos/${c.id}`, { status: "encerrado" });
+          showToast("success", "Contrato encerrado.");
+          load();
+        } catch {
+          showToast("error", "Erro ao encerrar contrato.");
+        }
+      },
+    });
+  };
+
   const set = (field: string, value: string) =>
     setForm((prev) => ({ ...prev, [field]: value }));
 
@@ -456,6 +474,9 @@ export default function CadastroContratosPage() {
                         <button className={iconBtnCls} title="Editar" onClick={() => openEdit(c)}>
                           <Pencil size={15} />
                         </button>
+                        {pode.canEdit && c.status === "ativo" && <button className={iconBtnCls} title="Encerrar contrato" onClick={() => handleEncerrar(c)}>
+                          <CircleStop size={15} />
+                        </button>}
                         {pode.canDelete && <button className={iconBtnCls} title="Excluir" onClick={() => handleDelete(c)}>
                           <Trash2 size={15} />
                         </button>}

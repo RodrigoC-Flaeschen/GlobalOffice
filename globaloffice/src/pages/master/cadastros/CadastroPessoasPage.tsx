@@ -72,6 +72,7 @@ interface PfForm {
   tipoFuncionario: boolean;
   tipoParteAdversa: boolean;
   receberEmailNf: boolean;
+  domicilioExterior: boolean;
   retencaoIss: boolean;
   cpf: string;
   classificacao: string;
@@ -114,6 +115,7 @@ interface PfForm {
 
 interface PjForm {
   receberEmailNf: boolean;
+  domicilioExterior: boolean;
   retencaoIss: boolean;
   cnpj: string;
   contribuinte: string;
@@ -151,7 +153,7 @@ interface PjForm {
 const emptyPf: PfForm = {
   tipoCliente: false, tipoFornecedor: false, tipoVendedor: false,
   tipoAuxiliar: false, tipoFuncionario: false, tipoParteAdversa: false,
-  receberEmailNf: false, retencaoIss: false,
+  receberEmailNf: false, domicilioExterior: false, retencaoIss: false,
   cpf: "", classificacao: "", nome: "", tratamento: "", pastaArqFisico: "",
   cep: "", endereco: "", numero: "", codMunicipio: "", complemento: "",
   bairro: "", cidade: "", uf: "", sexo: "M", email: "", estadoCivil: "",
@@ -163,7 +165,7 @@ const emptyPf: PfForm = {
 };
 
 const emptyPj: PjForm = {
-  receberEmailNf: false, retencaoIss: false,
+  receberEmailNf: false, domicilioExterior: false, retencaoIss: false,
   cnpj: "", contribuinte: "", classificacao: "", razaoSocial: "", fantasia: "",
   pastaArqFisico: "", cep: "", endereco: "", numero: "", codMunicipio: "",
   complemento: "", bairro: "", cidade: "", uf: "", cnae: "", email: "",
@@ -520,6 +522,7 @@ const CadastroPessoasPage: React.FC = () => {
         setPf({
           ...tipoFlags,
           receberEmailNf: d.receberEmailNf ?? false,
+          domicilioExterior: d.domicilioExterior ?? false,
           retencaoIss: d.retencaoIss ?? false,
           cpf: str(d.cpfCnpj),
           classificacao: str(d.classificacao),
@@ -563,6 +566,7 @@ const CadastroPessoasPage: React.FC = () => {
         setPf((p) => ({ ...p, ...tipoFlags }));
         setPj({
           receberEmailNf: d.receberEmailNf ?? false,
+          domicilioExterior: d.domicilioExterior ?? false,
           retencaoIss: d.retencaoIss ?? false,
           cnpj: str(d.cpfCnpj),
           contribuinte: str(d.contribuinte),
@@ -1828,6 +1832,10 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                         <input type="checkbox" checked={pf.receberEmailNf} onChange={(e) => setPf((p) => ({ ...p, receberEmailNf: e.target.checked }))} className="w-3.5 h-3.5 text-brand-600 rounded" />
                         <span className="text-xs text-gray-600 dark:text-gray-400">Receber e-Mail da NF</span>
                       </label>
+                      <label className="flex items-center gap-1.5 cursor-pointer">
+                        <input type="checkbox" checked={pf.domicilioExterior} onChange={(e) => setPf((p) => ({ ...p, domicilioExterior: e.target.checked }))} className="w-3.5 h-3.5 text-brand-600 rounded" />
+                        <span className="text-xs text-gray-600 dark:text-gray-400">Domicílio no exterior</span>
+                      </label>
                       <span className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Ret. ISS</span>
                       {[["false", "Não"], ["true", "Sim"]].map(([v, l]) => (
                         <label key={v} className="flex items-center gap-1 cursor-pointer">
@@ -2097,6 +2105,10 @@ ${isPj && (p.representante||p.cargo) ? `<h2>Representante</h2><div class="grid">
                       <label className="flex items-center gap-1.5 cursor-pointer">
                         <input type="checkbox" checked={pj.receberEmailNf} onChange={(e) => setPj((p) => ({ ...p, receberEmailNf: e.target.checked }))} className="w-3.5 h-3.5 text-brand-600 rounded" />
                         <span className="text-xs text-gray-600 dark:text-gray-400">Receber e-Mail da NF</span>
+                      </label>
+                      <label className="flex items-center gap-1.5 cursor-pointer">
+                        <input type="checkbox" checked={pj.domicilioExterior} onChange={(e) => setPj((p) => ({ ...p, domicilioExterior: e.target.checked }))} className="w-3.5 h-3.5 text-brand-600 rounded" />
+                        <span className="text-xs text-gray-600 dark:text-gray-400">Domicílio no exterior</span>
                       </label>
                       <span className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Ret. ISS</span>
                       {[["false", "Não"], ["true", "Sim"]].map(([v, l]) => (

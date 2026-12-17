@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
-import { Plus, Pencil, Trash2, Loader2, Users, X, Check, X as XIcon, Search, Eye, EyeOff, LayoutGrid, CalendarDays, Star } from "lucide-react";
+import { ArrowRightLeft, Plus, Pencil, Trash2, Loader2, Users, X, Check, X as XIcon, Search, Eye, EyeOff, LayoutGrid, CalendarDays, Star } from "lucide-react";
 import { usersService, profilesService } from "../../services/users.service";
 import { SystemUser, CreateUserDto, UpdateUserDto, HorarioIntervalo, UserProfile } from "../../types/user.types";
 import { getErrorMessage, api } from "../../services/api";
@@ -17,6 +17,7 @@ import { IdBadge } from '../../components/common/IdBadge';
 import { Pagination } from '../../components/common/Pagination';
 import { inputCls as sharedInputCls, selectCls, labelCls as sharedLabelCls, maskCpf, maskPhone, iconBtnCls, iconBtnDangerCls, fieldErrorCls } from '../../styles/form';
 import { Janela } from "../../components/ui/Janela";
+import { TrocarExecutorJanela } from "./TrocarExecutorJanela";
 import { ListaVazia } from "../../components/ui/ListaVazia";
 import { EsqueletoTabela } from "../../components/ui/Esqueleto";
 import { ErroCarregamento } from "../../components/ui/ErroCarregamento";
@@ -724,6 +725,7 @@ export const UsuariosPage: React.FC = () => {
   const [formLoading, setFormLoading] = useState(false);
   const [formError, setFormError] = useState("");
   const [busca, setBusca] = useState("");
+  const [trocarExecutorAberto, setTrocarExecutorAberto] = useState(false);
   const { toast, showToast } = useToast();
   const { user: loggedUser, refreshUser } = useAuth();
   const { menu } = useMenu();
@@ -1021,17 +1023,26 @@ export const UsuariosPage: React.FC = () => {
           </p>
         </div>
         {!isOperador && (
-          <button
-            onClick={() => {
-              setSelectedUser(null);
-              setFormError("");
-              setModalMode("create");
-            }}
-            className="flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl transition text-sm font-medium"
-          >
-            <Plus size={16} />
-            Novo
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setTrocarExecutorAberto(true)}
+              className="flex items-center gap-2 px-4 py-2 border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-xl transition text-sm font-medium"
+            >
+              <ArrowRightLeft size={16} />
+              Trocar executor
+            </button>
+            <button
+              onClick={() => {
+                setSelectedUser(null);
+                setFormError("");
+                setModalMode("create");
+              }}
+              className="flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl transition text-sm font-medium"
+            >
+              <Plus size={16} />
+              Novo
+            </button>
+          </div>
         )}
       </div>
 
@@ -1293,6 +1304,8 @@ export const UsuariosPage: React.FC = () => {
           </div>
         </Janela>
       )}
+
+      {trocarExecutorAberto && <TrocarExecutorJanela aoFechar={() => setTrocarExecutorAberto(false)} />}
 
       {/* Modal — Integração com Google Calendar */}
       {calendarModalUser && (
