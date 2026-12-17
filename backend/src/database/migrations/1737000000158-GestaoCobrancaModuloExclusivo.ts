@@ -11,6 +11,12 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
 export class GestaoCobrancaModuloExclusivo1737000000158 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
     if (!(await this.temTabelas(queryRunner))) return;
+    // No banco do cliente, tenant_features é uma cópia do banco central feita com os
+    // mesmos ids, e o contador de ids pode ter ficado para trás: acerta antes de inserir.
+    await queryRunner.query(`
+      SELECT setval(pg_get_serial_sequence('tenant_features', 'id'),
+                    GREATEST((SELECT COALESCE(max(id), 0) FROM tenant_features), 1))
+    `);
     await queryRunner.query(`
       INSERT INTO tenant_features (tenant_id, module_code, feature_key, is_active)
       SELECT m.tenant_id, 'financeiro', 'gestao-cobranca', true
