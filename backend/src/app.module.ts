@@ -28,6 +28,7 @@ import { PontoModule } from './modules/ponto/ponto.module';
 import { CrmModule } from './modules/crm/crm.module';
 import { NotificacoesModule } from './modules/notificacoes/notificacoes.module';
 import { ChatModule } from './modules/chat/chat.module';
+import { AjudaModule } from './modules/ajuda/ajuda.module';
 import { PainelGestorModule } from './modules/painel-gestor/painel-gestor.module';
 import { CadastrosModule } from './modules/cadastros/cadastros.module';
 import { FinanceiroModule } from './modules/financeiro/financeiro.module';
@@ -88,6 +89,7 @@ import { GestaoCobrancaModule } from './modules/gestao-cobranca/gestao-cobranca.
     CrmModule,
     NotificacoesModule,
     ChatModule,
+    AjudaModule,
     PainelGestorModule,
     CadastrosModule,
     FinanceiroModule,
