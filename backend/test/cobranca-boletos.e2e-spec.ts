@@ -108,6 +108,13 @@ d('Cobrança e boletos: autorização do gerente e planos ASAAS (e2e)', () => {
     usuarios.operador = await novo('operador', 'operador', true, perfil);
     usuarios.colega = await novo('colega', 'operador', true, perfil);
     usuarios.inativo = await novo('gerente-inativo', 'gerente', false, null);
+    usuarios.bloqueado = await novo('gerente-bloqueio', 'gerente', true, null);
+    // Gerente que só existe no banco de outro cliente.
+    await bancos[ids.semFin].query(
+      `INSERT INTO users (nome, login, senha_hash, tipo, is_active, is_controller)
+       VALUES ('gerente-outro', 'gerente-outro', $1, 'gerente', true, false)`,
+      [hash],
+    );
     usuarios.admin = (await b.query(`SELECT id FROM users WHERE login = 'admin'`)).rows[0].id;
     boletoId = (
       await b.query(
@@ -152,6 +159,19 @@ d('Cobrança e boletos: autorização do gerente e planos ASAAS (e2e)', () => {
     await editar('operador', { valor: 180, autorizacao: { login: 'admin' } }).expect(428);
     expect(await valorDoBoleto()).toBe(150);
     expect(await autorizacoes()).toHaveLength(0);
+  });
+
+  it('gerente de outro cliente não autoriza (403)', async () => {
+    await editar('operador', { valor: 180, autorizacao: { login: 'gerente-outro', senha: SENHA } }).expect(403);
+    expect(await valorDoBoleto()).toBe(150);
+  });
+
+  it('depois de 10 senhas erradas, a autorização desse gerente fica bloqueada (429)', async () => {
+    const tentar = (senha: string) =>
+      editar('operador', { valor: 180, autorizacao: { login: 'gerente-bloqueio', senha } });
+    for (let i = 0; i < 10; i++) await tentar('errada').expect(403);
+    await tentar(SENHA).expect(429);
+    expect(await valorDoBoleto()).toBe(150);
   });
 
   it('operador com login e senha do gerente altera, e a autorização fica registrada', async () => {
