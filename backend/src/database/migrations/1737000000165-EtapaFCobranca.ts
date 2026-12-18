@@ -7,11 +7,17 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * - fin_planos_asaas: planos de cobrança ASAAS por módulo e modalidade, ligados a um
  *   serviço do cadastro, com descrição comercial. Por enquanto só o cadastro; a
  *   comunicação com a ASAAS vem depois.
- * - Item "Configurar ASAAS" em Financeiro > Configurações no Menu do Sistema (central).
+ * - Item "Configurar ASAAS" no menu Configurações (junto de Configurar Boletos), no Menu
+ *   do Sistema salvo no banco central; aparece para quem tem o Financeiro.
  * Tabelas sem tenant_id: cada cliente tem o próprio banco.
  */
 const ITEM = JSON.stringify([
-  { key: 'config-asaas', label: 'Configurar ASAAS', subgroup: 'Configurações' },
+  {
+    key: 'config-asaas',
+    label: 'Configurar ASAAS',
+    sistemas: ['financeiro'],
+    subgroup: 'Configurações',
+  },
 ]);
 
 export class EtapaFCobranca1737000000165 implements MigrationInterface {
@@ -50,9 +56,9 @@ export class EtapaFCobranca1737000000165 implements MigrationInterface {
     );
     await queryRunner.query(
       `UPDATE sistema_configs
-          SET valor = jsonb_set(valor, '{financeiro}', (valor->'financeiro') || $1::jsonb), updated_at = now()
-        WHERE chave = 'menu-sistema' AND jsonb_typeof(valor->'financeiro') = 'array'
-          AND NOT (valor->'financeiro') @> '[{"key":"config-asaas"}]'`,
+          SET valor = jsonb_set(valor, '{configuracoes}', (valor->'configuracoes') || $1::jsonb), updated_at = now()
+        WHERE chave = 'menu-sistema' AND jsonb_typeof(valor->'configuracoes') = 'array'
+          AND NOT (valor->'configuracoes') @> '[{"key":"config-asaas"}]'`,
       [ITEM],
     );
   }
@@ -60,10 +66,10 @@ export class EtapaFCobranca1737000000165 implements MigrationInterface {
   public async down(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(
       `UPDATE sistema_configs
-          SET valor = jsonb_set(valor, '{financeiro}',
-                COALESCE((SELECT jsonb_agg(i) FROM jsonb_array_elements(valor->'financeiro') i
+          SET valor = jsonb_set(valor, '{configuracoes}',
+                COALESCE((SELECT jsonb_agg(i) FROM jsonb_array_elements(valor->'configuracoes') i
                            WHERE i->>'key' <> 'config-asaas'), '[]'::jsonb))
-        WHERE chave = 'menu-sistema' AND jsonb_typeof(valor->'financeiro') = 'array'`,
+        WHERE chave = 'menu-sistema' AND jsonb_typeof(valor->'configuracoes') = 'array'`,
     );
     await queryRunner.query(`DROP TABLE IF EXISTS fin_planos_asaas`);
     await queryRunner.query(`DROP TABLE IF EXISTS fin_autorizacoes_gerente`);
