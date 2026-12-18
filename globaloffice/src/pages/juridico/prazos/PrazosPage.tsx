@@ -9,7 +9,7 @@ import { Link, useSearchParams } from "react-router";
 import { AlarmClock, CheckCircle2, Mail, Pencil, Plus, Printer, RotateCcw, Search, Trash2, X } from "lucide-react";
 import {
   labelCls, selectCls, inputCls, textareaCls, iconBtnCls, searchInputCls, radioCls, formAlertCls,
-  modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
+  modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
   thCls, tdCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls, trRowCls, tableCardCls, UF_ESTADOS, fmtDate,
 } from "../../../styles/form";
 import { api, getErrorMessage } from "../../../services/api";
@@ -347,7 +347,7 @@ function JanelaCumprimento({ prazo, aoFechar, aoGravar }: { prazo: Prazo; aoFech
     }
   };
   return (
-    <Janela aoFechar={aoFechar} className={modalOverlayCls}>
+    <Janela aoFechar={aoFechar}>
       <div className={cn(modalBoxCls, "my-auto max-w-lg")}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>Cumprir prazo de {fmtDate(prazo.prazoFatal)}</h2>

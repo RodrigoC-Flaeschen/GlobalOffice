@@ -6,7 +6,7 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import {
   inputCls, labelCls, selectCls, iconBtnCls,
-  modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
+  modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
   formAlertCls, UF_ESTADOS,
 } from "../../../styles/form";
 import { api, getErrorMessage } from "../../../services/api";
@@ -73,7 +73,7 @@ export function JanelaForo({ foro, aoFechar, aoGravar }: Props) {
   };
 
   return (
-    <Janela aoFechar={aoFechar} className={modalOverlayCls}>
+    <Janela aoFechar={aoFechar}>
       <div className={`${modalBoxCls} my-auto`}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>{foro ? "Alterar foro" : "Novo foro"}</h2>

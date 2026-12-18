@@ -10,7 +10,7 @@ import { Link, useSearchParams } from "react-router";
 import { Barcode, Check, Eye, ListChecks, Pencil, Printer, Trash2, Undo2, X } from "lucide-react";
 import {
   labelCls, inputCls, selectCls, iconBtnCls, radioCls, formAlertCls,
-  modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
+  modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
   thCls, tdCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls, trRowCls, tableCardCls, fmtDate,
 } from "../../../styles/form";
 import { api, getErrorMessage } from "../../../services/api";
@@ -353,7 +353,7 @@ function JanelaEdicao({ edicao: e, mudar, ocupado, aoConfirmar }: {
   };
   const fechar = () => mudar(null);
   return (
-    <Janela aoFechar={fechar} className={modalOverlayCls}>
+    <Janela aoFechar={fechar}>
       <div className={`${modalBoxCls} my-auto max-w-md`}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>{editar ? "Edição da parcela" : "Quitação da parcela"}</h2>
@@ -410,7 +410,7 @@ function DetalheContrato({ contrato: c, aoFechar }: { contrato: ContratoHonorari
     ["Observações", c.observacoes ?? null],
   ];
   return (
-    <Janela aoFechar={aoFechar} className={modalOverlayCls}>
+    <Janela aoFechar={aoFechar}>
       <div className={`${modalBoxCls} my-auto max-w-2xl`}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>Informações do contrato {c.numero}</h2>

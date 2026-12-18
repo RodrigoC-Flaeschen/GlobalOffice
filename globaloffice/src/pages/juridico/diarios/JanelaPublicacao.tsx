@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { AlarmClock, CalendarClock, Check, Eye, EyeOff, Link2, Sparkles, Unlink, X } from "lucide-react";
 import {
-  iconBtnCls, modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
+  iconBtnCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
   tabBarCls, tabCls, tabActiveCls, formAlertCls, fmtDate,
 } from "../../../styles/form";
 import { api, getErrorMessage } from "../../../services/api";
@@ -77,7 +77,7 @@ export function JanelaPublicacao({ id, destaques, aoFechar, aoMudar, aoLancarPra
   ] : [];
 
   return (
-    <Janela aoFechar={aoFechar} className={modalOverlayCls}>
+    <Janela aoFechar={aoFechar}>
       <div className={`${modalBoxCls} my-auto max-w-4xl`}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>Publicação{p ? ` de ${fmtDate(p.dataPublicacao)}` : ""}</h2>

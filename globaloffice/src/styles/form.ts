@@ -44,10 +44,15 @@ export const iconBtnDangerCls = iconBtnCls;
 
 // ─── Modais ───────────────────────────────────────────────────────────────────
 
+// Fundo de TODA janela (modal) do sistema — aplicado sozinho pelo componente <Janela>,
+// as telas não escrevem fundo nem posição. A janela abre sempre no centro da tela e a
+// tela de baixo fica clareada (véu claro + leve desfoque), para destacar o que está aberto.
+// Janela mais alta que a tela continua centralizada no eixo e rola pelo fundo, sem cortar
+// o topo (a centralização é feita com margin:auto na classe "janela-fundo", em index.css).
 export const modalOverlayCls =
-  "fixed inset-0 bg-black/50 z-janela flex items-start justify-center pt-8 px-4 pb-4 overflow-y-auto";
+  "janela-fundo fixed inset-0 z-janela flex p-4 overflow-y-auto overscroll-contain bg-white/65 backdrop-blur-[2px] dark:bg-gray-950/60";
 export const modalBoxCls =
-  "bg-white dark:bg-gray-800 rounded-2xl w-full max-w-3xl shadow-xl";
+  "bg-white dark:bg-gray-800 rounded-2xl w-full max-w-3xl shadow-2xl";
 
 // Cabeçalho padrão do modal
 export const modalHeaderCls =

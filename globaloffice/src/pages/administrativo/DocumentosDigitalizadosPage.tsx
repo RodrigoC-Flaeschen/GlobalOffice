@@ -17,7 +17,7 @@ import {
   inputCls, labelCls, selectCls, textareaCls,
   btnPrimaryCls, btnSecondaryCls,
   iconBtnCls,
-  modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
+  modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
   thCls, tdCls, trRowCls, tableCardCls,
   thAcoesCls, tdAcoesCls,
   fmtDate,
@@ -456,7 +456,7 @@ export default function DocumentosDigitalizadosPage() {
 
       {/* Modal — Novo Documento */}
       {modalOpen && (
-        <Janela aoFechar={closeModal} className={modalOverlayCls}>
+        <Janela aoFechar={closeModal}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Novo Documento</h2>

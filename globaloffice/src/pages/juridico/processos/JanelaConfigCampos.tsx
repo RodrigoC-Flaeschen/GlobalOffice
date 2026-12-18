@@ -6,7 +6,7 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import {
   inputCls, iconBtnCls, checkboxCls, formAlertCls, thCls, tdCls,
-  modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
+  modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
 } from "../../../styles/form";
 import { api, getErrorMessage } from "../../../services/api";
 import { Janela } from "../../../components/ui/Janela";
@@ -35,7 +35,7 @@ export function JanelaConfigCampos({ campos, aoFechar, aoGravar }: { campos: Cam
   };
 
   return (
-    <Janela aoFechar={aoFechar} className={modalOverlayCls}>
+    <Janela aoFechar={aoFechar}>
       <div className={`${modalBoxCls} max-w-xl my-auto`}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>Configurar campos do processo</h2>

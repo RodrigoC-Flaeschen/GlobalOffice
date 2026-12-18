@@ -20,7 +20,6 @@ import {
   tdIdCls,
   thAcoesCls,
   tdAcoesCls,
-  modalOverlayCls,
   modalHeaderCls,
   modalTitleCls,
   modalFooterCls,
@@ -985,7 +984,7 @@ export default function ConsultaReceitasPage() {
 
       {/* Detail modal */}
       {detailOpen && detailItem && (
-        <Janela aoFechar={() => setDetailOpen(false)} className={modalOverlayCls}>
+        <Janela aoFechar={() => setDetailOpen(false)}>
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-4xl shadow-xl">
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Detalhes da Receita</h2>
@@ -1151,7 +1150,7 @@ export default function ConsultaReceitasPage() {
 
       {/* Modal Prévia do Relatório */}
       {previewModal.open && (
-        <Janela aoFechar={() => setPreviewModal({ open: false, html: "" })} className="fixed inset-0 bg-black/50 z-janela flex items-center justify-center px-4">
+        <Janela aoFechar={() => setPreviewModal({ open: false, html: "" })}>
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-4xl flex flex-col" style={{ height: "90vh" }}>
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700 shrink-0">
               <div className="flex items-center gap-3">

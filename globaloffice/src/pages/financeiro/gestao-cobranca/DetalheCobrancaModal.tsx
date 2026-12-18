@@ -4,7 +4,7 @@ import {
   inputCls, selectCls, labelCls, textareaCls, iconBtnCls,
   thCls, tdCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls, trRowCls, tableCardCls,
   btnPrimaryCls, btnSecondaryCls, tabActiveCls, tabCls, tabBarCls,
-  modalOverlayCls, modalHeaderCls, modalTitleCls, sectionTitleCls,
+  modalHeaderCls, modalTitleCls, sectionTitleCls,
   maskCurrency, fmtDate, searchInputCls,
 } from "../../../styles/form";
 import { DateInput } from "../../../components/ui/DateInput";
@@ -747,7 +747,7 @@ export function DetalheCobrancaModal({
 
   return (
     <>
-    <Janela aoFechar={onClose} className={modalOverlayCls}>
+    <Janela aoFechar={onClose}>
       <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-[96vw] xl:max-w-[1500px] shadow-xl">
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>
@@ -1447,7 +1447,7 @@ export function DetalheCobrancaModal({
     </Janela>
 
     {negociarModalOpen && (
-      <Janela aoFechar={() => setNegociarModalOpen(false)} className={modalOverlayCls}>
+      <Janela aoFechar={() => setNegociarModalOpen(false)}>
         <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-lg shadow-xl">
           <div className={modalHeaderCls}>
             <h2 className={modalTitleCls}>Resumo para Negociação</h2>

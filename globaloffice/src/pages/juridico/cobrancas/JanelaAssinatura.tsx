@@ -4,7 +4,7 @@
  */
 import { useRef, useState } from "react";
 import { X } from "lucide-react";
-import { iconBtnCls, modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls } from "../../../styles/form";
+import { iconBtnCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls } from "../../../styles/form";
 import { Janela } from "../../../components/ui/Janela";
 import { Botao } from "../../../components/ui/Botao";
 
@@ -47,7 +47,7 @@ export function JanelaAssinatura({ aoFechar, aoConfirmar }: { aoFechar: () => vo
   };
 
   return (
-    <Janela aoFechar={aoFechar} className={modalOverlayCls}>
+    <Janela aoFechar={aoFechar}>
       <div className={`${modalBoxCls} my-auto max-w-2xl`}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>Assinar documento</h2>

@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import {
   inputCls, labelCls, selectCls, textareaCls, iconBtnCls,
-  modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls, formAlertCls,
+  modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls, formAlertCls,
 } from "../../../styles/form";
 import { api, getErrorMessage } from "../../../services/api";
 import { Janela } from "../../../components/ui/Janela";
@@ -121,7 +121,7 @@ export function JanelaPrazo({ processo: processoTela, prazo, usuarios, publicaca
   };
 
   return (
-    <Janela aoFechar={aoFechar} className={modalOverlayCls}>
+    <Janela aoFechar={aoFechar}>
       <div className={`${modalBoxCls} my-auto`}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>{prazo ? "Alterar prazo" : "Novo prazo"}{processo ? ` · ${nomeProcesso(processo)}` : ""}</h2>

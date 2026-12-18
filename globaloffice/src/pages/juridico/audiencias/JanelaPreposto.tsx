@@ -6,7 +6,7 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import {
   inputCls, labelCls, selectCls, textareaCls, iconBtnCls, formAlertCls, UF_ESTADOS,
-  modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
+  modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
   maskCpf, maskCep, maskPhone, validarCpf, buscarCep,
 } from "../../../styles/form";
 import { api, getErrorMessage } from "../../../services/api";
@@ -76,7 +76,7 @@ export function JanelaPreposto({ preposto, aoFechar, aoGravar }: Props) {
   };
 
   return (
-    <Janela aoFechar={aoFechar} className={modalOverlayCls}>
+    <Janela aoFechar={aoFechar}>
       <div className={`${modalBoxCls} my-auto`}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>{preposto ? "Alterar preposto" : "Novo preposto"}</h2>

@@ -12,7 +12,6 @@ import {
   modalBoxCls,
   modalFooterCls,
   modalHeaderCls,
-  modalOverlayCls,
   modalTitleCls,
   selectCls,
 } from "../../../styles/form";
@@ -83,7 +82,7 @@ export function EstagiosJanela({ estagios, podeExcluir, aoFechar, aoMudar, aoAvi
   };
 
   return (
-    <Janela aoFechar={aoFechar} className={modalOverlayCls}>
+    <Janela aoFechar={aoFechar}>
       <div className={cn(modalBoxCls, "max-w-3xl")}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>Estágios do funil</h2>

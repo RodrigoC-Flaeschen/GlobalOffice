@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import { Plus, Pencil, Trash2, Loader2, Search, X, Package } from "lucide-react";
 import {
   inputCls, labelCls, btnPrimaryCls, btnSecondaryCls, iconBtnCls,
-  modalOverlayCls, modalHeaderCls, modalTitleCls, modalFooterCls,
+  modalHeaderCls, modalTitleCls, modalFooterCls,
   thCls, tdCls, trRowCls, tableCardCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
   searchInputCls, fieldErrorCls,
 } from "../../styles/form";
@@ -426,7 +426,7 @@ export default function ProdutosPage() {
 
       {/* ── Modal ─────────────────────────────────────────────────────────── */}
       {modalOpen && (
-        <Janela aoFechar={closeModal} className={modalOverlayCls}>
+        <Janela aoFechar={closeModal}>
           <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl flex flex-col"
             style={{ width: "min(96vw, 900px)", maxHeight: "calc(100vh - 48px)" }}>
 

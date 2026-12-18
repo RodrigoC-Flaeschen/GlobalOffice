@@ -6,7 +6,7 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import {
   checkboxCls, checkLabelCls, formAlertCls, iconBtnCls, inputCls, labelCls,
-  modalBoxCls, modalFooterCls, modalHeaderCls, modalOverlayCls, modalTitleCls,
+  modalBoxCls, modalFooterCls, modalHeaderCls, modalTitleCls,
 } from "../../styles/form";
 import { api, getErrorMessage } from "../../services/api";
 import { Janela } from "../ui/Janela";
@@ -67,7 +67,7 @@ export function JanelaAviso({ titulo, url, extras, aoFechar, aoEnviar }: JanelaP
     }
   };
   return (
-    <Janela aoFechar={aoFechar} className={modalOverlayCls}>
+    <Janela aoFechar={aoFechar}>
       <div className={cn(modalBoxCls, "my-auto max-w-lg")}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>{titulo}</h2>

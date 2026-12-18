@@ -24,7 +24,6 @@ import {
   tdCls,
   trRowCls,
   tableCardCls,
-  modalOverlayCls,
   modalBoxCls,
   modalHeaderCls,
   modalTitleCls,
@@ -396,7 +395,7 @@ export default function LancamentoAtividadesPage() {
 
       {/* Modal */}
       {showModal && (
-        <Janela aoFechar={() => setShowModal(false)} className={modalOverlayCls} onClick={() => setShowModal(false)}>
+        <Janela aoFechar={() => setShowModal(false)} onClick={() => setShowModal(false)}>
           <div className={`${modalBoxCls} !max-w-5xl`} onClick={(e) => e.stopPropagation()}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Registro de banco de horas</h2>

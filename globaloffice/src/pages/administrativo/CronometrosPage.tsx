@@ -24,7 +24,6 @@ import {
   tdCls,
   trRowCls,
   tableCardCls,
-  modalOverlayCls,
   modalBoxCls,
   modalHeaderCls,
   modalTitleCls,
@@ -503,7 +502,7 @@ export default function CronometrosPage() {
 
       {/* Modal — Iniciar Cronômetro */}
       {showModal && (
-        <Janela aoFechar={() => { setShowModal(false); setEditingId(null); setForm(emptyForm()); setValorDisplay(""); }} className={modalOverlayCls} onClick={() => setShowModal(false)}>
+        <Janela aoFechar={() => { setShowModal(false); setEditingId(null); setForm(emptyForm()); setValorDisplay(""); }} onClick={() => setShowModal(false)}>
           <div className={modalBoxCls} onClick={(e) => e.stopPropagation()}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editingId ? "Editar Cronômetro" : "Iniciar Cronômetro"}</h2>

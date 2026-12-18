@@ -9,7 +9,7 @@ import { Link, useSearchParams } from "react-router";
 import { Eye, Gavel, Mail, Pencil, Plus, Printer, Search, Trash2, X } from "lucide-react";
 import {
   labelCls, selectCls, inputCls, iconBtnCls, searchInputCls, radioCls,
-  modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
+  modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
   thCls, tdCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls, trRowCls, tableCardCls, fmtDate,
 } from "../../../styles/form";
 import { api, getErrorMessage } from "../../../services/api";
@@ -358,7 +358,7 @@ function DetalheAudiencia({ audiencia: a, aoFechar }: { audiencia: Audiencia; ao
     ["Relatório", a.relatorio],
   ];
   return (
-    <Janela aoFechar={aoFechar} className={modalOverlayCls}>
+    <Janela aoFechar={aoFechar}>
       <div className={`${modalBoxCls} my-auto`}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>Audiência de {fmtDate(a.data)}</h2>

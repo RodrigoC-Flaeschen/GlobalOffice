@@ -31,7 +31,6 @@ import {
   tdIdCls,
   thAcoesCls,
   tdAcoesCls,
-  modalOverlayCls,
   modalHeaderCls,
   modalTitleCls,
   modalFooterCls,
@@ -1261,7 +1260,7 @@ export default function LancamentoDespesasPage() {
 
       {/* Form modal — Corpo da Nota / Ítens de compra / Fatura-Duplicatas */}
       {modalOpen && (
-        <Janela aoFechar={fecharModal} className={modalOverlayCls}>
+        <Janela aoFechar={fecharModal}>
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-5xl shadow-xl">
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>
@@ -1809,7 +1808,7 @@ export default function LancamentoDespesasPage() {
 
       {/* Detail modal */}
       {detailOpen && detailItem && (
-        <Janela aoFechar={() => setDetailOpen(false)} className={modalOverlayCls}>
+        <Janela aoFechar={() => setDetailOpen(false)}>
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-4xl shadow-xl">
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Detalhes da Despesa</h2>

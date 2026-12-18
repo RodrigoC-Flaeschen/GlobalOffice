@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ListTodo, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import {
   formAlertCls, iconBtnCls, labelCls, textareaCls, radioCls, searchInputCls, selectCls,
-  modalBoxCls, modalFooterCls, modalHeaderCls, modalOverlayCls, modalTitleCls,
+  modalBoxCls, modalFooterCls, modalHeaderCls, modalTitleCls,
   thCls, tdCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls, trRowCls, tableCardCls,
 } from "../../../styles/form";
 import { api, getErrorMessage } from "../../../services/api";
@@ -73,7 +73,7 @@ function JanelaTarefaVinculada({ url, fontePadrao, item, fluxos, podeGravar, aoF
   };
 
   return (
-    <Janela aoFechar={aoFechar} className={modalOverlayCls}>
+    <Janela aoFechar={aoFechar}>
       <div className={`${modalBoxCls} my-auto max-w-2xl`}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>{item ? "Alterar tarefa vinculada" : "Nova tarefa vinculada"}</h2>

@@ -14,7 +14,7 @@ import { Pagination } from "../../components/common/Pagination";
 import { IdBadge } from "../../components/common/IdBadge";
 import {
   inputCls, labelCls, selectCls, textareaCls, btnPrimaryCls, btnSecondaryCls,
-  iconBtnCls, modalOverlayCls, modalBoxCls,
+  iconBtnCls, modalBoxCls,
   modalHeaderCls, modalTitleCls, modalFooterCls,
   thCls, tdCls, trRowCls, tableCardCls,
   tabActiveCls, tabCls, tabBarCls,
@@ -322,7 +322,7 @@ export default function FluxoTarefasPage() {
 
       {/* Modal */}
       {modalOpen && (
-        <Janela aoFechar={closeModal} className={modalOverlayCls}>
+        <Janela aoFechar={closeModal}>
           <div className={`${modalBoxCls} max-w-5xl`}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editing ? "Editar Fluxo de Tarefas" : "Novo Fluxo de Tarefas"}</h2>

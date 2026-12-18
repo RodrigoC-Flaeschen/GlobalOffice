@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Pencil, Plus, Search, Trash2, UserCheck, X } from "lucide-react";
 import {
   checkboxCls, checkLabelCls, formAlertCls, iconBtnCls, inputCls, labelCls, searchInputCls, textareaCls,
-  modalBoxCls, modalFooterCls, modalHeaderCls, modalOverlayCls, modalTitleCls,
+  modalBoxCls, modalFooterCls, modalHeaderCls, modalTitleCls,
   thCls, tdCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls, trRowCls, tableCardCls,
 } from "../../../styles/form";
 import { api, getErrorMessage } from "../../../services/api";
@@ -77,7 +77,7 @@ function JanelaCredenciado({ credenciado, aoFechar, aoGravar }: { credenciado: C
   };
 
   return (
-    <Janela aoFechar={aoFechar} className={modalOverlayCls}>
+    <Janela aoFechar={aoFechar}>
       <div className={`${modalBoxCls} my-auto max-w-xl`}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>{credenciado ? "Alterar nome credenciado" : "Novo nome credenciado"}</h2>

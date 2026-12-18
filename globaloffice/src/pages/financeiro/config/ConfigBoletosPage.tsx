@@ -7,7 +7,7 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import { Plus, Pencil, Trash2, Loader2, Search, X, Landmark } from "lucide-react";
 import {
   inputCls, labelCls, selectCls, textareaCls, btnPrimaryCls, btnSecondaryCls, iconBtnCls,
-  modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
+  modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
   thCls, tdCls, trRowCls, tableCardCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
   searchInputCls, radioCls, checkLabelCls,
 } from "../../../styles/form";
@@ -370,7 +370,7 @@ export default function ConfigBoletosPage() {
       </div>
 
       {modalOpen && (
-        <Janela aoFechar={closeModal} className={modalOverlayCls}>
+        <Janela aoFechar={closeModal}>
           <div className={modalBoxCls} style={{ width: "min(96vw, 1020px)", maxWidth: "min(96vw, 1020px)" }}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editing ? "Editar Configuração de Boleto" : "Nova Configuração de Boleto"}</h2>

@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { Sparkles, X } from "lucide-react";
 import { Janela } from "../components/ui/Janela";
-import { modalBoxCls, modalHeaderCls, modalOverlayCls, modalTitleCls } from "../styles/form";
+import { modalBoxCls, modalHeaderCls, modalTitleCls } from "../styles/form";
 import { useAuth } from "../hooks/useAuth";
 import { NOVIDADES } from "../data/novidades";
 
@@ -39,7 +39,7 @@ export default function Novidades() {
         {temNova && <span aria-hidden="true" className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-red-600" />}
       </button>
       {aberto && (
-        <Janela aoFechar={() => setAberto(false)} className={modalOverlayCls}>
+        <Janela aoFechar={() => setAberto(false)}>
           <div className={`${modalBoxCls} !max-w-xl`}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Novidades do sistema</h2>

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import {
   checkboxCls, checkLabelCls, formAlertCls, iconBtnCls, inputCls, labelCls, textareaCls,
-  modalBoxCls, modalFooterCls, modalHeaderCls, modalOverlayCls, modalTitleCls,
+  modalBoxCls, modalFooterCls, modalHeaderCls, modalTitleCls,
 } from "../../../styles/form";
 import { api, getErrorMessage } from "../../../services/api";
 import { Janela } from "../../../components/ui/Janela";
@@ -56,7 +56,7 @@ export function JanelaEncaminhar({ id, titulo, temProcesso, usuarios, aoFechar, 
   };
 
   return (
-    <Janela aoFechar={aoFechar} className={modalOverlayCls}>
+    <Janela aoFechar={aoFechar}>
       <div className={`${modalBoxCls} my-auto max-w-lg`}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>{titulo}</h2>

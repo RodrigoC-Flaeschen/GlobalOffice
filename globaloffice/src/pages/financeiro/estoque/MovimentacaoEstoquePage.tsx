@@ -15,7 +15,6 @@ import {
   tdAcoesCls,
   trRowCls,
   tableCardCls,
-  modalOverlayCls,
   modalBoxCls,
   modalHeaderCls,
   modalTitleCls,
@@ -502,7 +501,7 @@ export default function MovimentacaoEstoquePage() {
       </div>
 
       {showModal && (
-        <Janela aoFechar={closeModal} className={modalOverlayCls}>
+        <Janela aoFechar={closeModal}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editingId != null ? "Editar Movimentação" : "Nova Movimentação"}</h2>

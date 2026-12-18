@@ -17,7 +17,6 @@ import {
   tdIdCls,
   thAcoesCls,
   tdAcoesCls,
-  modalOverlayCls,
   modalBoxCls,
   modalHeaderCls,
   modalTitleCls,
@@ -232,7 +231,7 @@ export default function ConsultaContratosPage() {
 
       {/* Detail Modal */}
       {detailOpen && detailItem && (
-        <Janela aoFechar={() => setDetailOpen(false)} className={modalOverlayCls}>
+        <Janela aoFechar={() => setDetailOpen(false)}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Detalhes do Contrato</h2>

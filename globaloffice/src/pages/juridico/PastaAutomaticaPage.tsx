@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { FolderCog, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import {
   inputCls, labelCls, iconBtnCls, checkboxCls, checkLabelCls, formAlertCls,
-  modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
+  modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
   searchInputCls, thCls, tdCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls, trRowCls, tableCardCls,
 } from "../../styles/form";
 import { api, getErrorMessage } from "../../services/api";
@@ -218,7 +218,7 @@ function JanelaRegra({ regra, aoFechar, aoGravar }: { regra: Regra | null; aoFec
   };
 
   return (
-    <Janela aoFechar={aoFechar} className={modalOverlayCls}>
+    <Janela aoFechar={aoFechar}>
       <div className={`${modalBoxCls} max-w-lg my-auto`}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>{regra ? "Alterar regra de pasta" : "Nova regra de pasta"}</h2>

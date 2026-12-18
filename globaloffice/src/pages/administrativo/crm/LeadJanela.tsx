@@ -12,7 +12,6 @@ import {
   modalBoxCls,
   modalFooterCls,
   modalHeaderCls,
-  modalOverlayCls,
   modalTitleCls,
   radioCls,
   sectionTitleCls,
@@ -191,7 +190,7 @@ export function LeadJanela(p: Props) {
   const titulo = p.leadId === null && !lead ? "Novo lead" : lead?.nome ?? "Lead";
 
   return (
-    <Janela aoFechar={p.aoFechar} className={modalOverlayCls}>
+    <Janela aoFechar={p.aoFechar}>
       <div className={cn(modalBoxCls, "max-w-4xl")}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>{titulo}</h2>

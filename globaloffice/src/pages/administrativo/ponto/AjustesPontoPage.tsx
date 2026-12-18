@@ -14,7 +14,6 @@ import {
   modalBoxCls,
   modalFooterCls,
   modalHeaderCls,
-  modalOverlayCls,
   modalTitleCls,
   sectionTitleCls,
   selectCls,
@@ -372,7 +371,7 @@ export default function AjustesPontoPage() {
       )}
 
       {edicao && (
-        <Janela aoFechar={() => setEdicao(null)} className={modalOverlayCls}>
+        <Janela aoFechar={() => setEdicao(null)}>
           <form onSubmit={gravar} className={cn(modalBoxCls, "max-w-lg")}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>

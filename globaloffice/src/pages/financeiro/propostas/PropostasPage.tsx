@@ -16,7 +16,6 @@ import {
   tdAcoesCls,
   trRowCls,
   tableCardCls,
-  modalOverlayCls,
   modalBoxCls,
   modalHeaderCls,
   modalTitleCls,
@@ -711,7 +710,7 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
       </div>
 
       {showNumeracaoModal && (
-        <Janela aoFechar={() => setShowNumeracaoModal(false)} className={modalOverlayCls}>
+        <Janela aoFechar={() => setShowNumeracaoModal(false)}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Numeração Atual</h2>
@@ -765,7 +764,7 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
       )}
 
       {showModal && (
-        <Janela aoFechar={() => setShowModal(false)} className={modalOverlayCls}>
+        <Janela aoFechar={() => setShowModal(false)}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editingId ? "Editar Proposta" : "Nova Proposta"}</h2>
@@ -1140,7 +1139,7 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
       )}
 
       {rejeitarModal && (
-        <Janela aoFechar={() => setRejeitarModal(null)} className={modalOverlayCls}>
+        <Janela aoFechar={() => setRejeitarModal(null)}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Marcar como Rejeitada</h2>
@@ -1176,7 +1175,7 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
       )}
 
       {previewModal.open && (
-        <Janela aoFechar={() => setPreviewModal({ open: false, html: "" })} className="fixed inset-0 bg-black/50 z-janela flex items-center justify-center px-4">
+        <Janela aoFechar={() => setPreviewModal({ open: false, html: "" })}>
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-4xl flex flex-col" style={{ height: "90vh" }}>
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700 shrink-0">
               <div className="flex items-center gap-3">

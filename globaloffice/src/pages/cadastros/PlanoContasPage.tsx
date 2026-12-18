@@ -7,7 +7,7 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import { Plus, Pencil, Trash2, Loader2, Search, X, BookOpen } from "lucide-react";
 import {
   inputCls, labelCls, selectCls, btnPrimaryCls, btnSecondaryCls, iconBtnCls, radioCls,
-  modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
+  modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
   thCls, tdCls, trRowCls, tableCardCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
   searchInputCls,
 } from "../../styles/form";
@@ -241,7 +241,7 @@ export default function PlanoContasPage() {
       </div>
 
       {modalOpen && (
-        <Janela aoFechar={closeModal} className={modalOverlayCls}>
+        <Janela aoFechar={closeModal}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editing ? "Editar Conta" : "Nova Conta no Plano"}</h2>

@@ -14,7 +14,6 @@ import {
   modalBoxCls,
   modalFooterCls,
   modalHeaderCls,
-  modalOverlayCls,
   modalTitleCls,
   selectCls,
   tableCardCls,
@@ -231,7 +230,7 @@ export default function ConfigAsaasPage() {
       </div>
 
       {editando !== null && (
-        <Janela aoFechar={() => setEditando(null)} className={modalOverlayCls}>
+        <Janela aoFechar={() => setEditando(null)}>
           <div className={`${modalBoxCls} !max-w-lg`}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editando === "novo" ? "Novo plano" : "Editar plano"}</h2>

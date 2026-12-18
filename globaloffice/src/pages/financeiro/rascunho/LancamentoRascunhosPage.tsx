@@ -21,7 +21,6 @@ import {
   tdIdCls,
   thAcoesCls,
   tdAcoesCls,
-  modalOverlayCls,
   modalFooterCls,
   searchInputCls,
   textareaCls,
@@ -694,7 +693,7 @@ export default function LancamentoRascunhosPage() {
 
       {/* Modal de lançamento */}
       {modalOpen && (
-        <Janela aoFechar={() => setModalOpen(false)} className={modalOverlayCls}>
+        <Janela aoFechar={() => setModalOpen(false)}>
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-[96vw] xl:max-w-[1100px] shadow-xl">
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700">
               <div>

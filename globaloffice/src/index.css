@@ -958,3 +958,36 @@ pre[class*="language-"].line-numbers {
     background: transparent !important;
   }
 }
+
+/* Janelas (modais): sempre no centro da tela. O fundo (modalOverlayCls) é flex com
+   rolagem; a margem automática centraliza a caixa nos dois eixos e, quando ela é mais
+   alta que a tela, encosta no topo e rola — sem cortar o cabeçalho. :where() deixa a
+   especificidade zero, então uma margem escrita na própria caixa ainda vale. */
+@layer components {
+  :where(.janela-fundo > *) {
+    margin: auto;
+    /* contorno fino: separa a caixa branca do véu claro */
+    outline: 1px solid rgb(15 23 42 / 0.08);
+  }
+  :where(.dark .janela-fundo > *) {
+    outline-color: rgb(255 255 255 / 0.08);
+  }
+  .janela-fundo {
+    animation: janela-fundo-entra 150ms ease-out;
+  }
+  .janela-fundo > * {
+    animation: janela-caixa-entra 180ms ease-out;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .janela-fundo,
+    .janela-fundo > * {
+      animation: none;
+    }
+  }
+}
+@keyframes janela-fundo-entra {
+  from { opacity: 0; }
+}
+@keyframes janela-caixa-entra {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+}

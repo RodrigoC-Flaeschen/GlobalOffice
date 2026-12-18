@@ -50,7 +50,7 @@ export function TrocarExecutorJanela({ aoFechar }: { aoFechar: () => void }) {
   const totalTrocado = resultado?.resultado.reduce((s, r) => s + r.registros, 0) ?? 0;
 
   return (
-    <Janela aoFechar={aoFechar} className="fixed inset-0 bg-black/50 z-janela flex items-center justify-center px-4">
+    <Janela aoFechar={aoFechar}>
       <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-md shadow-xl flex flex-col max-h-[85vh]">
         <div className="flex items-center justify-between p-5 border-b border-gray-100 dark:border-gray-700 shrink-0">
           <h2 className="text-base font-semibold text-gray-800 dark:text-white">Trocar executor</h2>

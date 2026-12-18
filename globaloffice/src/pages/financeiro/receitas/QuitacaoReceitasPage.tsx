@@ -17,7 +17,6 @@ import {
   tdIdCls,
   thAcoesCls,
   tdAcoesCls,
-  modalOverlayCls,
   modalBoxCls,
   modalHeaderCls,
   modalTitleCls,
@@ -230,7 +229,7 @@ export default function QuitacaoReceitasPage() {
 
       {/* Quitar Modal */}
       {quitarOpen && quitarItem && (
-        <Janela aoFechar={() => setQuitarOpen(false)} className={modalOverlayCls}>
+        <Janela aoFechar={() => setQuitarOpen(false)}>
           <div className={`${modalBoxCls} max-w-md`}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Quitar Receita</h2>

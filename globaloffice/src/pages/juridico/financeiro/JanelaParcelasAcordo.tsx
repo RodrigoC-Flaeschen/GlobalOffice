@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Check, Undo2, X } from "lucide-react";
 import {
   inputCls, labelCls, iconBtnCls, formAlertCls, thCls, tdCls, trRowCls, fmtDate,
-  modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
+  modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
 } from "../../../styles/form";
 import { api, getErrorMessage } from "../../../services/api";
 import { Janela } from "../../../components/ui/Janela";
@@ -70,7 +70,7 @@ export function JanelaParcelasAcordo({ acordo, aoFechar }: Props) {
   const pago = (parcelas ?? []).reduce((s, p) => s + (p.valorRecebido ?? 0), 0);
 
   return (
-    <Janela aoFechar={fechar} className={modalOverlayCls}>
+    <Janela aoFechar={fechar}>
       <div className={`${modalBoxCls} my-auto max-w-3xl`}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>Parcelas do acordo · {acordo.pasta || acordo.numero || `#${acordo.processoId}`}</h2>

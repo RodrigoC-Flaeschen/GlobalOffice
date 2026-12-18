@@ -9,7 +9,7 @@ import { Link, useSearchParams } from "react-router";
 import { Eye, FileText, Handshake, ListChecks, MessageSquareText, Pencil, Plus, Printer, Search, Trash2, X } from "lucide-react";
 import {
   labelCls, inputCls, iconBtnCls, searchInputCls, radioCls,
-  modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
+  modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
   thCls, tdCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls, trRowCls, tableCardCls, fmtDate,
 } from "../../../styles/form";
 import { api, getErrorMessage } from "../../../services/api";
@@ -332,7 +332,7 @@ function DetalheAcordo({ acordo: a, aoFechar }: { acordo: Acordo; aoFechar: () =
     ]],
   ];
   return (
-    <Janela aoFechar={aoFechar} className={modalOverlayCls}>
+    <Janela aoFechar={aoFechar}>
       <div className={`${modalBoxCls} my-auto max-w-2xl`}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>Acordo de {fmtDate(a.dataRegistro)}</h2>

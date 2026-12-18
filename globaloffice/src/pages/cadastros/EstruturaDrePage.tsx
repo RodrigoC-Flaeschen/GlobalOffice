@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { Plus, Pencil, Trash2, Loader2, Search, X, BarChart2, Search as SearchIcon } from "lucide-react";
 import {
   inputCls, labelCls, iconBtnCls, btnPrimaryCls, btnSecondaryCls, selectCls, radioCls,
-  modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
+  modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
   thCls, tdCls, trRowCls, tableCardCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
   searchInputCls,
 } from "../../styles/form";
@@ -271,7 +271,7 @@ const EstruturaDrePage: React.FC = () => {
       </div>
 
       {modalOpen && (
-        <Janela aoFechar={closeModal} className={modalOverlayCls}>
+        <Janela aoFechar={closeModal}>
           <div className={modalBoxCls} style={{ width: "min(96vw, 760px)", maxHeight: "calc(100vh - 48px)" }}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editing ? "Editar Estrutura DRE" : "Nova Estrutura DRE"}</h2>

@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { FileText, Info, Trash2, X } from "lucide-react";
 import {
   labelCls, inputCls, selectCls, textareaCls, iconBtnCls, checkLabelCls, checkboxCls, formAlertCls,
-  modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls, fmtDate,
+  modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls, fmtDate,
 } from "../../../styles/form";
 import { api, getErrorMessage } from "../../../services/api";
 import { Janela } from "../../../components/ui/Janela";
@@ -136,7 +136,7 @@ export function JanelaRequisitorio({ requisitorio: r, processoInicial, aoFechar,
   );
 
   return (
-    <Janela aoFechar={aoFechar} className={modalOverlayCls}>
+    <Janela aoFechar={aoFechar}>
       <div className={`${modalBoxCls} my-auto max-w-3xl`}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>{r ? "Requisitório - detalhes e gestão" : "Novo requisitório"}</h2>

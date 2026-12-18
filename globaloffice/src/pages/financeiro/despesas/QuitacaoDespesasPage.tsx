@@ -17,7 +17,6 @@ import {
   tdIdCls,
   thAcoesCls,
   tdAcoesCls,
-  modalOverlayCls,
   modalBoxCls,
   modalHeaderCls,
   modalTitleCls,
@@ -247,7 +246,7 @@ export default function QuitacaoDespesasPage() {
 
       {/* Quitar modal */}
       {quitarOpen && quitarItem && (
-        <Janela aoFechar={() => setQuitarOpen(false)} className={modalOverlayCls}>
+        <Janela aoFechar={() => setQuitarOpen(false)}>
           <div className={`${modalBoxCls} max-w-md`}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Quitar Despesa</h2>

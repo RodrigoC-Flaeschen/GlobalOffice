@@ -12,6 +12,7 @@ import { inputCls, labelCls } from '../../../styles/form';
 import { api } from '../../../services/api';
 import { useToast } from '../../../hooks/useToast';
 import { Toast } from '../../../components/common/Toast';
+import { Janela } from '../../../components/ui/Janela';
 
 interface SmtpConfig {
   remetente: string;
@@ -132,12 +133,9 @@ const SmtpPage: React.FC = () => {
 
       {/* Modal de teste */}
       {showTestModal && (
-        <div className="fixed inset-0 z-janela flex items-center justify-center">
-          <div
-            className="absolute inset-0 bg-black/40 backdrop-blur-sm"
-            onClick={() => !testing && setShowTestModal(false)}
-          />
-          <div className="relative bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md mx-4 p-6">
+        <Janela aoFechar={testing ? undefined : () => setShowTestModal(false)}
+          onClick={(e) => e.target === e.currentTarget && !testing && setShowTestModal(false)}>
+          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md p-6">
             <div className="flex items-center justify-between mb-5">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 bg-brand-100 dark:bg-brand-900/20 rounded-xl flex items-center justify-center">
@@ -194,7 +192,7 @@ const SmtpPage: React.FC = () => {
               </button>
             </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       <div className="mb-6 flex items-center gap-3">
