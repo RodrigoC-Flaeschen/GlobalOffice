@@ -50,7 +50,7 @@ export const iconBtnDangerCls = iconBtnCls;
 // Janela mais alta que a tela continua centralizada no eixo e rola pelo fundo, sem cortar
 // o topo (a centralização é feita com margin:auto na classe "janela-fundo", em index.css).
 export const modalOverlayCls =
-  "janela-fundo fixed inset-0 z-janela flex p-4 overflow-y-auto overscroll-contain bg-white/45 backdrop-blur-[2px] dark:bg-gray-950/60";
+  "janela-fundo fixed inset-0 z-janela flex p-4 overflow-y-auto overscroll-contain bg-white/65 backdrop-blur-[2px] dark:bg-gray-950/60";
 export const modalBoxCls =
   "bg-white dark:bg-gray-800 rounded-2xl w-full max-w-3xl shadow-2xl";
 
