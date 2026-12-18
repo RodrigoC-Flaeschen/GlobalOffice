@@ -93,6 +93,7 @@ const MODULOS_SISTEMA = [
   { sistema: "financeiro", code: "boletos-consulta", label: "Boletos — Consulta" },
   { sistema: "financeiro", code: "comissoes-consulta", label: "Comissões — Consulta" },
   { sistema: "financeiro", code: "comissoes-controle", label: "Comissões — Controle" },
+  { sistema: "financeiro", code: "config-asaas", label: "Config. — ASAAS" },
   { sistema: "financeiro", code: "config-boletos", label: "Config. — Boletos" },
   { sistema: "financeiro", code: "config-comissoes", label: "Config. — Comissões" },
   { sistema: "financeiro", code: "config-nfe", label: "Config. — NFe" },

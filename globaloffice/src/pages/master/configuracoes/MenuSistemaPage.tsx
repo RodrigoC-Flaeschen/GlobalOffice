@@ -132,6 +132,7 @@ const MENU_INICIAL: MenuState = {
     { key: "comissoes-consulta",    label: "Consulta Comissões",        subgroup: "Comissões" },
     { key: "comissoes-controle",    label: "Controle de Comissões",     subgroup: "Comissões" },
     // Configurações
+    { key: "config-asaas",          label: "Configurar ASAAS",          subgroup: "Configurações" },
     { key: "config-boletos",        label: "Configurar Boletos",        subgroup: "Configurações" },
     { key: "config-comissoes",      label: "Configurar Comissões",      subgroup: "Configurações" },
     { key: "config-nfe",            label: "Configurar NFe",            subgroup: "Configurações" },

@@ -185,6 +185,7 @@ const CadastroContratosPage = lazy(() => import("./pages/financeiro/contratos/Ca
 const EmpresaAtivaPage = lazy(() => import("./pages/financeiro/config/EmpresaAtivaPage"));
 const PadraoReceitasPage = lazy(() => import("./pages/financeiro/config/PadraoReceitasPage"));
 const ConfigBoletosPage = lazy(() => import("./pages/financeiro/config/ConfigBoletosPage"));
+const ConfigAsaasPage = lazy(() => import("./pages/financeiro/config/ConfigAsaasPage"));
 const ConfigComissoesPage = lazy(() => import("./pages/financeiro/config/ConfigComissoesPage"));
 const ConfigNfePage = lazy(() => import("./pages/financeiro/config/ConfigNfePage"));
 const ConfigNfsePage = lazy(() => import("./pages/financeiro/config/ConfigNfsePage"));
@@ -456,6 +457,7 @@ export default function App() {
             {/* Financeiro — Configurações */}
             <Route path="/financeiro/config/empresa-ativa" element={<EmpresaAtivaPage />} />
             <Route path="/financeiro/config/padrao-receitas" element={<PadraoReceitasPage />} />
+            <Route path="/financeiro/config/asaas" element={<ConfigAsaasPage />} />
             <Route path="/financeiro/config/boletos" element={<ConfigBoletosPage />} />
             <Route path="/financeiro/config/comissoes" element={<ConfigComissoesPage />} />
             <Route path="/financeiro/config/nfe" element={<ConfigNfePage />} />

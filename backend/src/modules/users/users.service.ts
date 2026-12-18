@@ -33,6 +33,9 @@ import {
   valoresTroca,
 } from './trocar-executor';
 
+/** Hash qualquer, para a conferência gastar o mesmo tempo quando o login não existe. */
+const HASH_FICTICIO = bcrypt.hashSync('nao-e-uma-senha', 10);
+
 @Injectable()
 export class UsersService {
   constructor(
@@ -51,6 +54,28 @@ export class UsersService {
     if (perfilId === undefined || perfilId === null) return;
     const exists = await this.profileRepo.count({ where: { id: perfilId } });
     if (!exists) throw new NotFoundException('Perfil não encontrado');
+  }
+
+  /**
+   * Confere login e senha de um gerente ativo deste banco (autorização para o operador
+   * fazer algo que só o gerente pode, como alterar o valor de um boleto).
+   */
+  async gerenteValido(
+    login: string,
+    senha: string,
+  ): Promise<{ id: string; nome: string } | null> {
+    const user = await this.userRepo
+      .createQueryBuilder('u')
+      .addSelect('u.senhaHash')
+      .where('LOWER(u.login) = LOWER(:login)', { login })
+      .andWhere('u.tipo = :tipo', { tipo: UserType.GERENTE })
+      .andWhere('u.isActive = true')
+      .getOne();
+    const confere = await bcrypt.compare(
+      senha,
+      user?.senhaHash ?? HASH_FICTICIO,
+    );
+    return user && confere ? { id: user.id, nome: user.nome } : null;
   }
 
   // ---- USERS ----

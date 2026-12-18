@@ -29,6 +29,8 @@ import { FinanceiroService } from './financeiro.service';
 import { decodeOfxBuffer } from './ofx-parser.util';
 import { RequireModule } from '../auth/decorators/require-module.decorator';
 import { RequirePermission } from 'src/modules/auth/decorators/require-permission.decorator';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
 
 @ApiTags('Financeiro')
 @ApiBearerAuth()
@@ -778,8 +780,9 @@ export class FinanceiroController {
   updateBoleto(
     @Param('id', ParseIntPipe) id: number,
     @Body() body: any,
+    @CurrentUser() user: JwtPayload,
   ) {
-    return this.service.updateBoleto(id, body);
+    return this.service.updateBoleto(id, body, user);
   }
 
   @RequirePermission('boletos-cadastro', 'delete')

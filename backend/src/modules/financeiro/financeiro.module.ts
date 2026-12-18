@@ -29,6 +29,11 @@ import { ConfigNfseEntity } from './nfse/config-nfse.entity';
 import { ConfigNfseService } from './nfse/config-nfse.service';
 import { ConfigNfseController } from './nfse/config-nfse.controller';
 import { EmpresasModule } from '../empresas/empresas.module';
+import { UsersModule } from '../users/users.module';
+import { AutorizacaoGerenteEntity } from './entities/autorizacao-gerente.entity';
+import { PlanoAsaasEntity } from './entities/plano-asaas.entity';
+import { PlanosAsaasService } from './asaas/planos-asaas.service';
+import { PlanosAsaasController } from './asaas/planos-asaas.controller';
 
 @Module({
   imports: [
@@ -53,11 +58,18 @@ import { EmpresasModule } from '../empresas/empresas.module';
       PropostaEntity,
       PropostaItemEntity,
       ConfigNfseEntity,
+      AutorizacaoGerenteEntity,
+      PlanoAsaasEntity,
     ]),
     EmpresasModule,
+    UsersModule,
   ],
-  controllers: [FinanceiroController, ConfigNfseController],
-  providers: [FinanceiroService, ConfigNfseService],
+  controllers: [
+    FinanceiroController,
+    ConfigNfseController,
+    PlanosAsaasController,
+  ],
+  providers: [FinanceiroService, ConfigNfseService, PlanosAsaasService],
   exports: [FinanceiroService, TypeOrmModule],
 })
 export class FinanceiroModule {}
