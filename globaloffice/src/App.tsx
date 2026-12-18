@@ -140,6 +140,7 @@ const QuadroAtividadesPage = lazy(() => import("./pages/administrativo/QuadroAti
 const QuadroKanbanPage = lazy(() => import("./pages/administrativo/QuadroKanbanPage"));
 const RegistroTarefasPage = lazy(() => import("./pages/administrativo/RegistroTarefasPage"));
 const ControleAcessoPage = lazy(() => import("./pages/administrativo/ControleAcessoPage"));
+const ConfigZoomPage = lazy(() => import("./pages/administrativo/ConfigZoomPage"));
 const DocumentosDigitalizadosPage = lazy(() => import("./pages/administrativo/DocumentosDigitalizadosPage"));
 const DocumentosRegistradosPage = lazy(() => import("./pages/administrativo/DocumentosRegistradosPage"));
 const EditorDocumentosPage = lazy(() => import("./pages/administrativo/EditorDocumentosPage"));
@@ -413,6 +414,7 @@ export default function App() {
             <Route path="/administrativo/controladoria/kanban" element={<QuadroKanbanPage />} />
             <Route path="/administrativo/controladoria/tarefas" element={<RegistroTarefasPage />} />
             <Route path="/administrativo/controladoria/acesso" element={<ControleAcessoPage />} />
+            <Route path="/administrativo/config/zoom" element={<ConfigZoomPage />} />
             <Route path="/administrativo/ponto/consulta" element={<ConsultaPontoPage />} />
             <Route path="/administrativo/ponto/ajustes" element={<AjustesPontoPage />} />
             <Route path="/administrativo/ponto/grades" element={<GradesHorarioPage />} />

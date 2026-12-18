@@ -38,6 +38,15 @@ export class AgendasAtendimentoEntity {
   @Column({ type: 'text', nullable: true })
   detalhamento: string | null;
 
+  /** Link da reunião virtual (ZOOM, Meet, Teams), sempre https. */
+  @Column({
+    name: 'link_reuniao',
+    type: 'varchar',
+    length: 500,
+    nullable: true,
+  })
+  linkReuniao: string | null;
+
   @Column({ type: 'boolean', default: false })
   confirmado: boolean;
 

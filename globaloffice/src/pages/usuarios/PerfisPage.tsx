@@ -150,6 +150,7 @@ const MODULOS_SISTEMA = [
   { sistema: "administrativo", code: "crm-mensagens", label: "CRM — Mensagens padrão" },
   { sistema: "administrativo", code: "tarefas-consulta", label: "Tarefas — Consulta" },
   { sistema: "administrativo", code: "controle-acesso", label: "Controle de Acesso" },
+  { sistema: "administrativo", code: "zoom-config", label: "Configurar ZOOM" },
   { sistema: "administrativo", code: "fluxo-tarefas", label: "Fluxo de Tarefas" },
   { sistema: "administrativo", code: "grade-horarios", label: "Grade de Horários" },
   { sistema: "administrativo", code: "quadro-atividades", label: "Quadro de Atividades" },

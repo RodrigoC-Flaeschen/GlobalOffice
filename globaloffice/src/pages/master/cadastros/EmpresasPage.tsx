@@ -6,7 +6,8 @@
  */
 
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import { Plus, Pencil, Trash2, Loader2, Star, X, Building2, Search, Scale } from "lucide-react";
+import { Plus, Pencil, Trash2, Loader2, Star, X, Building2, Search, Scale, Users } from "lucide-react";
+import { QuadroSocietarioModal } from "./QuadroSocietarioModal";
 import { inputCls, labelCls, maskCnpj, maskPhone, maskCep, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls, iconBtnCls } from '../../../styles/form';
 import { IdBadge } from '../../../components/common/IdBadge';
 import { api } from '../../../services/api';
@@ -132,6 +133,7 @@ const FormField: React.FC<{
 
 const EmpresasPage: React.FC = () => {
   const pode = usePermission("empresas");
+  const [quadroDe, setQuadroDe] = useState<Empresa | null>(null);
   const [items, setItems] = useState<Empresa[]>([]);
   const [loading, setLoading] = useState(false);
   const [erroCarga, setErroCarga] = useState(false);
@@ -430,6 +432,9 @@ const EmpresasPage: React.FC = () => {
                             <Star size={15} />
                           </button>
                         )}
+                        <button onClick={() => setQuadroDe(item)} className={iconBtnCls} title="Quadro societário e e-mail do DJEN" aria-label="Quadro societário e e-mail do DJEN">
+                          <Users size={15} />
+                        </button>
                         <button
                           disabled
                           className="p-1.5 text-gray-300 dark:text-gray-600 rounded-lg cursor-not-allowed"
@@ -714,6 +719,13 @@ const EmpresasPage: React.FC = () => {
             </form>
           </div>
         </Janela>
+      )}
+      {quadroDe && (
+        <QuadroSocietarioModal
+          empresa={{ id: Number(quadroDe.id), razaoSocial: quadroDe.razaoSocial }}
+          podeEditar={pode.canEdit}
+          aoFechar={() => setQuadroDe(null)}
+        />
       )}
     </div>
   );
