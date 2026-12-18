@@ -190,6 +190,7 @@ const MENU_INICIAL: MenuState = {
     { key: "lancamento-atividades", label: "Lançamento de Atividades",   subgroup: "Banco de Horas" },
     // Controladoria
     { key: "tarefas-consulta",      label: "Consulta Tarefas",           subgroup: "Controladoria" },
+    { key: "painel-gestor",         label: "Painel do Gestor",           subgroup: "Controladoria" },
     { key: "fluxo-tarefas",         label: "Fluxo de Tarefas",           subgroup: "Controladoria" },
     { key: "quadro-atividades",     label: "Quadro de Atividades",       subgroup: "Controladoria" },
     { key: "kanban",                label: "Quadro Kanban",              subgroup: "Controladoria" },
