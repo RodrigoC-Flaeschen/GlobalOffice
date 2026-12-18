@@ -11,6 +11,7 @@ import { User2, LogOut, Building2 } from "lucide-react";
 import BuscaRapida from "./BuscaRapida";
 import RegistrarPonto from "./RegistrarPonto";
 import Sininho from "./Sininho";
+import GlobalChat from "./GlobalChat";
 
 const API_BASE = (import.meta.env.VITE_API_URL ?? "http://localhost:3000/api").replace(/\/api$/, "");
 
@@ -82,6 +83,7 @@ const AppHeader: React.FC = () => {
             </div>
           )}
           <RegistrarPonto />
+          <GlobalChat />
           <Sininho />
           <ThemeToggleButton />
 

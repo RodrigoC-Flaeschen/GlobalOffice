@@ -275,6 +275,7 @@ const MENU_INICIAL: MenuState = {
   configuracoes: [
     { key: "controle-acesso",       label: "Controle de Acesso" },
     { key: "config-asaas",          label: "Configurar ASAAS",          subgroup: "Configurações", sistemas: ["financeiro"] },
+    { key: "zoom-config",           label: "Configurar ZOOM",           sistemas: ["administrativo"] },
   ],
 
   whatsapp: [

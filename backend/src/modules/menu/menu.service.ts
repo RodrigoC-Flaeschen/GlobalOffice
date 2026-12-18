@@ -445,6 +445,11 @@ const MODULE_MENU: Record<string, ModuleDef> = {
     icon: 'settings',
     children: [
       { key: 'controle-acesso', label: 'Controle de Acesso', path: '/administrativo/controladoria/acesso' },
+      {
+        key: 'zoom-config',
+        label: 'Configurar ZOOM',
+        path: '/administrativo/config/zoom',
+      },
     ],
   },
 

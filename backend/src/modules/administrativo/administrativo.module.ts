@@ -28,6 +28,10 @@ import { WhatsappConfigModule } from '../whatsapp-config/whatsapp-config.module'
 import { AdministrativoService } from './administrativo.service';
 import { AdministrativoController } from './administrativo.controller';
 
+import { ZoomConfigEntity } from './zoom/zoom-config.entity';
+import { ZoomController } from './zoom/zoom.controller';
+import { ZoomService } from './zoom/zoom.service';
+
 @Module({
   imports: [
     WhatsappConfigModule,
@@ -50,10 +54,11 @@ import { AdministrativoController } from './administrativo.controller';
       PessoaEntity,
       PessoaDocumentoEntity,
       UserEntity,
+      ZoomConfigEntity,
     ]),
   ],
-  controllers: [AdministrativoController],
-  providers: [AdministrativoService],
+  controllers: [AdministrativoController, ZoomController],
+  providers: [AdministrativoService, ZoomService],
   exports: [AdministrativoService, TypeOrmModule],
 })
 export class AdministrativoModule {}

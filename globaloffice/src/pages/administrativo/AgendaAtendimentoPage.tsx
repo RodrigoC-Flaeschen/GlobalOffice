@@ -9,6 +9,7 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from "react"
 import {
   Plus, Pencil, Trash2, Loader2, Search, X, Check, Mail, MessageCircle, MessageSquareMore, Eraser, Printer, CalendarPlus, FileText,
 } from "lucide-react";
+import { LinkReuniaoCampo } from "../../components/administrativo/LinkReuniaoCampo";
 import { api } from "../../services/api";
 import { useAuthContext } from "../../context/AuthContext";
 import { useToast } from "../../hooks/useToast";
@@ -58,6 +59,7 @@ interface AgendaAtendimento {
   notificacao: boolean;
   antecedencia: number | null;
   detalhamento: string;
+  linkReuniao?: string | null;
 }
 
 interface AgendaGeralItem {
@@ -86,6 +88,7 @@ const emptyForm: Omit<AgendaAtendimento, "id"> = {
   notificacao: false,
   antecedencia: null,
   detalhamento: "",
+  linkReuniao: "",
 };
 
 const AgendaAtendimentoPage: React.FC = () => {
@@ -371,7 +374,7 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
     const emIso = item.confirmadoEm ?? "";
     const datePart = emIso.includes("T") ? emIso.split("T")[0] : emIso;
     const timePart = emIso.includes("T") ? (emIso.split("T")[1] ?? "").slice(0, 5) : "";
-    setForm({ ...item, confirmadoEm: datePart || null });
+    setForm({ ...item, confirmadoEm: datePart || null, linkReuniao: item.linkReuniao ?? "" });
     setConfirmadoEmHora(timePart);
     setDatasAdicionais([]);
     setModalOpen(true);
@@ -1004,6 +1007,15 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
                   </select>
                 </div>
               </div>
+
+              {form.opcao === "Virtual" && (
+                <LinkReuniaoCampo
+                  id="agenda-atendimento-link-reuniao"
+                  valor={form.linkReuniao ?? ""}
+                  aoMudar={(link) => setField("linkReuniao", link)}
+                  reuniao={{ topico: ["Atendimento", form.clienteNome, form.assunto].filter(Boolean).join(" — "), data: form.data, horaInicio: form.horaInicio, horaFim: form.horaFim }}
+                />
+              )}
 
               {/* Executor + Tipo + Assunto — linha 2 */}
               <div className="grid grid-cols-3 gap-3">

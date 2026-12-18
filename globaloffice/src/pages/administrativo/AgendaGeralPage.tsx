@@ -9,6 +9,7 @@ import React, { useState, useEffect, useMemo, useCallback } from "react";
 import {
   Plus, Pencil, Trash2, Loader2, Search, X, Filter, Eraser,
 } from "lucide-react";
+import { LinkReuniaoCampo } from "../../components/administrativo/LinkReuniaoCampo";
 import { api } from "../../services/api";
 import { useToast } from "../../hooks/useToast";
 import { usePagination } from "../../hooks/usePagination";
@@ -45,6 +46,7 @@ interface AgendaGeral {
   fonte: string;
   cor: string;
   local: string;
+  linkReuniao?: string | null;
   confirmado: boolean;
 }
 
@@ -59,6 +61,7 @@ const emptyForm: Omit<AgendaGeral, "id"> = {
   fonte: "",
   cor: "Azul",
   local: "",
+  linkReuniao: "",
   confirmado: false,
 };
 
@@ -163,7 +166,7 @@ const AgendaGeralPage: React.FC = () => {
   };
 
   const openNew = () => { setEditing(null); setForm(emptyForm); setModalOpen(true); };
-  const openEdit = (item: AgendaGeral) => { setEditing(item); setForm({ ...item }); setModalOpen(true); };
+  const openEdit = (item: AgendaGeral) => { setEditing(item); setForm({ ...item, linkReuniao: item.linkReuniao ?? "" }); setModalOpen(true); };
 
   const handleSave = async () => {
     setSaving(true);
@@ -431,6 +434,14 @@ const AgendaGeralPage: React.FC = () => {
                   ))}
                 </div>
               </div>
+              {form.fonte === "Virtual" && (
+                <LinkReuniaoCampo
+                  id="agenda-geral-link-reuniao"
+                  valor={form.linkReuniao ?? ""}
+                  aoMudar={(link) => setField("linkReuniao", link)}
+                  reuniao={{ topico: [form.compromisso, form.clienteNome].filter(Boolean).join(" — "), data: form.data, horaInicio: form.horaInicio, horaFim: form.horaFim }}
+                />
+              )}
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="agenda-geral-executor-2" className={labelCls}>Executor</label>

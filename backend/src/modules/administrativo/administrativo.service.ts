@@ -37,6 +37,7 @@ import { DocumentosRegistradosEntity } from './entities/documentos-registrados.e
 import { ConfiguracoesFolhaEntity } from './entities/configuracoes-folha.entity';
 import { TarefasOcorrenciasEntity } from './entities/tarefas-ocorrencias.entity';
 import { TarefasDocumentosEntity } from './entities/tarefas-documentos.entity';
+import { comLinkConferido } from './zoom/zoom-regras';
 
 @Injectable()
 export class AdministrativoService {
@@ -133,13 +134,15 @@ export class AdministrativoService {
   }
 
   async createAgendaAtendimento(body: any): Promise<AgendasAtendimentoEntity> {
-    const record = this.agendasAtendimentoRepo.create({ ...stripProtectedFields(body) } as AgendasAtendimentoEntity);
+    const record = this.agendasAtendimentoRepo.create({
+      ...stripProtectedFields(comLinkConferido(body)),
+    } as AgendasAtendimentoEntity);
     return this.agendasAtendimentoRepo.save(record);
   }
 
   async updateAgendaAtendimento(id: number, body: any): Promise<AgendasAtendimentoEntity> {
     const record = await this.findOneAgendaAtendimento(id);
-    Object.assign(record, stripProtectedFields(body));
+    Object.assign(record, stripProtectedFields(comLinkConferido(body)));
     return this.agendasAtendimentoRepo.save(record);
   }
 
@@ -341,13 +344,15 @@ export class AdministrativoService {
   }
 
   async createAgendaGeral(body: any): Promise<AgendaGeralEntity> {
-    const record = this.agendaGeralRepo.create({ ...stripProtectedFields(body) } as AgendaGeralEntity);
+    const record = this.agendaGeralRepo.create({
+      ...stripProtectedFields(comLinkConferido(body)),
+    } as AgendaGeralEntity);
     return this.agendaGeralRepo.save(record);
   }
 
   async updateAgendaGeral(id: number, body: any): Promise<AgendaGeralEntity> {
     const record = await this.findOneAgendaGeral(id);
-    Object.assign(record, stripProtectedFields(body));
+    Object.assign(record, stripProtectedFields(comLinkConferido(body)));
     return this.agendaGeralRepo.save(record);
   }
 
