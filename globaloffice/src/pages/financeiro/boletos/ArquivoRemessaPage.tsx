@@ -19,7 +19,6 @@ import {
   thAcoesCls,
   tdAcoesCls,
   searchInputCls,
-  modalOverlayCls,
   modalBoxCls,
   modalHeaderCls,
   modalTitleCls,
@@ -182,7 +181,7 @@ export default function ArquivoRemessaPage() {
 
       {/* Modal Gerar Remessa */}
       {modalAberto && (
-        <Janela aoFechar={handleCancelar} className={modalOverlayCls}>
+        <Janela aoFechar={handleCancelar}>
           <div className={`${modalBoxCls} !max-w-md`}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Gerar Remessa</h2>

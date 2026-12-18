@@ -6,7 +6,7 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import {
   formAlertCls, iconBtnCls, inputCls, labelCls, selectCls, textareaCls, UF_ESTADOS,
-  modalBoxCls, modalFooterCls, modalHeaderCls, modalOverlayCls, modalTitleCls,
+  modalBoxCls, modalFooterCls, modalHeaderCls, modalTitleCls,
 } from "../../../styles/form";
 import { api, getErrorMessage } from "../../../services/api";
 import { Janela } from "../../../components/ui/Janela";
@@ -67,7 +67,7 @@ export function JanelaNovaPublicacao({ aoFechar, aoGravar }: Props) {
   );
 
   return (
-    <Janela aoFechar={aoFechar} className={modalOverlayCls}>
+    <Janela aoFechar={aoFechar}>
       <div className={`${modalBoxCls} my-auto max-w-3xl`}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>Incluir publicação</h2>

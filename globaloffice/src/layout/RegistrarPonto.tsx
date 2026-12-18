@@ -6,7 +6,7 @@
  */
 import { useCallback, useState } from "react";
 import { Clock, X } from "lucide-react";
-import { iconBtnCls, modalBoxCls, modalFooterCls, modalHeaderCls, modalOverlayCls, modalTitleCls } from "../styles/form";
+import { iconBtnCls, modalBoxCls, modalFooterCls, modalHeaderCls, modalTitleCls } from "../styles/form";
 import { api, getErrorMessage } from "../services/api";
 import { useAuth } from "../hooks/useAuth";
 import { Botao } from "../components/ui/Botao";
@@ -87,7 +87,7 @@ export function RegistrarPonto() {
       </button>
 
       {aberto && (
-        <Janela aoFechar={() => setAberto(false)} className={modalOverlayCls}>
+        <Janela aoFechar={() => setAberto(false)}>
           <div className={cn(modalBoxCls, "max-w-md")}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Registrar ponto</h2>

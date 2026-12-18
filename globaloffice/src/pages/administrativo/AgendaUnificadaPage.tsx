@@ -21,7 +21,7 @@ import { FileDropZone } from "../../components/ui/FileDropZone";
 import {
   inputCls, selectCls, labelCls, textareaCls,
   btnPrimaryCls, btnSecondaryCls, iconBtnCls,
-  modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
+  modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
   checkboxCls, radioCls, checkLabelCls, fmtDate,
   tableCardCls, thCls, tdCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
 } from "../../styles/form";
@@ -336,7 +336,7 @@ const AtendimentoModal: React.FC<{
     ) : null;
 
   return (
-    <Janela aoFechar={onClose} className={modalOverlayCls}>
+    <Janela aoFechar={onClose}>
       <div className={modalBoxCls} style={{ maxWidth: 560 }}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>Detalhes do Atendimento</h2>
@@ -434,7 +434,7 @@ const NovoAtendimentoModal: React.FC<{
   }, [atividades, form.executor, form.data]);
 
   return (
-    <Janela aoFechar={onClose} className={modalOverlayCls}>
+    <Janela aoFechar={onClose}>
       <div className={modalBoxCls} style={{ maxWidth: 920 }}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>{editing ? "Editar Atendimento" : "Novo Atendimento"}</h2>
@@ -659,7 +659,7 @@ const NovoAtendimentoModal: React.FC<{
 
       {/* Mini-modal: Datas adicionais */}
       {datasOpen && (
-        <Janela aoFechar={() => setDatasOpen(false)} className={modalOverlayCls} onClick={e => { if (e.target === e.currentTarget) setDatasOpen(false); }}>
+        <Janela aoFechar={() => setDatasOpen(false)} onClick={e => { if (e.target === e.currentTarget) setDatasOpen(false); }}>
           <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-sm mx-4 overflow-hidden">
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Datas adicionais</h2>
@@ -723,7 +723,7 @@ const DetalheGenericoModal: React.FC<{
     ) : null;
 
   return (
-    <Janela aoFechar={onClose} className={modalOverlayCls}>
+    <Janela aoFechar={onClose}>
       <div className={modalBoxCls} style={{ maxWidth: 520 }}>
         <div className={modalHeaderCls}>
           <div className="flex items-center gap-2">
@@ -788,7 +788,7 @@ const CompromissoModal: React.FC<{
     setForm(p => ({ ...p, [k]: v }));
 
   return (
-    <Janela aoFechar={onClose} className={modalOverlayCls}>
+    <Janela aoFechar={onClose}>
       <div className={modalBoxCls} style={{ maxWidth: 600 }}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>{editing ? "Editar Compromisso" : "Novo Compromisso"}</h2>
@@ -1855,7 +1855,7 @@ const AgendaUnificadaPage: React.FC = () => {
 
       {/* ── Nova Tarefa modal ── */}
       {novaTarefaOpen && (
-        <Janela aoFechar={() => { setNovaTarefaOpen(false); setEditingTarefaId(null); resetTarefaModal(); }} className={modalOverlayCls}>
+        <Janela aoFechar={() => { setNovaTarefaOpen(false); setEditingTarefaId(null); resetTarefaModal(); }}>
           <div className={`${modalBoxCls} max-w-4xl`}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editingTarefaId !== null ? "Editar Tarefa" : "Nova Tarefa"}</h2>

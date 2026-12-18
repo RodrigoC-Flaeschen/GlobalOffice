@@ -16,7 +16,7 @@ import {
   inputCls, labelCls,
   btnPrimaryCls, btnSecondaryCls,
   iconBtnCls,
-  modalOverlayCls, modalHeaderCls, modalTitleCls, modalFooterCls,
+  modalHeaderCls, modalTitleCls, modalFooterCls,
   thCls, tdCls, trRowCls, tableCardCls,
   thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
 } from "../../styles/form";
@@ -429,7 +429,7 @@ export default function ConfiguracoesFolhaPage() {
 
       {/* Modal — layout dois painéis */}
       {modalOpen && (
-        <Janela aoFechar={closeModal} className={modalOverlayCls}>
+        <Janela aoFechar={closeModal}>
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl flex flex-col"
             style={{ width: "min(95vw, 1100px)", height: "calc(100vh - 48px)" }}>
 

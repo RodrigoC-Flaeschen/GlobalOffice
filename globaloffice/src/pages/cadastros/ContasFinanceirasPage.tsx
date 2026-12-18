@@ -7,7 +7,7 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import { Plus, Pencil, Trash2, Loader2, Search, X, Wallet } from "lucide-react";
 import {
   inputCls, labelCls, selectCls, btnPrimaryCls, btnSecondaryCls, iconBtnCls,
-  modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
+  modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
   thCls, tdCls, trRowCls, tableCardCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
   searchInputCls,
 } from "../../styles/form";
@@ -257,7 +257,7 @@ export default function ContasFinanceirasPage() {
       </div>
 
       {modalOpen && (
-        <Janela aoFechar={closeModal} className={modalOverlayCls}>
+        <Janela aoFechar={closeModal}>
           <div className={modalBoxCls} style={{ width: "min(96vw, 800px)" }}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editing ? "Editar Conta Financeira" : "Nova Conta Financeira"}</h2>

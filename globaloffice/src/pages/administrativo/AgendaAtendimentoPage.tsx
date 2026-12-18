@@ -22,7 +22,7 @@ import { IdBadge } from "../../components/common/IdBadge";
 import { DateInput } from "../../components/ui/DateInput";
 import {
   inputCls, selectCls, labelCls, textareaCls, btnPrimaryCls, btnSecondaryCls,
-  iconBtnCls, modalOverlayCls, modalBoxCls, modalHeaderCls,
+  iconBtnCls, modalBoxCls, modalHeaderCls,
   modalTitleCls, modalFooterCls, thCls, tdCls, trRowCls, tableCardCls,
   checkboxCls, radioCls, checkLabelCls,
   thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
@@ -887,7 +887,7 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
       <Pagination page={page} totalPages={totalPages} total={total} pageSize={pageSize} onPageChange={setPage} />
 
       {modalOpen && (
-        <Janela aoFechar={() => setModalOpen(false)} className={modalOverlayCls} onClick={e => e.target === e.currentTarget && setModalOpen(false)}>
+        <Janela aoFechar={() => setModalOpen(false)} onClick={e => e.target === e.currentTarget && setModalOpen(false)}>
           <div className={modalBoxCls + " !max-w-4xl"}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Inclusão de Atendimentos</h2>
@@ -1166,7 +1166,7 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
 
       {/* Mini-modal: Datas Adicionais */}
       {modalDatasOpen && (
-        <Janela aoFechar={() => setModalDatasOpen(false)} className={modalOverlayCls} onClick={e => e.target === e.currentTarget && setModalDatasOpen(false)}>
+        <Janela aoFechar={() => setModalDatasOpen(false)} onClick={e => e.target === e.currentTarget && setModalDatasOpen(false)}>
           <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-sm mx-4 overflow-hidden">
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Datas adicionais</h2>
@@ -1217,7 +1217,7 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
 
       {/* Modal Prévia do Relatório */}
       {previewModal.open && (
-        <Janela aoFechar={() => setPreviewModal({open: false, html: ""})} className="fixed inset-0 bg-black/50 z-janela flex items-center justify-center px-4">
+        <Janela aoFechar={() => setPreviewModal({open: false, html: ""})}>
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-4xl flex flex-col" style={{height: "90vh"}}>
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700 shrink-0">

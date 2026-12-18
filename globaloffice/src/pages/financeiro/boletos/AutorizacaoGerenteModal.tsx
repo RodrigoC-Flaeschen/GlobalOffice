@@ -12,7 +12,6 @@ import {
   modalBoxCls,
   modalFooterCls,
   modalHeaderCls,
-  modalOverlayCls,
   modalTitleCls,
 } from "../../../styles/form";
 
@@ -49,7 +48,7 @@ export function AutorizacaoGerenteModal({ autorizar, aoFechar }: Props) {
   };
 
   return (
-    <Janela aoFechar={aoFechar} className={modalOverlayCls}>
+    <Janela aoFechar={aoFechar}>
       <form onSubmit={enviar} className={`${modalBoxCls} !max-w-sm`}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>Autorização do gerente</h2>

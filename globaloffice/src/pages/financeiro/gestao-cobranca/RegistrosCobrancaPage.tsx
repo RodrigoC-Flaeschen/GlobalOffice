@@ -23,7 +23,6 @@ import {
   tabActiveCls,
   tabCls,
   tabBarCls,
-  modalOverlayCls,
   modalBoxCls,
   modalHeaderCls,
   modalTitleCls,
@@ -1434,7 +1433,7 @@ export default function RegistrosCobrancaPage() {
       )}
 
       {distribuirCliente && (
-        <Janela aoFechar={fecharDistribuirModal} className={modalOverlayCls}>
+        <Janela aoFechar={fecharDistribuirModal}>
           <div className={modalBoxCls} style={{ width: "min(96vw, 900px)", maxWidth: "900px" }}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Distribuir Tarefas — {distribuirCliente.nome}</h2>
@@ -1522,7 +1521,7 @@ export default function RegistrosCobrancaPage() {
       )}
 
       {cobrancaModalOpen && (
-        <Janela aoFechar={fecharCobrancaModal} className={modalOverlayCls}>
+        <Janela aoFechar={fecharCobrancaModal}>
           <div className={modalBoxCls} style={{ width: "min(96vw, 640px)", maxWidth: "640px" }}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Nova Cobrança</h2>
@@ -1610,7 +1609,7 @@ export default function RegistrosCobrancaPage() {
       )}
 
       {tipoCobrancaModalCobranca && (
-        <Janela aoFechar={() => setTipoCobrancaModalCobranca(null)} className={modalOverlayCls}>
+        <Janela aoFechar={() => setTipoCobrancaModalCobranca(null)}>
           <div className={modalBoxCls} style={{ width: "min(96vw, 420px)", maxWidth: "420px" }}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Mudar Tipo de Cobrança — {tipoCobrancaModalCobranca.unidade}</h2>
@@ -1654,7 +1653,7 @@ export default function RegistrosCobrancaPage() {
       )}
 
       {contatosModal.open && (
-        <Janela aoFechar={closeContatosModal} className={modalOverlayCls}>
+        <Janela aoFechar={closeContatosModal}>
           <div className={modalBoxCls} style={{ width: "min(96vw, 1000px)", maxWidth: "1000px" }}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Lista de Contatos - {contatosModal.unidadeNome}</h2>
@@ -1732,7 +1731,7 @@ export default function RegistrosCobrancaPage() {
       )}
 
       {showContatoForm && contatosModal.unidadeId != null && (
-        <Janela aoFechar={handleCancelEditContato} className="fixed inset-0 bg-black/50 z-janela flex items-center justify-center px-4">
+        <Janela aoFechar={handleCancelEditContato}>
           <div className={modalBoxCls} style={{ width: "min(96vw, 820px)", maxWidth: "820px" }}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editingContatoId == null ? "Novo Contato" : `Editando: ${contatoForm.nomeContato}`}</h2>

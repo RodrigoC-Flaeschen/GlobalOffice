@@ -23,7 +23,6 @@ import {
   thAcoesCls,
   tdAcoesCls,
   searchInputCls,
-  modalOverlayCls,
   modalBoxCls,
   modalHeaderCls,
   modalTitleCls,
@@ -447,7 +446,7 @@ export default function TitulosCobrancaPage() {
       </div>
 
       {detalheModal.open && (
-        <Janela aoFechar={() => setDetalheModal({ open: false, loading: false, cliente: "", contrato: null })} className={modalOverlayCls}>
+        <Janela aoFechar={() => setDetalheModal({ open: false, loading: false, cliente: "", contrato: null })}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Detalhes do Contrato</h2>

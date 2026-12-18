@@ -12,7 +12,6 @@ import {
   modalBoxCls,
   modalFooterCls,
   modalHeaderCls,
-  modalOverlayCls,
   modalTitleCls,
   tableCardCls,
   tdAcoesCls,
@@ -163,7 +162,7 @@ export default function MensagensPadraoPage() {
       </div>
 
       {form && (
-        <Janela aoFechar={() => setForm(null)} className={modalOverlayCls}>
+        <Janela aoFechar={() => setForm(null)}>
           <form onSubmit={gravar} className={cn(modalBoxCls, "max-w-2xl")}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editando ? "Alterar mensagem" : "Nova mensagem"}</h2>

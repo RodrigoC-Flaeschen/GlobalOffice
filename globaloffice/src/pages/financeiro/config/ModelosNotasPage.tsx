@@ -13,7 +13,6 @@ import {
   tdCls,
   trRowCls,
   tableCardCls,
-  modalOverlayCls,
   modalBoxCls,
   modalHeaderCls,
   modalTitleCls,
@@ -261,7 +260,7 @@ export default function ModelosNotasPage() {
       </div>
 
       {modalOpen && (
-        <Janela aoFechar={() => setModalOpen(false)} className={modalOverlayCls}>
+        <Janela aoFechar={() => setModalOpen(false)}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editing ? "Editar Modelo de Nota" : "Novo Modelo de Nota"}</h2>

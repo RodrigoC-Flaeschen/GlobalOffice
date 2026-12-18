@@ -17,7 +17,6 @@ import {
   tableCardCls,
   thAcoesCls,
   tdAcoesCls,
-  modalOverlayCls,
   modalBoxCls,
   modalHeaderCls,
   modalTitleCls,
@@ -190,7 +189,7 @@ export default function PadraoReceitasPage() {
 
       {/* Form Modal */}
       {modalOpen && (
-        <Janela aoFechar={() => setModalOpen(false)} className={modalOverlayCls}>
+        <Janela aoFechar={() => setModalOpen(false)}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Novo Padrão de Receita</h2>

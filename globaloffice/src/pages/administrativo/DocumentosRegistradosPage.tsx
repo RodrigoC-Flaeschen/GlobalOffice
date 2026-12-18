@@ -14,7 +14,7 @@ import { IdBadge } from "../../components/common/IdBadge";
 import {
   btnSecondaryCls,
   iconBtnCls, thCls, tdCls, trRowCls, tableCardCls,
-  modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls,
+  modalBoxCls, modalHeaderCls, modalTitleCls,
   thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
   fmtDate,
 } from "../../styles/form";
@@ -157,7 +157,7 @@ export default function DocumentosRegistradosPage() {
 
       {/* View modal */}
       {viewing && (
-        <Janela aoFechar={() => setViewing(null)} className={modalOverlayCls}>
+        <Janela aoFechar={() => setViewing(null)}>
           <div className={`${modalBoxCls} max-w-4xl`}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{viewing.titulo}</h2>

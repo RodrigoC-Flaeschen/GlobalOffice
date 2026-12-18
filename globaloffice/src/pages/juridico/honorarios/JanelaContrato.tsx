@@ -11,7 +11,7 @@ import { useEffect, useMemo, useState } from "react";
 import { FileText, Info, Trash2, X } from "lucide-react";
 import {
   inputCls, labelCls, selectCls, textareaCls, iconBtnCls, checkboxCls, checkLabelCls, formAlertCls,
-  modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls, fmtDate,
+  modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls, fmtDate,
 } from "../../../styles/form";
 import { api, getErrorMessage } from "../../../services/api";
 import { Janela } from "../../../components/ui/Janela";
@@ -222,7 +222,7 @@ export function JanelaContrato({ processoInicial, contrato: c, opcoes, aoFechar,
   );
 
   return (
-    <Janela aoFechar={aoFechar} className={modalOverlayCls}>
+    <Janela aoFechar={aoFechar}>
       <div className={`${modalBoxCls} my-auto max-w-4xl`}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>{c ? `Alterar contrato ${c.numero}` : "Novo contrato de honorários"}</h2>

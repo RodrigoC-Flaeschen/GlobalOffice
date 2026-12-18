@@ -17,7 +17,6 @@ import {
   tdAcoesCls,
   trRowCls,
   tableCardCls,
-  modalOverlayCls,
   modalBoxCls,
   modalHeaderCls,
   modalTitleCls,
@@ -627,7 +626,7 @@ export default function UnidadesCobrancaPage() {
       </div>
 
       {modalOpen && (
-        <Janela aoFechar={handleCancel} className={modalOverlayCls}>
+        <Janela aoFechar={handleCancel}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editingId == null ? "Nova Unidade" : "Editar Unidade"}</h2>
@@ -838,7 +837,7 @@ export default function UnidadesCobrancaPage() {
       )}
 
       {contatosModal.open && contatosModal.unidade && (
-        <Janela aoFechar={closeContatosModal} className={modalOverlayCls}>
+        <Janela aoFechar={closeContatosModal}>
           <div className={modalBoxCls} style={{ width: "min(96vw, 1000px)", maxWidth: "1000px" }}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Lista de Contatos - {contatosModal.unidade.identificacaoUnidade}</h2>
@@ -917,7 +916,7 @@ export default function UnidadesCobrancaPage() {
       )}
 
       {showContatoForm && contatosModal.unidade && (
-        <Janela aoFechar={handleCancelEditContato} className="fixed inset-0 bg-black/50 z-janela flex items-center justify-center px-4">
+        <Janela aoFechar={handleCancelEditContato}>
           <div className={modalBoxCls} style={{ width: "min(96vw, 820px)", maxWidth: "820px" }}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editingContatoId == null ? "Novo Contato" : `Editando: ${contatoForm.nomeContato}`}</h2>

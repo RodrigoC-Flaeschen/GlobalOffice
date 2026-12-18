@@ -9,7 +9,7 @@ import { useSearchParams } from "react-router";
 import { Check, FileCheck2, Landmark, Mail, Pencil, Plus, Search, Trash2, Undo2, X } from "lucide-react";
 import {
   labelCls, inputCls, selectCls, searchInputCls, textareaCls, iconBtnCls, checkboxCls, formAlertCls,
-  modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
+  modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
   thCls, tdCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls, trRowCls, tableCardCls, fmtDate,
 } from "../../../styles/form";
 import { api, getErrorMessage } from "../../../services/api";
@@ -408,7 +408,7 @@ function JanelaBaixa({ baixa: b, mudar, ocupado, aoConfirmar }: {
     ? `Baixar ${b.alvo.length} ${b.alvo.length === 1 ? "requisitório marcado" : "requisitórios marcados"}`
     : `${TIPOS[b.alvo.tipo]} do processo ${processoDoRequisitorio(b.alvo)}${b.alvo.cliente ? ` · ${b.alvo.cliente}` : ""}`;
   return (
-    <Janela aoFechar={fechar} className={modalOverlayCls}>
+    <Janela aoFechar={fechar}>
       <div className={`${modalBoxCls} my-auto max-w-md`}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>Dar baixa: valor levantado</h2>

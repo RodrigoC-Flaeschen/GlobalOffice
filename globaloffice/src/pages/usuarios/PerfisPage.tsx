@@ -427,7 +427,7 @@ const PermissionsModal: React.FC<PermissionsModalProps> = ({ profile, onClose })
   }, [grouped, filtroSistema, buscaMod]);
 
   return (
-    <Janela aoFechar={onClose} className="fixed inset-0 bg-black/50 z-janela flex items-center justify-center p-4">
+    <Janela aoFechar={onClose}>
       <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-3xl shadow-xl flex flex-col max-h-[90vh]">
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-gray-100 dark:border-gray-700 flex-shrink-0">
@@ -929,7 +929,7 @@ export const PerfisPage: React.FC = () => {
 
       {/* Create/Edit Modal */}
       {(modalMode === "create" || modalMode === "edit") && (
-        <Janela aoFechar={closeModal} className="fixed inset-0 bg-black/50 z-janela flex items-center justify-center p-4">
+        <Janela aoFechar={closeModal}>
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-md shadow-xl">
             <div className="flex items-center justify-between p-6 border-b border-gray-100 dark:border-gray-700">
               <h2 className="text-lg font-semibold text-gray-800 dark:text-white">

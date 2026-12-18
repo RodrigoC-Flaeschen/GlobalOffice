@@ -13,7 +13,6 @@ import {
   modalBoxCls,
   modalFooterCls,
   modalHeaderCls,
-  modalOverlayCls,
   modalTitleCls,
   radioCls,
   selectCls,
@@ -88,7 +87,7 @@ export function EnviarJanela({ alvo, aoFechar, aoEnviado }: { alvo: AlvoEnvio; a
     : `todos os leads da coluna "${alvo.estagio!.nome}" (${alvo.estagio!.leads})`;
 
   return (
-    <Janela aoFechar={aoFechar} className={modalOverlayCls}>
+    <Janela aoFechar={aoFechar}>
       <form onSubmit={enviar} className={cn(modalBoxCls, "max-w-2xl")}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>Enviar mensagem</h2>

@@ -21,7 +21,6 @@ import {
   tdIdCls,
   thAcoesCls,
   tdAcoesCls,
-  modalOverlayCls,
   modalBoxCls,
   modalHeaderCls,
   modalTitleCls,
@@ -872,7 +871,7 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
 
       {/* Form Modal */}
       {modalOpen && (
-        <Janela aoFechar={handleCancel} className={modalOverlayCls}>
+        <Janela aoFechar={handleCancel}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editingId ? "Editar Boleto" : "Novo Boleto"}</h2>
@@ -1053,7 +1052,7 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
 
       {/* Modal Ações em Massa */}
       {acoesMassaOpen && (
-        <Janela aoFechar={() => setAcoesMassaOpen(false)} className={modalOverlayCls}>
+        <Janela aoFechar={() => setAcoesMassaOpen(false)}>
           <div className={`${modalBoxCls} !max-w-lg`}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Ações em Massa</h2>
@@ -1138,7 +1137,7 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
 
       {/* Modal Download */}
       {downloadOpen && (
-        <Janela aoFechar={() => setDownloadOpen(false)} className={modalOverlayCls}>
+        <Janela aoFechar={() => setDownloadOpen(false)}>
           <div className={`${modalBoxCls} !max-w-md`}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Download de Boletos</h2>
@@ -1177,7 +1176,7 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
 
       {/* Modal Replicar */}
       {replicarOpen && (
-        <Janela aoFechar={() => setReplicarOpen(false)} className={modalOverlayCls}>
+        <Janela aoFechar={() => setReplicarOpen(false)}>
           <div className={`${modalBoxCls} !max-w-md`}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Replicar Boletos</h2>
@@ -1280,7 +1279,7 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
 
       {/* Modal seletor de Instruções Padronizadas */}
       {instrucaoPickerOpen && (
-        <Janela aoFechar={() => setInstrucaoPickerOpen(false)} className={modalOverlayCls}>
+        <Janela aoFechar={() => setInstrucaoPickerOpen(false)}>
           <div className={`${modalBoxCls} !max-w-lg`}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Instruções Padronizadas</h2>
@@ -1330,7 +1329,7 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
 
       {/* Modal Prévia do Relatório */}
       {previewModal.open && (
-        <Janela aoFechar={() => setPreviewModal({ open: false, html: "" })} className="fixed inset-0 bg-black/50 z-janela flex items-center justify-center px-4">
+        <Janela aoFechar={() => setPreviewModal({ open: false, html: "" })}>
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-4xl flex flex-col" style={{ height: "90vh" }}>
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700 shrink-0">
               <div className="flex items-center gap-3">

@@ -14,7 +14,6 @@ import {
   modalBoxCls,
   modalFooterCls,
   modalHeaderCls,
-  modalOverlayCls,
   modalTitleCls,
   tableCardCls,
   tdAcoesCls,
@@ -205,7 +204,7 @@ export default function GradesHorarioPage() {
       </div>
 
       {aberta && (
-        <Janela aoFechar={() => setAberta(false)} className={modalOverlayCls}>
+        <Janela aoFechar={() => setAberta(false)}>
           <form onSubmit={gravar} className={cn(modalBoxCls, "max-w-xl")}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editando ? "Alterar grade" : "Nova grade"}</h2>

@@ -20,7 +20,6 @@ import {
   tdIdCls,
   thAcoesCls,
   tdAcoesCls,
-  modalOverlayCls,
   modalHeaderCls,
   modalTitleCls,
   modalFooterCls,
@@ -493,7 +492,7 @@ export default function CadastroContratosPage() {
 
       {/* Form Modal */}
       {modalOpen && (
-        <Janela aoFechar={() => setModalOpen(false)} className={modalOverlayCls}>
+        <Janela aoFechar={() => setModalOpen(false)}>
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-5xl shadow-xl">
             {/* Header */}
             <div className={modalHeaderCls}>
@@ -1022,7 +1021,7 @@ export default function CadastroContratosPage() {
 
       {/* Detail Modal */}
       {detailOpen && detailItem && (
-        <Janela aoFechar={() => setDetailOpen(false)} className={modalOverlayCls}>
+        <Janela aoFechar={() => setDetailOpen(false)}>
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-lg shadow-xl">
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>Detalhes do Contrato</h2>

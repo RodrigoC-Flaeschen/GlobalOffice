@@ -20,7 +20,7 @@ import { Pagination } from "../../components/common/Pagination";
 import { IdBadge } from "../../components/common/IdBadge";
 import {
   inputCls, labelCls, selectCls, textareaCls, btnPrimaryCls, btnSecondaryCls,
-  iconBtnCls, modalOverlayCls, modalBoxCls, modalHeaderCls,
+  iconBtnCls, modalBoxCls, modalHeaderCls,
   modalTitleCls, modalFooterCls, thCls, tdCls, trRowCls, tableCardCls,
   checkboxCls, radioCls, checkLabelCls,
   thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
@@ -390,7 +390,7 @@ const AgendaGeralPage: React.FC = () => {
       />
 
       {modalOpen && (
-        <Janela aoFechar={() => setModalOpen(false)} className={modalOverlayCls} onClick={e => e.target === e.currentTarget && setModalOpen(false)}>
+        <Janela aoFechar={() => setModalOpen(false)} onClick={e => e.target === e.currentTarget && setModalOpen(false)}>
           <div className={modalBoxCls}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editing ? "Editar" : "Nova"} Agenda Geral</h2>

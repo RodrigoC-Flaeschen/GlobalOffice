@@ -17,7 +17,7 @@ import { Pagination } from "../../components/common/Pagination";
 import { IdBadge } from "../../components/common/IdBadge";
 import {
   inputCls, labelCls, btnPrimaryCls, btnSecondaryCls,
-  iconBtnCls, modalOverlayCls, modalBoxCls,
+  iconBtnCls, modalBoxCls,
   modalHeaderCls, modalTitleCls, modalFooterCls, thCls, tdCls,
   trRowCls, tableCardCls,
   thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
@@ -227,7 +227,6 @@ const RegistroEventosPage: React.FC = () => {
 
       {modalOpen && (
         <Janela aoFechar={() => setModalOpen(false)}
-          className={modalOverlayCls}
           onClick={e => e.target === e.currentTarget && setModalOpen(false)}
         >
           <div className={modalBoxCls} style={{ maxWidth: 480 }}>

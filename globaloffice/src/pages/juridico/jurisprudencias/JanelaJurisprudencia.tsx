@@ -6,7 +6,7 @@ import { useState } from "react";
 import { FileText, Trash2, X } from "lucide-react";
 import {
   labelCls, inputCls, textareaCls, iconBtnCls, formAlertCls,
-  modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls, fmtDate,
+  modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls, fmtDate,
 } from "../../../styles/form";
 import { api, getErrorMessage } from "../../../services/api";
 import { Janela } from "../../../components/ui/Janela";
@@ -133,7 +133,7 @@ export function JanelaJurisprudencia({ jurisprudencia: j, somenteLeitura, aoFech
       ["Decisão", j.decisao],
     ];
     return (
-      <Janela aoFechar={aoFechar} className={modalOverlayCls}>
+      <Janela aoFechar={aoFechar}>
         <div className={`${modalBoxCls} my-auto max-w-3xl`}>
           <div className={modalHeaderCls}>
             <h2 className={modalTitleCls}>{titulo}</h2>
@@ -163,7 +163,7 @@ export function JanelaJurisprudencia({ jurisprudencia: j, somenteLeitura, aoFech
   }
 
   return (
-    <Janela aoFechar={aoFechar} className={modalOverlayCls}>
+    <Janela aoFechar={aoFechar}>
       <div className={`${modalBoxCls} my-auto max-w-3xl`}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>{titulo}</h2>

@@ -9,7 +9,7 @@ import { Link, useSearchParams } from "react-router";
 import { Ban, Eye, Search, UserPlus, Users, X } from "lucide-react";
 import {
   formAlertCls, iconBtnCls, labelCls, radioCls, searchInputCls, fmtDate,
-  modalBoxCls, modalFooterCls, modalHeaderCls, modalOverlayCls, modalTitleCls,
+  modalBoxCls, modalFooterCls, modalHeaderCls, modalTitleCls,
   thCls, tdCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls, trRowCls, tableCardCls,
 } from "../../../styles/form";
 import { api, getErrorMessage } from "../../../services/api";
@@ -69,7 +69,7 @@ function JanelaCadastrar({ p, aoFechar, aoGravar }: { p: PreParticipante; aoFech
   };
 
   return (
-    <Janela aoFechar={aoFechar} className={modalOverlayCls}>
+    <Janela aoFechar={aoFechar}>
       <div className={`${modalBoxCls} my-auto max-w-lg`}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>Cadastrar {p.nome}</h2>

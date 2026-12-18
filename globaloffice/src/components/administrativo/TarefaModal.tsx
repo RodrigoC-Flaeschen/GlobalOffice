@@ -21,7 +21,7 @@ import {
   inputCls, labelCls, selectCls, textareaCls,
   btnPrimaryCls, btnSecondaryCls,
   iconBtnCls,
-  modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
+  modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
   thCls, tdCls, tableCardCls,
   thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
   fmtDate,
@@ -262,7 +262,7 @@ export function TarefaModal({ open, tarefa, onClose, onSaved }: TarefaModalProps
     <>
       {toast && <Toast type={toast.type} msg={toast.msg} />}
 
-      <Janela aoFechar={handleClose} className={modalOverlayCls}>
+      <Janela aoFechar={handleClose}>
         <div className={`${modalBoxCls} max-w-5xl`}>
 
           {/* Cabeçalho */}

@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { Pencil, Plus, Trash2, UserPlus, X } from "lucide-react";
 import {
-  iconBtnCls, inputCls, labelCls, selectCls, textareaCls, modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls,
+  iconBtnCls, inputCls, labelCls, selectCls, textareaCls, modalBoxCls, modalHeaderCls, modalTitleCls,
   modalFooterCls, formAlertCls, thCls, tdCls, thAcoesCls, tdAcoesCls, fmtDate, UF_ESTADOS, maskCpf,
 } from "../../../styles/form";
 import { api, getErrorMessage } from "../../../services/api";
@@ -127,7 +127,7 @@ export function JanelaDevedor({ devedor: inicial, aoFechar }: Props) {
   const total = (d?.dividas ?? []).reduce((s, x) => s + Math.round(x.valor * 100), 0) / 100;
 
   return (
-    <Janela aoFechar={() => aoFechar(mudou)} className={modalOverlayCls}>
+    <Janela aoFechar={() => aoFechar(mudou)}>
       <div className={`${modalBoxCls} my-auto max-w-4xl`}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>{d ? `Devedor · ${d.nome}` : "Novo devedor"}</h2>

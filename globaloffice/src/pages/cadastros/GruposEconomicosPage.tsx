@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from "react"
 import { Plus, Pencil, Trash2, Loader2, Search, X, Check, List, Users2, Save } from "lucide-react";
 import {
   inputCls, labelCls, iconBtnCls, btnPrimaryCls, btnSecondaryCls,
-  modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
+  modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
   thCls, tdCls, trRowCls, tableCardCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
   searchInputCls,
 } from "../../styles/form";
@@ -317,7 +317,7 @@ const GruposEconomicosPage: React.FC = () => {
 
       {/* Modal Integrantes */}
       {integrantesModal && (
-        <Janela aoFechar={() => setIntegrantesModal(null)} className={modalOverlayCls}>
+        <Janela aoFechar={() => setIntegrantesModal(null)}>
           <div className={modalBoxCls} style={{ width: "min(96vw, 860px)", maxHeight: "calc(100vh - 48px)" }}>
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>

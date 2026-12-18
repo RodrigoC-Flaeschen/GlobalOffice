@@ -9,7 +9,7 @@ import { useMemo, useState } from "react";
 import { FileText, Trash2, X } from "lucide-react";
 import {
   inputCls, labelCls, selectCls, textareaCls, iconBtnCls, checkboxCls, checkLabelCls, formAlertCls,
-  modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls, fmtDate,
+  modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls, fmtDate,
 } from "../../../styles/form";
 import { api, getErrorMessage } from "../../../services/api";
 import { Janela } from "../../../components/ui/Janela";
@@ -193,7 +193,7 @@ export function JanelaAcordo({ processo: processoTela, acordo: a, opcoes, devedo
   const bloco = "rounded-xl border border-gray-100 dark:border-gray-700 p-3 space-y-3";
 
   return (
-    <Janela aoFechar={aoFechar} className={modalOverlayCls}>
+    <Janela aoFechar={aoFechar}>
       <div className={`${modalBoxCls} my-auto max-w-4xl`}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>{a ? "Alterar acordo" : "Novo acordo"}{extrajudicial ? " extrajudicial" : processo ? ` · ${nomeProcesso(processo)}` : ""}</h2>

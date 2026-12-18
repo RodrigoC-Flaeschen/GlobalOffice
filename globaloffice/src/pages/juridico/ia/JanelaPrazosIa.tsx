@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { AlarmClock, Sparkles, X } from "lucide-react";
 import {
-  iconBtnCls, modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls, formAlertCls, fmtDate,
+  iconBtnCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls, formAlertCls, fmtDate,
 } from "../../../styles/form";
 import { api, getErrorMessage } from "../../../services/api";
 import { Janela } from "../../../components/ui/Janela";
@@ -43,7 +43,7 @@ export function JanelaPrazosIa({ publicacaoId, descricao, ias, aoLancar, aoFecha
   };
 
   return (
-    <Janela aoFechar={aoFechar} className={modalOverlayCls}>
+    <Janela aoFechar={aoFechar}>
       <div className={`${modalBoxCls} my-auto max-w-2xl`}>
         <div className={modalHeaderCls}>
           <div>

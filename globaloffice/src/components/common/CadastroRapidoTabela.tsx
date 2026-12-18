@@ -15,7 +15,7 @@ import { createPortal } from "react-dom";
 import { Plus, X } from "lucide-react";
 import {
   inputCls, labelCls, iconBtnCls, formAlertCls,
-  modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
+  modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
 } from "../../styles/form";
 import { api, getErrorMessage } from "../../services/api";
 import { Janela } from "../ui/Janela";
@@ -93,7 +93,7 @@ function JanelaNovoItem({ tipo, titulo, aoFechar, aoCriar }: { tipo: string; tit
 
   // Fora do formulário da tela no HTML (form dentro de form não vale).
   return createPortal(
-    <Janela aoFechar={aoFechar} className={modalOverlayCls}>
+    <Janela aoFechar={aoFechar}>
       <div className={`${modalBoxCls} max-w-md my-auto`}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>{titulo}</h2>

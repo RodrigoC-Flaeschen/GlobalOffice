@@ -17,7 +17,6 @@ import {
   modalBoxCls,
   modalFooterCls,
   modalHeaderCls,
-  modalOverlayCls,
   modalTitleCls,
   tdCls,
   thCls,
@@ -101,7 +100,7 @@ export function QuadroSocietarioModal({ empresa, podeEditar, aoFechar }: Props) 
   };
 
   return (
-    <Janela aoFechar={aoFechar} className={modalOverlayCls}>
+    <Janela aoFechar={aoFechar}>
       <div className={`${modalBoxCls} !max-w-3xl`}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>Quadro societário — {empresa.razaoSocial}</h2>

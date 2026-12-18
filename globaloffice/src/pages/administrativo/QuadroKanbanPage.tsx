@@ -18,7 +18,7 @@ import { SemaforoPrazo } from "../../components/ui/SemaforoPrazo";
 import {
   inputCls, selectCls, labelCls, textareaCls,
   btnPrimaryCls, btnSecondaryCls, iconBtnCls,
-  modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
+  modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
   thCls, tdCls, tableCardCls, thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
   fmtDate,
 } from "../../styles/form";
@@ -460,7 +460,7 @@ export default function QuadroKanbanPage() {
 
         {/* ── Modal ── */}
         {modalOpen && (
-          <Janela aoFechar={() => { setModalOpen(false); resetModal(); }} className={modalOverlayCls}>
+          <Janela aoFechar={() => { setModalOpen(false); resetModal(); }}>
             <div className={`${modalBoxCls} max-w-5xl`}>
               <div className={modalHeaderCls}>
                 <h2 className={modalTitleCls}>{editing ? "Editar Tarefa" : "Nova Tarefa"}</h2>

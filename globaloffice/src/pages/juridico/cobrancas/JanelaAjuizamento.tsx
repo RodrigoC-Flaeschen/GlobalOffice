@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import {
-  iconBtnCls, inputCls, labelCls, selectCls, textareaCls, modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls,
+  iconBtnCls, inputCls, labelCls, selectCls, textareaCls, modalBoxCls, modalHeaderCls, modalTitleCls,
   modalFooterCls, formAlertCls, radioCls, UF_ESTADOS,
 } from "../../../styles/form";
 import { api, getErrorMessage } from "../../../services/api";
@@ -76,7 +76,7 @@ export function JanelaAjuizamento({ devedor, aoFechar, aoGravar }: Props) {
   };
 
   return (
-    <Janela aoFechar={aoFechar} className={modalOverlayCls}>
+    <Janela aoFechar={aoFechar}>
       <div className={`${modalBoxCls} my-auto max-w-3xl`}>
         <div className={modalHeaderCls}>
           <div>

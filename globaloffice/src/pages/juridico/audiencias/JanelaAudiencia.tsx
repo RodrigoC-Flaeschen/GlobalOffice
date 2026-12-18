@@ -7,7 +7,7 @@ import { useState } from "react";
 import { Plus, Trash2, X } from "lucide-react";
 import {
   inputCls, labelCls, selectCls, textareaCls, iconBtnCls, checkboxCls, checkLabelCls, formAlertCls,
-  modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls, maskPhone,
+  modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls, maskPhone,
 } from "../../../styles/form";
 import { api, getErrorMessage } from "../../../services/api";
 import { Janela } from "../../../components/ui/Janela";
@@ -121,7 +121,7 @@ export function JanelaAudiencia({ processo: processoTela, audiencia: a, usuarios
   };
 
   return (
-    <Janela aoFechar={aoFechar} className={modalOverlayCls}>
+    <Janela aoFechar={aoFechar}>
       <div className={`${modalBoxCls} my-auto`}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>{a ? "Alterar audiência" : "Nova audiência"}{processo ? ` · ${nomeProcesso(processo)}` : ""}</h2>

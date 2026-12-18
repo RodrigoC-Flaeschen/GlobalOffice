@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { Copy, Sparkles, X } from "lucide-react";
 import {
-  iconBtnCls, labelCls, modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
+  iconBtnCls, labelCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls,
   textareaCls, formAlertCls,
 } from "../../../styles/form";
 import { getErrorMessage } from "../../../services/api";
@@ -50,7 +50,7 @@ export function JanelaIa({ titulo, descricao, ias, perguntaInicial, enviar, aoFe
   };
 
   return (
-    <Janela aoFechar={aoFechar} className={modalOverlayCls}>
+    <Janela aoFechar={aoFechar}>
       <div className={`${modalBoxCls} my-auto max-w-3xl`}>
         <div className={modalHeaderCls}>
           <div>

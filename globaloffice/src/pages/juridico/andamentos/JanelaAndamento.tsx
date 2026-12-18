@@ -6,7 +6,7 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import {
   inputCls, labelCls, textareaCls, iconBtnCls, radioCls,
-  modalOverlayCls, modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls, formAlertCls,
+  modalBoxCls, modalHeaderCls, modalTitleCls, modalFooterCls, formAlertCls,
 } from "../../../styles/form";
 import { api, getErrorMessage } from "../../../services/api";
 import { Janela } from "../../../components/ui/Janela";
@@ -81,7 +81,7 @@ export function JanelaAndamento({ processo, andamento, aoFechar, aoGravar }: Pro
   };
 
   return (
-    <Janela aoFechar={aoFechar} className={modalOverlayCls}>
+    <Janela aoFechar={aoFechar}>
       <div className={`${modalBoxCls} my-auto`}>
         <div className={modalHeaderCls}>
           <h2 className={modalTitleCls}>{andamento ? "Alterar andamento" : "Novo andamento"} · {nomeProcesso(processo)}</h2>

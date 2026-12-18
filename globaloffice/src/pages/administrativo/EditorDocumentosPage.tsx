@@ -17,7 +17,7 @@ import {
   inputCls, labelCls,
   btnPrimaryCls, btnSecondaryCls,
   iconBtnCls,
-  modalOverlayCls, modalHeaderCls, modalTitleCls, modalFooterCls,
+  modalHeaderCls, modalTitleCls, modalFooterCls,
   thCls, tdCls, trRowCls, tableCardCls,
   thIdCls, tdIdCls, thAcoesCls, tdAcoesCls,
 } from "../../styles/form";
@@ -373,7 +373,7 @@ export default function EditorDocumentosPage() {
 
       {/* Modal — full width editor */}
       {modalOpen && (
-        <Janela aoFechar={closeModal} className={modalOverlayCls}>
+        <Janela aoFechar={closeModal}>
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-[98vw] max-w-[1400px] shadow-xl flex flex-col max-h-[96vh]">
             <div className={modalHeaderCls}>
               <h2 className={modalTitleCls}>{editing ? "Editar Documento" : "Editor de Documentos"}</h2>

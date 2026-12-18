@@ -1,8 +1,10 @@
 /*
  * Janela (modal) padrão do Global Office.
  *
- * Fica no lugar do fundo escurecido que as telas montavam à mão
- * (<div className={modalOverlayCls}>). O visual é o mesmo; o que muda:
+ * Toda janela do sistema abre igual: centralizada na tela, com a tela de baixo
+ * clareada e levemente desfocada (fundo `modalOverlayCls`). As telas não escrevem
+ * fundo nem posição: o `className` passado aqui só ACRESCENTA classes ao fundo padrão.
+ * Além do visual:
  *   - a tecla Esc fecha a janela (chama `aoFechar`);
  *   - o Tab fica dentro da janela enquanto ela está aberta;
  *   - ao abrir, o cursor vai para o primeiro campo; ao fechar, volta para onde estava;
@@ -19,6 +21,7 @@
  */
 import React, { useEffect, useId, useRef, useState } from "react";
 import { modalOverlayCls } from "../../styles/form";
+import { cn } from "../../utils";
 
 const FOCAVEIS =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -115,7 +118,7 @@ export function Janela({ aoFechar, rotulo, className, children, style, ...resto 
       aria-modal="true"
       aria-label={rotulo}
       tabIndex={-1}
-      className={className ?? modalOverlayCls}
+      className={cn(modalOverlayCls, className)}
       style={{ ...style, zIndex: CAMADA_JANELA + nivel * 10 }}
       {...resto}
     >
