@@ -689,7 +689,7 @@ export class HonorariosService {
       valor: dto.valor,
     });
     if (vinculo.boletoId)
-      await this.financeiro.updateBoleto(vinculo.boletoId, {
+      await this.financeiro.sincronizarBoleto(vinculo.boletoId, {
         vencimento: dto.vencimento,
         valor: dto.valor,
       });

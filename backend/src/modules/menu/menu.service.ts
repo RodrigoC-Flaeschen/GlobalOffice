@@ -282,6 +282,7 @@ const MODULE_MENU: Record<string, ModuleDef> = {
         key: 'config-fin',
         label: 'Configurações',
         children: [
+          { key: 'config-asaas', label: 'Configurar ASAAS', path: '/financeiro/config/asaas' },
           { key: 'config-boletos', label: 'Configurar Boletos', path: '/financeiro/config/boletos' },
           { key: 'config-comissoes', label: 'Configurar Comissões', path: '/financeiro/config/comissoes' },
           { key: 'config-nfe', label: 'Configurar NFe', path: '/financeiro/config/nfe' },

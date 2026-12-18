@@ -6,6 +6,9 @@
  */
 import {
   BadRequestException,
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -22,7 +25,7 @@ import { RascunhoEntity } from './entities/rascunho.entity';
 import { RascunhoItemEntity } from './entities/rascunho-item.entity';
 import { RascunhoParcelaEntity } from './entities/rascunho-parcela.entity';
 import { ContratoFinanceiroEntity } from './entities/contrato-financeiro.entity';
-import { stripProtectedFields } from 'src/common/tenant';
+import { stripProtectedFields, tenantIdOf } from 'src/common/tenant';
 import { ConfigBoletoEntity } from './entities/config-boleto.entity';
 import { BoletoEntity } from './entities/boleto.entity';
 import { ModeloNotaEntity } from './entities/modelo-nota.entity';
@@ -33,6 +36,16 @@ import { ConfigPropostaEntity } from './entities/config-proposta.entity';
 import { PropostaEntity } from './entities/proposta.entity';
 import { PropostaItemEntity } from './entities/proposta-item.entity';
 import { parseOfx } from './ofx-parser.util';
+import { AutorizacaoGerenteEntity } from './entities/autorizacao-gerente.entity';
+import {
+  AUTORIZACAO_INVALIDA,
+  PRECISA_AUTORIZACAO,
+  credenciaisDaAutorizacao,
+  precisaAutorizacao,
+} from './autorizacao-gerente';
+import { UsersService } from '../users/users.service';
+import { LoginAttempts } from '../auth/login-attempts';
+import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
 
 @Injectable()
 export class FinanceiroService {
@@ -91,7 +104,12 @@ export class FinanceiroService {
 
     @InjectRepository(PropostaItemEntity)
     private readonly propostaItensRepo: Repository<PropostaItemEntity>,
+
+    private readonly usersService: UsersService,
   ) {}
+
+  /** Senhas erradas de gerente na autorização de valores (bloqueio temporário). */
+  private readonly tentativasAutorizacao = new LoginAttempts();
 
   // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -1821,10 +1839,74 @@ export class FinanceiroService {
     return this.boletosRepo.save(item);
   }
 
-  async updateBoleto(id: number, body: Record<string, unknown>) {
+  /**
+   * Alterar o valor do boleto: gerente e Qualidata alteram direto; o operador manda o
+   * login e a senha de um gerente em `autorizacao` (sem isso responde 428, e a tela
+   * abre o pedido de autorização). Cada autorização fica registrada.
+   */
+  async updateBoleto(
+    id: number,
+    body: Record<string, unknown>,
+    user: JwtPayload,
+  ) {
     const item = await this.findOneBoleto(id);
-    Object.assign(item, stripProtectedFields(body));
+    const { autorizacao, ...dados } = body;
+    const valorAnterior = item.valor;
+    let autorizadoPor: string | null = null;
+    if (precisaAutorizacao(user, item.valor, dados.valor)) {
+      autorizadoPor = await this.conferirGerente(autorizacao, user);
+    }
+    Object.assign(item, stripProtectedFields(dados));
+    if (!autorizadoPor) return this.boletosRepo.save(item);
+    return this.boletosRepo.manager.transaction(async (manager) => {
+      const salvo = await manager.save(item);
+      await manager.insert(AutorizacaoGerenteEntity, {
+        acao: 'boleto-valor',
+        referenciaId: item.id,
+        valorAnterior: String(valorAnterior),
+        valorNovo: String(item.valor),
+        solicitadoPor: user.sub,
+        autorizadoPor,
+      });
+      return salvo;
+    });
+  }
+
+  /** Acerta vencimento e valor do boleto ligado a uma parcela (sem autorização: é o sistema que acerta). */
+  async sincronizarBoleto(
+    id: number,
+    dados: { vencimento?: string; valor?: number },
+  ) {
+    const item = await this.findOneBoleto(id);
+    Object.assign(item, dados);
     return this.boletosRepo.save(item);
+  }
+
+  private async conferirGerente(
+    autorizacao: unknown,
+    user: JwtPayload,
+  ): Promise<string> {
+    const credenciais = credenciaisDaAutorizacao(autorizacao);
+    if (!credenciais)
+      throw new HttpException(
+        PRECISA_AUTORIZACAO,
+        HttpStatus.PRECONDITION_REQUIRED,
+      );
+    const chave = LoginAttempts.chave(
+      `autorizacao:${tenantIdOf(user)}`,
+      credenciais.login,
+    );
+    this.tentativasAutorizacao.assertLiberado(chave);
+    const gerente = await this.usersService.gerenteValido(
+      credenciais.login,
+      credenciais.senha,
+    );
+    if (!gerente) {
+      this.tentativasAutorizacao.registrarFalha(chave);
+      throw new ForbiddenException(AUTORIZACAO_INVALIDA);
+    }
+    this.tentativasAutorizacao.registrarSucesso(chave);
+    return gerente.id;
   }
 
   async removeBoleto(id: number) {

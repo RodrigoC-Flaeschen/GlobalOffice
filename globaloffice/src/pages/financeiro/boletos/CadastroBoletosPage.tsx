@@ -5,7 +5,8 @@
 
 import React, { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { Search, X, Plus, FileText, RefreshCw, ListChecks, Download, Copy, Eraser, Printer, Trash2, Loader2, Pencil, Ban, Check, Mail, MessageCircle, MessagesSquare, Receipt, FileCheck2 } from "lucide-react";
-import { api } from "../../../services/api";
+import { isAxiosError } from "axios";
+import { api, getErrorMessage } from "../../../services/api";
 import {
   inputCls,
   labelCls,
@@ -42,6 +43,7 @@ import { htmlSeguro } from "../../../utils/htmlSeguro";
 import { formatarMoeda as fmtCurrency } from "../../../utils/formatar";
 import { EtiquetaStatus } from "../../../components/ui/EtiquetaStatus";
 import { Janela } from "../../../components/ui/Janela";
+import { AutorizacaoGerenteModal, type AutorizacaoGerente } from "./AutorizacaoGerenteModal";
 import { cor } from "../../../styles/cores";
 import { useOrdenacao } from "../../../hooks/useOrdenacao";
 import { ThOrdenavel } from "../../../components/ui/ThOrdenavel";
@@ -98,6 +100,8 @@ export default function CadastroBoletosPage() {
   const [busca, setBusca] = useEstadoNaUrl<string>("busca", "");
   const [modalOpen, setModalOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  /** Boleto à espera da autorização do gerente (o operador alterou o valor). */
+  const [aguardandoGerente, setAguardandoGerente] = useState<Record<string, unknown> | null>(null);
   const [form, setForm] = useState(FORM_VAZIO);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [previewModal, setPreviewModal] = useState<{ open: boolean; html: string }>({ open: false, html: "" });
@@ -533,39 +537,57 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
   };
 
   const handleSave = async () => {
+    const valorNumerico = parseFloat(form.valor.replace(/[^\d,]/g, "").replace(",", ".")) || 0;
+    const payload = {
+      escritorioId: form.escritorio ? Number(form.escritorio) : null,
+      modeloId: form.modelo ? Number(form.modelo) : null,
+      pessoaId: form.clienteId,
+      clienteNome: form.cliente.trim() || null,
+      itemVenda: form.itemVenda.trim() || null,
+      valor: valorNumerico,
+      vencimento: form.vencimento || null,
+      repeticao: Number(form.repeticao) || 0,
+      instrucoes: form.instrucoes.trim() || null,
+      enviarEmail: form.enviarEmail,
+      permiteReplicagem: form.permiteReplicagem,
+      emailAlternativo: form.emailAlternativo.trim() || null,
+      homologacao: form.homologacao,
+    };
     setSaving(true);
     try {
-      const valorNumerico = parseFloat(form.valor.replace(/[^\d,]/g, "").replace(",", ".")) || 0;
-      const payload = {
-        escritorioId: form.escritorio ? Number(form.escritorio) : null,
-        modeloId: form.modelo ? Number(form.modelo) : null,
-        pessoaId: form.clienteId,
-        clienteNome: form.cliente.trim() || null,
-        itemVenda: form.itemVenda.trim() || null,
-        valor: valorNumerico,
-        vencimento: form.vencimento || null,
-        repeticao: Number(form.repeticao) || 0,
-        instrucoes: form.instrucoes.trim() || null,
-        enviarEmail: form.enviarEmail,
-        permiteReplicagem: form.permiteReplicagem,
-        emailAlternativo: form.emailAlternativo.trim() || null,
-        homologacao: form.homologacao,
-      };
       if (editingId) {
         await api.put(`/v1/financeiro/boletos/${editingId}`, payload);
-        showToast("success", "Boleto atualizado com sucesso!");
+        gravado("Boleto atualizado com sucesso!");
       } else {
         await api.post("/v1/financeiro/boletos", payload);
-        showToast("success", "Boleto cadastrado com sucesso!");
+        gravado("Boleto cadastrado com sucesso!");
       }
-      setForm(FORM_VAZIO);
-      setEditingId(null);
-      setModalOpen(false);
-      loadBoletos();
-    } catch {
-      showToast("error", "Erro ao gravar boleto. Tente novamente.");
+    } catch (err) {
+      if (isAxiosError(err) && err.response?.status === 428) setAguardandoGerente(payload);
+      else showToast("error", "Erro ao gravar boleto. Tente novamente.");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const gravado = (mensagem: string) => {
+    showToast("success", mensagem);
+    setForm(FORM_VAZIO);
+    setEditingId(null);
+    setModalOpen(false);
+    loadBoletos();
+  };
+
+  /** Grava de novo com o login e a senha do gerente; devolve a mensagem de erro, se houver. */
+  const gravarComAutorizacao = async (autorizacao: AutorizacaoGerente) => {
+    try {
+      await api.put(`/v1/financeiro/boletos/${editingId}`, { ...aguardandoGerente, autorizacao });
+      setAguardandoGerente(null);
+      gravado("Boleto atualizado com a autorização do gerente.");
+      return null;
+    } catch (err) {
+      const status = isAxiosError(err) ? err.response?.status : undefined;
+      return status === 403 || status === 429 ? getErrorMessage(err) : "Erro ao gravar boleto. Tente novamente.";
     }
   };
 
@@ -598,6 +620,9 @@ td{padding:5px 8px;border:1px solid ${cor.gray200}}tr:nth-child(even) td{backgro
   return (
     <div className="space-y-4">
       {toast && <Toast type={toast.type} msg={toast.msg} />}
+      {aguardandoGerente && (
+        <AutorizacaoGerenteModal autorizar={gravarComAutorizacao} aoFechar={() => setAguardandoGerente(null)} />
+      )}
       <ConfirmDialog open={dialog.open} title={dialog.title} message={dialog.message} confirmLabel={dialog.confirmLabel} variant={dialog.variant} onConfirm={dialog.onConfirm} onCancel={closeDialog} />
 
       {/* Header */}
